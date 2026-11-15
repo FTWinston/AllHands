@@ -107,9 +107,9 @@ export const Rarities: Story = {
         stationKind: 'armsDealer',
         antimatter: 30,
         cards: [
-            { id: 301, type: 'phaserCannon' },
-            { id: 302, type: 'quantumTorpedo' },
-            { id: 303, type: 'phaserStrip' },
+            { id: 301, type: 'phaserStrip' },
+            { id: 302, type: 'tractorBeam' },
+            { id: 303, type: 'alphaStrike' },
         ],
     },
     play: async ({ canvasElement }) => {
@@ -118,9 +118,9 @@ export const Rarities: Story = {
         await expect(canvas.getByLabelText('Uncommon')).toBeInTheDocument();
 
         // 30 antimatter buys the uncommon card, but not the rare one.
-        await userEvent.click(canvas.getByText('Quantum Torpedo'));
+        await userEvent.click(canvas.getByText('Tractor Beam'));
         await expect(canvas.getByRole('button', { name: /Buy/ })).toBeEnabled();
-        await userEvent.click(canvas.getByText('Phaser Strip'));
+        await userEvent.click(canvas.getByText('Alpha Strike'));
         await expect(canvas.getByRole('button', { name: /Buy for 40/ })).toBeDisabled();
     },
 };

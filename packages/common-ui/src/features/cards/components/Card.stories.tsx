@@ -66,7 +66,7 @@ export const CriticalTactical: Story = {
 /** An uncommon card is marked with one diamond. */
 export const UncommonTactical: Story = {
     args: {
-        type: 'quantumTorpedo',
+        type: 'tractorBeam',
     },
     play: async ({ canvasElement }) => {
         const marker = within(canvasElement).getByRole('img', { name: 'Uncommon' });
@@ -77,10 +77,30 @@ export const UncommonTactical: Story = {
 /** A rare card is marked with two diamonds. */
 export const RareTactical: Story = {
     args: {
-        type: 'phaserStrip',
+        type: 'alphaStrike',
     },
     play: async ({ canvasElement }) => {
         const marker = within(canvasElement).getByRole('img', { name: 'Rare' });
         await expect(marker).toHaveTextContent('◆◆');
+    },
+};
+
+/** A card that also costs Insight to play, as well as power. */
+export const InsightCostScience: Story = {
+    args: {
+        type: 'eureka',
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('img', { name: 'Costs 3 Insight' })).toHaveTextContent('3');
+        await expect(canvas.getByText(/Insight/)).toBeInTheDocument();
+    },
+};
+
+/** The same card when science hasn't enough Insight to play it, as the science display shows it. */
+export const InsightCostScienceUnplayable: Story = {
+    args: {
+        type: 'eureka',
+        disabled: true,
     },
 };
