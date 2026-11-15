@@ -8,6 +8,7 @@ import { GameObject } from 'src/state/GameObject';
 import { Ship } from 'src/state/Ship';
 import { EngineerSystemTile } from 'src/state/systems/engineer/EngineerSystemTile';
 import { WeaponSlotState } from 'src/state/systems/tactical/WeaponSlotState';
+import type { CardSynergy } from './CardSynergy';
 import type { CardEvaluator } from 'src/ai/types';
 import type { World } from 'src/state/World';
 
@@ -19,6 +20,8 @@ import type { World } from 'src/state/World';
  */
 export type SharedEngineCardDefinition = {
     aiEvaluator?: CardEvaluator;
+    /** What this card provides for, and wants from, other cards of its station, to match it with them for work orders (see cardSynergies.ts). */
+    synergy?: CardSynergy;
     draw?: (world: World, ship: Ship, card: CardState) => void;
     damaged?: (world: World, ship: Ship, card: CardState) => void;
     repaired?: (world: World, ship: Ship, card: CardState) => void;
