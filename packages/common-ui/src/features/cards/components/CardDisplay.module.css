@@ -6,8 +6,10 @@
   gap: 0.25em;
 }
 
+/* A card that can't be used right now: dimmed and drained of colour, so it reads as unavailable at a glance. */
 .disabled {
   border: solid var(--grey-dark) 0.2em !important;
+  filter: grayscale(0.85) brightness(0.55);
 }
 
 .image {
@@ -148,6 +150,26 @@
   border-color: var(--energy-mid);
 }
 
+/* Centred on the card's top border, just right of the power cost, and shaped like a lit pip of science's Insight meter. */
+.insightCost {
+  position: absolute;
+  top: -0.64em;
+  left: 1.45em;
+  min-width: 1.6em;
+  height: 1.15em;
+  padding: 0 0.25em;
+  font-size: 1.5em;
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--grey-darkest);
+  background-color: var(--primary-light);
+  border: solid var(--primary-lightest) 0.06em;
+  corner-shape: bevel;
+  border-radius: 0.35em 0;
+  box-shadow: 0 0 0.3em color-mix(in oklch, var(--primary-light) 60%, transparent);
+}
 
 .insufficientPower .cost {
   color: var(--danger-light);
