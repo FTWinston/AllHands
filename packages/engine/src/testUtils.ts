@@ -159,7 +159,7 @@ export function leaveSectorStart(campaign: Campaign) {
 }
 
 const minimalSystemSetup: NonCrewSystemSetupInfo = {
-    cards: ['exampleNoTarget'],
+    cards: ['jam'],
     maxPowerLevel: 5,
     initialHandSize: 0,
 };

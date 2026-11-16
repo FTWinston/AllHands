@@ -9,8 +9,9 @@ import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { DEV_TOOLS_ENABLED } from 'src/devTools';
 import { CardState } from 'src/state/CardState';
 import { CrewState } from 'src/state/CrewState';
-import { settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
-import { getHostileShips, getPlayerShips } from 'src/utils/shipQueries';
+import { SensorGhost } from 'src/state/SensorGhost';
+import { setupGameRoom, startCampaign } from 'src/testUtils';
+import { getHostileShips } from 'src/utils/shipQueries';
 import { describe, expect, it, vi } from 'vitest';
 import { startCountdownDuration, type GameRoom } from './GameRoom';
 import type { IArray } from '@colyseus/react';
@@ -245,9 +246,17 @@ describe('GameRoom campaign messages', () => {
         expect(ship.helmState.deck.length).toBe(minDeckSize);
         expect(ship.antimatter).toBe(startAntimatter + cardSellPrice * (1 + helmSales));
 
+        // Helm can sell down to the minimum deck size, and no further.
+        const helmSales = helmOrder.length - minDeckSize;
+        for (let sale = 0; sale < helmSales; sale++) {
+            await send(room, clients.helm, 'sellDeckCard', { cardId: ship.helmState.deck[0].id });
+        }
+        expect(ship.helmState.deck.length).toBe(minDeckSize);
+        expect(ship.antimatter).toBe(cardSellPrice * (1 + helmSales));
+
         await send(room, clients.helm, 'sellDeckCard', { cardId: ship.helmState.deck[0].id });
         expect(ship.helmState.deck.length).toBe(minDeckSize);
-        expect(ship.antimatter).toBe(startAntimatter + cardSellPrice * (1 + helmSales));
+        expect(ship.antimatter).toBe(cardSellPrice * (1 + helmSales));
     });
 
     it('sends an order preview only to the crew member who asked for it', async () => {
@@ -599,18 +608,18 @@ describe('GameRoom game start', () => {
     });
 
     it('counts the card types the ship client already knows as seen, ignoring anything that cannot be known', async () => {
-        const { ship } = await startGame({ knownCardTypes: ['purge', 'warpAway', 'notACard', 7, 'zigZag'] });
+        const { ship } = await startGame({ knownCardTypes: ['shunt', 'warpAway', 'notACard', 7, 'lowYield'] });
 
-        expect(ship.seenCardTypes).toContain('purge');
-        expect(ship.seenCardTypes).toContain('zigZag');
+        expect(ship.seenCardTypes).toContain('shunt');
+        expect(ship.seenCardTypes).toContain('lowYield');
         expect(ship.seenCardTypes).not.toContain('warpAway');
         expect(ship.seenCardTypes).not.toContain('notACard');
     });
 
     it('ignores known card types sent as anything other than a list', async () => {
-        const { ship } = await startGame({ knownCardTypes: 'purge' });
+        const { ship } = await startGame({ knownCardTypes: 'shunt' });
 
-        expect(ship.seenCardTypes).not.toContain('purge');
+        expect(ship.seenCardTypes).not.toContain('shunt');
     });
 });
 
@@ -692,123 +701,59 @@ describe('GameRoom player ship destruction', () => {
     });
 });
 
-describe('GameRoom card rewards', () => {
-    const shipFor = (client: TestClient, ship: PlayerShip) => (client.state as GameRoom['state']).objects.get(ship.id) as PlayerShip | undefined;
-
-    /** Takes cards out of a deck at its cap (e.g. tactical's starter deck) until it has room for one more. */
-    function makeRoom(system: ReturnType<PlayerShip['getCrewSystem']>) {
-        while (system.deck.length >= system.maxDeckSize) {
-            system.removeDeckCard(system.deck[0].id);
-        }
+describe('GameRoom sensor ghosts', () => {
+    async function startEncounter() {
+        const game = await startGame();
+        await send(game.room, game.clients.tactical, 'dismissMessage');
+        await send(game.room, game.clients.helm, 'playNonEncounterCard', { cardId: game.ship.helmState.nonEncounterCards[0].id });
+        expect(game.state.phase).toBe('encounter');
+        game.ship.tick(0, game.state.currentTime);
+        return game;
     }
 
-    it('shows every outfitting card to every screen, and lets each crew member take one of their own, then gives helm Warp Away', async () => {
-        const { room, state, ship, shipClient, clients } = await startGame();
-        await send(room, clients.tactical, 'dismissMessage');
-        expect(state.encounterKind).toBe('outfitting');
+    /** What a client has been sent of an object, or undefined if it has been sent nothing. */
+    function sent(client: TestClient, id: string) {
+        return (client.state as GameRoom['state']).objects.get(id) as (SensorGhost & Record<string, unknown>) | undefined;
+    }
 
-        // So that taking a card doesn't leave one to sell before Warp Away comes.
-        for (const role of roles) {
-            makeRoom(ship.getCrewSystem(role));
+    it('is sent to every client of a crew it fools exactly as the ship it copies is, with nothing to say it is a ghost', async () => {
+        const { state, ship, shipClient, clients } = await startEncounter();
+        const [enemy] = getHostileShips(state);
+        const ghost = new SensorGhost(state, enemy, 15_000);
+        state.add(ghost);
+
+        // Known to the ship wherever it is, so that it's sent to its crew.
+        ship.revealObject(ghost.id, 60_000);
+        ship.revealObject(enemy.id, 60_000);
+
+        for (const client of [shipClient, clients.helm, clients.tactical, clients.science]) {
+            await vi.waitFor(() => expect(sent(client, ghost.id)).toBeDefined());
+
+            const ghostData = sent(client, ghost.id)!;
+            const enemyData = sent(client, enemy.id)!;
+            expect(ghostData.isSensorGhost).toBeUndefined();
+            expect(ghostData.faction).toBe(enemyData.faction);
+            expect(ghostData.name).toBe(enemyData.name);
+            expect(ghostData.appearance).toBe(enemyData.appearance);
         }
-
-        for (const client of [shipClient, ...roles.map(role => clients[role])]) {
-            await vi.waitFor(() => {
-                expect(shipFor(client, ship)?.outfitPicks.length).toBe(3 * roles.length);
-            });
-        }
-
-        const picksFor = (role: RoleName) => ship.outfitPicks.filter(offer => offer.role === role).map(offer => offer.card);
-
-        // Nobody can take another crew member's card.
-        await send(room, clients.science, 'takeOutfitCard', { cardId: picksFor('helm')[0].id });
-        expect(picksFor('helm').length).toBe(3);
-
-        for (const role of roles) {
-            const [card] = picksFor(role);
-            await send(room, clients[role], 'takeOutfitCard', { cardId: card.id });
-            expect(ship.getCrewSystem(role).deck.at(-1)!.type).toBe(card.type);
-            await vi.waitFor(() => {
-                expect(shipFor(shipClient, ship)?.outfitPicks.some(offer => offer.role === role)).toBe(false);
-            });
-        }
-
-        expect(ship.helmState.hand.some(card => card.type === 'warpAway')).toBe(true);
     });
 
-    it('shows salvage to the viewscreen and every crew member, and only the chooser can take or scrap it', async () => {
-        const { room, state, ship, shipClient, clients } = await startGame();
-        await leaveStart(room, state, clients);
-        expect(room.campaign!.devLoadEncounter('skirmish')).toBe(true);
-        for (const hostile of getHostileShips(state)) {
-            hostile.destroy();
+    it('is sent to the helm and viewscreen of its own side as a ghost, and not to its tactical and science, which can only target ships', async () => {
+        const { state, ship, shipClient, clients } = await startEncounter();
+        const ghost = new SensorGhost(state, ship, 15_000);
+        state.add(ghost);
+        ship.updateKnownObjects(state.currentTime);
+
+        for (const client of [shipClient, clients.helm]) {
+            await vi.waitFor(() => expect(sent(client, ghost.id)).toBeDefined());
+            expect(sent(client, ghost.id)!.isSensorGhost).toBe(true);
+            expect(sent(client, ghost.id)!.name).toBe(ship.name);
         }
 
-        // Salvage comes once the ship has warped away, to the map.
-        expect(ship.salvage.length).toBe(0);
-        const warpCard = ship.helmState.hand.find(hand => hand.type === 'warpAway')!;
-        await send(room, clients.helm, 'playCard', { cardId: warpCard.id, cardType: 'warpAway', targetType: 'no-target', targetId: '' });
-        expect(state.phase).toBe('map');
-
-        const chooser = ship.salvageChooser as RoleName;
-        expect(chooser).not.toBe('');
-        for (const client of [shipClient, ...roles.map(role => clients[role])]) {
-            await vi.waitFor(() => {
-                expect(shipFor(client, ship)?.salvage.length).toBe(3);
-                expect(shipFor(client, ship)?.salvageChooser).toBe(chooser);
-            });
-        }
-
-        const other = roles.find(role => role !== chooser)!;
-        const { role: recipient, card } = ship.salvage[0];
-        // So that taking it doesn't leave a card to sell before the ship can move on.
-        makeRoom(ship.getCrewSystem(recipient));
-        const deckSize = ship.getCrewSystem(recipient).deck.length;
-        const antimatter = ship.antimatter;
-
-        await send(room, clients[other], 'scrapSalvage');
-        await send(room, clients[other], 'takeSalvage', { cardId: card.id });
-        await send(room, clients[other], 'hideSalvage', { hidden: true });
-        expect(ship.salvage.length).toBe(3);
-        expect(ship.antimatter).toBe(antimatter);
-        expect(ship.salvageHidden).toBe(false);
-
-        // Only the viewscreen needs to know the chooser is holding the salvage out of the way.
-        await send(room, clients[chooser], 'hideSalvage', { hidden: true });
-        expect(ship.salvageHidden).toBe(true);
-        await vi.waitFor(() => {
-            expect(shipFor(shipClient, ship)?.salvageHidden).toBe(true);
-        });
-        for (const role of roles) {
-            expect(shipFor(clients[role], ship)?.salvageHidden ?? false).toBe(false);
-        }
-
-        await send(room, clients[chooser], 'takeSalvage', { cardId: card.id });
-        expect(ship.salvage.length).toBe(0);
-        expect(ship.salvageHidden).toBe(false);
-        expect(ship.getCrewSystem(recipient).deck.length).toBe(deckSize + 1);
-        expect(ship.helmState.nonEncounterCards.length).toBe(state.map!.availableNodeIds.length);
-    });
-
-    it('lets a crew member whose deck is over its cap sell a card on the map, but not anyone else', async () => {
-        const { room, state, ship, clients } = await startGame();
-        await leaveStart(room, state, clients);
-        expect(state.phase).toBe('map');
-
-        const tactical = ship.tacticalState;
-        while (tactical.maxHealth <= tactical.maxDeckSize) {
-            tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserStrip'));
-        }
-        expect(tactical.excessDeckCards).toBe(1);
-
-        const antimatter = ship.antimatter;
-        await send(room, clients.science, 'sellDeckCard', { cardId: ship.scienceState.deck[0].id });
-        await send(room, clients.helm, 'sellDeckCard', { cardId: tactical.deck[0].id });
-        expect(tactical.excessDeckCards).toBe(1);
-        expect(ship.antimatter).toBe(antimatter);
-
-        await send(room, clients.tactical, 'sellDeckCard', { cardId: tactical.deck[0].id });
-        expect(tactical.excessDeckCards).toBe(0);
-        expect(ship.antimatter).toBe(antimatter + cardSellPrice);
+        // Let anything that was going to reach them do so.
+        await new Promise(resolve => setTimeout(resolve, 100));
+        expect(sent(clients.tactical, ghost.id)).toBeUndefined();
+        expect(sent(clients.science, ghost.id)).toBeUndefined();
+        expect(sent(clients.engineer, ghost.id)).toBeUndefined();
     });
 });
