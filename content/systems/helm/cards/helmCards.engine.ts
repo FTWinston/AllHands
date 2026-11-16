@@ -8,7 +8,9 @@ import { LocationTargetCardFunctionality } from 'engine/cards/EngineCardDefiniti
 import { defineEngineCards } from 'engine/content/EngineContent';
 import { CardCooldownState } from 'engine/state/CardCooldownState';
 import { CardState } from 'engine/state/CardState';
+import { GameObject } from 'engine/state/GameObject';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
+import { SensorGhost } from 'engine/state/SensorGhost';
 import { Ship } from 'engine/state/Ship';
 import { cards as sharedCards } from './helmCards.shared';
 import type { World } from 'engine/state/World';
@@ -83,14 +85,14 @@ function startPosture(world: World, ship: Ship, card: CardState, parameters: Car
     ship.helmState.setActiveManeuver(new CardCooldownState(card, startTime, endTime, parameters['cost']));
 }
 
-/** The ship hostile to the given one that is closest to where it is, at the given time, if there are any. */
-function findClosestHostile(world: World, ship: Ship, position: Vector2D, time: number): Ship | undefined {
+/** The ship hostile to the given one that is closest to where it is, at the given time, if there are any. A sensor ghost counts as one: it looks like a ship to those it's hostile to. */
+function findClosestHostile(world: World, ship: Ship, position: Vector2D, time: number): GameObject | undefined {
     const registry = world.factionRegistry;
-    let closest: Ship | undefined;
+    let closest: GameObject | undefined;
     let closestDistanceSq = Infinity;
 
     for (const other of world.objects.values()) {
-        if (other === ship || !(other instanceof Ship) || !registry.areHostile(ship, other)) {
+        if (other === ship || !(other instanceof Ship || other instanceof SensorGhost) || !registry.areHostile(ship, other)) {
             continue;
         }
 
@@ -190,7 +192,7 @@ function steerToStation(world: World, ship: Ship, endTime: number, plan: Station
 function startRelativeManeuver(
     world: World,
     ship: Ship,
-    target: Ship,
+    target: GameObject,
     parameters: CardParameters,
     card: CardState,
     makePlan: (startTime: number) => StationPlan | null
