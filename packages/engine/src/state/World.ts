@@ -1,3 +1,4 @@
+import type { FieldState } from './FieldState';
 import type { GameObject } from './GameObject';
 import type { Ship } from './Ship';
 import type { FactionRegistry } from '../classes/FactionRegistry';
@@ -32,6 +33,9 @@ export interface World {
     remove(object: GameObject, reason?: RemovalReason): void;
     /** Resolves a scenario-authored id (see `GameObjectSetupInfo.id`) to the live game object that currently owns it, if any. */
     getObjectByScenarioId(scenarioId: string): GameObject | undefined;
+    /** Adds a lingering zone that a deflector has left (see `FieldState`), which isn't a game object. */
+    addField(field: FieldState): void;
+    removeField(field: FieldState): void;
     /** Schedule a callback after a delay in game time, adjusted by the time scale. Use this instead of clock.setTimeout for all game logic delays. */
     setTimeout(callback: () => void, delay: number): Delayed;
     /** Send a weapon effect message to all crews that have visibility of either object involved. */
