@@ -4,6 +4,7 @@ import type { Ship } from './Ship';
 import type { FactionRegistry } from '../classes/FactionRegistry';
 import type { RemovalReason } from '../types/RemovalReason';
 import type { Delayed } from '@colyseus/timer';
+import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import type { IRandom } from 'common-data/types/IRandom';
 
@@ -33,6 +34,10 @@ export interface World {
     remove(object: GameObject, reason?: RemovalReason): void;
     /** Resolves a scenario-authored id (see `GameObjectSetupInfo.id`) to the live game object that currently owns it, if any. */
     getObjectByScenarioId(scenarioId: string): GameObject | undefined;
+    /** Leave a false contact at a position, for a time in milliseconds. Hostile AI ships that sense it go there rather than for the ship that left it. */
+    addDecoy(owner: GameObject, position: Vector2D, duration: number): void;
+    /** The false contacts there are now. Only the AI is fooled by them (see `Commander`). */
+    getDecoys(): readonly SensorDecoy[];
     /** Adds a lingering zone that a deflector has left (see `FieldState`), which isn't a game object. */
     addField(field: FieldState): void;
     removeField(field: FieldState): void;
@@ -40,6 +45,14 @@ export interface World {
     setTimeout(callback: () => void, delay: number): Delayed;
     /** Send a weapon effect message to all crews that have visibility of either object involved. */
     broadcastWeaponEffect(effect: WeaponEffect): void;
+}
+
+/** A false contact left by a ship (see `World.addDecoy`). */
+export interface SensorDecoy {
+    /** The id of the ship that left it. */
+    ownerId: string;
+    position: Vector2D;
+    endTime: number;
 }
 
 /** What decides whether a ship can leave the encounter (see `World.departures`). */
