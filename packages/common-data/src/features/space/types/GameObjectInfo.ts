@@ -135,6 +135,8 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     lockTargetId: string;
     /** How many levels of Lock are held against that ship: the level of the `lock` effect on the tactical system. */
     lockLevel: number;
+    /** The id of the object that tactical's client is showing as its target, which the rest of the crew's screens mark. Empty if none. */
+    selectedTargetId?: string;
     /** Whether weapons can't fire just now, as the Hold Fire card says. */
     holdingFire?: boolean;
     /** Whether the helm is holding the ship steady, so that cumbersome weapons don't have to hold their aim. */
@@ -281,23 +283,17 @@ export interface PlayerShipInfo extends ShipInfo {
     /** What's coming in over comms that the crew has to deal with. Only synced to the ship's game client and tactical. */
     comms: CommsInfo;
 
-    /** Cards salvaged after a successful fight, one for each of three crew members, until one is taken or they're scrapped. Synced to the ship's game client and crew. */
-    salvage: IArray<SalvageCardInfo>;
+    /**
+     * A short, distinct label for each other object this ship's crew has known of, by object id, such as "Alpha": what the crew calls it, as names can be shared.
+     * Synced to the ship's game client, helm, science and tactical, so every screen labels a contact the same.
+     */
+    contactLabels?: IMap<string, string>;
 
-    /** The crew member who chooses which salvaged card the ship takes, while there's salvage, otherwise empty. Synced like `salvage`. */
-    salvageChooser: CrewRoleName | '';
+    /** The id of the object that tactical is aiming at, or empty. Synced to the ship's game client and helm, which can't see tactical's own state. */
+    tacticalTargetId?: string;
 
-    /** Whether the chooser is holding the salvage out of the way, so the viewscreen can show the sector map behind it. Synced to the ship's game client. */
-    salvageHidden: boolean;
-
-    /** Bundles offered at an outfitting station after the first sector, until the crew agree on one. Synced like `salvage`. */
-    outfitBundles: IArray<OutfitBundleInfo>;
-
-    /** The index into `outfitBundles` that each crew member has voted for, keyed by their role. Synced like `salvage`. */
-    bundleVotes: IMap<string, number>;
-
-    /** The cards offered at the first sector's outfitting station, for each crew member to choose one of their own, until they have. Synced like `salvage`. */
-    outfitPicks: IArray<RoleCardInfo>;
+    /** The id of the ship that science is scanning, or empty. Synced to the ship's game client and helm, which can't see science's own state. */
+    scienceTargetId?: string;
 }
 
 export interface SystemSetupInfo {

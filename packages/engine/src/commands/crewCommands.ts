@@ -119,6 +119,13 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
         run: ({ ship }, { slotId }) => ship.tacticalState.ejectWeapon(slotId),
     }),
 
+    /** Tactical's client says which target it's showing, so that the rest of the crew's screens can mark it. An empty id says there's none. */
+    selectTarget: crewCommand({
+        role: 'tactical',
+        accepts: shape({ targetId: 'string' }),
+        run: ({ ship }, { targetId }) => ship.tacticalState.selectTarget(targetId),
+    }),
+
     /** Tactical acknowledges the sector intro or outro message. */
     dismissMessage: crewCommand({
         role: 'tactical',
