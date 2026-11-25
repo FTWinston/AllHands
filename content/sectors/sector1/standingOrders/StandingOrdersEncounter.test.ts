@@ -323,7 +323,12 @@ describe('StandingOrdersEncounter', () => {
 
     describe('played out with the real AI', () => {
         it('the platform stays exactly where it is, turns to face the player ship, and fires on it', () => {
+<<<<<<< HEAD
             const { state, ship, platform } = createStandingOrders();
+=======
+            // A seed that arms it with something other than a strip, whose arc is so wide it never has to turn.
+            const { state, ship, platform } = createStandingOrders({ seed: 13 });
+>>>>>>> 593c61b8 (Never offer the same encounter or shop kind twice at a fork)
             const start = platform.getPosition(state.currentTime);
             const ownShield = ship.hullState.shield;
 
