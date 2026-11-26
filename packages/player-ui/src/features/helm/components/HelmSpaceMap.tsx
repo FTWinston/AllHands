@@ -1,5 +1,5 @@
 import { LocationTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
-import { calculateDriftPath } from 'common-data/features/cards/utils/calculateDriftPath';
+import { calculateMotionPath } from 'common-data/features/cards/utils/calculateMotionPath';
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { calculatePatternPath, isEvasivePattern } from 'common-data/features/cards/utils/evasivePatterns';
 import { FieldInfo } from 'common-data/features/space/types/FieldInfo';
@@ -25,7 +25,6 @@ import { RefObject, useCallback, useRef, useState } from 'react';
 import { useActiveCard, useOverTargetId } from 'src/features/cardui/components/DragCardProvider';
 import { useVisibilityAnimation } from 'src/hooks/useVisibilityAnimation';
 import { useFreezeVector } from '../hooks/useFreezeVector';
-import { calculateMotionPath } from '../utils/calculateMotionPath';
 import { drawMotionPath } from '../utils/drawMotionPath';
 import { drawShipTarget } from '../utils/drawShipTarget';
 import { findNearestEligibleShip, getShipTargetRelationship } from '../utils/findNearestEligibleShip';
@@ -103,17 +102,17 @@ export const HelmSpaceMap = (props: Props) => {
                 return null;
             }
 
-            // Drift slides on the way the ship is going, so its path depends on that and on the Momentum there is to spend, not just where it's dropped.
-            if (activeCard.cardType === 'drift') {
-                const soon = interpolatePosition(props.center, currentTime + driftSampleTime);
-                const velocity = { x: (soon.x - shipPosition.x) / driftSampleTime * 1000, y: (soon.y - shipPosition.y) / driftSampleTime * 1000 };
-                return calculateDriftPath(shipPosition, velocity, (props.momentumLevel ?? 0) * cardDefinitions.drift.parameters.distancePerMomentum, targetLocation);
-            }
+            // Broadside turns towards the closest hostile ship, so it needs to know where that is.
+            const needsHostile = (cardDef as LocationTargetCardDefinition).path?.shape === 'broadside';
+            const hostile = needsHostile
+                ? findNearestEligibleShip(props.objects, props.viewer, shipPosition, 'hostile', currentTime)
+                : null;
 
             return calculateMotionPath(
                 shipPosition,
                 cardDef as LocationTargetCardDefinition,
-                targetLocation
+                targetLocation,
+                { hostilePosition: hostile?.position }
             );
         })()
         : null;

@@ -333,6 +333,11 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: locationCardEvaluator('zigZag'),
         play: applyMotionCard,
     },
+    feint: {
+        synergy: { provides: ['momentum'] },
+        aiEvaluator: locationCardEvaluator('feint'),
+        play: applyMotionCard,
+    },
     strafe: {
         aiEvaluator: locationCardEvaluator('strafe'),
         play: applyMotionCard,
@@ -432,16 +437,27 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    broadsideLeft: {
-        aiEvaluator: locationCardEvaluator('broadsideLeft'),
-        play: applyMotionCard,
-    },
-    broadsideRight: {
-        aiEvaluator: locationCardEvaluator('broadsideRight'),
-        play: applyMotionCard,
+    holdSteady: {
+        synergy: { wants: ['steadyPlatform'] },
+        play: (world, ship, parameters, card) => {
+            startPosture(world, ship, card, parameters);
+
+            // The ship's own weapons are more accurate until it stops holding still, even if that's early.
+            const helm = ship.helmState;
+            helm.removeEffect('holdingSteady', 'expired');
+            helm.adjustEffectLevel('holdingSteady', parameters['accuracy']);
+            helm.whenActiveManeuverEnds(() => helm.removeEffect('holdingSteady', 'expired'));
+            return true;
+        },
     },
     broadside: {
-        aiEvaluator: choiceEvaluator(['broadsideLeft', 'broadsideRight']),
+        aiEvaluator: locationCardEvaluator('broadside'),
+        play: (world, ship, cardInstance, cardDefinition, location, parameters) => {
+            // It turns towards the closest hostile ship, as of when it sets off.
+            const time = world.currentTime;
+            const hostile = findClosestHostile(world, ship, ship.getPosition(time), time);
+            return applyMotionCard(world, ship, cardInstance, cardDefinition, location, parameters, { hostilePosition: hostile?.getPosition(time) });
+        },
     },
     // The AI never plays this, as it has no evaluator.
     slingshot: {
