@@ -97,50 +97,6 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    patternAlpha: {
-        name: 'Pattern Alpha',
-        description: <>
-            Weave: swerve right, cut hard left, then swerve back. Ends about 4 units ahead, facing the way it started. Harder to hit, but the ship's weapons are
-            {' '}
-            <Parameter name="accuracyLoss" />
-            % less accurate.
-        </>,
-        image: <ExampleIcon />,
-    },
-    patternBeta: {
-        name: 'Pattern Beta',
-        description: <>
-            Break hard to starboard, jinking back ahead partway. Ends about 3 units to the right and 1.5 ahead, facing right. Harder to hit, but the ship's weapons are
-            {' '}
-            <Parameter name="accuracyLoss" />
-            % less accurate.
-        </>,
-        image: <ExampleIcon />,
-    },
-    patternGamma: {
-        name: 'Pattern Gamma',
-        description: <>
-            Hook round to port. Ends about 2 units to the left, level with where it started, facing back the way it came. Harder to hit, but the ship's weapons are
-            {' '}
-            <Parameter name="accuracyLoss" />
-            % less accurate.
-        </>,
-        image: <ExampleIcon />,
-    },
-    holdSteady: {
-        name: 'Hold Steady',
-        description: <>
-            Stay put for
-            {' '}
-            <Parameter name="duration" />
-            {' '}
-            seconds. The ship's weapons are
-            {' '}
-            <Parameter name="accuracy" />
-            % more accurate while it does.
-        </>,
-        image: <ExampleIcon />,
-    },
     broadside: {
         name: 'Broadside',
         description: 'Move slowly to the destination, turning side-on to the direction of travel on the way.',
@@ -192,22 +148,14 @@ export const cards = defineUiCards(sharedCards, {
     lockOn: {
         name: 'Lock On',
         description: <>
-            For
+            Stop the ship, then keep turning to face the target ship for
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, keep turning to face the closest hostile ship, without moving.
-        </>,
-        image: <ExampleIcon />,
-    },
-    matchCourse: {
-        name: 'Match Course',
-        description: <>
-            For
+            seconds. The ship's weapons are
             {' '}
-            <Parameter name="duration" />
-            {' '}
-            seconds, stay alongside the target ship, moving as it moves and turning to its heading.
+            <Parameter name="accuracy" />
+            % more accurate while it does.
         </>,
         image: <ExampleIcon />,
     },
@@ -218,7 +166,26 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, circle the target ship at the current range, keeping one side to it.
+            seconds, circle the target ship at the current range, keeping one side to it. Gain
+            {' '}
+            <Parameter name="momentum" />
+            {' '}
+            Momentum for every
+            {' '}
+            <Parameter name="momentumInterval" />
+            {' '}
+            seconds spent circling.
+        </>,
+        image: <ExampleIcon />,
+    },
+    circleStrafe: {
+        name: 'Circle Strafe',
+        description: <>
+            For
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds, circle the target ship at the current range, always facing it.
         </>,
         image: <ExampleIcon />,
     },
@@ -262,11 +229,15 @@ export const cards = defineUiCards(sharedCards, {
     attackRun: {
         name: 'Attack Run',
         description: <>
-            Turn towards a target then race straight to it. While it lasts, tactical's cards cost
+            Turn towards the target ship then race straight at it, stopping close by, for
             {' '}
-            <Parameter name="costReduction" />
+            <Parameter name="duration" />
             {' '}
-            less to play.
+            seconds. Tactical has
+            {' '}
+            <Parameter name="power" />
+            {' '}
+            more power while it lasts.
         </>,
         image: <ExampleIcon />,
     },
