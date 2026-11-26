@@ -73,7 +73,7 @@ export const cards = defineUiCards(sharedCards, {
     fullImpulse: {
         name: 'Full Impulse',
         description: <>
-            Turn towards a point then fly straight to it,
+            The speed card: turn towards a point then race straight to it,
             {' '}
             <Parameter name="speedPerMomentum" />
             % faster and
@@ -83,8 +83,23 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    evasiveManeuvers: {
-        name: 'Evasive Maneuvers',
+    drift: {
+        name: 'Drift',
+        description: <>
+            Cut the engines and slide on the way the ship is going, turning to face the selected point.
+            Needs Momentum, which it all spends: it slides
+            {' '}
+            <Parameter name="distancePerMomentum" />
+            {' '}
+            units, and is
+            {' '}
+            <Parameter name="evasionPerMomentum" />
+            % harder to hit, for each level.
+        </>,
+        image: <ExampleIcon />,
+    },
+    evasivePattern: {
+        name: 'Evasive Pattern',
         description: <>
             Fly a fixed pattern of turns for
             {' '}
