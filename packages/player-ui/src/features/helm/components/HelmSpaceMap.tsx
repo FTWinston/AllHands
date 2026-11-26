@@ -103,8 +103,15 @@ export const HelmSpaceMap = (props: Props) => {
                 return null;
             }
 
-            // Broadside turns towards the closest hostile ship, so it needs to know where that is.
-            const needsHostile = (cardDef as LocationTargetCardDefinition).path?.shape === 'broadside';
+            // Drift slides on the way the ship is going, so its path depends on that and on the Momentum there is to spend, not just where it's dropped.
+            if (activeCard.cardType === 'drift') {
+                const soon = interpolatePosition(props.center, currentTime + driftSampleTime);
+                const velocity = { x: (soon.x - shipPosition.x) / driftSampleTime * 1000, y: (soon.y - shipPosition.y) / driftSampleTime * 1000 };
+                return calculateDriftPath(shipPosition, velocity, (props.momentumLevel ?? 0) * cardDefinitions.drift.parameters.distancePerMomentum, targetLocation);
+            }
+            // Broadside turns towards the closest hostile ship, and Slingshot swings round it, so they need to know where that is.
+            const shape = (cardDef as LocationTargetCardDefinition).path?.shape;
+            const needsHostile = shape === 'broadside' || shape === 'slingshot';
             const hostile = needsHostile
                 ? findNearestEligibleShip(props.objects, props.viewer, shipPosition, 'hostile', currentTime)
                 : null;
