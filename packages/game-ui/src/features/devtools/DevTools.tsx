@@ -54,6 +54,10 @@ export const DevTools: FC<Props> = ({ room, encounters, inLobby, paused }) => {
         sendCardRange({ action: 'go', cardType });
     }, [sendCardRange]);
 
+    const setCardRangeSystem = useCallback((system: ShipSystem | null) => {
+        sendCardRange({ action: 'filter', system });
+    }, [sendCardRange]);
+
     const [showTools, setShowTools] = useState(false);
     const [serverTimeScale, setServerTimeScale] = useState(1);
 
@@ -122,6 +126,7 @@ export const DevTools: FC<Props> = ({ room, encounters, inLobby, paused }) => {
                     loadEncounter={loadEncounter}
                     cardRange={cardRange}
                     goToCard={goToCard}
+                    setCardRangeSystem={setCardRangeSystem}
                     inLobby={inLobby}
                 />
             )}

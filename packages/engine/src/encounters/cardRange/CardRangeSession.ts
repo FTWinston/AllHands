@@ -1,13 +1,15 @@
-import { cardRangeEncounterId, isCardRangePreset, isCardRangeStatus, type CardRangeCommand, type CardRangeInfo, type CardRangePreset } from 'common-data/features/cards/types/CardRangeInfo';
-import { getCardRangeCardTypes, getCardRangeDefinition, getDefaultCardRangePreset } from './cardRangeCards';
+import { cardRangeEncounterId, defaultCardRangeSetup, isCardRangeStatus, parseCardRangeSetup, type CardRangeCommand, type CardRangeInfo, type CardRangeSetup } from 'common-data/features/cards/types/CardRangeInfo';
+import { shipSystems, type ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { getCardRangeCardTypes, getCardRangeDefinition, getCardRangeExtras, getEffectiveSetup } from './cardRangeCards';
 import { CardRangeEncounter } from './CardRangeEncounter';
 import type { CardRangeEntry, CardRangeProgress, CardRangeStore } from './cardRangeProgress';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { Campaign } from 'src/campaign/Campaign';
 
 /**
- * Dev tools: goes through every card in turn on the card range (see `CardRangeEncounter`), loading it afresh for each,
- * and keeps how each one went, and the card last tried, in its store, so that testing can pick up where it left off in a later game.
+ * Dev tools: goes through every card in turn (or every card of one system) on the card range (see `CardRangeEncounter`), loading it afresh for each.
+ * It keeps how each one went, the card last tried, which system's cards are being tried and how the range is set up in its store,
+ * so that testing can pick up where it left off in a later game.
  */
 export class CardRangeSession {
     private readonly cardTypes = getCardRangeCardTypes();
@@ -22,6 +24,15 @@ export class CardRangeSession {
 
     get currentCard(): CardType {
         return this.cardTypes[this.index];
+    }
+
+    /** Only this system's cards are being tried, or every system's if null. */
+    get system(): ShipSystem | null {
+        return this.progress.system ?? null;
+    }
+
+    get setup(): CardRangeSetup {
+        return this.progress.setup ?? defaultCardRangeSetup;
     }
 
     /** The card range encounter, if it's the one running. */
@@ -77,11 +88,10 @@ export class CardRangeSession {
                     ...(typeof command.note === 'string' && { note: command.note.trim() || undefined }),
                 });
                 return true;
-            case 'preset':
-                if (!isCardRangePreset(command.preset)) {
-                    return false;
-                }
-                this.updateEntry({ preset: command.preset === getDefaultCardRangePreset(this.currentCard) ? undefined : command.preset });
+            case 'filter':
+                return this.filter(command.system);
+            case 'setup':
+                this.progress.setup = parseCardRangeSetup(command.setup, this.setup);
                 return this.setUp();
             default:
                 return false;
@@ -95,28 +105,54 @@ export class CardRangeSession {
                 return {
                     type,
                     system: getCardRangeDefinition(type).system,
-                    preset: this.getPreset(type),
                     ...(status && { status }),
                     ...(note && { note }),
                 };
             }),
             currentIndex: this.index,
+            system: this.system,
+            setup: this.setup,
+            extras: getCardRangeExtras(this.currentCard),
             active: this.encounter !== null,
             progressFile: this.store.location,
         };
     }
 
-    private getPreset(cardType: CardType): CardRangePreset {
-        return this.progress.cards[cardType]?.preset ?? getDefaultCardRangePreset(cardType);
+    private isTried(cardType: CardType): boolean {
+        return this.system === null || getCardRangeDefinition(cardType).system === this.system;
     }
 
-    /** The index of the next (or previous) card, or of the next one without a status, wrapping around. Null if there's none. */
+    /** Only tries the given system's cards from now on, or every system's. If the current card isn't one of them, moves on to the first that hasn't been tried. */
+    private filter(system: ShipSystem | null): boolean {
+        if (system !== null && !shipSystems.includes(system)) {
+            return false;
+        }
+
+        if (system === null) {
+            delete this.progress.system;
+        } else {
+            this.progress.system = system;
+        }
+
+        if (this.isTried(this.currentCard)) {
+            this.save();
+            return true;
+        }
+
+        const tried = this.cardTypes.filter(cardType => this.isTried(cardType));
+        const next = tried.find(cardType => !this.progress.cards[cardType]?.status) ?? tried[0];
+        this.index = this.cardTypes.indexOf(next);
+        return this.setUp();
+    }
+
+    /** The index of the next (or previous) card being tried, or of the next one without a status, wrapping around. Null if there's none. */
     private findStep(delta: 1 | -1, untestedOnly: boolean): number | null {
         const count = this.cardTypes.length;
 
         for (let step = 1; step <= count; step++) {
             const index = (this.index + delta * step + count * step) % count;
-            if (!untestedOnly || !this.progress.cards[this.cardTypes[index]]?.status) {
+            const cardType = this.cardTypes[index];
+            if (this.isTried(cardType) && (!untestedOnly || !this.progress.cards[cardType]?.status)) {
                 return index;
             }
         }
@@ -135,7 +171,8 @@ export class CardRangeSession {
             return false;
         }
 
-        this.encounter?.setUp(cardType, this.getPreset(cardType));
+        const extras = getCardRangeExtras(cardType);
+        this.encounter?.setUp(cardType, getEffectiveSetup(this.setup, extras), extras);
         return true;
     }
 
@@ -170,6 +207,11 @@ export class CardRangeSession {
             }
         }
 
-        this.store.save({ current: this.progress.current, cards });
+        this.store.save({
+            current: this.progress.current,
+            ...(this.progress.system && { system: this.progress.system }),
+            ...(this.progress.setup && { setup: this.progress.setup }),
+            cards,
+        });
     }
 }

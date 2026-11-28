@@ -6,6 +6,11 @@
     max-height: 60vh;
 }
 
+.picker {
+    align-self: flex-start;
+    font: inherit;
+}
+
 .summary code {
     font-size: 0.85em;
     word-break: break-all;

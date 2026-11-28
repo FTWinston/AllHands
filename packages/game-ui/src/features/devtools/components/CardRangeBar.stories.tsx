@@ -12,12 +12,15 @@ const meta: Meta<typeof Component> = {
         send: fn(),
         info: {
             cards: [
-                { type: 'slowAndSteady', system: 'helm', preset: 'targets', status: 'pass' },
-                { type: 'phaserCannon', system: 'tactical', preset: 'targets', status: 'fail', note: 'Fires twice' },
-                { type: 'phaserStrip', system: 'tactical', preset: 'targets' },
-                { type: 'flare', system: 'tactical', preset: 'incoming', status: 'skip' },
+                { type: 'slowAndSteady', system: 'helm', status: 'pass' },
+                { type: 'phaserCannon', system: 'tactical', status: 'fail', note: 'Fires twice' },
+                { type: 'phaserStrip', system: 'tactical' },
+                { type: 'flare', system: 'tactical', status: 'skip' },
             ],
             currentIndex: 1,
+            system: null,
+            setup: { enemyMove: 'attackYou', enemiesFire: false, ally: true, damageSystems: false },
+            extras: { loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, helpers: [] },
             active: true,
             progressFile: 'C:/all-hands/docs/card-range.json',
         },
@@ -34,6 +37,21 @@ export const Untested: Story = {
         info: {
             ...meta.args!.info!,
             currentIndex: 2,
+        },
+    },
+};
+
+export const WithHelpers: Story = {
+    args: {
+        info: {
+            ...meta.args!.info!,
+            cards: [
+                ...meta.args!.info!.cards,
+                { type: 'juke', system: 'helm' },
+            ],
+            currentIndex: 4,
+            system: 'helm',
+            extras: { loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, helpers: ['burn', 'zigZag'] },
         },
     },
 };
