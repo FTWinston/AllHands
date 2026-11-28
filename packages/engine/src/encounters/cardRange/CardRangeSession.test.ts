@@ -3,11 +3,13 @@ import os from 'os';
 import path from 'path';
 import { cardRangeEncounterId } from 'common-data/features/cards/types/CardRangeInfo';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { distance } from 'common-data/features/space/utils/vectors';
+import { getCardDefinition as getEngineCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { AiShip } from 'src/state/AiShip';
 import { seededRandom, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips } from 'src/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
-import { getCardRangeCardTypes, getCardRangeDefinition, getDefaultCardRangePreset } from './cardRangeCards';
+import { getCardRangeCardTypes, getCardRangeDefinition, getCardRangeExtras } from './cardRangeCards';
 import { CardRangeEncounter, respawnDelayMs } from './CardRangeEncounter';
 import { createFileStore, createMemoryStore, type CardRangeProgress } from './cardRangeProgress';
 import { CardRangeSession } from './CardRangeSession';
@@ -35,6 +37,26 @@ function handCount(hand: Iterable<{ type: string }>, cardType: CardType) {
     return [...hand].filter(card => card.type === cardType).length;
 }
 
+/** The friendly ships on the range. */
+function getAllies(state: GameState) {
+    const playerFaction = state.playerFaction!;
+    return [...state.objects.values()].filter((object): object is AiShip => object instanceof AiShip
+        && state.factionRegistry.getRelationshipBetween(playerFaction, object.faction) === RelationshipType.Friendly);
+}
+
+/** Lets the whole game run, ships and all, for a while. */
+function runGame(state: GameState, durationMs: number, stepMs = 50) {
+    for (let elapsed = 0; elapsed < durationMs; elapsed += stepMs) {
+        state.tick(stepMs);
+    }
+}
+
+/** How far each target is from the given ship. */
+function targetDistances(state: GameState, from: { getPosition(time: number): { x: number; y: number } }) {
+    const position = from.getPosition(state.currentTime);
+    return getHostileShips(state).map(target => distance(target.getPosition(state.currentTime), position));
+}
+
 /** Lets game time pass, as the campaign sees it. */
 function passTime(state: GameState, durationMs: number, stepMs = 100) {
     for (let elapsed = 0; elapsed < durationMs; elapsed += stepMs) {
@@ -56,12 +78,24 @@ describe('Card range cards', () => {
         expect(cardTypes).not.toContain('sweepLeft');
     });
 
-    it('sets up what each kind of card needs by default', () => {
-        expect(getDefaultCardRangePreset('phaserCannon')).toBe('targets');
-        expect(getDefaultCardRangePreset('flare')).toBe('incoming');
+    it('adds what each kind of card needs', () => {
+        expect(getCardRangeExtras('phaserCannon')).toEqual({ loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, helpers: [] });
+        expect(getCardRangeExtras('flare').enemiesFire).toBe(true);
 
         const weaponCard = getCardRangeCardTypes().find(cardType => getCardRangeDefinition(cardType).targetType === 'weapon')!;
-        expect(getDefaultCardRangePreset(weaponCard)).toBe('armed');
+        expect(getCardRangeExtras(weaponCard).loadWeapon).toBe(true);
+    });
+
+    it('deals momentum builders with a card that spends Momentum, those that build the most first', () => {
+        const helpers = getCardRangeExtras('juke').helpers;
+
+        expect(helpers.length).toBe(2);
+        for (const helper of helpers) {
+            expect(getCardRangeDefinition(helper).system).toBe('helm');
+            expect(getEngineCardDefinition(helper).synergy?.provides).toContain('momentum');
+            expect(getEngineCardDefinition(helper).synergy?.wants ?? []).toEqual([]);
+        }
+        expect(getCardRangeDefinition(helpers[0]).parameters).toHaveProperty('momentum');
     });
 });
 
@@ -140,23 +174,18 @@ describe('Card range', () => {
         expect(next.currentCard).toBe('flare');
     });
 
-    it('keeps a preset chosen for a card, and sets the range up with it', () => {
+    it('keeps the setup chosen from card to card, and saves it', () => {
         const { state, store, session } = createSession();
         session.start('phaserCannon');
+        expect(getAllies(state).length).toBe(0);
 
-        expect(session.handle({ action: 'preset', preset: 'ally' })).toBe(true);
+        expect(session.handle({ action: 'setup', setup: { ally: true } })).toBe(true);
+        expect(getAllies(state).length).toBe(1);
 
-        expect(store.progress.cards.phaserCannon).toEqual({ preset: 'ally' });
-        expect(session.getInfo().cards.find(card => card.type === 'phaserCannon')?.preset).toBe('ally');
-
-        const playerFaction = state.playerFaction!;
-        const allies = [...state.objects.values()].filter(object => object instanceof AiShip
-            && state.factionRegistry.getRelationshipBetween(playerFaction, object.faction) === RelationshipType.Friendly);
-        expect(allies.length).toBe(1);
-
-        // Choosing the default again forgets the choice.
-        session.handle({ action: 'preset', preset: 'targets' });
-        expect(store.progress.cards.phaserCannon).toBeUndefined();
+        session.handle({ action: 'step', delta: 1 });
+        expect(getAllies(state).length).toBe(1);
+        expect(store.progress.setup).toEqual({ enemyMove: 'still', enemiesFire: false, ally: true, damageSystems: false });
+        expect(session.getInfo().setup.ally).toBe(true);
     });
 
     it('loads a weapon for cards played on one, and damages the crew systems when asked', () => {
@@ -167,8 +196,129 @@ describe('Card range', () => {
         expect(ship.tacticalState.slots[0].card).not.toBeNull();
 
         const fullHealth = ship.helmState.health;
-        session.handle({ action: 'preset', preset: 'damaged' });
+        session.handle({ action: 'setup', setup: { damageSystems: true } });
         expect(ship.helmState.health).toBeLessThan(fullHealth);
+    });
+
+    it('deals the helpers with the card, and deals any that have been played again on replay', () => {
+        const { ship, session } = createSession();
+        const [helper] = getCardRangeExtras('juke').helpers;
+
+        session.start('juke');
+        const helm = ship.helmState;
+        expect(handCount(helm.hand, 'juke')).toBe(1);
+        expect(handCount(helm.hand, helper)).toBe(1);
+
+        helm.removeCard(helm.hand.find(card => card.type === helper)!.id);
+        session.handle({ action: 'replay' });
+
+        expect(handCount(helm.hand, 'juke')).toBe(2);
+        expect(handCount(helm.hand, helper)).toBe(1);
+    });
+
+    it('has the targets sit still, unless they\'re set to move', () => {
+        const { state, ship, session } = createSession();
+        session.start('phaserCannon');
+        const before = targetDistances(state, ship);
+
+        runGame(state, 8000);
+
+        targetDistances(state, ship).forEach((after, index) => expect(after).toBeCloseTo(before[index], 1));
+    });
+
+    it('has targets that sit still take aim at the player ship when set to fire, without moving', () => {
+        const { state, ship, session } = createSession();
+        session.handle({ action: 'setup', setup: { enemiesFire: true } });
+        session.start('phaserCannon');
+        const before = targetDistances(state, ship);
+
+        runGame(state, 8000);
+
+        for (const target of getHostileShips(state)) {
+            expect(target.ai.blackboard.targetId).toBe(ship.id);
+        }
+        targetDistances(state, ship).forEach((after, index) => expect(after).toBeCloseTo(before[index], 1));
+    });
+
+    it('has the targets come at the player ship when set to attack it', () => {
+        const { state, ship, session } = createSession();
+        session.handle({ action: 'setup', setup: { enemyMove: 'attackYou' } });
+        session.start('phaserCannon');
+        const before = Math.max(...targetDistances(state, ship));
+
+        runGame(state, 15000);
+
+        expect(Math.max(...targetDistances(state, ship))).toBeLessThan(before);
+    });
+
+    it('has the targets run from the player ship when set to flee, and brings them back once they get away', () => {
+        const { state, ship, session } = createSession();
+        session.handle({ action: 'setup', setup: { enemyMove: 'flee' } });
+        session.start('phaserCannon');
+        const before = Math.min(...targetDistances(state, ship));
+
+        for (const target of getHostileShips(state)) {
+            expect(target.ai.commander.isWithdrawing).toBe(true);
+        }
+
+        runGame(state, 4000);
+        expect(Math.min(...targetDistances(state, ship))).toBeGreaterThan(before);
+
+        const [target] = getHostileShips(state);
+        target.depart();
+        const remaining = getHostileShips(state).length;
+        passTime(state, respawnDelayMs + 200);
+        expect(getHostileShips(state).length).toBe(remaining + 1);
+    });
+
+    it('has the targets go for the friendly ship when set to attack it', () => {
+        const { state, session } = createSession();
+        session.handle({ action: 'setup', setup: { enemyMove: 'attackAlly' } });
+        session.start('phaserCannon');
+
+        const [ally] = getAllies(state);
+        expect(ally).toBeDefined();
+        for (const target of getHostileShips(state)) {
+            expect(state.factionRegistry.areHostile(target, ally)).toBe(true);
+            expect(target.ai.commander.goal).toEqual({ type: 'search-and-destroy', prefer: ally.id });
+        }
+
+        const before = Math.max(...targetDistances(state, ally));
+        runGame(state, 15000);
+        expect(Math.max(...targetDistances(state, ally))).toBeLessThan(before);
+    });
+
+    it('points the targets at a new ally once the old one is destroyed', () => {
+        const { state, session } = createSession();
+        session.handle({ action: 'setup', setup: { enemyMove: 'attackAlly' } });
+        session.start('phaserCannon');
+
+        getAllies(state)[0].destroy();
+        passTime(state, respawnDelayMs + 200);
+
+        const [ally] = getAllies(state);
+        for (const target of getHostileShips(state)) {
+            expect(target.ai.commander.goal).toEqual({ type: 'search-and-destroy', prefer: ally.id });
+        }
+    });
+
+    it('only goes through the cards of the system picked, starting at the first of them not yet tried', () => {
+        const cardTypes = getCardRangeCardTypes();
+        const tactical = cardTypes.filter(cardType => getCardRangeDefinition(cardType).system === 'tactical');
+        const { store, session } = createSession({ current: cardTypes[0], cards: { [tactical[0]]: { status: 'pass' } } });
+
+        expect(session.handle({ action: 'filter', system: 'tactical' })).toBe(true);
+        expect(session.currentCard).toBe(tactical[1]);
+        expect(store.progress.system).toBe('tactical');
+        expect(session.getInfo().system).toBe('tactical');
+
+        session.handle({ action: 'step', delta: -1 });
+        session.handle({ action: 'step', delta: -1 });
+        expect(session.currentCard).toBe(tactical.at(-1));
+
+        session.handle({ action: 'filter', system: null });
+        expect(store.progress.system).toBeUndefined();
+        expect(session.currentCard).toBe(tactical.at(-1));
     });
 
     it('brings a target back a while after it\'s destroyed', () => {
@@ -230,11 +380,18 @@ describe('Card range progress file', () => {
 
         expect(store.load()).toEqual({ cards: {} });
 
-        store.save({ current: 'flare', cards: { flare: { status: 'pass', note: 'Fine', preset: 'incoming' } } });
-        expect(store.load()).toEqual({ current: 'flare', cards: { flare: { status: 'pass', note: 'Fine', preset: 'incoming' } } });
+        const setup = { enemyMove: 'flee', enemiesFire: true, ally: false, damageSystems: false } as const;
+        store.save({ current: 'flare', system: 'tactical', setup, cards: { flare: { status: 'pass', note: 'Fine' } } });
+        expect(store.load()).toEqual({ current: 'flare', system: 'tactical', setup, cards: { flare: { status: 'pass', note: 'Fine' } } });
 
-        fs.writeFileSync(file, JSON.stringify({ current: 3, cards: { flare: { status: 'maybe', note: 'Kept' }, phaserCannon: {} } }));
-        expect(store.load()).toEqual({ cards: { flare: { note: 'Kept' } } });
+        // Earlier versions' presets are dropped, as is a system or setup that isn't understood.
+        fs.writeFileSync(file, JSON.stringify({
+            current: 3,
+            system: 'bridge',
+            setup: { enemyMove: 'dance', ally: true },
+            cards: { flare: { status: 'maybe', note: 'Kept' }, phaserCannon: {}, matchCourse: { preset: 'live' } },
+        }));
+        expect(store.load()).toEqual({ setup: { enemyMove: 'still', enemiesFire: false, ally: true, damageSystems: false }, cards: { flare: { note: 'Kept' } } });
     });
 
     it('leaves a file it can\'t read alone', () => {

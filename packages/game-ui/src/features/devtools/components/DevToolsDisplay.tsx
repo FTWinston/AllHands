@@ -35,6 +35,8 @@ type Props = {
     cardRange: CardRangeInfo | null;
     /** Loads the card range, to try out this card. */
     goToCard: (cardType: CardType) => void;
+    /** Only tries this system's cards on the card range, or every system's. */
+    setCardRangeSystem: (system: ShipSystem | null) => void;
     /** In the lobby there are no ships yet, so only the encounter selector is offered. */
     inLobby?: boolean;
 };
@@ -156,6 +158,7 @@ export const DevToolsDisplay: FC<Props> = (props) => {
                         { id: 'cardRange', label: 'Card Range', content: (
                             <CardRangeList
                                 info={props.cardRange}
+                                setSystem={props.setCardRangeSystem}
                                 go={(cardType) => {
                                     props.goToCard(cardType);
                                     props.setOpen(false);
