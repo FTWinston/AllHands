@@ -1,17 +1,20 @@
 import fs from 'fs';
 import path from 'path';
-import { isCardRangePreset, isCardRangeStatus, type CardRangePreset, type CardRangeStatus } from 'common-data/features/cards/types/CardRangeInfo';
+import { isCardRangeStatus, parseCardRangeSetup, type CardRangeSetup, type CardRangeStatus } from 'common-data/features/cards/types/CardRangeInfo';
+import { shipSystems, type ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 
-/** How trying out one card went, and the preset chosen for it, if it isn't the default. */
+/** How trying out one card went. */
 export interface CardRangeEntry {
     status?: CardRangeStatus;
     note?: string;
-    preset?: CardRangePreset;
 }
 
-/** What's kept of the card range between games: the card last tried, and how each card went. */
+/** What's kept of the card range between games: the card last tried, which system's cards are being tried, the setup, and how each card went. */
 export interface CardRangeProgress {
     current?: string;
+    /** Only this system's cards are being tried. Left out, every system's are. */
+    system?: ShipSystem;
+    setup?: CardRangeSetup;
     cards: Record<string, CardRangeEntry>;
 }
 
@@ -72,20 +75,28 @@ export function createFileStore(filePath: string): CardRangeStore {
 
 /** Keeps only what's understood of a progress file, dropping anything else. */
 function parseProgress(value: unknown): CardRangeProgress {
-    const raw = (value ?? {}) as { current?: unknown; cards?: unknown };
+    const raw = (value ?? {}) as { current?: unknown; system?: unknown; setup?: unknown; cards?: unknown };
     const progress: CardRangeProgress = { cards: {} };
 
     if (typeof raw.current === 'string') {
         progress.current = raw.current;
     }
 
+    if (shipSystems.includes(raw.system as ShipSystem)) {
+        progress.system = raw.system as ShipSystem;
+    }
+
+    if (raw.setup !== undefined) {
+        progress.setup = parseCardRangeSetup(raw.setup);
+    }
+
     if (raw.cards && typeof raw.cards === 'object') {
         for (const [cardType, rawEntry] of Object.entries(raw.cards as Record<string, unknown>)) {
-            const { status, note, preset } = (rawEntry ?? {}) as Record<string, unknown>;
+            // Earlier versions kept a preset for each card, in place of the setup, which is dropped.
+            const { status, note } = (rawEntry ?? {}) as Record<string, unknown>;
             const entry: CardRangeEntry = {
                 ...(isCardRangeStatus(status) && { status }),
                 ...(typeof note === 'string' && note !== '' && { note }),
-                ...(isCardRangePreset(preset) && { preset }),
             };
 
             if (Object.keys(entry).length > 0) {

@@ -6,7 +6,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.4em;
-    max-width: 34em;
+    max-width: 40em;
     padding: 0.5em 0.75em;
     background: rgba(0, 0, 0, 0.75);
     font-size: 0.8em;
@@ -52,13 +52,23 @@
     gap: 0.4em;
 }
 
-.preset {
-    flex: 1;
-    min-width: 12em;
+.select {
     font: inherit;
 }
 
+.label {
+    opacity: 0.75;
+    min-width: 4.5em;
+}
+
+.extras {
+    opacity: 0.85;
+    font-style: italic;
+}
+
 .note {
+    flex: 1;
+    min-width: 10em;
     font: inherit;
     padding: 0.2em 0.4em;
 }

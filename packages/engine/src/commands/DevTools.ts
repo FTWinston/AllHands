@@ -48,7 +48,7 @@ export interface DevCommand<TMessage> {
 
 const cardTypes = Object.keys(cardDefinitions) as CardType[];
 const systemEffectTypes = Object.keys(systemEffectDefinitions) as SystemEffectType[];
-const cardRangeActions = ['go', 'step', 'replay', 'reset', 'mark', 'preset'] as const satisfies readonly CardRangeCommand['action'][];
+const cardRangeActions = ['go', 'step', 'replay', 'reset', 'mark', 'filter', 'setup'] as const satisfies readonly CardRangeCommand['action'][];
 
 /** Infers a command's message from its `accepts`. */
 function devCommand<TMessage>(command: DevCommand<TMessage>): DevCommand<TMessage> {
