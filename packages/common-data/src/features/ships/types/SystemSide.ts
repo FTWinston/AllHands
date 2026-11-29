@@ -1,4 +1,4 @@
-import { clampAngle } from 'src/features/space/utils/vectors';
+import { clampAngle } from '../../space/utils/vectors';
 import { CrewRoleName } from './CrewRole';
 import { ShipSystem } from './ShipSystem';
 
