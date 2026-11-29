@@ -1,4 +1,5 @@
 import { Meta, StoryObj } from '@storybook/react';
+import { getDefaultSystemSide, getSideAspect } from 'common-data/features/ships/types/SystemSide';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { TacticalTarget as Component } from './TacticalTarget';
 
@@ -26,7 +27,19 @@ export const TacticalTarget: Story = {
         appearance: 'swallowtail-interceptor',
         targetNumber: 1,
         totalTargets: 3,
-        subTargets: [{ id: 'helm', system: 'helm', aspect: 0 }, { id: 'tactical', system: 'tactical', aspect: Math.PI }],
+        subTargets: [{ id: 'helm', system: 'helm', aspect: getSideAspect('stern') }, { id: 'tactical', system: 'tactical', aspect: getSideAspect('bow') }],
+    },
+};
+
+/**
+ * Every crew system identified, each on its own side of the ship, with the target seen from straight ahead:
+ * its engines, at the stern, are on its far side, so can't be aimed at.
+ */
+export const SystemSides: Story = {
+    args: {
+        ...TacticalTarget.args,
+        subTargets: (['tactical', 'science', 'engineer', 'helm'] as const).map(system => ({ id: system, system, aspect: getSideAspect(getDefaultSystemSide(system)!) })),
+        targetAspect: getSideAspect('bow'),
     },
 };
 

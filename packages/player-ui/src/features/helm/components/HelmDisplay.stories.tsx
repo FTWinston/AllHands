@@ -5,7 +5,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { useLoopingKeyframes } from 'common-ui/hooks/useLoopingKeyframes';
 import { useWeaponEffects } from 'common-ui/hooks/useWeaponEffects';
 import { useMemo, useState } from 'react';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
 import { HelmDisplay as Component } from './HelmDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -144,12 +144,63 @@ export const WithMomentum: Story = {
         ...UI.args,
         momentumLevel: 3,
         momentumFade: { startTime: Date.now() - 30_000, endTime: Date.now() + 30_000 },
+        evasion: 9,
         cards: [
             { id: 1, type: 'burn' },
             { id: 2, type: 'punchIt' },
             { id: 3, type: 'drift' },
             { id: 4, type: 'slowAndSteady' },
         ],
+    },
+};
+
+/** A maneuver has just ended, so following on now would add a level of Momentum, even from none. The ring drains over the 2s window, which in a story only starts at load. */
+export const FollowOn: Story = {
+    args: {
+        ...UI.args,
+        momentumLevel: 0,
+        followOn: { startTime: Date.now(), endTime: Date.now() + 600_000 },
+        evasion: 0,
+    },
+};
+
+/** The ship is flying a maneuver, so the evasion beside Momentum is lit, with Momentum's bonus in it. */
+export const ManeuveringEvasion: Story = {
+    args: {
+        ...UI.args,
+        momentumLevel: 2,
+        activeManeuver: { startTime: Date.now(), endTime: Date.now() + 600_000, power: 2 },
+        evasion: 36,
+    },
+};
+
+/** Pressing the Momentum readout explains how Momentum works. */
+export const MomentumHelp: Story = {
+    args: {
+        ...UI.args,
+        momentumLevel: 2,
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByRole('button', { name: /Momentum 2 of 5/ }));
+        const popup = await within(document.body).findByText(/adds a level/);
+        await expect(popup).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(within(document.body).queryByText(/adds a level/)).toBeNull());
+    },
+};
+
+/** Pressing the Evasion readout explains it, and that a ship that isn't maneuvering has little or none. */
+export const EvasionHelp: Story = {
+    args: {
+        ...UI.args,
+        evasion: 6,
+        momentumLevel: 2,
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByRole('button', { name: /Evasion 6%, not maneuvering/ }));
+        await expect(await within(document.body).findByText(/little or none/)).toBeInTheDocument();
     },
 };
 

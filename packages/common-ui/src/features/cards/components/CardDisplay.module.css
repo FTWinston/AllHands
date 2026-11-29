@@ -150,6 +150,56 @@
   border-color: var(--energy-mid);
 }
 
+/* The stats at the foot of the picture, either side of the rarity marker, which hang half over its bottom edge the same way. */
+.evasion, .momentum {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: end;
+  translate: 0 50%;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0 0.4em 0 0.25em;
+  font-size: 0.9em;
+  line-height: 1.2em;
+  font-weight: bold;
+  font-family: monospace;
+  color: var(--grey-lightest);
+  background-color: var(--grey-darkest);
+  border: solid var(--grey-mid) 0.08em;
+  border-radius: 0.6em;
+  pointer-events: none;
+}
+
+.evasion {
+  justify-self: start;
+  margin-left: 0.3em;
+}
+
+.evasionIcon {
+  width: 1em;
+  height: 1em;
+  fill: var(--energy-mid);
+  stroke: var(--energy-light);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.momentum {
+  justify-self: end;
+  margin-right: 0.3em;
+  color: var(--primary-lightest);
+  border-color: var(--primary-mid);
+}
+
+.momentumIcon {
+  width: 0.9em;
+  height: 0.9em;
+  fill: var(--primary-light);
+}
+
 /* Centred on the card's top border, just right of the power cost, and shaped like a lit pip of science's Insight meter. */
 .insightCost {
   position: absolute;

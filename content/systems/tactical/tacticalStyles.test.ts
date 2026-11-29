@@ -695,7 +695,8 @@ describe('Tractor Beam', () => {
 describe('Exploit', () => {
     it('adds 6 damage for each negative effect on the system a shot is aimed at, and none to a shot that isn\'t aimed', () => {
         const { enemy, tactical, play, load } = createFight(['phaserCannon']);
-        tactical.setSystemSubTargets(enemy.id, ['helm', 'tactical']);
+        // The enemy has its back to the ship, so its engines and sensors can be aimed at (its weapons, at its bow, can't).
+        tactical.setSystemSubTargets(enemy.id, ['helm', 'science']);
         const slot = load('phaserCannon', 0);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
         const enemyHelm = enemy.engineerState.systems.find(tile => tile.system === 'helm')!;
@@ -709,7 +710,7 @@ describe('Exploit', () => {
         expect(slot.modified).toBe(true);
 
         tactical.playWeapon(slot, 'phaserCannon', `${enemy.id}:helm`);
-        tactical.playWeapon(slot, 'phaserCannon', `${enemy.id}:tactical`);
+        tactical.playWeapon(slot, 'phaserCannon', `${enemy.id}:science`);
         tactical.playWeapon(slot, 'phaserCannon', enemy.id);
 
         expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([20 + 6 * 2, 20, 20]);

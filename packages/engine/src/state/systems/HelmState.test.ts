@@ -182,6 +182,83 @@ describe('Momentum', () => {
         expect(momentum()).toBe(0);
     });
 
+    it('opens a follow-on window for 2s when a maneuver is flown to its end, and closes it once it has been used or has run out', () => {
+        const { state, helm, run, flyAhead, runUntilManeuverEnds } = createShip();
+        expect(helm.followOn).toBeNull();
+
+        flyAhead(3);
+        expect(helm.followOn).toBeNull();
+        runUntilManeuverEnds();
+        expect(helm.followOn).not.toBeNull();
+        expect(helm.followOn!.endTime - helm.followOn!.startTime).toBe(momentumWindow);
+        expect(helm.followOn!.startTime).toBe(state.currentTime);
+
+        // Starting the next maneuver in time uses it up.
+        run(500);
+        expect(helm.followOn).not.toBeNull();
+        expect(flyAhead(3)).toBe(true);
+        expect(helm.followOn).toBeNull();
+
+        // Leaving it too late lets it close.
+        runUntilManeuverEnds();
+        run(1500);
+        expect(helm.followOn).not.toBeNull();
+        run(1000);
+        expect(helm.followOn).toBeNull();
+    });
+
+    it('opens no follow-on window after a maneuver that was replaced, cancelled, or too short to count', () => {
+        const { state, ship, helm, run, flyAhead, runUntilManeuverEnds } = createShip();
+
+        flyAhead(10);
+        run(2000);
+        const strafe = helm.hand.find(card => card.type === 'strafe')!;
+        const position = ship.getPosition(state.currentTime);
+        expect(helm.playCard(strafe.id, 'strafe', 'location', `${position.x},2`)).not.toBeNull();
+        expect(helm.followOn).toBeNull();
+
+        run(2000);
+        helm.cancelActiveManeuver();
+        state.tick(100);
+        expect(helm.activeManeuver).toBeNull();
+        expect(helm.followOn).toBeNull();
+
+        // A hop that took less than a second, after a Slow & Steady that was flown to its end and let the window close.
+        expect(flyAhead(3)).toBe(true);
+        runUntilManeuverEnds();
+        run(3000);
+        const hop = helm.hand.find(card => card.type === 'strafe')!;
+        const at = ship.getPosition(state.currentTime);
+        expect(helm.playCard(hop.id, 'strafe', 'location', `${at.x + 0.3},${at.y}`)).not.toBeNull();
+        runUntilManeuverEnds();
+        expect(helm.followOn).toBeNull();
+    });
+
+    it('syncs the evasion that hit rolls use: the maneuver flown, plus Momentum, and nothing but Momentum without one', () => {
+        const { state, helm, runUntilManeuverEnds } = createShip();
+        state.tick(100);
+        expect(helm.currentEvasion).toBe(0);
+
+        // Slow & Steady has none of its own.
+        helm.adjustEffectLevel('momentum', 2);
+        state.tick(100);
+        expect(helm.currentEvasion).toBe(helm.evasion);
+        expect(helm.currentEvasion).toBe(6);
+
+        // A Strafe has 15.
+        const strafe = helm.hand.find(card => card.type === 'strafe')!;
+        expect(helm.playCard(strafe.id, 'strafe', 'location', '1,2')).not.toBeNull();
+        state.tick(100);
+        expect(helm.currentEvasion).toBe(helm.evasion);
+        expect(helm.currentEvasion).toBe(21);
+
+        // Once it ends, it's all but gone.
+        runUntilManeuverEnds();
+        helm.adjustEffectLevel('momentum', -2);
+        state.tick(100);
+        expect(helm.currentEvasion).toBe(0);
+    });
+
     it('is capped at its highest level', () => {
         const { helm, flyAhead, momentum } = createShip();
 

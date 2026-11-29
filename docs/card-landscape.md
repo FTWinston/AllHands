@@ -96,7 +96,7 @@ Helm's job is deciding where the ship is and what it's showing the enemy. Slow &
 |---|---|---|---|---|
 | **Gun Platform** (reliable) | Deliberate, and the other stations do better for it | none: posture | `steadyPlatform` | Low evasion |
 | **Slipstream** (risky) | Never stop moving; each manoeuvre feeds the next | **Momentum**, on helm | `momentum` | Bleeds away when the ship sits still, and with each hit |
-| **Shadow** (technical) | Fly relative to another ship, not to a point | none: relative position | none yet | Needs the other ship to behave |
+| **Dogfighting** (technical) | Fly relative to another ship, not to a point | none: relative position | none yet | Needs the other ship to behave |
 
 ### Gun Platform
 
@@ -104,33 +104,36 @@ Helm's job is deciding where the ship is and what it's showing the enemy. Slow &
 |---|---|
 | Slow & Steady | Turn towards a point, then fly straight to it. |
 | Back Away | Turn away from a point, then reverse slowly to it. |
-| Pivot | Turn quickly on the spot to face a point: twice as fast as anything else turns. |
-| Strafe | Move a short way without turning. |
-| Lock On | Pick a hostile ship: stop, and keep facing it for 8s. Weapons are more accurate meanwhile. |
-| Stand Off | Pick a hostile ship: for 12s, keep facing it, backing away to keep at least 8 units off (or the range it started at, if further). It never closes in. |
-| Broadside | Turn to face the point, then a brisk move that swings side-on halfway (towards the nearest hostile) and straightens up by the end, sweeping the guns across whatever is beside the path. |
+| Pivot | Turn quickly on the spot to face a point: twice as fast as anything else turns. Tagged `steadyPlatform`. |
+| Strafe | Move a short way without turning. Tagged `steadyPlatform`. |
+| Lock On | Pick a hostile ship: stop, and keep facing it for 8s. Weapons are more accurate meanwhile. Tagged `steadyPlatform`. |
+| Stand Off | Pick a hostile ship: for 9s, keep facing it, backing away to keep at least 8 units off (or the range it started at, if further). It never closes in. Tagged `steadyPlatform`. |
+| Broadside | Turn to face the point, then a brisk move that swings side-on halfway (towards the nearest hostile) and straightens up by the end, sweeping the guns across whatever is beside the path. Tagged `steadyPlatform`. |
+| Hold Fast | Uncommon, and not a manoeuvre, so it doesn't replace the one being flown or count as starting one. Only while a Gun Platform manoeuvre (one tagged `steadyPlatform`) is being flown: makes it last 6s longer, and weapons 10% more accurate until it ends. A manoeuvre that flies to a point or turns to a facing (Pivot, Strafe, Broadside) ends with the ship holding still there for the extra time, as Lock On does but with no target, so Momentum's follow-on window opens after the hold. Stacks if played again. Wants `steadyPlatform`: the payoff the style was missing. |
+| Bring About | Uncommon. The bridge between Slipstream and Gun Platform: needs at least 1 Momentum and spends all of it (drawing a card), to snap round onto a hostile ship (faster than Pivot) and hold it in the sights for 2s plus 1s per level spent, weapons 5% more accurate per level. Provides `steadyPlatform` (so Hold Fast can extend it) and wants `momentum`. |
 
 ### Slipstream
 
-Momentum is gained by starting a manoeuvre soon after the last one ended. Starting one while another is still being flown replaces it, and gains nothing: the aim is to follow straight on, within 2s of the last one finishing. A ship sitting still loses a level every 3s (so the 2s to follow on in costs nothing), and a hit knocks one off. Every card that spends Momentum draws a card, so a burst of manoeuvres that builds it up and cashes it in leaves something to keep going with. Each level makes manoeuvres faster and the ship harder to hit, and counts towards helm's power when breaking free of a tractor beam. Helm sees its Momentum on the helm screen.
+Momentum is gained by starting a manoeuvre soon after the last one ended. Starting one while another is still being flown replaces it, and gains nothing (Snap Roll is the exception): the aim is to follow straight on, within 2s of the last one finishing. A ship sitting still loses a level every 3s (so the 2s to follow on in costs nothing), and a hit knocks one off. Every card that spends Momentum draws a card, so a burst of manoeuvres that builds it up and cashes it in leaves something to keep going with. Each level makes manoeuvres faster and the ship harder to hit, and counts towards helm's power when breaking free of a tractor beam. Helm sees its Momentum on the helm screen.
 
 | Card | Kind | Effect |
 |---|---|---|
 | Burn | Builder | A fast straight move. +2 Momentum. |
 | Thruster Kick | Builder | Cheap (1). A quick hop of 4-8 units to a point within 45 degrees ahead, turning on the move. +1 Momentum: the card for keeping a chain going. |
 | Zig-Zag | Route | Wide, fast swings from side to side towards a point, facing it. Longer moves have more legs, not wider ones. |
-| Sweep | Route | Curve anticlockwise or clockwise to a point, in an even arc. |
+| Sweep | Route | Curve anticlockwise or clockwise to a point, in an even arc, swinging round over the last part of it to finish facing the closest hostile. 20 evasion. |
 | Sharp Turn | Route | Carry straight on for 3 units without turning first, then turn hard onto the point. High evasion. |
 | Punch It | Payoff | Race to a point within 45 degrees of the way the ship faces, turning on the move. Fast, and faster with more evasion for each level of Momentum. Spends half of it. |
 | Drift | Payoff | Cut the engines: slide on the way the ship is moving, further with more Momentum, while turning to face a point. Spends all of it. |
 | Juke | Payoff | Spend 2 Momentum on a sharp sidestep away from the nearest hostile. Every ship aiming at this one loses its aim. Greyed out without the Momentum, as Drift is with none. |
+| Snap Roll | Builder | Cheap (1), and only playable while another manoeuvre is being flown (greyed out otherwise). Cuts it short with a quick 0.7s roll 2 units to the side, across the way the ship is going and away from the nearest hostile, keeping its facing. 35 evasion. It counts as that manoeuvre ending: +1 Momentum as a follow-on would, and when it finishes the 2s window opens even though it's short, so Burn → Snap Roll → next manoeuvre chains. Cutting short another Snap Roll, or any manoeuvre too short to follow on from, gains nothing. Where Juke spends Momentum to sidestep, Snap Roll builds it, and needs something to interrupt. |
 | Overdrive | Builder | Rare, and not a manoeuvre. For 15s, every manoeuvre started gains an extra level of Momentum, and puts 1 Flux on the helm system for engineer to deal with. |
 
 ### Evasive Maneuvers
 
 A choice of three set patterns, Alpha, Beta and Gamma, each 8s long, looping back across their own paths, and ending in a known place and facing, never far from where they started: Alpha loops to starboard and carries on, Beta breaks to starboard and cuts back to beside its start, and Gamma hooks to port and comes back facing the way it came. High evasion while flying them, but the ship's own weapons are less accurate. It sits outside the three styles.
 
-### Shadow
+### Dogfighting
 
 These are ship-targeted cards: dragging one over a hexagon on the helm map picks the nearest eligible ship to it and highlights it before the card is dropped, and the server checks the choice again. They re-plan the ship's motion every moment while they last.
 
@@ -140,9 +143,12 @@ These are ship-targeted cards: dragging one over a hexagon on the helm map picks
 | Circle Strafe | Rare. Close to 6 units from the target and circle it at a steady 1.4 units a second for 14s (about half way round), facing it. |
 | Interpose | For 8s, hold the point between a friendly ship and the hostile ship nearest it. Shots at the friendly ship hit you instead while you're in the way. |
 | Shadow | For 8s, stay just behind the target, facing it. While you're in its rear arc, its evasion doesn't count against your weapons. |
+| Work the Angle | Uncommon choice of bow, port or starboard: for 8s, keep 4 units off that side of the target, facing it. While within 45 degrees of straight out from that side, your weapons are 15% more accurate against the systems on it. Helm can't see which systems are where, so tactical has to call the side. |
 | Slingshot | A location card: fly at the nearest hostile, whip round its far side, and out to the point. +2 Momentum. |
 | Attack Run | Make a pass at the target, facing it: in alongside it, then round behind it. Tactical has extra power meanwhile. |
-| Pirouette | Rare. Spend 3 Momentum to dart in to 2 units from the target, swing half way round it (passing behind it), facing it all the way, and stop on its far side. Bridges Shadow and Slipstream. |
+| Pirouette | Rare. Spend 3 Momentum to dart in to 2 units from the target, swing half way round it (passing behind it), facing it all the way, and stop on its far side. Bridges Dogfighting and Slipstream. |
+
+Each crew system is on one side of its ship: by default weapons at the bow, engines at the stern, sensors to port and engineering to starboard (a design can move one with its system setup's `side`). A system can be hit from anywhere but within 60 degrees of straight out from the opposite side, where tactical sees it as obscured: so a ship coming head-on can't hit the target's engines, which is what Shadow and Work the Angle are for. The hull and reactor are on no side.
 
 Brace moved to engineer, as Brace for Impact. Hard Brake, Hold Steady (merged into Lock On), Match Course, Evasive Pattern, Break Away and Hairpin were cut (Hairpin as Sharp Turn can already turn right round): Momentum now helps break a tractor beam instead, and Juke took Break Away's loss of aim.
 
@@ -259,7 +265,7 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Fabricate | Engineer | Reserve | Put an expendable copy of the top card of a system's deck into that station's hand. |
 | Firing Solution | Science | Analyst | Tactical gets an expendable accuracy card (above). |
 | Plotted Course | Science | Analyst | Helm gets an expendable, fast, high-evasion manoeuvre (aimed by helm, rather than flying automatically to the scanned ship's blind side). |
-| Attack Run | Helm | Slipstream | While this manoeuvre lasts, tactical's cards cost 1 less. |
+| Attack Run | Helm | Dogfighting | While this manoeuvre lasts, tactical has 1 more power. |
 | Tracer Round | Tactical | Saboteur | A weapon modifier: a hit reveals that system to science, with no scan card. |
 | All Hands | everyone | none | Planned. An expendable card dealt to each station. If all four are played within 5s, something big happens. Auto-destruct's Confirm cards show cards can be dealt across stations like this. |
 
@@ -268,6 +274,7 @@ A few, not many: about a third of a deck should be better when someone else acts
 | One station's style | Another's | Why |
 |---|---|---|
 | Helm: Gun Platform | Tactical: Alpha Strike | Lock On keeps the target in arc while Lock builds, and its accuracy makes the volley land. |
+| Helm: Dogfighting | Tactical: Saboteur | Tactical picks the system and calls its side, and Work the Angle or Shadow gets the ship there. |
 | Helm: Slipstream | Tactical: Gun Line | Wide arcs and cheap shots suit a ship that never stops. |
 | Engineer: Reserve | Tactical: Alpha Strike | Discharge on tactical pays for the cards the volley needs. |
 | Engineer: Redline | Helm: Slipstream | Both are living on borrowed time, and Hot Start keeps manoeuvres coming. |

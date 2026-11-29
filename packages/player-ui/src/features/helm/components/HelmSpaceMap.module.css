@@ -34,6 +34,13 @@
     bottom: 37em;
 }
 
+/* Beside the Momentum readout, to its left. */
+.evasion.evasion {
+    position: absolute;
+    right: 4.5em;
+    bottom: 37em;
+}
+
 .zoomIn {
     bottom: 33em;
 }

@@ -54,6 +54,10 @@ export const CardDisplay: FC<Props> = (props) => {
 
                 {props.slotted || props.parameters['insightCost'] === undefined ? null : <InsightCost />}
 
+                {props.slotted || props.parameters['evasion'] === undefined ? null : <EvasionStat />}
+
+                {props.slotted ? null : <MomentumMarker />}
+
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 
                 {props.slotted || !props.rarity || props.rarity === 'common' ? null : <RarityMarker rarity={props.rarity} />}
@@ -80,6 +84,69 @@ const InsightCost: FC = () => {
     return (
         <div className={styles.insightCost} role="img" aria-label={`Costs ${insightCost} Insight`} title={`Costs ${insightCost} Insight`}>
             <Parameter name="insightCost" />
+        </div>
+    );
+};
+
+/** Reads a numeric card parameter, with any modifier on it, or undefined if the card doesn't have it. */
+function useParameterValue(name: string): number | undefined {
+    const { parameters, modifiers } = useContext(CardParametersContext);
+    const base = parameters?.[name];
+    return typeof base === 'number' ? base + (modifiers?.[name] ?? 0) : undefined;
+}
+
+/**
+ * The evasion of a maneuver, at the foot of the left of its picture: how much less likely an enemy's shots are to hit the ship while it's flown.
+ * It's shown even when it's 0, as that's what tells a card that doesn't dodge from one that does.
+ */
+const EvasionStat: FC = () => {
+    const evasion = useParameterValue('evasion') ?? 0;
+    const label = `Evasion ${evasion}`;
+
+    return (
+        <div className={styles.evasion} role="img" aria-label={label} title={label}>
+            <svg className={styles.evasionIcon} viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2.5 20.5 5.5V12c0 4.6-3.4 8.2-8.5 9.9C6.9 20.2 3.5 16.6 3.5 12V5.5Z" />
+            </svg>
+            <Parameter name="evasion" />
+        </div>
+    );
+};
+
+/**
+ * Marks a card that builds or spends Momentum, at the foot of the right of its picture, with how much where that's fixed.
+ * Which cards do is read from their parameters, as the synergy tags that also say so are only known to the engine.
+ */
+const MomentumMarker: FC = () => {
+    const gained = useParameterValue('momentum');
+    const spent = useParameterValue('momentumCost');
+    const needed = useParameterValue('minMomentum');
+    const speedScales = useParameterValue('speedPerMomentum') !== undefined;
+    const evasionScales = useParameterValue('evasionPerMomentum') !== undefined;
+
+    let amount: string | null = null;
+    let label: string;
+    if (gained !== undefined && gained > 0) {
+        amount = `+${gained}`;
+        label = `Gains ${gained} Momentum`;
+    } else if (spent !== undefined && spent > 0) {
+        amount = `−${spent}`;
+        label = `Spends ${spent} Momentum`;
+    } else if (needed !== undefined && needed > 0) {
+        amount = `${needed}+`;
+        label = `Needs ${needed} Momentum, and spends it`;
+    } else if (speedScales || evasionScales) {
+        label = 'Better with Momentum';
+    } else {
+        return null;
+    }
+
+    return (
+        <div className={styles.momentum} role="img" aria-label={label} title={label}>
+            <svg className={styles.momentumIcon} viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 5 12 12 3 19ZM12 5 21 12 12 19Z" />
+            </svg>
+            {amount}
         </div>
     );
 };

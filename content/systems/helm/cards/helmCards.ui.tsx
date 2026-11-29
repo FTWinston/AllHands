@@ -5,6 +5,23 @@ import { WarpAwayIcon } from 'common-ui/icons/cards/WarpAway';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { cards as sharedCards } from './helmCards.shared';
 
+/** What each Work the Angle option says, for the side it keeps off. */
+const workTheAngleDescription = (side: string) => (
+    <>
+        For
+        {' '}
+        <Parameter name="duration" />
+        {' '}
+        seconds, keep off the target ship&apos;s
+        {' '}
+        {side}
+        , facing it. While you are there, your weapons are
+        {' '}
+        <Parameter name="accuracy" />
+        % more accurate against the systems on that side.
+    </>
+);
+
 export const cards = defineUiCards(sharedCards, {
     warpAway: {
         name: 'Warp Away',
@@ -46,17 +63,17 @@ export const cards = defineUiCards(sharedCards, {
     },
     sweep: {
         name: 'Sweep',
-        description: 'Curve towards a point, turning early on and finishing with a short straight run.',
+        description: 'Curve towards a point, swinging round to finish facing the closest hostile ship.',
         image: <ExampleIcon />,
     },
     sweepLeft: {
         name: 'Sweep Left',
-        description: 'Curve left towards a point, turning early on and finishing with a short straight run.',
+        description: 'Curve left towards a point, swinging round to finish facing the closest hostile ship.',
         image: <ExampleIcon />,
     },
     sweepRight: {
         name: 'Sweep Right',
-        description: 'Curve right towards a point, turning early on and finishing with a short straight run.',
+        description: 'Curve right towards a point, swinging round to finish facing the closest hostile ship.',
         image: <ExampleIcon />,
     },
     pivot: {
@@ -131,6 +148,21 @@ export const cards = defineUiCards(sharedCards, {
             <Parameter name="distance" />
             {' '}
             units, away from the nearest hostile ship, and draw a card. Every ship aiming at this one loses its aim: Lock on it is dropped, and weapons that hold aim start over.
+        </>,
+        image: <ExampleIcon />,
+    },
+    snapRoll: {
+        name: 'Snap Roll',
+        description: <>
+            Only during another maneuver. Cut it short with a quick roll
+            {' '}
+            <Parameter name="distance" />
+            {' '}
+            units to the side, away from the nearest hostile ship. Counts as finishing that maneuver, so it gains
+            {' '}
+            <Parameter name="momentum" />
+            {' '}
+            Momentum, and the next maneuver can follow on.
         </>,
         image: <ExampleIcon />,
     },
@@ -239,6 +271,38 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
+    holdFast: {
+        name: 'Hold Fast',
+        description: <>
+            Only while flying Pivot, Strafe, Broadside, Lock On, Stand Off or Bring About. Make it last
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds longer, holding still where it ends, and the ship's weapons
+            {' '}
+            <Parameter name="accuracy" />
+            % more accurate until it ends.
+        </>,
+        image: <ExampleIcon />,
+    },
+    bringAbout: {
+        name: 'Bring About',
+        description: <>
+            Spend all Momentum to snap round onto the target ship and hold it in your sights for
+            {' '}
+            <Parameter name="baseDuration" />
+            {' '}
+            seconds, plus
+            {' '}
+            <Parameter name="durationPerMomentum" />
+            {' '}
+            for each level spent. The ship's weapons are
+            {' '}
+            <Parameter name="accuracyPerMomentum" />
+            % more accurate for each level. Draws a card.
+        </>,
+        image: <ExampleIcon />,
+    },
     orbit: {
         name: 'Orbit',
         description: <>
@@ -301,6 +365,26 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             degrees of straight behind it, its evasion doesn't count against your weapons.
         </>,
+        image: <ExampleIcon />,
+    },
+    workTheAngle: {
+        name: 'Work the Angle',
+        description: 'Keep off the bow, port or starboard side of the target ship, facing it, so your weapons can get at the systems on that side.',
+        image: <ExampleIcon />,
+    },
+    workTheAngleBow: {
+        name: 'Work the Bow',
+        description: workTheAngleDescription('bow'),
+        image: <ExampleIcon />,
+    },
+    workTheAnglePort: {
+        name: 'Work the Port Side',
+        description: workTheAngleDescription('port side'),
+        image: <ExampleIcon />,
+    },
+    workTheAngleStarboard: {
+        name: 'Work the Starboard Side',
+        description: workTheAngleDescription('starboard side'),
         image: <ExampleIcon />,
     },
     pirouette: {

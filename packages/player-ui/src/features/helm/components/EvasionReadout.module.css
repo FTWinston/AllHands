@@ -1,0 +1,40 @@
+/* The same width as the Momentum readout it sits beside, with the label running up the side beside the number. */
+.evasion {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2em;
+    padding: 0.5em 0.25em;
+    box-sizing: border-box;
+    width: 3em;
+    color: var(--color-lightest);
+    background-color: var(--color-darkest);
+    border: solid var(--color-mid) 1px;
+    corner-shape: bevel;
+    border-radius: 0 1em 0 1em;
+    cursor: pointer;
+}
+
+/* No maneuver being flown: faded, and with a dashed border, so that it reads as nothing to rely on. */
+.idle {
+    color: var(--color-light);
+    border-style: dashed;
+    border-color: var(--color-mid);
+    background-color: transparent;
+}
+
+.label {
+    font-size: 0.65em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+.value {
+    font-size: 0.9em;
+    font-weight: bold;
+    font-family: monospace;
+}

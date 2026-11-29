@@ -261,10 +261,7 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             <Trait trait="expendable" />
             {' '}
-            A plotted course: fly fast to a location, to come at the scanned ship from its blind side. Evasion
-            {' '}
-            <Parameter name="evasion" />
-            %.
+            A plotted course: fly fast to a location, to come at the scanned ship from its blind side.
         </>,
         image: <ExampleIcon />,
     },
