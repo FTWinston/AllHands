@@ -86,11 +86,15 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
     @view(ownShipClientRole)
     @type(['string']) readonly outfitPickers = new ArraySchema<CrewRoleName>();
 
-    /** Whether the crew still has a salvage or outfitting choice to make. The ship can't leave until they've made it. */
+    /**
+     * Whether the crew still has a salvage or outfitting choice to make, or a crew member has cards to sell from a deck that's over its cap.
+     * The ship can't move on until they've done so.
+     */
     get hasUnsettledRewards(): boolean {
         return this.salvage.length > 0
             || this.outfitBundles.length > 0
-            || this.outfitPickers.length > 0;
+            || this.outfitPickers.length > 0
+            || crewRoleNames.some(role => this.getCrewSystem(role).excessDeckCards > 0);
     }
 
     /** Offers the given crew member a choice of cards, at the first sector's outfitting station. */

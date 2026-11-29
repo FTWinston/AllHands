@@ -70,13 +70,11 @@ export interface CrewSystemInfo extends SystemInfo {
     orderableCardIds: IArray<number>;
     /** Cards delivered by this crew member's work order, to choose one of for free. Lost on leaving the station. Empty when there's no delivery. */
     deliveryCards: IArray<CardInstance>;
-    /** The most cards this system's deck can hold, which also caps its health (see `SystemSetupInfo.maxDeckSize`). */
-    maxDeckSize: number;
     /**
-     * Cards this crew member gained while their deck was full, waiting for them to replace a deck card with the first one, or discard it.
-     * Either way, the card that goes is sold (see `cardSellPrice`). Only resolved outside an encounter.
+     * The most cards this system's deck can hold, which also caps its health (see `SystemSetupInfo.maxDeckSize`).
+     * A card gained when it's full still goes into the deck, and the crew member sells cards until it's back down to this.
      */
-    incomingCards: IArray<CardInstance>;
+    maxDeckSize: number;
     /** Cards offered at the first sector's outfitting station, to choose one of for free. Empty elsewhere, and once one is taken. */
     outfitCards: IArray<CardInstance>;
 }

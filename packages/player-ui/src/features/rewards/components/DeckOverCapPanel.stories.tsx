@@ -1,5 +1,5 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
-import { IncomingCardPanel as Component } from './IncomingCardPanel';
+import { DeckOverCapPanel as Component } from './DeckOverCapPanel';
 import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CardInstance } from 'common-data/features/cards/types/CardInstance';
@@ -17,44 +17,41 @@ const deck: Snapshot<CardInstance>[] = [
     { id: 10, type: 'extendedRange' },
     { id: 11, type: 'fullSpread' },
     { id: 12, type: 'siegeLance' },
+    // Just gained.
+    { id: 601, type: 'quantumTorpedo' },
 ];
 
 const meta: Meta<typeof Component> = {
-    title: 'player-ui/Incoming Card Panel',
+    title: 'player-ui/Deck Over Cap Panel',
     component: Component,
     args: {
-        card: { id: 601, type: 'quantumTorpedo' },
-        count: 1,
         deckCards: deck,
         maxDeckSize: 12,
-        replaceDeckCard: fn(),
-        discardIncomingCard: fn(),
+        sellDeckCard: fn(),
     },
 };
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const ReplaceACard: Story = {
+export const SellOne: Story = {
     play: async ({ canvasElement, args }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText(/Your deck holds 12 cards/)).toBeInTheDocument();
-        await expect(within(canvas.getByRole('list', { name: 'Cards to replace' })).getAllByRole('listitem')).toHaveLength(12);
+        await expect(canvas.getByText(/Your deck holds 12 cards. Sell one of these/)).toBeInTheDocument();
+        await expect(within(canvas.getByRole('list', { name: 'Deck cards' })).getAllByRole('listitem')).toHaveLength(13);
 
         await userEvent.click(canvas.getByText('Siege Lance'));
-        await userEvent.click(canvas.getByRole('button', { name: 'Replace' }));
-        await expect(args.replaceDeckCard).toHaveBeenCalledWith(12);
+        await userEvent.click(canvas.getByRole('button', { name: 'Sell for 10' }));
+        await expect(args.sellDeckCard).toHaveBeenCalledWith(12);
     },
 };
 
-export const DiscardIt: Story = {
+export const SellTwo: Story = {
     args: {
-        count: 2,
+        deckCards: [...deck, { id: 602, type: 'phaserCannon' }],
     },
-    play: async ({ canvasElement, args }) => {
+    play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('1 more waiting after this.')).toBeInTheDocument();
-        await userEvent.click(canvas.getByRole('button', { name: 'Discard new card' }));
-        await expect(args.discardIncomingCard).toHaveBeenCalled();
+        await expect(canvas.getByText(/Sell 2 of these/)).toBeInTheDocument();
     },
 };

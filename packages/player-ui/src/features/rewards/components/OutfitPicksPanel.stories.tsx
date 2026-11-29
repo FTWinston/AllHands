@@ -23,7 +23,7 @@ export const ChooseOne: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getByText(/can't leave until every crew member has chosen/)).toBeInTheDocument();
 
-        await userEvent.click(canvas.getByText('Hold Steady'));
+        await userEvent.click(canvas.getByText('Lock On'));
         await userEvent.click(canvas.getByRole('button', { name: 'Take' }));
         await expect(args.takeOutfitCard).toHaveBeenCalledWith(702);
     },

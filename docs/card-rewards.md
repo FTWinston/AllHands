@@ -14,7 +14,7 @@ How crew members gain cards over a run: when, how many, and who decides. A compa
 | In | **Outfitting**, at each sector's start | A guaranteed card for every station |
 | In | **Salvage**, on the map after each successful fight | The crew deciding together who gets the next card |
 | In | **Shops** (with work orders) | Planned, heavier investment in one station, chosen with the route |
-| Out | **Selling**, **scrapping** or **replacing** | Every card that leaves a deck is worth 10 antimatter |
+| Out | **Selling** or **scrapping** | Every card that leaves a deck is worth 10 antimatter |
 
 ## Salvage
 
@@ -22,10 +22,10 @@ After each regular or elite fight whose objective is met, the ship salvages one 
 
 - **Three cards are offered, one for each of three stations.** The fourth station, the one that received the previous salvage, can't benefit, so it **chooses** which of the three the ship takes. It can't grab one for itself, and it doesn't know the other decks well, so it has to ask: "Science, would this help you?"
 - **The chooser can instead scrap all three for 10 antimatter.** Nobody gained a card, so the same station chooses next time. Scrapping isn't new income: any salvaged card could be taken and then sold for 10 at the next station anyway. It just skips that pointless step. A free decline would be a fake option, since taking and selling would always beat it.
-- **The offer shows on the main viewscreen,** in a big panel over the sector map, where every crew member, and a phoneless captain if there is one, can see it and argue for a card. Each offered card shows its station's deck size against its cap (for example "Tactical 12/12"), so the chooser can see when a card would force a swap. Only the chooser's phone has controls. The chooser can hold a button to hide the panel, on their phone and the viewscreen, so the crew can look at the map behind it while deciding.
+- **The offer shows on the main viewscreen,** in a big panel over the sector map, where every crew member, and a phoneless captain if there is one, can see it and argue for a card. Each offered card shows its station's deck size against its cap (for example "Tactical 12/12"), so the chooser can see when a card would make its crew member sell one. Only the chooser's phone has controls. The chooser can hold a button to hide the panel, on their phone and the viewscreen, so the crew can look at the map behind it while deciding.
 - **The chooser role carries across sectors.** The very first salvage of a run has a random chooser. Outfitting doesn't count as salvage.
-- **The card goes to the bottom of the recipient's deck,** like a shop card. If that deck is at its cap, the recipient replaces a card (see below).
-- **It happens on the map, once the ship has warped away.** Helm gets the warp card as soon as the objective is met, as for any encounter, and nobody has to choose under fire from enemies that haven't left yet. On the map the offer covers the chooser's console, and helm doesn't get the route cards until the salvage is settled. That's no hurry, as the ship's systems don't run on the map, and the choice fits the route discussion: "if science gets this, we can skip the science shop." A recipient with a full deck can make room straight away, as replacing a card is allowed on the map.
+- **The card goes to the bottom of the recipient's deck,** like a shop card. If that takes the deck over its cap, the recipient sells a card (see below).
+- **It happens on the map, once the ship has warped away.** Helm gets the warp card as soon as the objective is met, as for any encounter, and nobody has to choose under fire from enemies that haven't left yet. On the map the offer covers the chooser's console, and helm doesn't get the route cards until the salvage is settled. That's no hurry, as the ship's systems don't run on the map, and the choice fits the route discussion: "if science gets this, we can skip the science shop." A recipient whose deck goes over its cap sells a card there and then.
 - **Elites** offer better odds of uncommon and rare cards, rather than more cards. **Failed fights** give no salvage, in line with "fail forward pays nothing".
 - **Later, salvage is drawn from the encounter that was beaten,** where its cards allow: its faction's or theme's cards, and the "cards it wishes existed" from its spec, mixed with the general pool. That makes fights distinct rewards, gives routes a reason to pass particular encounters, and lets sector themes pull decks in different directions from run to run. Until there are enough themed cards, salvage uses the shop pool and rarity weights.
 
@@ -49,16 +49,16 @@ This is the first thing the crew does in a run. It teaches the card-pick screen 
 - **The viewscreen shows the three bundles,** each as a 2×2 grid of its four cards, one per station, with the standout marked. Every crew member's vote shows against the bundle they chose.
 - **Each phone shows only its own station's row:** the card each bundle would give it, with full card text. So every player reads three cards, judges their own row, and argues for it: "Bundle 2 is huge for me." "But bundle 2 gives engineer nothing useful."
 - **Every crew member votes, and a bundle is taken once three of the four agree.** A 2–2 split just means more talking, so there's no tie-break rule.
-- Each card goes to the bottom of its station's deck, and a station at its cap replaces a card as usual.
+- Each card goes to the bottom of its station's deck, and a station over its cap sells a card as usual.
 
 ## Deck cap
 
 Each ship design can set a **`maxDeckSize` for each crew system**, alongside `maxPowerLevel`; otherwise it's 12 (`defaultMaxDeckSize`), as on the starter ship. Later ships can vary this, for example a ship built around a big tactical deck. Hull and reactor don't gain cards, so they don't need a cap.
 
-- **A card that would take a deck past its cap replaces one, and the recipient picks which.** Even when someone else chose the salvage, the recipient still decides what it costs them. The recipient can also discard the new card instead.
-- **The card that leaves pays 10 antimatter,** the same as selling. Every card leaving a deck is worth the same 10, whether it's sold, scrapped or replaced. Otherwise a player with a full deck would sell down to 11 at every station to keep a free slot, which is bookkeeping, not a decision. If late-run income runs too high, lower that one value everywhere rather than making replacing an exception.
+- **A card that takes a deck over its cap still goes into it, and then the recipient sells cards until it's back down to the cap.** They pick which, and the new card can be the one that goes. Even when someone else chose the salvage, the recipient still decides what it costs them. Gaining several at once just means selling several.
+- **Each card sold pays 10 antimatter,** as anywhere else. Every card leaving a deck is worth the same 10, whether it's sold or scrapped. Otherwise a player with a full deck would sell down to 11 at every station to keep a free slot, which is bookkeeping, not a decision. If late-run income runs too high, lower that one value everywhere rather than making a full deck an exception.
 - This applies to every way a card arrives: outfitting, salvage, shops and work-order deliveries.
-- The replace prompt waits on the recipient's phone until it's answered, and doesn't block warping. It should be a single tap from the deck view, because late in a run replacing becomes the normal case.
+- Cards only ever arrive outside fights: at stations, and on the map for salvage. So a deck is never over its cap in a fight. The ship can't move on until it's back down: helm's Warp Away card is held back at a station, and the route cards on the map. The recipient's phone shows their deck with a sell button on each card, as late in a run selling to make room becomes the normal case.
 - **This also caps a system's health,** since max health is card count: a station can't grow tougher than 12 cards. That's a balance change, and it's intentional.
 
 ## Shops and work orders
@@ -77,7 +77,7 @@ Salvage adds about 10 antimatter of value per fight, taken either as a card or a
 
 Each step builds on the one before.
 
-1. **Deck cap.** `maxDeckSize` on each crew system's setup, and the replace-and-refund flow, applied to shop purchases and work-order deliveries.
+1. **Deck cap.** `maxDeckSize` on each crew system's setup, and selling down from over the cap, applied to shop purchases and work-order deliveries.
 2. **Salvage.** The engine offer and chooser on the map after successful fights, scrapping, the viewscreen display, the chooser's controls, and holding back helm's route cards until it's settled. Uses the shop pool at first.
 3. **Outfitting.** A new station kind for the start layer, replacing `'repair'` for the `'start'` role in `SectorGenerator`, which the ship docks at after each sector intro. It repairs, gives each crew member a 1-of-3 pick in sector 1, and offers bundles with voting in later sectors.
 
@@ -101,4 +101,5 @@ Steps 1–3 are built. Themed salvage and retuning are still to do.
 - **Packs to pick between at outfitting (crew, specialist, synergy, refit), agreed by two stations:** a negotiation on phones with no clear default. The synergy pack duplicated work orders and the refit pack duplicated selling.
 - **Giving unclaimed salvage away automatically when the ship warps:** holding back the route cards is simpler.
 - **Choosing salvage before warping away:** enemies that are still withdrawing, or that a survive or protect objective leaves behind, would harry the crew while they choose. Making every hostile break off once the objective is met would fix that, but would take away encounters' own exits, such as running out of range.
+- **Holding a card gained at the cap aside until the crew member replaced a deck card with it, or discarded it:** a separate queue of waiting cards, which had to wait out a fight if one arrived during it. Once every card arrived outside fights, putting it straight into the deck and selling down was simpler.
 - **A viewscreen count of salvages since each station's last card:** players will say when they're missing out, faster than a counter would.
