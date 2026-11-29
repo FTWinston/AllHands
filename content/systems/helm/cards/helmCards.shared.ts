@@ -74,8 +74,8 @@ export const cards = defineCards({
     sweepLeft: {
         targetType: 'location',
         system: 'helm',
-        // Curves anticlockwise, bulging out to the right of the line to the target. Most of the turning is done early, leaving a short final leg.
-        path: { shape: 'sweep', turn: 'left', startOffset: 60 * Math.PI / 180, turnAngle: 100 * Math.PI / 180, turnFraction: 0.8 },
+        // Curves anticlockwise, bulging out to the right of the line to the target: an even curve, as far off the line at the end as at the start.
+        path: { shape: 'sweep', turn: 'left', startOffset: 50 * Math.PI / 180, turnAngle: 100 * Math.PI / 180, turnFraction: 1 },
         baseRotationSpeed: 1,
         baseSpeed: 1,
         parameters: { cost: 2, evasion: 15 },
@@ -83,8 +83,8 @@ export const cards = defineCards({
     sweepRight: {
         targetType: 'location',
         system: 'helm',
-        // Curves clockwise, bulging out to the left of the line to the target. Most of the turning is done early, leaving a short final leg.
-        path: { shape: 'sweep', turn: 'right', startOffset: 60 * Math.PI / 180, turnAngle: 100 * Math.PI / 180, turnFraction: 0.8 },
+        // Curves clockwise, bulging out to the left of the line to the target: an even curve, as far off the line at the end as at the start.
+        path: { shape: 'sweep', turn: 'right', startOffset: 50 * Math.PI / 180, turnAngle: 100 * Math.PI / 180, turnFraction: 1 },
         baseRotationSpeed: 1,
         baseSpeed: 1,
         parameters: { cost: 2, evasion: 15 },
@@ -110,6 +110,21 @@ export const cards = defineCards({
         // momentum: the levels of Momentum gained by playing it
         parameters: { cost: 2, evasion: 10, momentum: 2 },
     },
+    thrusterKick: {
+        targetType: 'location',
+        system: 'helm',
+        // A quick hop to a point ahead of the ship, turning as it goes rather than on the spot first
+        startFacing: CardMotionSegmentFacing.FinalVector,
+        endFacing: CardMotionSegmentFacing.FinalVector,
+        turnWhileMoving: Math.PI / 4,
+        maxBearing: Math.PI / 4,
+        baseRotationSpeed: 1.5,
+        baseSpeed: 2.5,
+        minDistance: 4,
+        maxDistance: 8,
+        // momentum: the levels of Momentum gained by playing it
+        parameters: { cost: 1, evasion: 10, momentum: 1 },
+    },
     punchIt: {
         targetType: 'location',
         rarity: 'uncommon',
@@ -133,14 +148,7 @@ export const cards = defineCards({
         // duration: how long it lasts, in seconds; momentum: the extra levels of Momentum, and flux: the levels of Flux on the helm system, from each maneuver started meanwhile
         parameters: { cost: 1, duration: overdriveDuration / 1000, momentum: overdriveMomentum, flux: overdriveFlux },
     },
-    // Hairpin's and Juke's paths are in common-data (`momentumManeuvers`), so that the helm can preview them
-    hairpin: {
-        targetType: 'no-target',
-        rarity: 'uncommon',
-        system: 'helm',
-        // distance: how far the ship flies back the way it came, once turned; distancePerMomentum: how much further, for each level of Momentum it spends; evasionPerMomentum: extra evasion, while it does, for each level spent
-        parameters: { cost: 2, evasion: 10, distance: 2, distancePerMomentum: 1.5, evasionPerMomentum: 8 },
-    },
+    // Juke's path is in common-data (`momentumManeuvers`), so that the helm can preview it
     juke: {
         targetType: 'no-target',
         system: 'helm',
@@ -216,21 +224,21 @@ export const cards = defineCards({
         targetRelationship: 'hostile',
         system: 'helm',
         // duration: how long the ship keeps its distance, in seconds; range: how far from the target ship it keeps, at least, in units. It keeps the range it starts at, if that's further.
-        parameters: { cost: 2, evasion: 5, duration: 8, range: 8 },
+        parameters: { cost: 2, evasion: 5, duration: 12, range: 8 },
     },
     orbit: {
         targetType: 'ship',
         system: 'helm',
-        // duration: how long the ship keeps circling the target ship, in seconds; momentum: the levels of Momentum gained after every momentumInterval seconds of it
-        parameters: { cost: 2, evasion: 15, duration: 10, momentum: 1, momentumInterval: 3 },
+        // duration: how long the ship takes to circle the target ship once, in seconds; radius: how far from it it circles, in units; momentum: the levels of Momentum gained after every momentumInterval seconds of it
+        parameters: { cost: 2, evasion: 15, duration: 10, radius: 5, momentum: 1, momentumInterval: 3 },
     },
     circleStrafe: {
         targetType: 'ship',
         targetRelationship: 'hostile',
         rarity: 'rare',
         system: 'helm',
-        // duration: how long the ship keeps circling the target ship, facing it all the while, in seconds
-        parameters: { cost: 5, evasion: 15, duration: 8 },
+        // duration: how long the ship takes to circle the target ship once, facing it all the while, in seconds; radius: how far from it it circles, in units
+        parameters: { cost: 5, evasion: 15, duration: 8, radius: 4 },
     },
     interpose: {
         targetType: 'ship',

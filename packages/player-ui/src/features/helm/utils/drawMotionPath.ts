@@ -1,6 +1,16 @@
 import { MotionPathKeyframe } from 'common-data/features/cards/utils/calculateMotionPath';
+import { ObjectAppearance } from 'common-data/features/space/types/ObjectAppearance';
+import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
-import { distance } from 'common-data/features/space/utils/vectors';
+import { clampAngle, determineAngle, distance } from 'common-data/features/space/utils/vectors';
+import { drawObject } from 'common-ui/features/spacemap/utils/drawObject';
+import type { ShipMapStyle } from 'common-ui/objects/mapSvg';
+
+/** How to draw the ship that flies a path, part way along it. */
+export type PartWayShip = {
+    appearance: ObjectAppearance;
+    shipStyle?: ShipMapStyle;
+};
 
 const PATH_COLOR = 'oklch(80% 0.22 200 / 0.75)';
 const ARROWHEAD_COLOR = 'oklch(80% 0.22 200)';
@@ -71,13 +81,13 @@ function getInterpolatedPoint(
  * @param ctx - Canvas rendering context (already transformed to world coordinates)
  * @param keyframes - Array of keyframes defining the motion path
  * @param pixelSize - Size of one pixel in world units (for consistent line widths)
- * @param arrowheadEvery - Draw an arrowhead at every this many keyframes (as well as the last one). Every keyframe by default.
+ * @param ship - The ship flying it, to draw part way along if it will be facing well off the way it's going there.
  */
 export function drawMotionPath(
     ctx: CanvasRenderingContext2D,
     keyframes: readonly MotionPathKeyframe[],
     pixelSize: number,
-    arrowheadEvery = 1
+    ship?: PartWayShip
 ): void {
     if (keyframes.length < 2) {
         return;
@@ -129,6 +139,59 @@ export function drawMotionPath(
             lastMarked = keyframe;
         }
     }
+
+    if (ship) {
+        drawShipPartWay(ctx, keyframes, ship);
+    }
+}
+
+/** How see-through the ship drawn part way along a path is. */
+const partWayShipAlpha = 0.8;
+
+/** How much bigger than the ship itself the ship drawn part way along a path is, so it stands out among the arrowheads. */
+const partWayShipScale = 1.3;
+
+/** How far off the way it's going a ship has to be facing, part way along a path, for that ship to be drawn there, in radians. */
+const partWayShipMinTurn = 20 * Math.PI / 180;
+
+/**
+ * Draw the ship, faded, half way along the path, facing the way it will then, if that's noticeably off the way it's going there.
+ * Arrowheads alone read as the way the path goes, so this makes a maneuver that turns the ship away from its direction of travel (like Broadside) plain.
+ */
+function drawShipPartWay(ctx: CanvasRenderingContext2D, keyframes: readonly MotionPathKeyframe[], ship: PartWayShip) {
+    // Find the point half way along the path, by distance, and the way the path goes there.
+    const lengths = keyframes.slice(1).map((keyframe, index) => distance(keyframes[index], keyframe));
+    const total = lengths.reduce((sum, length) => sum + length, 0);
+    if (total < 0.001) {
+        return;
+    }
+
+    let remaining = total / 2;
+    let index = 0;
+    while (index < lengths.length - 1 && remaining > lengths[index]) {
+        remaining -= lengths[index];
+        index++;
+    }
+
+    const from = keyframes[index];
+    const to = keyframes[index + 1];
+    const fraction = lengths[index] > 0 ? remaining / lengths[index] : 0;
+    const x = from.x + (to.x - from.x) * fraction;
+    const y = from.y + (to.y - from.y) * fraction;
+    const facing = from.angle + clampAngle(to.angle - from.angle) * fraction;
+    const travelling = determineAngle(from, to, facing);
+
+    if (Math.abs(clampAngle(facing - travelling)) < partWayShipMinTurn) {
+        return;
+    }
+
+    ctx.save();
+    ctx.globalAlpha *= partWayShipAlpha;
+    ctx.translate(x, y);
+    ctx.rotate(-facing);
+    ctx.scale(partWayShipScale, partWayShipScale);
+    drawObject(ctx, ship.appearance, RelationshipType.Self, ship.shipStyle);
+    ctx.restore();
 }
 
 /**

@@ -107,7 +107,7 @@ Helm's job is deciding where the ship is and what it's showing the enemy. Slow &
 | Pivot | Turn quickly on the spot to face a point: twice as fast as anything else turns. |
 | Strafe | Move a short way without turning. |
 | Lock On | Pick a hostile ship: stop, and keep facing it for 8s. Weapons are more accurate meanwhile. |
-| Stand Off | Pick a hostile ship: for 8s, keep facing it, backing away to keep at least 8 units off (or the range it started at, if further). It never closes in. |
+| Stand Off | Pick a hostile ship: for 12s, keep facing it, backing away to keep at least 8 units off (or the range it started at, if further). It never closes in. |
 | Broadside | Turn to face the point, then a brisk move that swings side-on halfway (towards the nearest hostile) and straightens up by the end, sweeping the guns across whatever is beside the path. |
 
 ### Slipstream
@@ -117,18 +117,18 @@ Momentum is gained by starting a manoeuvre soon after the last one ended. Starti
 | Card | Kind | Effect |
 |---|---|---|
 | Burn | Builder | A fast straight move. +2 Momentum. |
+| Thruster Kick | Builder | Cheap (1). A quick hop of 4-8 units to a point within 45 degrees ahead, turning on the move. +1 Momentum: the card for keeping a chain going. |
 | Zig-Zag | Route | Wide, fast swings from side to side towards a point, facing it. Longer moves have more legs, not wider ones. |
-| Sweep | Route | Curve anticlockwise or clockwise to a point, turning early, with a short final leg. |
+| Sweep | Route | Curve anticlockwise or clockwise to a point, in an even arc. |
 | Sharp Turn | Route | Carry straight on for 3 units without turning first, then turn hard onto the point. High evasion. |
 | Punch It | Payoff | Race to a point within 45 degrees of the way the ship faces, turning on the move. Fast, and faster with more evasion for each level of Momentum. Spends half of it. |
 | Drift | Payoff | Cut the engines: slide on the way the ship is moving, further with more Momentum, while turning to face a point. Spends all of it. |
-| Hairpin | Payoff | Uncommon. Whip round a half circle, away from the nearest hostile, and fly back the way the ship was facing: 2 units, and further, with more evasion, for each level of Momentum. Spends all of it. |
 | Juke | Payoff | Spend 2 Momentum on a sharp sidestep away from the nearest hostile. Every ship aiming at this one loses its aim. Greyed out without the Momentum, as Drift is with none. |
 | Overdrive | Builder | Rare, and not a manoeuvre. For 15s, every manoeuvre started gains an extra level of Momentum, and puts 1 Flux on the helm system for engineer to deal with. |
 
 ### Evasive Maneuvers
 
-A choice of three set patterns, Alpha, Beta and Gamma, each 8s long with curves and sharp turns, covering 10 or more units, and ending in a known place and facing. High evasion while flying them, but the ship's own weapons are less accurate. It sits outside the three styles.
+A choice of three set patterns, Alpha, Beta and Gamma, each 8s long, looping back across their own paths, and ending in a known place and facing, never far from where they started: Alpha loops to starboard and carries on, Beta breaks to starboard and cuts back to beside its start, and Gamma hooks to port and comes back facing the way it came. High evasion while flying them, but the ship's own weapons are less accurate. It sits outside the three styles.
 
 ### Shadow
 
@@ -136,15 +136,15 @@ These are ship-targeted cards: dragging one over a hexagon on the helm map picks
 
 | Card | Effect |
 |---|---|
-| Orbit | For 10s, circle the target at the current range, side-on to it. Gains Momentum as it goes. |
-| Circle Strafe | Rare. For 8s, circle the target while facing it. |
+| Orbit | Close to 5 units from the target and circle it once over 10s, side-on to it. Gains Momentum as it goes. |
+| Circle Strafe | Rare. Close to 4 units from the target and circle it once over 8s, facing it. |
 | Interpose | For 8s, hold the point between a friendly ship and the hostile ship nearest it. Shots at the friendly ship hit you instead while you're in the way. |
 | Shadow | For 8s, stay just behind the target, facing it. While you're in its rear arc, its evasion doesn't count against your weapons. |
 | Slingshot | A location card: fly at the nearest hostile, whip round its far side, and out to the point. +2 Momentum. |
 | Attack Run | Make a pass at the target, facing it: in alongside it, then round behind it. Tactical has extra power meanwhile. |
 | Pirouette | Rare. Spend 3 Momentum to dart in to 2 units from the target, swing half way round it (passing behind it), facing it all the way, and stop on its far side. Bridges Shadow and Slipstream. |
 
-Brace moved to engineer, as Brace for Impact. Hard Brake, Hold Steady (merged into Lock On), Match Course, Evasive Pattern and Break Away were cut: Momentum now helps break a tractor beam instead, and Juke took Break Away's loss of aim.
+Brace moved to engineer, as Brace for Impact. Hard Brake, Hold Steady (merged into Lock On), Match Course, Evasive Pattern, Break Away and Hairpin were cut (Hairpin as Sharp Turn can already turn right round): Momentum now helps break a tractor beam instead, and Juke took Break Away's loss of aim.
 
 ## Tactical
 

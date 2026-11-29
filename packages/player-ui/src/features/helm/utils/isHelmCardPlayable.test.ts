@@ -18,7 +18,6 @@ describe('isHelmCardPlayable', () => {
     });
 
     it('allows cards that only want Momentum without it, as well as those that never use it', () => {
-        expect(isHelmCardPlayable({ type: 'hairpin' }, { momentumLevel: 0 })).toBe(true);
         expect(isHelmCardPlayable({ type: 'punchIt' }, { momentumLevel: 0 })).toBe(true);
         expect(isHelmCardPlayable({ type: 'slowAndSteady' }, { momentumLevel: 0 })).toBe(true);
     });

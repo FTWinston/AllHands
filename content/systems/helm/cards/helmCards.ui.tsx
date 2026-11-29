@@ -75,6 +75,17 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
+    thrusterKick: {
+        name: 'Thruster Kick',
+        description: <>
+            A quick hop to a point ahead of the ship, turning as it goes. Gain
+            {' '}
+            <Parameter name="momentum" />
+            {' '}
+            Momentum.
+        </>,
+        image: <ExampleIcon />,
+    },
     punchIt: {
         name: 'Punch It',
         description: <>
@@ -105,25 +116,6 @@ export const cards = defineUiCards(sharedCards, {
             <Parameter name="flux" />
             {' '}
             Flux on the helm system.
-        </>,
-        image: <ExampleIcon />,
-    },
-    hairpin: {
-        name: 'Hairpin',
-        description: <>
-            Whip round through a tight half circle, away from the nearest hostile ship, then fly
-            {' '}
-            <Parameter name="distance" />
-            {' '}
-            units back the way the ship was facing. Spends all its Momentum: for each level, it flies back
-            {' '}
-            <Parameter name="distancePerMomentum" />
-            {' '}
-            more units, and has
-            {' '}
-            <Parameter name="evasionPerMomentum" />
-            {' '}
-            more evasion. Draws a card if it spends any.
         </>,
         image: <ExampleIcon />,
     },
@@ -175,7 +167,7 @@ export const cards = defineUiCards(sharedCards, {
     patternAlpha: {
         name: 'Pattern Alpha',
         description: <>
-            Weave: swerve right, cut hard left, and again, then a last swerve right. Ends about 12 units ahead, facing the way it started. Harder to hit, but the ship's weapons are
+            Loop round to starboard through a whole circle, crossing its own path, and carry on. Ends about 6 units ahead, facing the way it started. Harder to hit, but the ship's weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -185,7 +177,7 @@ export const cards = defineUiCards(sharedCards, {
     patternBeta: {
         name: 'Pattern Beta',
         description: <>
-            Break hard to starboard, jinking back ahead twice on the way. Ends about 10 units to the right and 4 ahead, facing right. Harder to hit, but the ship's weapons are
+            Break hard to starboard, round through three quarters of a circle, then cut back across its own path. Ends beside where it started, facing right. Harder to hit, but the ship's weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -195,7 +187,7 @@ export const cards = defineUiCards(sharedCards, {
     patternGamma: {
         name: 'Pattern Gamma',
         description: <>
-            Jink right then left, then hook round to port. Ends about 5 units to the left and 3 ahead, facing back the way it came. Harder to hit, but the ship's weapons are
+            Hook hard to port, round across its own path, and back the way it came. Ends about 4 units to the right, facing back. Harder to hit, but the ship's weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -254,7 +246,11 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, circle the target ship at the current range, keeping one side to it. Gain
+            seconds, close to
+            {' '}
+            <Parameter name="radius" />
+            {' '}
+            units from the target ship and circle it once, keeping one side to it. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
@@ -273,7 +269,11 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, circle the target ship at the current range, always facing it.
+            seconds, close to
+            {' '}
+            <Parameter name="radius" />
+            {' '}
+            units from the target ship and circle it once, always facing it.
         </>,
         image: <ExampleIcon />,
     },

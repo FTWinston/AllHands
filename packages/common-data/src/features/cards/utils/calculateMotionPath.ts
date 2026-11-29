@@ -272,7 +272,7 @@ function planZigZag(
 }
 
 /**
- * Starts facing to one side of the line to the target and turns the other way, quickly at first then more slowly, until the last stretch is straight.
+ * Starts facing to one side of the line to the target and turns the other way at a steady rate, until any last stretch (after the turn fraction) is straight.
  * It's built as if the target were wherever that heading profile ends up, then scaled and turned to fit the real target:
  * that keeps the shape the same however far away it is, and leaves the ship facing the way it is going on arrival.
  */
@@ -286,10 +286,10 @@ function planSweep(
     const chordAngle = determineAngle(start, target);
     const stepCount = 24;
 
-    // Heading relative to the line to the target, at a fraction of the way along the route: the turn is front-loaded.
+    // Heading relative to the line to the target, at a fraction of the way along the route: it turns at a steady rate, so the curve is an even arc.
     const headingAt = (fraction: number) => {
         const turnProgress = Math.min(1, fraction / path.turnFraction);
-        return sign * (-path.startOffset + path.turnAngle * (1 - (1 - turnProgress) ** 2));
+        return sign * (-path.startOffset + path.turnAngle * turnProgress);
     };
 
     // Integrate the route over a unit length, in terms of along the line and to the right of it.
