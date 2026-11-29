@@ -250,7 +250,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="radius" />
             {' '}
-            units from the target ship and circle it once, keeping one side to it. Gain
+            units from the target ship and circle it at a steady pace, keeping one side to it. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
@@ -273,7 +273,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="radius" />
             {' '}
-            units from the target ship and circle it once, always facing it.
+            units from the target ship and circle it at a steady pace, always facing it.
         </>,
         image: <ExampleIcon />,
     },

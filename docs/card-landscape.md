@@ -136,8 +136,8 @@ These are ship-targeted cards: dragging one over a hexagon on the helm map picks
 
 | Card | Effect |
 |---|---|
-| Orbit | Close to 5 units from the target and circle it once over 10s, side-on to it. Gains Momentum as it goes. |
-| Circle Strafe | Rare. Close to 4 units from the target and circle it once over 8s, facing it. |
+| Orbit | Close to 7 units from the target and circle it at a steady 1.5 units a second for 20s (about two thirds of the way round), side-on to it. Gains Momentum as it goes. |
+| Circle Strafe | Rare. Close to 6 units from the target and circle it at a steady 1.4 units a second for 14s (about half way round), facing it. |
 | Interpose | For 8s, hold the point between a friendly ship and the hostile ship nearest it. Shots at the friendly ship hit you instead while you're in the way. |
 | Shadow | For 8s, stay just behind the target, facing it. While you're in its rear arc, its evasion doesn't count against your weapons. |
 | Slingshot | A location card: fly at the nearest hostile, whip round its far side, and out to the point. +2 Momentum. |

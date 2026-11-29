@@ -230,16 +230,17 @@ export const cards = defineCards({
     orbit: {
         targetType: 'ship',
         system: 'helm',
-        // duration: how long the ship takes to circle the target ship once, in seconds; radius: how far from it it circles, in units; momentum: the levels of Momentum gained after every momentumInterval seconds of it
-        parameters: { cost: 2, evasion: 15, duration: 10, radius: 5, momentum: 1, momentumInterval: 3 },
+        // duration: how long the ship circles the target ship, in seconds; radius: how far from it it circles, in units; speed: how fast it goes round, in units a second;
+        // momentum: the levels of Momentum gained after every momentumInterval seconds of it
+        parameters: { cost: 2, evasion: 15, duration: 20, radius: 7, speed: 1.5, momentum: 1, momentumInterval: 4 },
     },
     circleStrafe: {
         targetType: 'ship',
         targetRelationship: 'hostile',
         rarity: 'rare',
         system: 'helm',
-        // duration: how long the ship takes to circle the target ship once, facing it all the while, in seconds; radius: how far from it it circles, in units
-        parameters: { cost: 5, evasion: 15, duration: 8, radius: 4 },
+        // duration: how long the ship circles the target ship, facing it all the while, in seconds; radius: how far from it it circles, in units; speed: how fast it goes round, in units a second
+        parameters: { cost: 5, evasion: 15, duration: 14, radius: 6, speed: 1.4 },
     },
     interpose: {
         targetType: 'ship',
