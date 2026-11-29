@@ -3,8 +3,10 @@ import { cardDefinitions, type CardType } from 'common-data/features/cards/utils
 import { evasivePatternDuration, calculatePatternPath } from 'common-data/features/cards/utils/evasivePatterns';
 import { getCardRarity } from 'common-data/features/cards/utils/getCardRarity';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
+import { getDefaultSystemSide, getSideAspect } from 'common-data/features/ships/types/SystemSide';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { interpolatePosition } from 'common-data/features/space/utils/interpolate';
+import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import { clampAngle, determineAngle } from 'common-data/features/space/utils/vectors';
 import { getCardEvaluator } from 'engine/ai/evaluators';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
@@ -2076,7 +2078,7 @@ describe('Work the Angle', () => {
         const raider = world.addRaider(5, 0, 0);
         raider.helmState.evasionModifier = 30;
         const hitChance = (system: 'helm' | 'tactical' | 'science' | 'engineer') => {
-            const subTarget = { id: system, system, aspect: null };
+            const subTarget = { id: system, system, aspect: getSideAspect(getDefaultSystemSide(system)!) };
             const base = (world.ship.tacticalState as unknown as { determineAccuracy: (target: GameObject, subTarget: unknown, weaponAccuracy: number) => number })
                 .determineAccuracy(raider, subTarget, 0);
             // Each system has its own chance to hit modifier, so leave that out to show what the helm adds.
@@ -2170,6 +2172,20 @@ describe('Work the Angle', () => {
         expect(hitAtBearing(50)).toBe(70);
         expect(hitAtBearing(-50)).toBe(70);
         expect(hitAtBearing(180)).toBe(70);
+    });
+
+    it('goes by the side a vulnerability is on, not the side its system is on', () => {
+        const { ship, raider, runShip, playOption } = angleWorld();
+        const accuracyAt = (aspect: number | null) => (ship.tacticalState as unknown as { determineAccuracy: (target: GameObject, subTarget: unknown, weaponAccuracy: number) => number })
+            .determineAccuracy(raider, { id: 'helm:coolantLeak', system: 'helm', aspect, arc: vulnerabilityFacingArc }, 0) - raider.getSystem('helm').chanceToHitPercentageModifier;
+
+        playOption('workTheAnglePort');
+        runShip(6000);
+
+        // The engines are at the stern, but this vulnerability in them is on the port side.
+        expect(accuracyAt(getSideAspect('port'))).toBe(85);
+        expect(accuracyAt(getSideAspect('stern'))).toBe(70);
+        expect(accuracyAt(null)).toBe(70);
     });
 
     it('lets tactical see the bonus, while the ship is off that side', () => {

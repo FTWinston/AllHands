@@ -1,5 +1,6 @@
 import { getAspectSide, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { subTargetFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import { InfoPopup } from 'common-ui/components/InfoPopup';
 import { classNames } from 'common-ui/utils/classNames';
 import { getSubTargetDescription } from 'common-ui/utils/getSubTargetDescription';
@@ -22,13 +23,36 @@ const sideLabels: Record<SystemSide, string> = {
     stern: 'Stern',
 };
 
-/** Where on its ship a system on each side is, and where it can't be hit from: the side opposite it. */
-const sideDescriptions: Record<SystemSide, string> = {
-    bow: "It's at the bow of the ship, so can't be hit from behind it.",
-    port: "It's on the port side of the ship, so can't be hit from its starboard side.",
-    starboard: "It's on the starboard side of the ship, so can't be hit from its port side.",
-    stern: "It's at the stern of the ship, so can't be hit from in front of it.",
+/** Where on its ship something on each side is. */
+const sidePlaces: Record<SystemSide, string> = {
+    bow: 'at the bow',
+    port: 'on the port side',
+    starboard: 'on the starboard side',
+    stern: 'at the stern',
 };
+
+/** Where something on each side can't be hit from, if it can be hit from most places: the side opposite it. */
+const oppositeSides: Record<SystemSide, string> = {
+    bow: 'behind it',
+    port: 'its starboard side',
+    starboard: 'its port side',
+    stern: 'in front of it',
+};
+
+/** Where something on each side can be hit from, if only from off that side. */
+const offSides: Record<SystemSide, string> = {
+    bow: 'ahead of it',
+    port: 'off its port side',
+    starboard: 'off its starboard side',
+    stern: 'behind it',
+};
+
+/** Where on its ship a sub-target is, and so where it can or can't be hit from: a system from anywhere but the far side of the ship, and a vulnerability only from off its own side. */
+function describeSide(side: SystemSide, arc: number) {
+    return arc <= Math.PI / 2
+        ? `It's ${sidePlaces[side]} of the ship, so can only be hit from ${offSides[side]}.`
+        : `It's ${sidePlaces[side]} of the ship, so can't be hit from ${oppositeSides[side]}.`;
+}
 
 export const SubTargetIndicator = (props: Props) => {
     // TODO: different descriptions for vulnerabilities as opposed to just targeting a system.
@@ -44,7 +68,7 @@ export const SubTargetIndicator = (props: Props) => {
             <>
                 {description}
                 {' '}
-                {sideDescriptions[side]}
+                {describeSide(side, props.subTarget.arc ?? subTargetFacingArc)}
                 {props.disabled ? ' The ship is on the wrong side of it to hit it just now.' : ''}
             </>
         )
