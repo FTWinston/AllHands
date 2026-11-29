@@ -53,7 +53,7 @@ This is the first thing the crew does in a run. It teaches the card-pick screen 
 
 ## Deck cap
 
-Each ship design sets a **`maxDeckSize` for each crew system**, alongside `maxPowerLevel`. The starter ship has 12 for each crew station. Later ships can vary this, for example a ship built around a big tactical deck. Hull and reactor don't gain cards, so they don't need a cap.
+Each ship design can set a **`maxDeckSize` for each crew system**, alongside `maxPowerLevel`; otherwise it's 12 (`defaultMaxDeckSize`), as on the starter ship. Later ships can vary this, for example a ship built around a big tactical deck. Hull and reactor don't gain cards, so they don't need a cap.
 
 - **A card that would take a deck past its cap replaces one, and the recipient picks which.** Even when someone else chose the salvage, the recipient still decides what it costs them. The recipient can also discard the new card instead.
 - **The card that leaves pays 10 antimatter,** the same as selling. Every card leaving a deck is worth the same 10, whether it's sold, scrapped or replaced. Otherwise a player with a full deck would sell down to 11 at every station to keep a free slot, which is bookkeeping, not a decision. If late-run income runs too high, lower that one value everywhere rather than making replacing an exception.

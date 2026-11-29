@@ -6,7 +6,6 @@ import { CardState } from 'src/state/CardState';
 import { leaveSectorStart, seededRandom, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips } from 'src/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
-import { playerShipSetup } from './playerShipSetup';
 import type { GameState } from 'src/state/GameState';
 import type { PlayerShip } from 'src/state/PlayerShip';
 
@@ -52,7 +51,6 @@ describe('Deck cap', () => {
 
         for (const role of crewRoleNames) {
             expect(ship.getCrewSystem(role).maxDeckSize).toBe(12);
-            expect(playerShipSetup[role].maxDeckSize).toBe(12);
         }
     });
 
