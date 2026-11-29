@@ -83,6 +83,8 @@ const meta: Meta<StoryArgs> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const SlowAndSteady: Story = { args: { cardType: 'slowAndSteady', overTargetId: '4.500,-4.330' } };
+export const SlowAndSteadyBehind: Story = { args: { cardType: 'slowAndSteady', overTargetId: '-6.000,0.000' } };
 export const ZigZagShort: Story = { args: { cardType: 'zigZag', overTargetId: '4.500,0.866' } };
 export const ZigZagLong: Story = { args: { cardType: 'zigZag', overTargetId: '9.000,0.000' } };
 export const SweepLeft: Story = { args: { cardType: 'sweepLeft', overTargetId: '6.000,-3.464' } };

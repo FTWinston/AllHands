@@ -131,6 +131,17 @@ export type CardMotionPath
     | {
         /** Moves straight, turning side-on towards the closest hostile ship half way along, then straightening up to face the way it's going. */
         shape: 'broadside';
+    }
+    | {
+        /**
+         * Gets under way the way the ship is facing, without turning on the spot first: slowly at first, coming round onto the target as it goes,
+         * speeding up as it does, then flying straight to it. Turns at the card's rotation speed, and gets up to the card's speed once it's on course.
+         */
+        shape: 'getUnderway';
+        /** How fast it sets off (and comes round, when the target is well off to the side or behind), as a fraction of the card's speed. */
+        startSpeed: number;
+        /** How long it takes to speed up from that to the card's full speed, in seconds. */
+        accelerationTime: number;
     };
 
 export type LocationTargetCardDefinition = CommonCardDefinition & {

@@ -12,9 +12,8 @@ export const cards = defineCards({
         targetType: 'location',
         system: 'helm',
         traits: ['primary'],
-        // Rotate to face target first, then move straight towards it
-        startFacing: CardMotionSegmentFacing.FinalVector,
-        endFacing: CardMotionSegmentFacing.FinalVector,
+        // Get under way slowly the way the ship faces, without turning on the spot, coming round onto the target as it goes, then fly straight to it
+        path: { shape: 'getUnderway', startSpeed: 0.25, accelerationTime: 2 },
         baseRotationSpeed: 0.75,
         baseSpeed: 0.75,
         parameters: { cost: 1, evasion: 0 },

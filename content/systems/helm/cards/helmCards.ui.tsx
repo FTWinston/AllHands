@@ -20,7 +20,7 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             <Trait trait="primary" />
             {' '}
-            Turn towards a point then move towards it at a steady pace.
+            Get under way slowly, coming round towards a point as the ship picks up speed, then fly straight to it at a steady pace.
         </>,
         image: <ExampleIcon />,
     },
