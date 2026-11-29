@@ -120,6 +120,38 @@ describe('Burn', () => {
     });
 });
 
+describe('Thruster Kick', () => {
+    it('is a cheap common card that hops quickly to a point ahead, turning as it goes, and gains a level of Momentum', () => {
+        const { state, ship, helm, play, maneuverDuration, momentum } = createShip();
+        expect(cardDefinitions.thrusterKick).toMatchObject({
+            targetType: 'location', system: 'helm', baseSpeed: 2.5, minDistance: 4, maxDistance: 8, maxBearing: Math.PI / 4, turnWhileMoving: Math.PI / 4,
+            parameters: { cost: 1, evasion: 10, momentum: 1 },
+        });
+        expect(cardDefinitions.thrusterKick).not.toHaveProperty('rarity');
+        expect(getCardDefinition('thrusterKick').synergy).toEqual({ provides: ['momentum'] });
+
+        // 30 degrees off to the left, 6 units away: it sets off straight away, and gets there in 2.4 seconds.
+        const target = { x: 6 * Math.cos(Math.PI / 6), y: -6 * Math.sin(Math.PI / 6) };
+        expect(play('thrusterKick', `${target.x},${target.y}`).played).toBe(true);
+        expect(maneuverDuration()).toBeCloseTo(2400);
+        expect(helm.evasion).toBe(10 + 3);
+        expect(momentum()).toBe(1);
+
+        state.tick(100);
+        expect(ship.getPosition(state.currentTime).x).toBeGreaterThan(0.01);
+    });
+
+    it('can only go 4 to 8 units, within 45 degrees of the way the ship faces', () => {
+        const { helm, play } = createShip();
+
+        expect(play('thrusterKick', '3,0').played).toBe(false);
+        expect(play('thrusterKick', '9,0').played).toBe(false);
+        expect(play('thrusterKick', '0,6').played).toBe(false);
+        expect(helm.activeManeuver).toBeNull();
+        expect(play('thrusterKick', '8,0').played).toBe(true);
+    });
+});
+
 describe('Punch It', () => {
     it('races to a point ahead, turning as it goes rather than on the spot, at 2 units a second with no Momentum', () => {
         const { state, ship, helm, play, maneuverDuration, momentum } = createShip();
@@ -216,7 +248,6 @@ describe('Spending Momentum', () => {
     it.each([
         ['punchIt', '14,0'],
         ['drift', '6,3'],
-        ['hairpin', undefined],
         ['juke', undefined],
     ] as const)('draws a card when %s spends it', (type, location) => {
         const { helm, play, momentum } = createSpendingShip(4);
@@ -235,7 +266,7 @@ describe('Spending Momentum', () => {
         helm.deck.push(new CardState(helm.getShip().getCardId(), 'strafe'));
         expect(momentum()).toBe(0);
 
-        expect(play('hairpin').played).toBe(true);
+        expect(play('punchIt', '6,0').played).toBe(true);
         expect(helm.hand).toHaveLength(0);
     });
 });
@@ -343,9 +374,9 @@ describe('Evasive Pattern', () => {
 
     /** Where each pattern ends, relative to where the ship started and which way it faced: forward, to the right, and the angle it turns clockwise (to the right) by. */
     const expectedEnds = {
-        patternAlpha: { forward: 12.5, right: 0.5, turn: 0 },
-        patternBeta: { forward: 4, right: 10, turn: Math.PI / 2 },
-        patternGamma: { forward: 3, right: -5, turn: -Math.PI },
+        patternAlpha: { forward: 6, right: 0, turn: 0 },
+        patternBeta: { forward: -1.25, right: -0.5, turn: Math.PI / 2 },
+        patternGamma: { forward: -1.5, right: 4.5, turn: -Math.PI },
     } as const;
 
     /** How far two angles are apart, going the shortest way round. */
@@ -411,29 +442,45 @@ describe('Evasive Pattern', () => {
         });
     }
 
-    it('has patterns that are different from each other, and turn the way they should', () => {
+    it('has patterns that cross back over their own paths, end within 6 units of the start, and turn the way they should', () => {
         const start = { x: 0, y: 0, angle: 0 };
         const alpha = calculatePatternPath('patternAlpha', start);
         const beta = calculatePatternPath('patternBeta', start);
         const gamma = calculatePatternPath('patternGamma', start);
 
-        // Alpha swerves well out to both sides, without going back on itself.
-        expect(Math.max(...alpha.map(point => point.y))).toBeGreaterThan(1.5);
-        expect(Math.min(...alpha.map(point => point.y))).toBeLessThan(-1.5);
-        expect(Math.min(...alpha.map(point => point.x))).toBeGreaterThan(-0.01);
+        /** Whether the line from a to b crosses the line from c to d. */
+        const crosses = (a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }, d: { x: number; y: number }) => {
+            const side = (p: { x: number; y: number }, q: { x: number; y: number }, r: { x: number; y: number }) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+            return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+        };
+        const selfCrossings = (path: { x: number; y: number }[]) => {
+            let count = 0;
+            for (let first = 0; first < path.length - 1; first++) {
+                for (let second = first + 2; second < path.length - 1; second++) {
+                    count += crosses(path[first], path[first + 1], path[second], path[second + 1]) ? 1 : 0;
+                }
+            }
+            return count;
+        };
 
-        // Beta only goes to the right, and turns through every heading between ahead and right, which is the other way round to Gamma.
-        expect(Math.min(...beta.map(point => point.y))).toBeGreaterThan(-0.01);
-        expect(Math.min(...beta.map(point => point.angle))).toBeCloseTo(-Math.PI / 2 - 0.1, 0);
-        expect(Math.max(...beta.map(point => point.angle))).toBeLessThan(0.01);
-
-        // Gamma jinks right then left, then ends well over to the left (y increases to the right of a ship facing along x), turning left all of the way after its jinks, to face back.
-        expect(Math.max(...gamma.map(point => point.y))).toBeGreaterThan(0.2);
-        expect(gamma[gamma.length - 1].y).toBeLessThan(-4);
-        expect(gamma[gamma.length - 1].angle).toBeCloseTo(Math.PI);
-        for (let index = 16; index < gamma.length; index++) {
-            expect(gamma[index].angle).toBeGreaterThanOrEqual(gamma[index - 1].angle - 1e-9);
+        for (const path of [alpha, beta, gamma]) {
+            expect(selfCrossings(path)).toBeGreaterThanOrEqual(1);
+            const end = path[path.length - 1];
+            expect(Math.hypot(end.x, end.y)).toBeLessThan(6.5);
+            // Each gets well away from where it started at some point.
+            expect(Math.max(...path.map(point => Math.hypot(point.x, point.y)))).toBeGreaterThan(4);
         }
+
+        // Alpha turns right (clockwise, a decreasing angle) all the way, and only goes to the right (y increases to the right of a ship facing along x).
+        for (let index = 1; index < alpha.length; index++) {
+            expect(alpha[index].angle).toBeLessThanOrEqual(alpha[index - 1].angle + 1e-9);
+        }
+        expect(Math.min(...alpha.map(point => point.y))).toBeGreaterThan(-0.05);
+
+        // Beta turns right to start with, and Gamma left.
+        expect(beta[20].angle).toBeLessThan(-1);
+        expect(gamma[20].angle).toBeGreaterThan(1);
+        expect(gamma[gamma.length - 1].angle).toBeCloseTo(Math.PI);
     });
 
     it('flies relative to where the ship is and which way it faces', () => {
@@ -444,10 +491,10 @@ describe('Evasive Pattern', () => {
         expect(play('evasiveManeuvers', undefined, 'patternBeta').played).toBe(true);
         runUntilManeuverEnds();
 
-        // Right of up the map is along x, and ahead is up. Beta ends 4 ahead and 10 to the right, facing right.
+        // Right of up the map is along x, and ahead is up. Beta ends 1.25 behind and half a unit to the left, facing right.
         const end = ship.getPosition(state.currentTime);
-        expect(end.x).toBeCloseTo(5 + 10, 1);
-        expect(end.y).toBeCloseTo(5 - 4, 1);
+        expect(end.x).toBeCloseTo(5 - 0.5, 1);
+        expect(end.y).toBeCloseTo(5 + 1.25, 1);
         expect(angleBetween(end.angle, 0)).toBeLessThan(0.05);
         expect(helm.activeManeuver).toBeNull();
     });
@@ -912,18 +959,20 @@ describe('Sweep', () => {
         expect(Math.max(...right.path.map(keyframe => keyframe.y))).toBeLessThan(0.05);
     });
 
-    it('does most of its turning early, and ends with a short straight leg', () => {
+    it('turns evenly, in a symmetrical curve, as far off the line at the end as at the start', () => {
         for (const option of ['sweepLeft', 'sweepRight'] as const) {
             const { path, travelled, total, first, last } = fly(option);
 
-            // By 40% of the way along, it has turned through most of what it will.
-            const index = travelled.findIndex(distance => distance >= total * 0.4);
-            expect(Math.abs(path[index].angle - first)).toBeGreaterThan(Math.abs(last - first) * 0.7);
+            // It sets off 50 degrees to one side of the line to the target, and arrives 50 degrees to the other.
+            expect(Math.abs(first)).toBeCloseTo(50 * Math.PI / 180, 2);
+            expect(last).toBeCloseTo(-first, 2);
 
-            // The final leg is where it has stopped turning.
-            const straightFrom = path.findIndex(keyframe => Math.abs(keyframe.angle - last) < 0.002);
-            expect(total - travelled[straightFrom]).toBeLessThan(total * 0.25);
-            expect(total - travelled[straightFrom]).toBeGreaterThan(0);
+            // Half way along, it's facing along the line, at the furthest point from it.
+            const half = travelled.findIndex(distance => distance >= total * 0.5);
+            expect(path[half].angle).toBeCloseTo(0, 1);
+            const furthest = Math.max(...path.map(keyframe => Math.abs(keyframe.y)));
+            expect(Math.abs(path[half].y)).toBeGreaterThan(furthest - 0.05);
+            expect(path[half].x).toBeCloseTo(3, 0);
 
             // It arrives on the target.
             expect(path[path.length - 1].x).toBeCloseTo(6);
@@ -1197,7 +1246,7 @@ function createRelativeWorld() {
 describe('Stand Off', () => {
     it('is a helm card for hostile ships that faces the target, and backs away to stay 8 units from it as it closes in', () => {
         const { helm, addRaider, fly, runShip, playOn, position, rangeTo } = createRelativeWorld();
-        expect(cardDefinitions.standOff).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', system: 'helm', parameters: { cost: 2, evasion: 5, duration: 8, range: 8 } });
+        expect(cardDefinitions.standOff).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', system: 'helm', parameters: { cost: 2, evasion: 5, duration: 12, range: 8 } });
         expect(cardDefinitions.standOff).not.toHaveProperty('rarity');
         expect(getCardDefinition('standOff').synergy).toEqual({ provides: ['steadyPlatform'] });
 
@@ -1208,7 +1257,7 @@ describe('Stand Off', () => {
         const { card, played } = playOn('standOff', raider);
         expect(played).toBe(true);
         expect(helm.activeManeuver!.card).toBe(card);
-        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(8000);
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(12000);
         expect(helm.evasion).toBe(5);
 
         // It backs off to 8 units, then keeps there, facing the raider all the while.
@@ -1219,7 +1268,7 @@ describe('Stand Off', () => {
         expect(position().x).toBeLessThan(-3);
         expect(position().angle).toBeCloseTo(0, 1);
 
-        runShip(1100);
+        runShip(5100);
         expect(helm.activeManeuver).toBeNull();
     });
 
@@ -1253,9 +1302,9 @@ describe('Stand Off', () => {
 });
 
 describe('Orbit', () => {
-    it('circles the target at the range it started at, side-on to it, for 10 seconds', () => {
+    it('closes to 5 units from the target, and circles it once over 10 seconds, side-on to it', () => {
         const { helm, addRaider, runShip, playOn, position, offsetFrom, rangeTo } = createRelativeWorld();
-        expect(cardDefinitions.orbit).toMatchObject({ targetType: 'ship', system: 'helm', parameters: { cost: 2, evasion: 15, duration: 10, momentum: 1, momentumInterval: 3 } });
+        expect(cardDefinitions.orbit).toMatchObject({ targetType: 'ship', system: 'helm', parameters: { cost: 2, evasion: 15, duration: 10, radius: 5, momentum: 1, momentumInterval: 3 } });
         expect(getCardDefinition('orbit').synergy).toEqual({ provides: ['momentum'] });
         expect(cardDefinitions.orbit).not.toHaveProperty('rarity');
         expect(cardDefinitions.orbit).not.toHaveProperty('targetRelationship');
@@ -1267,25 +1316,30 @@ describe('Orbit', () => {
         expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(10000);
         expect(helm.evasion).toBe(15);
 
-        // It stays 10 units from the raider all the way round, travelling about 1 unit a second.
-        for (let elapsed = 0; elapsed < 9800; elapsed += 100) {
+        // It spirals in, then stays 5 units from the raider the rest of the way round. How far round it has gone is added up as it goes.
+        let previousBearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
+        let gone = 0;
+        for (let elapsed = 0; elapsed < 9900; elapsed += 100) {
             runShip(100);
-            expect(rangeTo(raider)).toBeGreaterThan(9.4);
-            expect(rangeTo(raider)).toBeLessThan(10.4);
+            const bearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
+            gone += clampAngle(bearing - previousBearing);
+            previousBearing = bearing;
+            if (elapsed >= 2500) {
+                expect(rangeTo(raider)).toBeGreaterThan(4.5);
+                expect(rangeTo(raider)).toBeLessThan(5.5);
+            }
         }
         expect(helm.activeManeuver).not.toBeNull();
 
-        // It started at a bearing of 180 degrees from the raider, and has gone most of a radian round.
-        const bearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
-        const gone = Math.PI - Math.abs(bearing);
-        expect(gone).toBeGreaterThan(0.6);
-        expect(gone).toBeLessThan(1.1);
+        // Most of the way round: a whole circle, but for what closing in costs.
+        expect(Math.abs(gone)).toBeGreaterThan(5.2);
+        expect(Math.abs(gone)).toBeLessThan(6.6);
 
         // Its side is to the raider: its heading is square to the line between them. A ship's angle goes the opposite way round to Math.atan2's.
         const toRaider = Math.atan2(-offsetFrom(raider).y, -offsetFrom(raider).x);
-        expect(Math.abs(Math.cos(position().angle + toRaider))).toBeLessThan(0.15);
+        expect(Math.abs(Math.cos(position().angle + toRaider))).toBeLessThan(0.2);
 
-        runShip(300);
+        runShip(200);
         expect(helm.activeManeuver).toBeNull();
         expect(helm.deck.filter(candidate => candidate === card)).toHaveLength(1);
         const stoppedAt = position();
@@ -1309,7 +1363,7 @@ describe('Orbit', () => {
             place(ship, 0, 0, angle);
 
             expect(playOn('orbit', raider).played).toBe(true);
-            runShip(4000);
+            runShip(1500);
             expect(Math.sign(position().y)).toBe(expected);
         }
     });
@@ -1320,17 +1374,25 @@ describe('Orbit', () => {
         fly(raider, 0, 1, 1);
 
         playOn('orbit', raider);
-        runShip(6000);
-        expect(rangeTo(raider)).toBeGreaterThan(9.4);
-        expect(rangeTo(raider)).toBeLessThan(10.4);
+        for (let elapsed = 0; elapsed < 8000; elapsed += 100) {
+            runShip(100);
+            if (elapsed >= 3000) {
+                expect(rangeTo(raider)).toBeGreaterThan(4.4);
+                expect(rangeTo(raider)).toBeLessThan(5.6);
+            }
+        }
     });
 
-    it('cannot be played on a ship it is almost touching, or on itself', () => {
-        const { ship, helm, addRaider, playOn } = createRelativeWorld();
+    it('backs out to its circle from a ship it is almost touching, and cannot be played on itself', () => {
+        const { ship, helm, addRaider, playOn, runShip, rangeTo } = createRelativeWorld();
 
-        expect(playOn('orbit', addRaider(1, 0)).played).toBe(false);
-        expect(helm.activeManeuver).toBeNull();
         expect(playOn('orbit', ship).played).toBe(false);
+        expect(helm.activeManeuver).toBeNull();
+
+        const raider = addRaider(1, 0);
+        expect(playOn('orbit', raider).played).toBe(true);
+        runShip(3000);
+        expect(rangeTo(raider)).toBeGreaterThan(4.5);
     });
 
     it('stops as soon as it is called off, or the target is lost', () => {
@@ -1388,9 +1450,9 @@ describe('Orbit', () => {
 });
 
 describe('Circle Strafe', () => {
-    it('circles the target at the range it started at, facing it all the way round, for 8 seconds', () => {
+    it('closes to 4 units from the target, and circles it once over 8 seconds, facing it all the way round', () => {
         const { helm, addRaider, runShip, playOn, position, offsetFrom, rangeTo, momentum } = createRelativeWorld();
-        expect(cardDefinitions.circleStrafe).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', rarity: 'rare', system: 'helm', parameters: { cost: 5, evasion: 15, duration: 8 } });
+        expect(cardDefinitions.circleStrafe).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', rarity: 'rare', system: 'helm', parameters: { cost: 5, evasion: 15, duration: 8, radius: 4 } });
         expect(getCardDefinition('circleStrafe').synergy).toBeUndefined();
 
         const raider = addRaider(10, 0);
@@ -1400,24 +1462,28 @@ describe('Circle Strafe', () => {
         expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(8000);
         expect(helm.evasion).toBe(15);
 
-        // It turns round to face the raider at the turn rate (the ship starts out facing it already), then holds that as it circles.
-        for (let elapsed = 0; elapsed < 7800; elapsed += 100) {
+        // The ship starts out facing the raider, and keeps doing so all the way round.
+        let previousBearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
+        let gone = 0;
+        for (let elapsed = 0; elapsed < 7900; elapsed += 100) {
             runShip(100);
-            expect(rangeTo(raider)).toBeGreaterThan(9.4);
-            expect(rangeTo(raider)).toBeLessThan(10.4);
+            const bearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
+            gone += clampAngle(bearing - previousBearing);
+            previousBearing = bearing;
 
             // A ship's angle goes the opposite way round to Math.atan2's.
             const toRaider = Math.atan2(-offsetFrom(raider).y, -offsetFrom(raider).x);
             expect(Math.cos(position().angle + toRaider)).toBeGreaterThan(0.9);
+            if (elapsed >= 2500) {
+                expect(rangeTo(raider)).toBeGreaterThan(3.5);
+                expect(rangeTo(raider)).toBeLessThan(4.5);
+            }
         }
         expect(helm.activeManeuver).not.toBeNull();
+        expect(Math.abs(gone)).toBeGreaterThan(5);
+        expect(Math.abs(gone)).toBeLessThan(6.6);
 
-        // It has gone about 0.8 of a radian round.
-        const gone = Math.PI - Math.abs(Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x));
-        expect(gone).toBeGreaterThan(0.6);
-        expect(gone).toBeLessThan(1);
-
-        runShip(300);
+        runShip(200);
         expect(helm.activeManeuver).toBeNull();
         expect(helm.deck.filter(candidate => candidate === card)).toHaveLength(1);
 
@@ -1425,11 +1491,10 @@ describe('Circle Strafe', () => {
         expect(momentum()).toBe(0);
     });
 
-    it('cannot be played on a friendly ship, or one it is almost touching', () => {
-        const { helm, other, addRaider, playOn } = createRelativeWorld();
+    it('cannot be played on a friendly ship', () => {
+        const { helm, other, playOn } = createRelativeWorld();
 
         expect(playOn('circleStrafe', other).played).toBe(false);
-        expect(playOn('circleStrafe', addRaider(1, 0)).played).toBe(false);
         expect(helm.activeManeuver).toBeNull();
     });
 
@@ -1816,43 +1881,6 @@ describe('Overdrive', () => {
         expect(momentum()).toBe(0);
         expect(effectLevel('helm', 'flux')).toBe(0);
         expect(helm.hasEffect('overdrive')).toBe(false);
-    });
-});
-
-describe('Hairpin', () => {
-    it('is an uncommon helm card that wants Momentum, but can be played without it', () => {
-        const { helm, play, runShip, position } = createRelativeWorld();
-        expect(cardDefinitions.hairpin).toMatchObject({ targetType: 'no-target', rarity: 'uncommon', system: 'helm', parameters: { cost: 2, evasion: 10, distance: 2, distancePerMomentum: 1.5, evasionPerMomentum: 8 } });
-        expect(getCardDefinition('hairpin').synergy).toEqual({ wants: ['momentum'] });
-
-        // A turn of radius 2, so it ends 4 units to the side, then 2 units back the way it came.
-        expect(play('hairpin').played).toBe(true);
-        runShip(10_000);
-        expect(helm.activeManeuver).toBeNull();
-        expect(position().x).toBeCloseTo(-2, 3);
-        expect(Math.abs(position().y)).toBeCloseTo(4, 3);
-    });
-
-    // Each side is its own test, as a test's ships all share one game state.
-    it.each([['right', -5, 1], ['left', 5, -1]] as const)('turns through half a circle to the %s, away from the nearest hostile, then flies back 2 units and 1.5 more per level, spending all the Momentum', (_side, raiderY, sideY) => {
-        const { helm, play, addRaider, runShip, position, momentum } = createRelativeWorld();
-        addRaider(5, raiderY);
-        helm.adjustEffectLevel('momentum', 2);
-
-        const { card, played } = play('hairpin');
-        expect(played).toBe(true);
-        expect(momentum()).toBe(0);
-        expect(card.getParameter('evasion')).toBe(10 + 2 * 8);
-
-        runShip(10_000);
-        expect(helm.activeManeuver).toBeNull();
-        expect(card.getParameter('evasion')).toBe(10);
-
-        // A turn of radius 2, so it ends 4 units to the side, then 2 + 3 units back the way it came, facing back.
-        const end = position();
-        expect(end.x).toBeCloseTo(-5, 3);
-        expect(end.y).toBeCloseTo(4 * sideY, 3);
-        expect(Math.abs(clampAngle(end.angle))).toBeCloseTo(Math.PI, 3);
     });
 });
 

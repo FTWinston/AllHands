@@ -38,43 +38,34 @@ type PatternDefinition = {
 const degrees = Math.PI / 180;
 
 const patterns: Record<EvasivePatternType, PatternDefinition> = {
-    // A weave: swerve right, cut hard left, swerve right again, cut left again, then a last swerve right and straighten up.
+    // A loop to starboard: round through a whole circle, crossing its own path, then on the way it was going.
     patternAlpha: {
         headings: [
-            [0, 0], [0.03, 0],
-            [0.10, 60 * degrees], [0.18, 60 * degrees],
-            [0.24, -75 * degrees], [0.40, -75 * degrees],
-            [0.46, 60 * degrees], [0.58, 60 * degrees],
-            [0.64, -60 * degrees], [0.74, -60 * degrees],
-            [0.80, 45 * degrees], [0.88, 45 * degrees],
-            [0.96, 0], [1, 0],
+            [0, 0],
+            [0.97, 360 * degrees], [1, 360 * degrees],
         ],
-        speed: 2.6,
-        end: { forward: 12.5, right: 0.5 },
+        speed: 1.8,
+        end: { forward: 6, right: 0 },
     },
-    // A hard break to starboard, jinking back ahead twice on the way round, before finishing the turn to face right.
+    // A hard break to starboard, round through three quarters of a circle, then cutting back across its own path to end beside where it started, facing right.
     patternBeta: {
         headings: [
             [0, 0], [0.05, 0],
-            [0.14, 95 * degrees], [0.32, 95 * degrees],
-            [0.38, 15 * degrees], [0.48, 15 * degrees],
-            [0.55, 110 * degrees], [0.66, 110 * degrees],
-            [0.72, 40 * degrees], [0.80, 40 * degrees],
-            [0.88, 90 * degrees], [1, 90 * degrees],
+            [0.55, 270 * degrees], [0.6, 270 * degrees],
+            [0.95, 90 * degrees], [1, 90 * degrees],
         ],
-        speed: 1.7,
-        end: { forward: 4, right: 10 },
+        speed: 2.4,
+        end: { forward: -1.25, right: -0.5 },
     },
-    // A hook round to port: a jink right and left on the way out, then a long turn through half a circle, to come back off to the side.
+    // A hook to port, round across its own path, then back the way it came: it ends off to starboard, facing back.
     patternGamma: {
         headings: [
-            [0, 0], [0.06, 0],
-            [0.12, 40 * degrees], [0.22, 40 * degrees],
-            [0.28, -30 * degrees], [0.36, -30 * degrees],
+            [0, 0], [0.1, 0],
+            [0.6, -270 * degrees], [0.7, -270 * degrees],
             [0.9, -180 * degrees], [1, -180 * degrees],
         ],
-        speed: 2.6,
-        end: { forward: 3, right: -5 },
+        speed: 2.2,
+        end: { forward: -1.5, right: 4.5 },
     },
 };
 
