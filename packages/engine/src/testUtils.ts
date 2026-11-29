@@ -256,8 +256,9 @@ export function startCampaign(state: GameState, shipCount = 1, themes: readonly 
 }
 
 /**
- * Settles whatever the crews of the given ships (by default, every player ship) have to choose before leaving the encounter:
- * the first salvaged card is taken, each crew member takes the first of their outfitting cards, and the crew votes for the first outfitting bundle.
+ * Settles whatever the crews of the given ships (by default, every player ship) have to choose before moving on:
+ * the first salvaged card is taken, each crew member takes the first of their outfitting cards, the crew votes for the first outfitting bundle,
+ * and each crew member whose deck went over its cap sells its first cards.
  */
 export function settleRewards(state: GameState, ships: readonly PlayerShip[] = getPlayerShips(state)) {
     const campaign = state.campaign!;
@@ -277,6 +278,13 @@ export function settleRewards(state: GameState, ships: readonly PlayerShip[] = g
             const system = ship.getCrewSystem(role);
             if (system.outfitCards.length > 0) {
                 campaign.takeOutfitCard(ship, system, system.outfitCards[0].id);
+            }
+        }
+
+        for (const role of crewRoleNames) {
+            const system = ship.getCrewSystem(role);
+            while (system.excessDeckCards > 0 && campaign.sellDeckCard(ship, system, system.deck[0].id)) {
+                // Keep selling.
             }
         }
     }

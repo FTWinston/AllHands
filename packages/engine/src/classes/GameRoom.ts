@@ -573,38 +573,6 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
                 console.warn(`Rejected voting for bundle ${message.bundleIndex} for ${clientRole} of ship ${ship.id}`);
             }
         });
-
-        this.onMessage('replaceDeckCard', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.replaceDeckCard(ship, this.getSystemState(ship, clientRole), message.cardId)) {
-                console.warn(`Rejected replacing deck card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('discardIncomingCard', (client) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.discardIncomingCard(ship, this.getSystemState(ship, clientRole))) {
-                console.warn(`Rejected discarding an incoming card for ${clientRole} of ship ${ship.id}`);
-            }
-        });
     }
 
     private registerDevCommandHandlers() {

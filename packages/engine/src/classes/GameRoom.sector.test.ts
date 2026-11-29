@@ -842,24 +842,25 @@ describe('GameRoom card rewards', () => {
         expect(ship.helmState.nonEncounterCards.length).toBe(state.map!.availableNodeIds.length);
     });
 
-    it('lets a crew member with a full deck replace a card with the one waiting, outside an encounter', async () => {
+    it('lets a crew member whose deck is over its cap sell a card on the map, but not anyone else', async () => {
         const { room, state, ship, clients } = await startGame();
         await leaveStart(room, state, clients);
+        expect(state.phase).toBe('map');
 
         const tactical = ship.tacticalState;
-        while (!tactical.isDeckFull) {
-            tactical.gainCard(new CardState(ship.getCardId(), 'phaserStrip'));
+        while (tactical.maxHealth <= tactical.maxDeckSize) {
+            tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserStrip'));
         }
-        tactical.gainCard(new CardState(ship.getCardId(), 'quantumTorpedo'));
-
-        await vi.waitFor(() => {
-            expect(systemFor(clients.tactical, ship, 'tactical')?.incomingCards.length).toBe(1);
-        });
+        expect(tactical.excessDeckCards).toBe(1);
 
         const antimatter = ship.antimatter;
-        await send(room, clients.tactical, 'replaceDeckCard', { cardId: tactical.deck[0].id });
-        expect(tactical.incomingCards.length).toBe(0);
-        expect(tactical.deck.at(-1)!.type).toBe('quantumTorpedo');
+        await send(room, clients.science, 'sellDeckCard', { cardId: ship.scienceState.deck[0].id });
+        await send(room, clients.helm, 'sellDeckCard', { cardId: tactical.deck[0].id });
+        expect(tactical.excessDeckCards).toBe(1);
+        expect(ship.antimatter).toBe(antimatter);
+
+        await send(room, clients.tactical, 'sellDeckCard', { cardId: tactical.deck[0].id });
+        expect(tactical.excessDeckCards).toBe(0);
         expect(ship.antimatter).toBe(antimatter + cardSellPrice);
     });
 });

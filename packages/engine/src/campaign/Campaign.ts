@@ -232,9 +232,13 @@ export class Campaign {
         return system.moveDeckCard(cardId, toIndex);
     }
 
-    /** A crew member sells one of their deck cards for antimatter, at a station, unless that would leave their deck too small. */
+    /**
+     * A crew member sells one of their deck cards for antimatter, at a station, unless that would leave their deck too small.
+     * A crew member whose deck is over its cap can also sell cards on the map, to make room.
+     */
     sellDeckCard(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
-        if (!this.isAtStation || !canSellFromDeck(system.deck.length)) {
+        const canSellHere = this.isAtStation || (this.state.phase === 'map' && system.excessDeckCards > 0);
+        if (!canSellHere || !canSellFromDeck(system.deck.length)) {
             return false;
         }
 
@@ -243,6 +247,7 @@ export class Campaign {
         }
 
         ship.addAntimatter(cardSellPrice);
+        this.updateDeparture(ship);
         return true;
     }
 
@@ -253,7 +258,8 @@ export class Campaign {
             return false;
         }
 
-        system.gainCard(system.takeShopCard(cardId)!);
+        system.addDeckCard(system.takeShopCard(cardId)!);
+        this.updateDeparture(ship);
         return true;
     }
 
@@ -302,7 +308,7 @@ export class Campaign {
     }
 
     /** A crew member takes one of the cards delivered by their work order, for free, at a station. It goes to the bottom of their deck, and the rest are discarded. */
-    takeDelivery(_ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
+    takeDelivery(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
         if (!this.isAtStation) {
             return false;
         }
@@ -312,7 +318,8 @@ export class Campaign {
             return false;
         }
 
-        system.gainCard(card);
+        system.addDeckCard(card);
+        this.updateDeparture(ship);
         return true;
     }
 
@@ -330,8 +337,8 @@ export class Campaign {
         ship.clearSalvage();
         ship.lastSalvageRecipient = role;
         // A fresh card, rather than one that was part of the salvage, which is no longer synced.
-        ship.getCrewSystem(role).gainCard(new CardState(card.id, card.type));
-        this.offerRoutes(ship);
+        ship.getCrewSystem(role).addDeckCard(new CardState(card.id, card.type));
+        this.updateDeparture(ship);
         return true;
     }
 
@@ -344,7 +351,7 @@ export class Campaign {
         ship.clearSalvage();
         ship.lastSalvageRecipient = chooser;
         ship.addAntimatter(cardSellPrice);
-        this.offerRoutes(ship);
+        this.updateDeparture(ship);
         return true;
     }
 
@@ -359,8 +366,8 @@ export class Campaign {
             return false;
         }
 
-        system.gainCard(card);
-        this.offerWarpAway(ship);
+        system.addDeckCard(card);
+        this.updateDeparture(ship);
         return true;
     }
 
@@ -382,35 +389,12 @@ export class Campaign {
             ship.clearOutfitBundles();
 
             for (const { role: recipient, card } of cards) {
-                ship.getCrewSystem(recipient).gainCard(card);
+                ship.getCrewSystem(recipient).addDeckCard(card);
             }
 
-            this.offerWarpAway(ship);
+            this.updateDeparture(ship);
         }
 
-        return true;
-    }
-
-    /**
-     * A crew member whose deck is full replaces one of its cards with the first card waiting for room, outside an encounter.
-     * The replaced card is sold, for the usual price.
-     */
-    replaceDeckCard(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
-        if (this.isSimulatingSystems || system.incomingCards.length === 0 || !system.removeDeckCard(cardId)) {
-            return false;
-        }
-
-        ship.addAntimatter(cardSellPrice);
-        return true;
-    }
-
-    /** A crew member whose deck is full discards the first card waiting for room instead, outside an encounter. It's sold, for the usual price. */
-    discardIncomingCard(ship: PlayerShip, system: CrewSystemState): boolean {
-        if (this.isSimulatingSystems || !system.discardIncomingCard()) {
-            return false;
-        }
-
-        ship.addAntimatter(cardSellPrice);
         return true;
     }
 
@@ -647,8 +631,27 @@ export class Campaign {
     }
 
     /**
+     * Keeps the ship's way onward in step with whether its crew has anything left to settle (see `PlayerShip.hasUnsettledRewards`),
+     * after they gain or sell a card or make a choice: the route cards on the map, or helm's Warp Away card once an encounter is over.
+     * So a card that takes a deck over its cap takes the Warp Away card back until that crew member has sold enough cards.
+     */
+    private updateDeparture(ship: PlayerShip): void {
+        if (this.state.phase === 'map') {
+            this.offerRoutes(ship);
+            return;
+        }
+
+        const warpCard = ship.helmState.hand.find(card => card.type === 'warpAway');
+        if (ship.hasUnsettledRewards && warpCard) {
+            ship.helmState.removeCard(warpCard.id);
+        } else {
+            this.offerWarpAway(ship);
+        }
+    }
+
+    /**
      * Gives the ship's helm an expendable Warp Away card, if the encounter is over and they don't already have one.
-     * Not until the crew has settled any outfitting choice, though.
+     * Not until the crew has settled any outfitting choice, or sold any cards over their deck's cap, though.
      */
     private offerWarpAway(ship: PlayerShip): void {
         if (!this.isEncounterOver || !this.playerShipsInEncounter.has(ship) || ship.hasUnsettledRewards || ship.helmState.hand.some(card => card.type === 'warpAway')) {

@@ -12,19 +12,15 @@ import type { CrewSystemInfo, PlayerShipInfo } from 'common-data/features/space/
 import type { GameState } from 'engine/state/GameState';
 
 /**
- * Controls the cards a crew member is gaining outside of an encounter: replacing a card in a full deck, and choosing their outfitting card or bundle.
+ * Controls the cards a crew member is gaining outside of an encounter: choosing their outfitting card or bundle, and selling cards from a deck over its cap.
  * Returns null during an encounter.
  */
 export function useRewards(room: Room<unknown, GameState>, crew: CrewRoleName, system: Snapshot<CrewSystemInfo> | undefined, ship: Snapshot<PlayerShipInfo> | undefined): RewardsModel | null {
     const phase = (useRoomState(room, state => state.phase) ?? null) as GamePhase | null;
     const encounterKind = (useRoomState(room, state => state.encounterKind) ?? null) as SectorNodeKind | null;
 
-    const replaceDeckCard = useCallback((cardId: number) => {
-        room.send('replaceDeckCard', { cardId });
-    }, [room]);
-
-    const discardIncomingCard = useCallback(() => {
-        room.send('discardIncomingCard');
+    const sellDeckCard = useCallback((cardId: number) => {
+        room.send('sellDeckCard', { cardId });
     }, [room]);
 
     const takeOutfitCard = useCallback((cardId: number) => {
@@ -45,8 +41,6 @@ export function useRewards(room: Room<unknown, GameState>, crew: CrewRoleName, s
 
     return {
         crew,
-        incomingCard: system.incomingCards?.[0] ?? null,
-        incomingCount: system.incomingCards?.length ?? 0,
         deckCards: system.deck,
         maxDeckSize: system.maxDeckSize,
         outfitCards: system.outfitCards ?? [],
@@ -58,8 +52,7 @@ export function useRewards(room: Room<unknown, GameState>, crew: CrewRoleName, s
         }),
         vote: votes[crew] ?? null,
         votesNeeded: bundleVotesNeeded,
-        replaceDeckCard,
-        discardIncomingCard,
+        sellDeckCard,
         takeOutfitCard,
         voteBundle,
     };

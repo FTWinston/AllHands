@@ -17,12 +17,9 @@ export type BundleOption = {
 /** Everything needed to show the cards a crew member is gaining or choosing between, outside of an encounter (see `useRewards`). */
 export type RewardsModel = {
     crew: CrewRoleName;
-    /** The first card waiting for room in this crew member's full deck, or null if there's none. */
-    incomingCard: Snapshot<CardInstance> | null;
-    /** How many cards are waiting for room, including `incomingCard`. */
-    incomingCount: number;
-    /** The crew member's deck, any card of which can be replaced by the incoming card. */
+    /** The crew member's deck, with the cards they gained most recently at the end. */
     deckCards: Snapshot<CardInstance[]>;
+    /** How many cards their deck can hold. When it holds more, they have to sell cards before the ship moves on. */
     maxDeckSize: number;
     /** Cards to choose one of at the first sector's outfitting station. */
     outfitCards: Snapshot<CardInstance[]>;
@@ -32,8 +29,7 @@ export type RewardsModel = {
     vote: number | null;
     /** How many crew members have to vote for the same bundle for the ship to take it. */
     votesNeeded: number;
-    replaceDeckCard: (cardId: number) => void;
-    discardIncomingCard: () => void;
+    sellDeckCard: (cardId: number) => void;
     takeOutfitCard: (cardId: number) => void;
     voteBundle: (bundleIndex: number) => void;
 };

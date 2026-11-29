@@ -1,6 +1,6 @@
 import { bundleVotesNeeded, outfitBundleCount, outfitPickCount } from 'common-data/features/cards/utils/cardRewardCounts';
 import { getCardRarity } from 'common-data/features/cards/utils/getCardRarity';
-import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
+import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { cardSellPrice } from 'common-data/features/ships/utils/antimatter';
 import { CardState } from 'src/state/CardState';
 import { leaveSectorStart, seededRandom, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
@@ -37,10 +37,10 @@ function winSkirmishAndLeave(state: GameState, ship: PlayerShip) {
 }
 
 /** Fills a crew member's deck up to its cap with copies of its first card. */
-function fillDeck(ship: PlayerShip, role: 'helm' | 'tactical' = 'tactical') {
+function fillDeck(ship: PlayerShip, role: CrewRoleName = 'tactical') {
     const system = ship.getCrewSystem(role);
-    while (!system.isDeckFull) {
-        system.gainCard(new CardState(ship.getCardId(), system.deck[0].type));
+    while (system.maxHealth < system.maxDeckSize) {
+        system.addDeckCard(new CardState(ship.getCardId(), system.deck[0].type));
     }
     return system;
 }
@@ -54,93 +54,80 @@ describe('Deck cap', () => {
         }
     });
 
-    it('adds a gained card to the deck until it\'s full, then holds it until the crew member makes room', () => {
+    it('puts a gained card in the deck even when it\'s full, leaving the crew member cards to sell', () => {
         const { ships: [ship] } = createCampaign();
         const tactical = fillDeck(ship);
         expect(tactical.deck.length).toBe(12);
-        expect(tactical.maxHealth).toBe(12);
+        expect(tactical.excessDeckCards).toBe(0);
+        expect(ship.hasUnsettledRewards).toBe(false);
 
         const extra = new CardState(ship.getCardId(), 'phaserCannon');
-        tactical.gainCard(extra);
+        tactical.addDeckCard(extra);
+        tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserCannon'));
 
-        expect(tactical.deck.length).toBe(12);
-        expect([...tactical.incomingCards]).toEqual([extra]);
+        expect(tactical.deck.length).toBe(14);
+        expect(tactical.deck).toContain(extra);
+        expect(tactical.excessDeckCards).toBe(2);
+        expect(ship.hasUnsettledRewards).toBe(true);
     });
 
-    it('replaces a deck card with the first incoming card outside an encounter, selling the replaced card', () => {
-        const { state, campaign, ships: [ship] } = createCampaign();
-        leaveSectorStart(state);
-        const tactical = fillDeck(ship);
-        const extra = new CardState(ship.getCardId(), 'phaserCannon');
-        tactical.gainCard(extra);
-        const replaced = tactical.deck[2];
-        const antimatter = ship.antimatter;
-
-        expect(campaign.replaceDeckCard(ship, tactical, replaced.id)).toBe(true);
-
-        expect(tactical.deck.includes(replaced)).toBe(false);
-        expect(tactical.deck.at(-1)).toBe(extra);
-        expect(tactical.deck.length).toBe(12);
-        expect(tactical.incomingCards.length).toBe(0);
-        expect(ship.antimatter).toBe(antimatter + cardSellPrice);
-
-        // Nothing is waiting any more.
-        expect(campaign.replaceDeckCard(ship, tactical, tactical.deck[0].id)).toBe(false);
-    });
-
-    it('discards the first incoming card instead, selling it', () => {
-        const { state, campaign, ships: [ship] } = createCampaign();
-        leaveSectorStart(state);
-        const tactical = fillDeck(ship);
-        tactical.gainCard(new CardState(ship.getCardId(), 'phaserCannon'));
-        const antimatter = ship.antimatter;
-
-        expect(campaign.discardIncomingCard(ship, tactical)).toBe(true);
-        expect(tactical.incomingCards.length).toBe(0);
-        expect(tactical.deck.length).toBe(12);
-        expect(ship.antimatter).toBe(antimatter + cardSellPrice);
-
-        expect(campaign.discardIncomingCard(ship, tactical)).toBe(false);
-    });
-
-    it('only lets incoming cards be dealt with outside an encounter', () => {
+    it('holds back the route cards until a crew member whose salvage took their deck over its cap sells a card on the map', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
-        winSkirmish(state);
-        const helm = ship.helmState;
-        fillDeck(ship, 'helm');
-        helm.gainCard(new CardState(ship.getCardId(), 'burn'));
+        winSkirmishAndLeave(state, ship);
+        for (const role of crewRoleNames) {
+            fillDeck(ship, role);
+        }
 
-        expect(campaign.replaceDeckCard(ship, helm, helm.deck[0].id)).toBe(false);
-        expect(campaign.discardIncomingCard(ship, helm)).toBe(false);
-        expect(helm.incomingCards.length).toBe(1);
+        const { role, card } = ship.salvage[0];
+        expect(campaign.takeSalvage(ship, ship.salvageChooser as never, card.id)).toBe(true);
+        const recipient = ship.getCrewSystem(role);
+        expect(recipient.deck.at(-1)!.type).toBe(card.type);
+        expect(recipient.excessDeckCards).toBe(1);
+        expect(ship.helmState.nonEncounterCards.length).toBe(0);
+        expect(campaign.selectRoute(ship, state.map!.availableNodeIds[0])).toBe(false);
+
+        // Selling is only for a deck that's over its cap, away from a station.
+        const other = ship.getCrewSystem(crewRoleNames.find(candidate => candidate !== role)!);
+        expect(campaign.sellDeckCard(ship, other, other.deck[0].id)).toBe(false);
+
+        // The new card can be the one that goes.
+        const antimatter = ship.antimatter;
+        expect(campaign.sellDeckCard(ship, recipient, recipient.deck.at(-1)!.id)).toBe(true);
+        expect(recipient.deck.length).toBe(12);
+        expect(ship.antimatter).toBe(antimatter + cardSellPrice);
+        expect(ship.helmState.nonEncounterCards.length).toBe(state.map!.availableNodeIds.length);
+        expect(campaign.sellDeckCard(ship, recipient, recipient.deck[0].id)).toBe(false);
     });
 
-    it('fills the space left by selling a card with the first incoming card', () => {
-        const { state, campaign, ships: [ship] } = createCampaign();
-        campaign.dismissMessage();
-        expect(campaign.devLoadEncounter('repairStation')).toBe(true);
-        const tactical = fillDeck(ship);
-        const extra = new CardState(ship.getCardId(), 'phaserCannon');
-        tactical.gainCard(extra);
-
-        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
-        expect(tactical.deck.at(-1)).toBe(extra);
-        expect(tactical.incomingCards.length).toBe(0);
-        expect(state.campaign!.isAtStation).toBe(true);
-    });
-
-    it('holds a card bought at a shop while the deck is full', () => {
+    it('takes back Warp Away when a card bought at a shop takes a deck over its cap, until a card is sold', () => {
         const { campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
         expect(campaign.devLoadEncounter('armsDealer')).toBe(true);
+        expect(hasWarpCard(ship)).toBe(true);
         ship.addAntimatter(500);
         const tactical = fillDeck(ship);
         const bought = tactical.shopCards[0];
 
         expect(campaign.buyShopCard(ship, tactical, bought.id)).toBe(true);
-        expect(tactical.deck.includes(bought)).toBe(false);
-        expect([...tactical.incomingCards]).toEqual([bought]);
+        expect(tactical.deck.at(-1)).toBe(bought);
+        expect(hasWarpCard(ship)).toBe(false);
+        expect(campaign.warpAway(ship)).toBe(false);
+
+        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
+        expect(hasWarpCard(ship)).toBe(true);
+    });
+
+    it('doesn\'t let cards be sold during a fight, even from a deck over its cap', () => {
+        const { state, campaign, ships: [ship] } = createCampaign();
+        campaign.dismissMessage();
+        expect(campaign.devLoadEncounter('skirmish')).toBe(true);
+        const helm = fillDeck(ship, 'helm');
+        helm.addDeckCard(new CardState(ship.getCardId(), 'burn'));
+
+        expect(campaign.sellDeckCard(ship, helm, helm.deck[0].id)).toBe(false);
+        expect(helm.excessDeckCards).toBe(1);
+        expect(state.phase).toBe('encounter');
     });
 });
 
@@ -363,9 +350,8 @@ describe('Outfitting', () => {
     it('gives each crew member their card from a bundle once enough of them vote for it', () => {
         const { campaign, ships: [ship] } = reachSecondSector();
         const chosen = ship.outfitBundles[1].cards.map(offer => ({ role: offer.role, type: offer.card.type }));
-        // Some decks may be full by now, so their new card waits for room.
-        const cardCount = (role: typeof crewRoleNames[number]) => ship.getCrewSystem(role).deck.length + ship.getCrewSystem(role).incomingCards.length;
-        const newestCard = (role: typeof crewRoleNames[number]) => ship.getCrewSystem(role).incomingCards.at(-1) ?? ship.getCrewSystem(role).deck.at(-1);
+        const cardCount = (role: CrewRoleName) => ship.getCrewSystem(role).deck.length;
+        const newestCard = (role: CrewRoleName) => ship.getCrewSystem(role).deck.at(-1);
         const cardCounts = crewRoleNames.map(cardCount);
 
         expect(campaign.voteBundle(ship, 'helm', 3)).toBe(false);
@@ -388,7 +374,8 @@ describe('Outfitting', () => {
             expect(newestCard(role)!.type).toBe(chosen.find(offer => offer.role === role)!.type);
         });
 
-        expect(hasWarpCard(ship)).toBe(true);
+        // Unless a deck went over its cap.
+        expect(hasWarpCard(ship)).toBe(!ship.hasUnsettledRewards);
         expect(campaign.voteBundle(ship, 'engineer', 1)).toBe(false);
     });
 

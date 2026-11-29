@@ -20,7 +20,7 @@ export const OutfitPicksPanel: FC<Props> = ({ cards, takeOutfitCard }) => (
 
         <p className={shopStyles.instructions}>
             Choose one card to take for free. It goes to the bottom of your deck.
-            <strong className={styles.more}>The ship can&apos;t leave until every crew member has chosen.</strong>
+            <strong className={styles.blocked}>The ship can&apos;t leave until every crew member has chosen.</strong>
         </p>
 
         <ul className={classNames(cardGridStyles.grid, cardGridStyles.centred)} aria-label="Outfitting cards">
