@@ -1302,9 +1302,9 @@ describe('Stand Off', () => {
 });
 
 describe('Orbit', () => {
-    it('closes to 5 units from the target, and circles it once over 10 seconds, side-on to it', () => {
+    it('closes to 7 units from the target, and circles it at a steady 1.5 units a second for 20 seconds, side-on to it', () => {
         const { helm, addRaider, runShip, playOn, position, offsetFrom, rangeTo } = createRelativeWorld();
-        expect(cardDefinitions.orbit).toMatchObject({ targetType: 'ship', system: 'helm', parameters: { cost: 2, evasion: 15, duration: 10, radius: 5, momentum: 1, momentumInterval: 3 } });
+        expect(cardDefinitions.orbit).toMatchObject({ targetType: 'ship', system: 'helm', parameters: { cost: 2, evasion: 15, duration: 20, radius: 7, speed: 1.5, momentum: 1, momentumInterval: 4 } });
         expect(getCardDefinition('orbit').synergy).toEqual({ provides: ['momentum'] });
         expect(cardDefinitions.orbit).not.toHaveProperty('rarity');
         expect(cardDefinitions.orbit).not.toHaveProperty('targetRelationship');
@@ -1313,27 +1313,36 @@ describe('Orbit', () => {
         const { card, played } = playOn('orbit', raider);
         expect(played).toBe(true);
         expect(helm.activeManeuver!.card).toBe(card);
-        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(10000);
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(20000);
         expect(helm.evasion).toBe(15);
 
-        // It spirals in, then stays 5 units from the raider the rest of the way round. How far round it has gone is added up as it goes.
+        // It spirals in, then stays 7 units from the raider the rest of the way round, at a steady pace: about 1.5 units a second on average,
+        // and never much over 2 (going in and round at once while it spirals). How far round it has gone, and how far it has flown, are added up as it goes.
         let previousBearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
+        let previousPosition = position();
         let gone = 0;
-        for (let elapsed = 0; elapsed < 9900; elapsed += 100) {
+        let flown = 0;
+        for (let elapsed = 0; elapsed < 19900; elapsed += 100) {
             runShip(100);
             const bearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
             gone += clampAngle(bearing - previousBearing);
             previousBearing = bearing;
-            if (elapsed >= 2500) {
-                expect(rangeTo(raider)).toBeGreaterThan(4.5);
-                expect(rangeTo(raider)).toBeLessThan(5.5);
+            const step = Math.hypot(position().x - previousPosition.x, position().y - previousPosition.y);
+            expect(step).toBeLessThan(0.25);
+            flown += step;
+            previousPosition = position();
+            if (elapsed >= 3000) {
+                expect(rangeTo(raider)).toBeGreaterThan(6.5);
+                expect(rangeTo(raider)).toBeLessThan(7.5);
             }
         }
         expect(helm.activeManeuver).not.toBeNull();
 
-        // Most of the way round: a whole circle, but for what closing in costs.
-        expect(Math.abs(gone)).toBeGreaterThan(5.2);
-        expect(Math.abs(gone)).toBeLessThan(6.6);
+        expect(flown / 20).toBeLessThan(1.7);
+
+        // About two thirds of the way round.
+        expect(Math.abs(gone)).toBeGreaterThan(3.6);
+        expect(Math.abs(gone)).toBeLessThan(4.6);
 
         // Its side is to the raider: its heading is square to the line between them. A ship's angle goes the opposite way round to Math.atan2's.
         const toRaider = Math.atan2(-offsetFrom(raider).y, -offsetFrom(raider).x);
@@ -1377,8 +1386,8 @@ describe('Orbit', () => {
         for (let elapsed = 0; elapsed < 8000; elapsed += 100) {
             runShip(100);
             if (elapsed >= 3000) {
-                expect(rangeTo(raider)).toBeGreaterThan(4.4);
-                expect(rangeTo(raider)).toBeLessThan(5.6);
+                expect(rangeTo(raider)).toBeGreaterThan(6.4);
+                expect(rangeTo(raider)).toBeLessThan(7.6);
             }
         }
     });
@@ -1391,8 +1400,8 @@ describe('Orbit', () => {
 
         const raider = addRaider(1, 0);
         expect(playOn('orbit', raider).played).toBe(true);
-        runShip(3000);
-        expect(rangeTo(raider)).toBeGreaterThan(4.5);
+        runShip(5000);
+        expect(rangeTo(raider)).toBeGreaterThan(6.5);
     });
 
     it('stops as soon as it is called off, or the target is lost', () => {
@@ -1417,23 +1426,23 @@ describe('Orbit', () => {
         expect(helm.activeManeuver).toBeNull();
     });
 
-    it('gains 1 Momentum for every 3 seconds spent circling', () => {
+    it('gains 1 Momentum for every 4 seconds spent circling', () => {
         const { addRaider, runShip, playOn, momentum } = createRelativeWorld();
         const raider = addRaider(10, 0);
 
         playOn('orbit', raider);
         expect(momentum()).toBe(0);
 
-        runShip(2800);
+        runShip(3800);
         expect(momentum()).toBe(0);
 
         runShip(300);
         expect(momentum()).toBe(1);
 
-        runShip(3000);
+        runShip(4000);
         expect(momentum()).toBe(2);
 
-        runShip(3000);
+        runShip(4000);
         expect(momentum()).toBe(3);
     });
 
@@ -1450,22 +1459,22 @@ describe('Orbit', () => {
 });
 
 describe('Circle Strafe', () => {
-    it('closes to 4 units from the target, and circles it once over 8 seconds, facing it all the way round', () => {
+    it('closes to 6 units from the target, and circles it at a steady 1.4 units a second for 14 seconds, facing it all the way round', () => {
         const { helm, addRaider, runShip, playOn, position, offsetFrom, rangeTo, momentum } = createRelativeWorld();
-        expect(cardDefinitions.circleStrafe).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', rarity: 'rare', system: 'helm', parameters: { cost: 5, evasion: 15, duration: 8, radius: 4 } });
+        expect(cardDefinitions.circleStrafe).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', rarity: 'rare', system: 'helm', parameters: { cost: 5, evasion: 15, duration: 14, radius: 6, speed: 1.4 } });
         expect(getCardDefinition('circleStrafe').synergy).toBeUndefined();
 
         const raider = addRaider(10, 0);
         const { card, played } = playOn('circleStrafe', raider);
         expect(played).toBe(true);
         expect(helm.activeManeuver!.card).toBe(card);
-        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(8000);
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(14000);
         expect(helm.evasion).toBe(15);
 
         // The ship starts out facing the raider, and keeps doing so all the way round.
         let previousBearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
         let gone = 0;
-        for (let elapsed = 0; elapsed < 7900; elapsed += 100) {
+        for (let elapsed = 0; elapsed < 13900; elapsed += 100) {
             runShip(100);
             const bearing = Math.atan2(offsetFrom(raider).y, offsetFrom(raider).x);
             gone += clampAngle(bearing - previousBearing);
@@ -1474,14 +1483,16 @@ describe('Circle Strafe', () => {
             // A ship's angle goes the opposite way round to Math.atan2's.
             const toRaider = Math.atan2(-offsetFrom(raider).y, -offsetFrom(raider).x);
             expect(Math.cos(position().angle + toRaider)).toBeGreaterThan(0.9);
-            if (elapsed >= 2500) {
-                expect(rangeTo(raider)).toBeGreaterThan(3.5);
-                expect(rangeTo(raider)).toBeLessThan(4.5);
+            if (elapsed >= 3500) {
+                expect(rangeTo(raider)).toBeGreaterThan(5.5);
+                expect(rangeTo(raider)).toBeLessThan(6.5);
             }
         }
         expect(helm.activeManeuver).not.toBeNull();
-        expect(Math.abs(gone)).toBeGreaterThan(5);
-        expect(Math.abs(gone)).toBeLessThan(6.6);
+
+        // About half way round.
+        expect(Math.abs(gone)).toBeGreaterThan(2.6);
+        expect(Math.abs(gone)).toBeLessThan(3.6);
 
         runShip(200);
         expect(helm.activeManeuver).toBeNull();
