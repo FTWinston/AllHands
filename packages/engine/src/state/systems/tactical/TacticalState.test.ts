@@ -3,6 +3,7 @@ import { getSideAspect } from 'common-data/features/ships/types/SystemSide';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
+import { subTargetFacingArc, vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import { AiShip } from 'src/state/AiShip';
 import { CardState } from 'src/state/CardState';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
@@ -585,6 +586,75 @@ describe('TacticalState helm influence', () => {
         ship.helmState.shadowTargetId = '';
         tactical.update(100);
         expect(tactical.helmEvasionIgnoredId).toBe('');
+    });
+});
+
+describe('TacticalState vulnerabilities', () => {
+    /** A raider at (10, 0), facing +x, that the tactical ship knows of. */
+    function createVulnerable() {
+        const fight = createTactical(['phaserCannon']);
+        const setup = { ...shipSetup('player', 10, 0), goal: { type: 'search-and-destroy' as const }, skill: 1 };
+        const target = new AiShip(fight.state, setup);
+        fight.state.add(target);
+        fight.ship.updateKnownObjects(fight.state.currentTime);
+        const subTarget = (id: string) => fight.tactical.subTargetsByTarget.get(target.id)?.subTargets.find(candidate => candidate.id === id);
+        return { ...fight, target, subTarget };
+    }
+
+    it('is on its system\'s side, unless it says otherwise, and can only be hit from off that side', () => {
+        const { tactical, target, subTarget } = createVulnerable();
+
+        expect(tactical.addVulnerability(target.id, 'helm', 'stalledThruster')).toBe(true);
+        expect(subTarget('helm:stalledThruster')).toMatchObject({ system: 'helm', aspect: getSideAspect('stern'), arc: vulnerabilityFacingArc });
+
+        expect(tactical.addVulnerability(target.id, 'helm', 'coolantLeak', 'port')).toBe(true);
+        expect(subTarget('helm:coolantLeak')).toMatchObject({ system: 'helm', aspect: getSideAspect('port'), arc: vulnerabilityFacingArc });
+
+        // A system can be hit from wider round than that.
+        tactical.setSystemSubTargets(target.id, ['helm']);
+        expect(subTarget('helm')!.arc).toBeCloseTo(subTargetFacingArc);
+        expect(vulnerabilityFacingArc).toBeLessThan(subTargetFacingArc);
+    });
+
+    it('can\'t be added twice, or to something that isn\'t a ship it knows of', () => {
+        const { tactical, target } = createVulnerable();
+
+        expect(tactical.addVulnerability(target.id, 'helm', 'coolantLeak')).toBe(true);
+        expect(tactical.addVulnerability(target.id, 'helm', 'coolantLeak', 'port')).toBe(false);
+        expect(tactical.addVulnerability('nothing', 'helm', 'coolantLeak')).toBe(false);
+    });
+
+    it('stays while the identified systems change, until it is removed', () => {
+        const { tactical, target, subTarget } = createVulnerable();
+
+        tactical.addVulnerability(target.id, 'engineer', 'crackedConduit');
+        tactical.setSystemSubTargets(target.id, ['helm', 'science']);
+        tactical.setSystemSubTargets(target.id, []);
+        expect(subTarget('helm')).toBeUndefined();
+        expect(subTarget('engineer:crackedConduit')).toBeDefined();
+
+        expect(tactical.removeVulnerability(target.id, 'engineer', 'crackedConduit')).toBe(true);
+        expect(subTarget('engineer:crackedConduit')).toBeUndefined();
+        expect(tactical.removeVulnerability(target.id, 'engineer', 'crackedConduit')).toBe(false);
+    });
+
+    it('can only be fired at from off its own side', () => {
+        const { state, tactical, target, subTarget } = createVulnerable();
+        const slot = loadWeapon(tactical);
+        slot.charge = 10;
+        slot.hasBeenFullyCharged = true;
+        const firingState = (id: string) => (tactical as unknown as { getSlotFiringState: (slot: unknown, target: AiShip, subTarget: unknown) => FiringState })
+            .getSlotFiringState(slot, target, subTarget(id));
+
+        // The raider has its back to the ship, so its engines can be hit, but not a vulnerability in them on its port side.
+        tactical.setSystemSubTargets(target.id, ['helm']);
+        tactical.addVulnerability(target.id, 'helm', 'coolantLeak', 'port');
+        expect(firingState('helm')).toBe(FiringState.CanFire);
+        expect(firingState('helm:coolantLeak')).toBe(FiringState.TargetAspectObscured);
+
+        // Turned to put its port side towards the ship (facing -y, with port to its left, towards -x), it's the other way round.
+        target.setMotion(new MotionKeyframe(state.currentTime, 10, 0, Math.PI / 2));
+        expect(firingState('helm:coolantLeak')).toBe(FiringState.CanFire);
     });
 });
 

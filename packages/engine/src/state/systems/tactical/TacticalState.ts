@@ -6,11 +6,12 @@ import { CardType, WeaponSlotTargetedCardType, cardDefinitions } from 'common-da
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
-import { getSideAspect, SystemSide } from 'common-data/features/ships/types/SystemSide';
+import { getAspectSide, getSideAspect, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { TacticalSystemInfo, TacticalSystemSetupInfo, SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
+import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import { isWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { EngineCardDefinition, EngineEnemyTargetCardDefinition, EngineWeaponSlotCardDefinition, EngineWeaponTargetCardDefinition } from 'src/cards/EngineCardDefinition';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -707,9 +708,10 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
                 const targetSystem = target.getSystem(subTarget.system);
                 accuracy += targetSystem.chanceToHitPercentageModifier;
 
-                // Shots at a system on the side of the target that the helm is working are more accurate, while the ship is off that side.
+                // Shots at whatever is on the side of the target that the helm is working are more accurate, while the ship is off that side.
+                // That's the side the sub-target is on, which for a vulnerability needn't be the side its system is on.
                 const { helmState } = this.getShip();
-                if (targetSystem.side !== null && helmState.getWorkedSide(target) === targetSystem.side) {
+                if (subTarget.aspect !== null && helmState.getWorkedSide(target) === getAspectSide(subTarget.aspect)) {
                     accuracy += helmState.angleAccuracy;
                 }
             }
@@ -816,28 +818,66 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
     }
 
-    /** Sync the sub-targets of a ship with the systems that can be aimed at: those science has identified, or all the crew systems, while a called shot is set up on it. */
+    /**
+     * Let a vulnerability of the given system on the target ship be aimed at, until it's removed (see `removeVulnerability`), whether or not that system has been identified.
+     * It's on the side of the ship given, or its system's side if none is, and can only be hit from off that side (see `vulnerabilityFacingArc`).
+     * Returns false, adding nothing, for a target that isn't a ship this one knows of, or a vulnerability that's there already.
+     */
+    addVulnerability(targetId: string, system: ShipSystem, vulnerabilityId: string, side?: SystemSide): boolean {
+        const target = this.resolveTarget(targetId);
+        if (!(target instanceof Ship)) {
+            return false;
+        }
+
+        const entry = this.getSubTargetsEntry(targetId);
+        const id = `${system}:${vulnerabilityId}`;
+        if (entry.subTargets.some(subTarget => subTarget.id === id)) {
+            return false;
+        }
+
+        const onSide = side ?? target.getSystem(system).side;
+        entry.subTargets.push(new SubTargetState(id, system, onSide ? getSideAspect(onSide) : null, vulnerabilityFacingArc));
+        return true;
+    }
+
+    /** Stop a vulnerability that `addVulnerability` added being aimed at. Returns false if it isn't there. */
+    removeVulnerability(targetId: string, system: ShipSystem, vulnerabilityId: string): boolean {
+        const subTargets = this.subTargetsByTarget.get(targetId)?.subTargets;
+        const index = subTargets?.findIndex(subTarget => subTarget.id === `${system}:${vulnerabilityId}`) ?? -1;
+        if (!subTargets || index === -1) {
+            return false;
+        }
+
+        subTargets.splice(index, 1);
+        return true;
+    }
+
+    /** The sub-targets of the given ship, which are created if there aren't any yet. */
+    private getSubTargetsEntry(targetId: string): TargetSubTargetsState {
+        if (!this.subTargetsByTarget.has(targetId)) {
+            this.subTargetsByTarget.set(targetId, new TargetSubTargetsState());
+        }
+        return this.subTargetsByTarget.get(targetId)!;
+    }
+
+    /**
+     * Sync the system sub-targets of a ship with the systems that can be aimed at: those science has identified, or all the crew systems, while a called shot is set up on it.
+     * Vulnerabilities (with ids of 'system:vulnerabilityId') are left alone: they come and go by themselves.
+     */
     private applySystemSubTargets(targetId: string): void {
         const systems: ShipSystem[] = this.calledShotTargetId === targetId
             ? [...crewRoleNames]
             : this.identifiedSystems.get(targetId) ?? [];
 
-        if (systems.length === 0) {
-            const entry = this.subTargetsByTarget.get(targetId);
-            if (entry) {
-                entry.subTargets.splice(0, entry.subTargets.length);
-            }
+        if (systems.length === 0 && !this.subTargetsByTarget.has(targetId)) {
             return;
         }
-
-        if (!this.subTargetsByTarget.has(targetId)) {
-            this.subTargetsByTarget.set(targetId, new TargetSubTargetsState());
-        }
-        const entry = this.subTargetsByTarget.get(targetId)!;
+        const entry = this.getSubTargetsEntry(targetId);
 
         // Remove any system sub-targets no longer in the identified set.
         for (let i = entry.subTargets.length - 1; i >= 0; i--) {
-            if (!systems.includes(entry.subTargets[i].system as ShipSystem)) {
+            const subTarget = entry.subTargets[i];
+            if (!subTarget.id.includes(':') && !systems.includes(subTarget.system as ShipSystem)) {
                 entry.subTargets.splice(i, 1);
             }
         }
