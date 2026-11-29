@@ -601,6 +601,146 @@ describe('Zig-Zag', () => {
     });
 });
 
+describe('Slow & Steady', () => {
+    const definition = cardDefinitions.slowAndSteady;
+    /** It turns 180 degrees in about 5.3 seconds. */
+    const turnRate = 0.75 * Math.PI / 4000;
+
+    /** Slow & Steady's path from the origin, with the ship facing along the x axis, to the given target. */
+    const pathTo = (x: number, y: number, speedMultiplier?: number) => calculateMotionPath({ x: 0, y: 0, angle: 0 }, definition, { x, y }, { speedMultiplier })!;
+
+    /** How fast the ship goes from one keyframe to the next, in units a second. */
+    const speedBetween = (from: { x: number; y: number; time: number }, to: { x: number; y: number; time: number }) => Math.hypot(to.x - from.x, to.y - from.y) / (to.time - from.time) * 1000;
+
+    it('gets under way without turning on the spot, picking up speed and coming round onto the target', () => {
+        expect(definition).toMatchObject({
+            targetType: 'location',
+            system: 'helm',
+            traits: ['primary'],
+            path: { shape: 'getUnderway', startSpeed: 0.25, accelerationTime: 2 },
+            baseSpeed: 0.75,
+            baseRotationSpeed: 0.75,
+            parameters: { cost: 1, evasion: 0 },
+        });
+        expect(definition).not.toHaveProperty('startFacing');
+    });
+
+    it('sets off slowly the way the ship faces, whichever way the target is', () => {
+        for (const [x, y] of [[6, 0], [4, -4], [0, 6], [0, -6], [-6, 0], [-6, 0.5], [0, 0.5]]) {
+            const path = pathTo(x, y);
+
+            // Every keyframe after the start has the ship somewhere else: it never stops to turn.
+            for (const keyframe of path.slice(1)) {
+                expect(Math.hypot(keyframe.x, keyframe.y)).toBeGreaterThan(0.01);
+            }
+
+            // It starts off forwards, at no more than about a quarter of its 0.75 units a second.
+            const first = path[1];
+            expect(first.x).toBeGreaterThan(0.01);
+            expect(Math.abs(first.y)).toBeLessThan(first.x / 5);
+            expect(speedBetween(path[0], first)).toBeLessThan(0.75 * 0.4);
+        }
+    });
+
+    it('speeds up to full speed for a target straight ahead, flying straight there', () => {
+        const path = pathTo(6, 0);
+        for (const keyframe of path) {
+            expect(keyframe.y).toBeCloseTo(0);
+            expect(keyframe.angle).toBeCloseTo(0);
+        }
+
+        // From a quarter of its speed, up to full speed over 2 seconds, so three quarters of a second longer than going the whole way at 0.75 units a second.
+        expect(speedBetween(path[path.length - 2], path[path.length - 1])).toBeCloseTo(0.75);
+        expect(path[path.length - 1].time).toBeCloseTo(8750, -2);
+    });
+
+    it('turns towards the side the target is on, no faster than its rotation speed', () => {
+        for (const [y, side] of [[-6, 1], [6, -1]]) {
+            const path = pathTo(0, y);
+            for (let index = 1; index < path.length; index++) {
+                const turn = clampAngle(path[index].angle - path[index - 1].angle);
+                expect(Math.sign(turn) * side).toBeGreaterThanOrEqual(0);
+                expect(Math.abs(turn)).toBeLessThanOrEqual(turnRate * (path[index].time - path[index - 1].time) + 1e-6);
+            }
+
+            // It curves round onto the target, rather than heading there from the start.
+            expect(Math.max(...path.map(keyframe => keyframe.x))).toBeGreaterThan(0.3);
+        }
+    });
+
+    it('comes round tightly for a target behind, rather than swinging wide', () => {
+        const path = pathTo(-6, 0);
+        expect(Math.max(...path.map(keyframe => keyframe.x))).toBeLessThan(0.5);
+        expect(Math.max(...path.map(keyframe => Math.abs(keyframe.y)))).toBeLessThan(1.5);
+
+        // About as long as turning round on the spot then flying straight there would take.
+        expect(path[path.length - 1].time).toBeLessThan(6000 / 0.75 + Math.PI / turnRate);
+    });
+
+    it('slows down to turn in to a target close to one side, rather than circling it', () => {
+        const path = pathTo(0, 0.5);
+        const end = path[path.length - 1];
+        expect(Math.max(...path.map(keyframe => keyframe.x))).toBeLessThan(0.5);
+        expect(Math.min(...path.map(keyframe => keyframe.y))).toBeGreaterThan(-0.01);
+        expect(end.time).toBeLessThan(5000);
+    });
+
+    it('ends exactly on the target, facing the way it was going, wherever the target is', () => {
+        for (let x = -12; x <= 12; x += 1.5) {
+            for (let y = -12; y <= 12; y += 1.5) {
+                const range = Math.hypot(x, y);
+                if (range < 0.1) {
+                    continue;
+                }
+
+                const path = pathTo(x, y);
+                const end = path[path.length - 1];
+                expect(end.x).toBe(x);
+                expect(end.y).toBe(y);
+                expect(end.angle).toBeCloseTo(determineAngle(path[path.length - 2], end));
+
+                // It never wanders off, and takes no more than a couple of seconds longer than turning on the spot then flying straight there.
+                for (const keyframe of path) {
+                    expect(Math.hypot(keyframe.x - x, keyframe.y - y)).toBeLessThan(range + 0.5);
+                }
+                expect(end.time).toBeLessThan(range / 0.75 * 1000 + Math.PI / turnRate + 2500);
+            }
+        }
+    });
+
+    it('flies the same path sooner when the ship is speeded up', () => {
+        const path = pathTo(-3, 4);
+        const faster = pathTo(-3, 4, 1.25);
+        expect(faster).toHaveLength(path.length);
+        faster.forEach((keyframe, index) => {
+            expect(keyframe.x).toBeCloseTo(path[index].x);
+            expect(keyframe.y).toBeCloseTo(path[index].y);
+            expect(keyframe.angle).toBeCloseTo(path[index].angle);
+            expect(keyframe.time).toBeCloseTo(path[index].time / 1.25);
+        });
+    });
+
+    it('is flown as the path says, the maneuver lasting until the ship reaches the target', () => {
+        const { state, ship, play, maneuverDuration, runUntilManeuverEnds } = createShip();
+        const expected = pathTo(-4, 3);
+
+        expect(play('slowAndSteady', '-4,3').played).toBe(true);
+        expect(maneuverDuration()).toBeCloseTo(expected[expected.length - 1].time);
+
+        // Moving off forwards, a moment later, not having turned on the spot.
+        state.tick(500);
+        const early = ship.getPosition(state.currentTime);
+        expect(early.x).toBeGreaterThan(0.05);
+        expect(Math.abs(early.angle)).toBeLessThan(turnRate * 500 + 0.01);
+
+        runUntilManeuverEnds();
+        const end = ship.getPosition(state.currentTime);
+        expect(end.x).toBeCloseTo(-4);
+        expect(end.y).toBeCloseTo(3);
+        expect(end.angle).toBeCloseTo(expected[expected.length - 1].angle);
+    });
+});
+
 describe('Sharp Turn', () => {
     /** Plays Sharp Turn from the origin, with the ship facing along the x axis, to the given target. */
     function fly(target: string) {

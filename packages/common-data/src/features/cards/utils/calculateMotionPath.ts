@@ -16,9 +16,14 @@ export type MotionPathOptions = {
     hostilePosition?: Vector2D | null;
 };
 
-/** A point on the route, with how far the ship has travelled to reach it. The first is where it starts. */
+/**
+ * A point on the route, with how far the ship has travelled to reach it. The first is where it starts.
+ * Routes flown at a steady speed are timed by that distance. One whose speed changes gives the time it reaches each point instead,
+ * in milliseconds after it starts moving, at the card's base speed.
+ */
 type RoutePoint = Position & {
     travelled: number;
+    time?: number;
 };
 
 type Route = {
@@ -32,6 +37,9 @@ const sampleSpacing = 0.25;
 
 /** The angle between samples round the arcs of a route, in radians. */
 const arcSampleAngle = Math.PI / 18;
+
+/** The most time between samples along a route whose speed changes, in seconds. */
+const underwaySampleInterval = 0.25;
 
 /** How far a ship that leaves some of its first turn to do while moving takes to finish it, in world units (or half the route, if that's shorter). */
 const turnWhileMovingDistance = 1.5;
@@ -137,7 +145,8 @@ export function calculateMotionPath(
 
         for (const point of route.points.slice(1)) {
             keyframes.push({
-                time: moveStart + point.travelled / speed * 1000,
+                // A route that times itself is sped up or slowed down as a whole, so its shape doesn't change with the speed (and matches the helm's preview, which doesn't know it).
+                time: moveStart + (point.time !== undefined ? point.time / (options.speedMultiplier ?? 1) : point.travelled / speed * 1000),
                 x: point.x,
                 y: point.y,
                 angle: point.angle,
@@ -167,6 +176,8 @@ function planRoute(
                 return options.hostilePosition ? planSlingshot(start, path, target, options.hostilePosition) : null;
             case 'broadside':
                 return planBroadside(start, target, totalDistance, options.hostilePosition ?? null);
+            case 'getUnderway':
+                return planUnderway(start, path, target, cardDefinition.baseSpeed, cardDefinition.baseRotationSpeed);
         }
     }
 
@@ -465,4 +476,95 @@ function planBroadside(
     }
 
     return { points, rotateTo: chordAngle };
+}
+
+/** The time between steps when working out a route by flying it, in seconds. */
+const underwayTimeStep = 0.05;
+
+/** The longest a ship getting under way is flown for, step by step, before just going straight to the target, in seconds. Nothing should take this long. */
+const underwayTimeLimit = 600;
+
+/**
+ * How tightly a ship getting under way turns, at most, compared with a turn that would only just reach a target to the side of it:
+ * it slows down enough to turn this much more tightly than that, so it's on course with some way still to go, rather than circling the target.
+ */
+const underwayTurnSlack = 0.6;
+
+/**
+ * Gets under way the way the ship is facing, without turning on the spot first, turning towards the target as fast as the card allows, and flies straight to it once it's on course.
+ * It sets off slowly, picking up speed as it comes round onto the target (no faster than it can accelerate), so it turns tightly at first and doesn't swing wide to reach a target behind it.
+ * When the target is close to one side, it slows down enough to turn inside it, rather than circling round it.
+ * The route is worked out by flying it in small steps, and gives the time it reaches each point, as its speed changes.
+ */
+function planUnderway(
+    start: Position,
+    path: Extract<CardMotionPath, { shape: 'getUnderway' }>,
+    target: Vector2D,
+    baseSpeed: number,
+    baseRotationSpeed: number
+): Route {
+    const points: RoutePoint[] = [{ x: start.x, y: start.y, angle: start.angle, travelled: 0, time: 0 }];
+    if (baseSpeed <= 0) {
+        return { points: [...points, { x: target.x, y: target.y, angle: start.angle, travelled: distance(start, target), time: 0 }] };
+    }
+
+    const turnRate = baseRotationSpeed * Math.PI / 4; // A rotation speed of 1 is 180 degrees in 4 seconds.
+    const startSpeed = baseSpeed * path.startSpeed;
+    const acceleration = path.accelerationTime > 0 ? (baseSpeed - startSpeed) / path.accelerationTime : Infinity;
+
+    let x = start.x;
+    let y = start.y;
+    let heading = start.angle;
+    let speed = startSpeed;
+    let time = 0;
+    let travelled = 0;
+    let lastSampleAngle = start.angle;
+    let lastSampleTime = 0;
+
+    const finish = (timeToTarget: number) => {
+        const remaining = Math.hypot(target.x - x, target.y - y);
+        points.push({ x: target.x, y: target.y, angle: heading, travelled: travelled + remaining, time: (time + timeToTarget) * 1000 });
+        return { points };
+    };
+
+    while (time < underwayTimeLimit) {
+        const dx = target.x - x;
+        const dy = target.y - y;
+        const range = Math.hypot(dx, dy);
+        const error = clampAngle(determineAngle({ x, y }, target, heading) - heading);
+        const onCourse = Math.abs(error) < 1e-6;
+
+        // Once it's on course at full speed, the rest is a straight line.
+        if (onCourse && speed >= baseSpeed - 1e-9) {
+            return finish(range / baseSpeed);
+        }
+
+        // It speeds up as it comes round onto the target, to full speed once it's heading at it, and can't go faster than would let it turn inside the target.
+        // A ship's left is along (-sin, -cos) of its angle, and the tightest it turns at a speed is that speed over its turn rate.
+        const wanted = startSpeed + (baseSpeed - startSpeed) * Math.max(0, Math.cos(error));
+        const sideways = Math.abs(dx * -Math.sin(heading) + dy * -Math.cos(heading));
+        const turnable = sideways > 1e-9 ? underwayTurnSlack * turnRate * range * range / (2 * sideways) : Infinity;
+        speed = Math.min(wanted, turnable, speed + acceleration * underwayTimeStep);
+
+        // Turn towards it, then move on the way it now faces.
+        heading = clampAngle(heading + Math.sign(error) * Math.min(Math.abs(error), turnRate * underwayTimeStep));
+        const step = speed * underwayTimeStep;
+        if (step >= range) {
+            return finish(range / speed);
+        }
+
+        x += Math.cos(heading) * step;
+        y -= Math.sin(heading) * step;
+        travelled += step;
+        time += underwayTimeStep;
+
+        // Enough points to draw the curve smoothly, and to keep its timing as its speed changes.
+        if (Math.abs(getTurnBetween(lastSampleAngle, heading)) >= arcSampleAngle || time - lastSampleTime >= underwaySampleInterval - 1e-6) {
+            points.push({ x, y, angle: heading, travelled, time: time * 1000 });
+            lastSampleAngle = heading;
+            lastSampleTime = time;
+        }
+    }
+
+    return finish(Math.hypot(target.x - x, target.y - y) / baseSpeed);
 }
