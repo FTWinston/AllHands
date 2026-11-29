@@ -1,6 +1,6 @@
 import { IArray, IMap } from '@colyseus/react';
 import { CardInstance } from 'src/features/cards/types/CardInstance';
-import { OutfitBundleInfo, SalvageCardInfo } from 'src/features/cards/types/CardRewardInfo';
+import { OutfitBundleInfo, RoleCardInfo, SalvageCardInfo } from 'src/features/cards/types/CardRewardInfo';
 import { NonEncounterCardInfo } from 'src/features/cards/types/NonEncounterCardInfo';
 import { CardType, EnemyTargetedCardType, UntargetedCardType } from 'src/features/cards/utils/cardDefinitions';
 import { CommsInfo } from 'src/features/sectors/types/CommsInfo';
@@ -75,8 +75,6 @@ export interface CrewSystemInfo extends SystemInfo {
      * A card gained when it's full still goes into the deck, and the crew member sells cards until it's back down to this.
      */
     maxDeckSize: number;
-    /** Cards offered at the first sector's outfitting station, to choose one of for free. Empty elsewhere, and once one is taken. */
-    outfitCards: IArray<CardInstance>;
 }
 
 export interface HelmSystemInfo extends CrewSystemInfo {
@@ -271,8 +269,8 @@ export interface PlayerShipInfo extends ShipInfo {
     /** The index into `outfitBundles` that each crew member has voted for, keyed by their role. Synced like `salvage`. */
     bundleVotes: IMap<string, number>;
 
-    /** The crew members still choosing their card at the first sector's outfitting station, in role order. Synced to the ship's game client, which can't see their cards. */
-    outfitPickers: IArray<CrewRoleName>;
+    /** The cards offered at the first sector's outfitting station, for each crew member to choose one of their own, until they have. Synced like `salvage`. */
+    outfitPicks: IArray<RoleCardInfo>;
 }
 
 export interface SystemSetupInfo {

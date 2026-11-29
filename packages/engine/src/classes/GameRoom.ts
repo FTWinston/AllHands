@@ -531,7 +531,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
                 return;
             }
 
-            if (!this.state.campaign?.takeOutfitCard(ship, this.getSystemState(ship, clientRole), message.cardId)) {
+            if (!this.state.campaign?.takeOutfitCard(ship, this.getCrewRoleName(ship, clientRole), message.cardId)) {
                 console.warn(`Rejected taking outfitting card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
             }
         });

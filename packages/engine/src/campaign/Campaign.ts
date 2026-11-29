@@ -1,6 +1,6 @@
 import { bundleVotesNeeded } from 'common-data/features/cards/utils/cardRewardCounts';
 import { getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
-import { crewRoleNames, isCrewRoleName, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { canSellFromDeck, cardSellPrice, getAntimatterReward, getOrderPrice, getShopCardPrice } from 'common-data/features/ships/utils/antimatter';
 import { getPlayerShips } from 'src/utils/shipQueries';
 import { getSynergyCardTypes } from '../cards/cardSynergies';
@@ -356,17 +356,17 @@ export class Campaign {
     }
 
     /** A crew member takes one of the cards offered to them at the first sector's outfitting station. The rest are discarded. */
-    takeOutfitCard(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
-        if (!this.isAtStation || !isCrewRoleName(system.system)) {
+    takeOutfitCard(ship: PlayerShip, role: CrewRoleName, cardId: number): boolean {
+        if (!this.isAtStation) {
             return false;
         }
 
-        const card = ship.takeOutfitPick(system.system, cardId);
+        const card = ship.takeOutfitPick(role, cardId);
         if (!card) {
             return false;
         }
 
-        system.addDeckCard(card);
+        ship.getCrewSystem(role).addDeckCard(card);
         this.updateDeparture(ship);
         return true;
     }

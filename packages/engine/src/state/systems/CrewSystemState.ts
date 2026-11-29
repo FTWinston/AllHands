@@ -57,32 +57,11 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
      */
     @type('uint8') readonly maxDeckSize: number;
 
-    /** Cards offered at the first sector's outfitting station, to choose one of for free. Cleared once one is taken. */
-    @type([CardState]) outfitCards = new ArraySchema<CardState>();
-
     override readonly maxHandSize = 5;
 
     /** How many cards over `maxDeckSize` the deck (including any cards in the hand) is, which this crew member has to sell before the ship moves on. */
     get excessDeckCards(): number {
         return Math.max(0, this.maxHealth - this.maxDeckSize);
-    }
-
-    /** Offers this crew member a choice of cards, at the first sector's outfitting station. */
-    offerOutfitCards(cards: readonly CardState[]) {
-        this.outfitCards.clear();
-        this.outfitCards.push(...cards);
-        this.getShip().markCardTypesSeen(cards.map(card => card.type));
-    }
-
-    /** Removes an outfitting card, returning it, and discards the rest. Returns null if it isn't offered. Doesn't give it to the crew member. */
-    takeOutfitCard(cardId: number): CardState | null {
-        const card = this.outfitCards.find(card => card.id === cardId) ?? null;
-
-        if (card) {
-            this.outfitCards.clear();
-        }
-
-        return card;
     }
 
     /** Stocks this crew member's shop with the given cards, replacing any already on offer. */
@@ -258,10 +237,6 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
         this.canPlaceOrders = false;
         this.orderableCardIds.clear();
         this.deliveryCards.clear();
-
-        // The ship can't leave an outfitting station until these are chosen from, so this only tidies up after dev tools abandon an encounter.
-        // Cards waiting for room in the deck stay until they're dealt with.
-        this.outfitCards.clear();
 
         super.cleanupAfterEncounter();
     }

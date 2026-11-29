@@ -1,5 +1,6 @@
 import { useRoomState, type Snapshot } from '@colyseus/react';
 import { isStationKind } from 'common-data/features/sectors/utils/isStationKind';
+import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { FactionRelationshipMap, GameObjectInfo, PlayerShipInfo, RelationshipViewer, ShipInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Screen } from 'common-ui/components/Screen';
 import { ScreenFade } from 'common-ui/components/ScreenFade';
@@ -20,14 +21,13 @@ import { ViewscreenPhaseDisplay } from './components/ViewscreenPhaseDisplay';
 import { useShowOutcome } from './hooks/useShowOutcome';
 import { useViewscreenEffects } from './hooks/useViewscreenEffects';
 import type { Room } from '@colyseus/sdk';
-import type { OutfitBundleInfo, SalvageCardInfo } from 'common-data/features/cards/types/CardRewardInfo';
+import type { OutfitBundleInfo, RoleCardInfo, SalvageCardInfo } from 'common-data/features/cards/types/CardRewardInfo';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { HailInfo } from 'common-data/features/sectors/types/HailInfo';
 import type { EncounterOutcome, ObjectiveInfo } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { SectorMapInfo } from 'common-data/features/sectors/types/SectorMapInfo';
 import type { SectorMessageInfo } from 'common-data/features/sectors/types/SectorMessageInfo';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
-import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { GameState } from 'engine/state/GameState';
 
 type Props = PropsWithChildren<{
@@ -95,7 +95,8 @@ const ViewscreenScene: FC<Props> = (props) => {
     const outfitBundles = ((localShip as PlayerShipInfo | undefined)?.outfitBundles ?? []) as Snapshot<OutfitBundleInfo[]>;
     // Snapshots of map schemas are plain objects.
     const bundleVotes = ((localShip as PlayerShipInfo | undefined)?.bundleVotes ?? {}) as Readonly<Partial<Record<CrewRoleName, number>>>;
-    const outfitPickers = ((localShip as PlayerShipInfo | undefined)?.outfitPickers ?? []) as readonly CrewRoleName[];
+    const outfitPicks = ((localShip as PlayerShipInfo | undefined)?.outfitPicks ?? []) as Snapshot<RoleCardInfo[]>;
+    const outfitPickers = crewRoleNames.filter(role => outfitPicks.some(offer => offer.role === role));
     useEffect(() => {
         if (seenCardTypes) {
             addKnownCardTypes(seenCardTypes);

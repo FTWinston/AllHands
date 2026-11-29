@@ -136,9 +136,9 @@ export function settleRewards(state: GameState, ships: readonly PlayerShip[] = g
         }
 
         for (const role of crewRoleNames) {
-            const system = ship.getCrewSystem(role);
-            if (system.outfitCards.length > 0) {
-                campaign.takeOutfitCard(ship, system, system.outfitCards[0].id);
+            const offer = ship.outfitPicks.find(candidate => candidate.role === role);
+            if (offer) {
+                campaign.takeOutfitCard(ship, role, offer.card.id);
             }
         }
 
