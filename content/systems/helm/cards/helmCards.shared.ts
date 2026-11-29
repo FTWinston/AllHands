@@ -7,6 +7,12 @@ import { lockOnDuration, overdriveDuration, overdriveFlux, overdriveMomentum } f
 const evasivePatternEvasion = 40;
 const evasivePatternAccuracyLoss = 25;
 
+/**
+ * What each Work the Angle option has. duration: how long the ship keeps off that side of the target ship, in seconds; range: how far off it, in units;
+ * accuracy: percentage points added to the accuracy of the ship's own weapons against systems on that side, while within arc degrees of straight out from it.
+ */
+const workTheAngleParameters = { cost: 2, evasion: 10, duration: 8, range: 4, accuracy: 15, arc: 45 };
+
 export const cards = defineCards({
     slowAndSteady: {
         targetType: 'location',
@@ -68,25 +74,27 @@ export const cards = defineCards({
         system: 'helm',
         cards: ['sweepLeft', 'sweepRight'],
         // The same as its options have: the evasion of a maneuver is read from the card that was played, which is this one
-        parameters: { cost: 2, evasion: 15 },
+        parameters: { cost: 2, evasion: 20 },
     },
     sweepLeft: {
         targetType: 'location',
         system: 'helm',
         // Curves anticlockwise, bulging out to the right of the line to the target: an even curve, as far off the line at the end as at the start.
-        path: { shape: 'sweep', turn: 'left', startOffset: 50 * Math.PI / 180, turnAngle: 100 * Math.PI / 180, turnFraction: 1 },
+        // Over the last part of the route (the fraction given) the ship swings round to finish facing the closest hostile ship, if there is one, without changing the route itself.
+        path: { shape: 'sweep', turn: 'left', startOffset: 50 * Math.PI / 180, turnAngle: 100 * Math.PI / 180, turnFraction: 1, faceHostileFraction: 0.3 },
         baseRotationSpeed: 1,
         baseSpeed: 1,
-        parameters: { cost: 2, evasion: 15 },
+        parameters: { cost: 2, evasion: 20 },
     },
     sweepRight: {
         targetType: 'location',
         system: 'helm',
         // Curves clockwise, bulging out to the left of the line to the target: an even curve, as far off the line at the end as at the start.
-        path: { shape: 'sweep', turn: 'right', startOffset: 50 * Math.PI / 180, turnAngle: 100 * Math.PI / 180, turnFraction: 1 },
+        // Over the last part of the route (the fraction given) the ship swings round to finish facing the closest hostile ship, if there is one, without changing the route itself.
+        path: { shape: 'sweep', turn: 'right', startOffset: 50 * Math.PI / 180, turnAngle: 100 * Math.PI / 180, turnFraction: 1, faceHostileFraction: 0.3 },
         baseRotationSpeed: 1,
         baseSpeed: 1,
-        parameters: { cost: 2, evasion: 15 },
+        parameters: { cost: 2, evasion: 20 },
     },
     pivot: {
         targetType: 'location',
@@ -153,6 +161,14 @@ export const cards = defineCards({
         system: 'helm',
         // momentumCost: the levels of Momentum it spends, without which it can't be played; distance: how far the ship steps sideways
         parameters: { cost: 1, evasion: 40, momentumCost: 2, distance: 1.5 },
+    },
+    // Snap Roll's path is in common-data (`momentumManeuvers`), so that the helm can preview it
+    snapRoll: {
+        targetType: 'no-target',
+        system: 'helm',
+        // Can only be played while another maneuver is being flown, which it cuts short, counting as that one ending.
+        // distance: how far the ship rolls sideways, in units; momentum: the levels of Momentum gained by playing it, as following on from the maneuver it cuts short would
+        parameters: { cost: 1, evasion: 35, distance: 2, momentum: 1 },
     },
     drift: {
         targetType: 'location',
@@ -224,7 +240,24 @@ export const cards = defineCards({
         targetRelationship: 'hostile',
         system: 'helm',
         // duration: how long the ship keeps its distance, in seconds; range: how far from the target ship it keeps, at least, in units. It keeps the range it starts at, if that's further.
-        parameters: { cost: 2, evasion: 5, duration: 12, range: 8 },
+        parameters: { cost: 2, evasion: 5, duration: 9, range: 8 },
+    },
+    holdFast: {
+        targetType: 'no-target',
+        rarity: 'uncommon',
+        system: 'helm',
+        // Not a maneuver: it can only be played while a Gun Platform maneuver is flown, and doesn't replace it (see `isHelmCardPlayable`).
+        // duration: how much longer the maneuver lasts, in seconds, the ship holding still where it is if it was flying somewhere; accuracy: percentage points added to the accuracy of the ship's own weapons until it ends
+        parameters: { cost: 1, duration: 6, accuracy: 10 },
+    },
+    bringAbout: {
+        targetType: 'ship',
+        targetRelationship: 'hostile',
+        rarity: 'uncommon',
+        system: 'helm',
+        // minMomentum: the levels of Momentum it needs, to be played, and spends all of; baseDuration: how long the ship holds still with its nose on the target ship once round onto it, in seconds,
+        // and durationPerMomentum: how much longer for each level spent; accuracyPerMomentum: percentage points added to the accuracy of the ship's own weapons, for each level spent
+        parameters: { cost: 2, evasion: 0, minMomentum: 1, baseDuration: 2, durationPerMomentum: 1, accuracyPerMomentum: 5 },
     },
     orbit: {
         targetType: 'ship',
@@ -256,6 +289,33 @@ export const cards = defineCards({
         system: 'helm',
         // duration: how long the ship keeps to the target ship's rear arc, in seconds; rearArc: how many degrees either side of straight behind the target that arc reaches
         parameters: { cost: 2, evasion: 10, duration: 8, rearArc: 60 },
+    },
+    workTheAngle: {
+        targetType: 'choice',
+        rarity: 'uncommon',
+        system: 'helm',
+        cards: ['workTheAngleBow', 'workTheAnglePort', 'workTheAngleStarboard'],
+        // The same as its options have: the evasion of a maneuver is read from the card that was played, which is this one
+        parameters: { cost: 2, evasion: 10 },
+    },
+    // Each keeps off one side of the target ship (which side is in the engine), so tactical can get at the systems on that side. Shadow covers its stern.
+    workTheAngleBow: {
+        targetType: 'ship',
+        targetRelationship: 'hostile',
+        system: 'helm',
+        parameters: workTheAngleParameters,
+    },
+    workTheAnglePort: {
+        targetType: 'ship',
+        targetRelationship: 'hostile',
+        system: 'helm',
+        parameters: workTheAngleParameters,
+    },
+    workTheAngleStarboard: {
+        targetType: 'ship',
+        targetRelationship: 'hostile',
+        system: 'helm',
+        parameters: workTheAngleParameters,
     },
     pirouette: {
         targetType: 'ship',

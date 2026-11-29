@@ -1,4 +1,5 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { getSideAspect } from 'common-data/features/ships/types/SystemSide';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
@@ -307,8 +308,9 @@ describe('TacticalState firing', () => {
         ['at nothing in particular', undefined],
     ] as const)('fires every shot of a multi-shot weapon aimed %s', (_, aim) => {
         const { state, ship, tactical } = createTactical(['phaserCannon']);
-        // Dead ahead, and in range.
+        // Dead ahead, and in range, facing the ship, so its weapons (at its bow) aren't on its far side.
         const enemy = new AiShip(state, { ...shipSetup('player', 5, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
+        enemy.setMotion(new MotionKeyframe(0, 5, 0, Math.PI));
         state.add(enemy);
         ship.updateKnownObjects(0);
         tactical.setSystemSubTargets(enemy.id, ['tactical', 'helm']);
@@ -529,5 +531,118 @@ describe('TacticalState weapons that drain once fired', () => {
         expect(tactical.fireVolley(5)).toBe(0);
         expect(slot.isActive).toBe(false);
         expect(slot.card).not.toBeNull();
+    });
+});
+
+describe('TacticalState helm influence', () => {
+    it('tells the client how the helm is changing the weapons accuracy, and nothing while it is not', () => {
+        const { ship, tactical } = createTactical(['phaserCannon']);
+        tactical.update(0);
+        expect(tactical.helmAccuracy).toBe(0);
+
+        ship.helmState.adjustEffectLevel('holdingSteady', 20);
+        tactical.update(100);
+        expect(tactical.helmAccuracy).toBe(20);
+
+        ship.helmState.removeEffect('holdingSteady', 'expired');
+        ship.helmState.adjustEffectLevel('jinking', 25);
+        tactical.update(200);
+        expect(tactical.helmAccuracy).toBe(-25);
+
+        ship.helmState.removeEffect('jinking', 'expired');
+        tactical.update(300);
+        expect(tactical.helmAccuracy).toBe(0);
+    });
+
+    it('tells the client the power an Attack Run adds', () => {
+        const { tactical } = createTactical(['phaserCannon']);
+        tactical.update(0);
+        expect(tactical.helmAttackRunPower).toBe(0);
+
+        tactical.adjustEffectLevel('attackRun', 1);
+        tactical.update(100);
+        expect(tactical.helmAttackRunPower).toBe(1);
+
+        tactical.removeEffect('attackRun', 'expired');
+        tactical.update(200);
+        expect(tactical.helmAttackRunPower).toBe(0);
+    });
+
+    it('tells the client which ship has its evasion ignored only while shadowing it from within its rear arc', () => {
+        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const foe = new AiShip(state, { ...shipSetup('player'), goal: { type: 'search-and-destroy' as const }, skill: 1 });
+        state.add(foe);
+        // Whichever way the foe faces, only one of the ship being ahead of it and behind it is within a 60 degree arc.
+        const arc = 60 * Math.PI / 180;
+        ship.helmState.shadowTargetId = foe.id;
+        ship.helmState.shadowRearArc = arc;
+
+        tactical.update(0);
+        const ignored = tactical.helmEvasionIgnoredId;
+        expect(ignored === foe.id).toBe(ship.helmState.isShadowingFromBehind(foe));
+
+        ship.helmState.shadowRearArc = 0;
+        ship.helmState.shadowTargetId = '';
+        tactical.update(100);
+        expect(tactical.helmEvasionIgnoredId).toBe('');
+    });
+});
+
+describe('TacticalState system sides', () => {
+    /** A raider at (10, 0), facing the given way, with the given setup changes, that the tactical ship knows of. */
+    function addTarget(state: ReturnType<typeof createTactical>['state'], ship: AiShip, angle = 0, change?: (setup: ReturnType<typeof shipSetup>) => void) {
+        const setup = { ...shipSetup('player', 10, 0), goal: { type: 'search-and-destroy' as const }, skill: 1 };
+        change?.(setup);
+        const target = new AiShip(state, setup);
+        target.setMotion(new MotionKeyframe(state.currentTime, 10, 0, angle));
+        state.add(target);
+        ship.updateKnownObjects(state.currentTime);
+        return target;
+    }
+
+    const aspectOf = (tactical: Tactical, targetId: string, system: string) =>
+        tactical.subTargetsByTarget.get(targetId)!.subTargets.find(subTarget => subTarget.system === system)!.aspect;
+
+    it('gives each identified system the aspect of the side of its ship it is on', () => {
+        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const target = addTarget(state, ship);
+
+        tactical.setSystemSubTargets(target.id, ['helm', 'tactical', 'science', 'engineer']);
+        expect(aspectOf(tactical, target.id, 'helm')).toBeCloseTo(getSideAspect('stern'));
+        expect(aspectOf(tactical, target.id, 'tactical')).toBeCloseTo(getSideAspect('bow'));
+        expect(aspectOf(tactical, target.id, 'science')).toBeCloseTo(getSideAspect('port'));
+        expect(aspectOf(tactical, target.id, 'engineer')).toBeCloseTo(getSideAspect('starboard'));
+    });
+
+    it('puts a system where the ship design says, if it says', () => {
+        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const target = addTarget(state, ship, 0, (setup) => {
+            setup.helm = { ...setup.helm, side: 'port' };
+        });
+
+        tactical.setSystemSubTargets(target.id, ['helm']);
+        expect(aspectOf(tactical, target.id, 'helm')).toBeCloseTo(getSideAspect('port'));
+    });
+
+    it("can't fire at a system on the far side of the target", () => {
+        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const slot = loadWeapon(tactical);
+        slot.charge = 10;
+        slot.hasBeenFullyCharged = true;
+
+        // The target faces the shooter, so its engines are on its far side, and its weapons towards the shooter.
+        const target = addTarget(state, ship, Math.PI);
+        tactical.setSystemSubTargets(target.id, ['helm', 'tactical']);
+        const subTargets = tactical.subTargetsByTarget.get(target.id)!.subTargets;
+        const firingState = (system: string) => (tactical as unknown as { getSlotFiringState: (slot: unknown, target: AiShip, subTarget: unknown) => FiringState })
+            .getSlotFiringState(slot, target, subTargets.find(subTarget => subTarget.system === system));
+
+        expect(firingState('helm')).toBe(FiringState.TargetAspectObscured);
+        expect(firingState('tactical')).toBe(FiringState.CanFire);
+
+        // Once it turns its back, it's the other way round.
+        target.setMotion(new MotionKeyframe(state.currentTime, 10, 0, 0));
+        expect(firingState('helm')).toBe(FiringState.CanFire);
+        expect(firingState('tactical')).toBe(FiringState.TargetAspectObscured);
     });
 });

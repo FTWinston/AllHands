@@ -11,6 +11,9 @@ export const momentumSpeedPerLevel = 10;
 /** How much harder to hit each level of Momentum makes the ship, in evasion percentage points. */
 export const momentumEvasionPerLevel = 3;
 
+/** How soon after one maneuver ends the next has to start, in milliseconds, to add a level of Momentum. */
+export const momentumWindow = 2000;
+
 /** How long a ship has to sit still before it loses a level of Momentum, and then for each further level, in milliseconds. */
 export const momentumDecayInterval = 3000;
 
@@ -32,12 +35,14 @@ export const effects = defineEffects({
         usesLevels: true,
         maxLevel: maxMomentum,
     },
-    /** On the helm: the ship is holding still, aimed at a target (see the Lock On card), so its own weapons hit more often. Its level is the accuracy it adds, in percentage points. */
+    /**
+     * On the helm: the ship is holding steady (see the Lock On, Bring About and Hold Fast cards), so its own weapons hit more often. Its level is the accuracy it adds, in percentage points.
+     * It has no duration of its own, as the maneuver that causes it can be made longer: that card removes it when the maneuver ends, however it ends.
+     */
     holdingSteady: {
         category: SystemEffectCategory.Positive,
         usesLevels: true,
         maxLevel: 100,
-        duration: lockOnDuration,
     },
     /** On the helm: the ship is jinking (see the Evasive Maneuvers card), so its own weapons hit less often. Its level is the accuracy it takes away, in percentage points. */
     jinking: {
@@ -51,6 +56,14 @@ export const effects = defineEffects({
      * Shadow adds it when the maneuver starts and removes it when that ends, however it ends.
      */
     shadowing: {
+        category: SystemEffectCategory.Positive,
+        usesLevels: false,
+    },
+    /**
+     * On the helm: the ship is working one side of another (see the Work the Angle cards). While it's off that side, the ship's own weapons are more accurate against the systems there.
+     * The card adds it when the maneuver starts and removes it when that ends, however it ends.
+     */
+    workingTheAngle: {
         category: SystemEffectCategory.Positive,
         usesLevels: false,
     },

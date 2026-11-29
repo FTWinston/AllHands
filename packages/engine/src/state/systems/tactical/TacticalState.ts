@@ -6,6 +6,7 @@ import { CardType, WeaponSlotTargetedCardType, cardDefinitions } from 'common-da
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
+import { getSideAspect, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { TacticalSystemInfo, TacticalSystemSetupInfo, SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
@@ -71,6 +72,26 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /** Whether the helm is holding the ship steady, so that cumbersome weapons needn't hold their aim. Synced, as tactical's client can't see the helm's effects. */
     @type('boolean') aimSteadied = false;
 
+    /**
+     * Percentage points that the way the helm is flying the ship adds to the chance of this ship's weapons hitting (negative if it takes away), as tactical's client can't see the helm's effects.
+     * It's the same amount `determineAccuracy` uses.
+     */
+    @type('int16') helmAccuracy = 0;
+
+    /** The id of the ship that this ship's weapons ignore the evasion of, as the helm is shadowing it from within its rear arc. Empty if there's none. */
+    @type('string') helmEvasionIgnoredId = '';
+
+    /** The level of the `attackRun` effect on this system: the power that the helm's Attack Run is adding to it. */
+    @type('uint8') helmAttackRunPower = 0;
+
+    /**
+     * The ship whose side the helm is working (see the Work the Angle cards), while the ship is off that side, which side that is, and how much more accurate shots at systems on that side are.
+     * Empty, and 0, while it isn't.
+     */
+    @type('string') helmWorkedSideTargetId = '';
+    @type('string') helmWorkedSide: SystemSide | '' = '';
+    @type('uint8') helmWorkedSideAccuracy = 0;
+
     /** The ship that every crew system can be aimed at, as the Called Shot card says (see `callShot`). Empty while there's none. */
     private calledShotTargetId = '';
 
@@ -124,6 +145,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         const ship = this.getShip();
         const gameState = this.getGameState();
         this.aimSteadied = ship.helmState.hasEffect('holdingSteady');
+        this.updateHelmInfluence();
 
         for (const slot of this.slots) {
             if (!slot.card?.hasTrait('cumbersome')) {
@@ -161,6 +183,23 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
                 }
             }
         }
+    }
+
+    /** Record what the helm is doing to this ship's weapons and power, for tactical's client to show. */
+    private updateHelmInfluence() {
+        const ship = this.getShip();
+        const { helmState } = ship;
+        this.helmAccuracy = helmState.weaponAccuracyModifier;
+        this.helmAttackRunPower = this.getEffectLevel('attackRun');
+
+        const shadowed = helmState.shadowTargetId ? this.getGameState().objects.get(helmState.shadowTargetId) : undefined;
+        this.helmEvasionIgnoredId = shadowed && helmState.isShadowingFromBehind(shadowed) ? shadowed.id : '';
+
+        const angled = helmState.angleTargetId ? this.getGameState().objects.get(helmState.angleTargetId) : undefined;
+        const workedSide = angled ? helmState.getWorkedSide(angled) : null;
+        this.helmWorkedSideTargetId = angled && workedSide ? angled.id : '';
+        this.helmWorkedSide = workedSide ?? '';
+        this.helmWorkedSideAccuracy = workedSide ? helmState.angleAccuracy : 0;
     }
 
     /**
@@ -665,7 +704,14 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
             if (subTarget?.system) {
                 // Adjust accuracy based on the sub-targeted system, if applicable.
-                accuracy += target.getSystem(subTarget.system).chanceToHitPercentageModifier;
+                const targetSystem = target.getSystem(subTarget.system);
+                accuracy += targetSystem.chanceToHitPercentageModifier;
+
+                // Shots at a system on the side of the target that the helm is working are more accurate, while the ship is off that side.
+                const { helmState } = this.getShip();
+                if (targetSystem.side !== null && helmState.getWorkedSide(target) === targetSystem.side) {
+                    accuracy += helmState.angleAccuracy;
+                }
             }
         }
 
@@ -796,10 +842,12 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             }
         }
 
-        // Add newly identified systems.
+        // Add newly identified systems, each on its own side of the ship, which decides where it can be hit from. (A sensor ghost has no sides.)
+        const target = this.resolveTarget(targetId);
         for (const system of systems) {
             if (!entry.subTargets.some(st => st.id === system)) {
-                entry.subTargets.push(new SubTargetState(system, system));
+                const side = target instanceof Ship ? target.getSystem(system).side : null;
+                entry.subTargets.push(new SubTargetState(system, system, side ? getSideAspect(side) : null));
             }
         }
     }

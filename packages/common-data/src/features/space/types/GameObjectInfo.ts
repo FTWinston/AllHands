@@ -6,6 +6,7 @@ import { CommsInfo } from 'src/features/sectors/types/CommsInfo';
 import { SectorDestinationInfo } from 'src/features/sectors/types/SectorDestinationInfo';
 import { ShipSystem } from 'src/features/ships/types/ShipSystem';
 import { SystemEffectInstance } from 'src/features/ships/types/SystemEffectDefinition';
+import { SystemSide } from 'src/features/ships/types/SystemSide';
 import { CardCooldown, Cooldown } from 'src/types/Cooldown';
 import { ReadonlyKeyframes } from './Keyframes';
 import { ObjectAppearance } from './ObjectAppearance';
@@ -81,6 +82,12 @@ export interface HelmSystemInfo extends CrewSystemInfo {
     momentumLevel: number;
     /** When the ship next loses a level of Momentum, as it has been still for a while. Null while it's moving, or has none. */
     momentumFade: Cooldown | null;
+    /** The window in which starting a maneuver would add a level of Momentum. Null outside it, e.g. while a maneuver is being flown, or after one was cut short. */
+    followOn: Cooldown | null;
+    /** How much harder the ship is to hit just now, in percentage points: what an enemy's hit roll subtracts. Nothing like as much with no maneuver being flown. */
+    currentEvasion: number;
+    /** Whether the maneuver being flown is a Gun Platform one, which Hold Fast can extend. */
+    flyingSteadyPlatform: boolean;
 }
 
 export interface WeaponSlotInfo {
@@ -118,6 +125,10 @@ export interface SubTargetInfo {
     /** Unique key for this sub-target. System targets use just the system name; vulnerability targets use 'system:vulnerabilityId'. */
     id: string;
     system: ShipSystem;
+    /**
+     * The aspect (see `FiringSolution.targetAspect`) the target ship has to be seen from to see this straight on: the side of it the system is on (see `getSideAspect`).
+     * It can be hit from most angles, but not from the far side of the ship (see `isFacingSubTarget`). Null for one that can be hit from anywhere.
+     */
     aspect: number | null;
 }
 
@@ -138,6 +149,18 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     holdingFire?: boolean;
     /** Whether the helm is holding the ship steady, so that cumbersome weapons don't have to hold their aim. */
     aimSteadied?: boolean;
+    /** Percentage points that the way the helm is flying the ship adds to the chance of its weapons hitting: positive while it's holding steady, negative while it's flying an evasive pattern. */
+    helmAccuracy?: number;
+    /** The id of the ship whose evasion the weapons ignore, as the helm is shadowing it from within its rear arc. Empty if there's none. */
+    helmEvasionIgnoredId?: string;
+    /** The power that the helm's Attack Run is adding to the tactical system. Zero if it isn't. */
+    helmAttackRunPower?: number;
+    /** The id of the ship whose side the helm is working, while the ship is off that side (see the Work the Angle cards). Empty if there's none. */
+    helmWorkedSideTargetId?: string;
+    /** Which side of that ship it is, or empty. */
+    helmWorkedSide?: SystemSide | '';
+    /** The percentage points added to the accuracy of shots at systems on that side. */
+    helmWorkedSideAccuracy?: number;
 }
 
 export interface ScannedManeuverInfo {
@@ -306,6 +329,8 @@ export interface SystemSetupInfo {
     cards: CardType[];
     initialHandSize: number;
     maxPowerLevel: number;
+    /** Which side of the ship a crew system is on, if not where it usually is (see `defaultSystemSides`). The hull and reactor are on no side. */
+    side?: SystemSide;
 }
 
 export interface NonCrewSystemSetupInfo extends SystemSetupInfo {

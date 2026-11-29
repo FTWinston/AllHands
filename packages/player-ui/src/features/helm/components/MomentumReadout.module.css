@@ -14,11 +14,11 @@
     border: solid var(--color-dark) 1px;
     corner-shape: bevel;
     border-radius: 0 1em 0 1em;
-    pointer-events: none;
+    cursor: pointer;
 }
 
-/* The ring is only there while there's Momentum to lose. */
-.active {
+/* The ring is only there while there's Momentum to lose, or a maneuver to follow on from. */
+.ringed {
     border-color: transparent;
     color: var(--color-lightest);
 }
@@ -26,6 +26,28 @@
 .fade {
     z-index: 0;
     color: var(--color-mid);
+}
+
+/* Brighter than the fade ring, so it reads as something to act on rather than something to lose. */
+.followOnRing {
+    z-index: 0;
+    color: var(--good-light);
+}
+
+.followOn .label {
+    color: var(--good-light);
+    animation: followOnPulse 0.5s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .followOn .label {
+        animation: none;
+    }
+}
+
+@keyframes followOnPulse {
+    from { opacity: 0.6; }
+    to { opacity: 1; }
 }
 
 .label, .pips {

@@ -1,13 +1,13 @@
 import { EffectLevel } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
-import { effects as sharedEffects, momentumDecayInterval, momentumEvasionPerLevel, momentumSpeedPerLevel, overdriveFlux, overdriveMomentum } from './helmEffects.shared';
+import { effects as sharedEffects, momentumDecayInterval, momentumEvasionPerLevel, momentumWindow, momentumSpeedPerLevel, overdriveFlux, overdriveMomentum } from './helmEffects.shared';
 
 export const effects = defineUiEffects(sharedEffects, {
     momentum: {
         name: 'Momentum',
         description: <>
-            {`Each level makes every maneuver ${momentumSpeedPerLevel}% faster, and the ship ${momentumEvasionPerLevel}% harder to hit. Starting a maneuver just after finishing one adds a level. A hit on the ship takes one away, and sitting still loses one every ${momentumDecayInterval / 1000}s. Cards that spend it draw a card. Currently at level `}
+            {`Each level makes every maneuver ${momentumSpeedPerLevel}% faster, and the ship ${momentumEvasionPerLevel}% harder to hit. Starting a maneuver within ${momentumWindow / 1000}s of finishing one adds a level. A hit on the ship takes one away, and sitting still loses one every ${momentumDecayInterval / 1000}s. Cards that spend it draw a card. Currently at level `}
             <EffectLevel />
             .
         </>,
@@ -36,6 +36,11 @@ export const effects = defineUiEffects(sharedEffects, {
     shadowing: {
         name: 'Shadowing',
         description: <>The ship is shadowing another. While it stays behind that ship, in its rear arc, the ship&apos;s weapons ignore that ship&apos;s evasion.</>,
+        image: ExampleIcon,
+    },
+    workingTheAngle: {
+        name: 'Working the Angle',
+        description: <>The ship is keeping off one side of another. While it stays there, the ship&apos;s weapons are more accurate against the systems on that side.</>,
         image: ExampleIcon,
     },
     attackRun: {

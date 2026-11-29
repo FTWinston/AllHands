@@ -113,6 +113,8 @@ export type CardMotionPath
         turnAngle: number;
         /** What fraction of the route the turn takes: the rest is a straight final leg. */
         turnFraction: number;
+        /** If given, the fraction of the route at the end over which the ship swings round, without changing the route, to finish facing the closest hostile ship (as it is when the maneuver starts), if there is one. */
+        faceHostileFraction?: number;
     }
     | {
         /** Flies straight on the way the ship is facing, without turning first, then turns hard onto the target and flies straight to it. */

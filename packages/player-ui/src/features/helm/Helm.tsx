@@ -106,7 +106,10 @@ export const Helm = (props: Props) => {
             cancelManeuver={cancelManeuver}
             activeManeuver={helmState.activeManeuver}
             momentumLevel={helmState.momentumLevel}
+            flyingSteadyPlatform={helmState.flyingSteadyPlatform}
             momentumFade={helmState.momentumFade}
+            followOn={helmState.followOn}
+            evasion={helmState.currentEvasion}
             weaponEffectsRef={weaponEffectsRef}
         />
     );

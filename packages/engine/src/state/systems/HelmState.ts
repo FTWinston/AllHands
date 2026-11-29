@@ -1,9 +1,11 @@
 import { type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
+import { getSideDirection, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { HelmSystemInfo, SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Position } from 'common-data/features/space/types/Position';
-import { parseVector } from 'common-data/features/space/utils/vectors';
+import { clampAngle, determineAngle, parseVector } from 'common-data/features/space/utils/vectors';
 import { EngineLocationTargetCardDefinition } from 'src/cards/EngineCardDefinition';
+import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { CardCooldownState } from '../CardCooldownState';
 import { CardState } from '../CardState';
@@ -14,7 +16,10 @@ import { CrewSystemState } from './CrewSystemState';
 import type { GameObject } from '../GameObject';
 import type { Ship } from '../Ship';
 
-/** How soon after the last maneuver finished the next one has to start, in milliseconds, to add a level of Momentum. */
+/**
+ * How soon after the last maneuver finished the next one has to start, in milliseconds, to add a level of Momentum.
+ * The same as `momentumWindow` in the helm's shared effects, which the helm's description of Momentum quotes.
+ */
 export const momentumWindow = 2000;
 
 /**
@@ -44,6 +49,15 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     /** From when the ship last moved until it next loses a level of Momentum, for the helm's client to show. Null while the ship is moving, or has none to lose. */
     @type(CooldownState) momentumFade: CooldownState | null = null;
 
+    /** The window in which starting a maneuver would add a level of Momentum, for the helm's client to show. Null outside it: while a maneuver is flown, after one is cut short or replaced, and once the window has closed. */
+    @type(CooldownState) followOn: CooldownState | null = null;
+
+    /** Whether the maneuver being flown is a Gun Platform one, whose card provides the `steadyPlatform` synergy tag. Held here as the helm's client can't see the tags, but needs to know whether Hold Fast can be played. */
+    @type('boolean') flyingSteadyPlatform = false;
+
+    /** The ship's evasion just now (see `evasion`), kept up to date every update, for the helm's client to show. */
+    @type('int16') currentEvasion = 0;
+
     /** Triggered whenever a card becomes this ship's active maneuver, as it starts. */
     readonly maneuverStarted = new ListenableEvent();
 
@@ -54,6 +68,9 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
 
     /** Called on every update while the maneuver being flown carries on, to steer it as it goes (see `whileActiveManeuverFlies`). */
     private activeManeuverSteering: ((currentTime: number) => void) | null = null;
+
+    /** Whether the maneuver being flown opens the follow-on window when it finishes even if it's shorter than `momentumMinManeuverDuration` (see `setActiveManeuver`). */
+    private activeManeuverOpensFollowOn = false;
 
     /** When the last maneuver to be flown to its end finished, or null if the last one was cut short (or was too short to count). */
     private lastManeuverEndTime: number | null = null;
@@ -99,6 +116,35 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         return Math.acos(Math.max(-1, Math.min(1, dot))) <= this.shadowRearArc;
     }
 
+    /**
+     * The ship whose side this one is working (see the Work the Angle cards), which side, how far either side of straight out from that side counts, in radians,
+     * and the percentage points added to the accuracy of this ship's weapons against systems on that side, while it's there. Empty if it isn't working one.
+     */
+    angleTargetId = '';
+    angleSide: SystemSide | null = null;
+    angleArc = 0;
+    angleAccuracy = 0;
+
+    /**
+     * The side of the given ship that this one is working, if it's working one of that ship's sides and is within the arc off that side just now.
+     * The ship's own weapons are more accurate against systems on that side, from there (see `TacticalState.determineAccuracy`).
+     */
+    getWorkedSide(target: GameObject): SystemSide | null {
+        if (!this.angleSide || target.id !== this.angleTargetId) {
+            return null;
+        }
+
+        const { currentTime } = this.getGameState();
+        const own = this.getShip().getPosition(currentTime);
+        const at = target.getPosition(currentTime);
+        if (own.x === at.x && own.y === at.y) {
+            return null;
+        }
+
+        const offSide = Math.abs(clampAngle(determineAngle(at, own) - getSideDirection(at.angle, this.angleSide)));
+        return offSide <= this.angleArc ? this.angleSide : null;
+    }
+
     /** How much harder this ship is to hit just now, in percentage points: the evasion of the maneuver it's flying, plus anything else that's adding to it. */
     get evasion(): number {
         return Math.max(0, (this.activeManeuver?.card?.getParameter('evasion') ?? 0) + this.evasionModifier);
@@ -111,6 +157,8 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
 
     update(currentTime: number) {
         this.updateManeuver(currentTime);
+        this.updateFollowOn(currentTime);
+        this.currentEvasion = Math.round(this.evasion);
         this.loseMomentumIfStill(currentTime);
     }
 
@@ -118,10 +166,12 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         if (this.activeManeuver) {
             if (currentTime >= this.activeManeuver.endTime) {
                 const duration = this.activeManeuver.endTime - this.activeManeuver.startTime;
+                const opensFollowOn = this.activeManeuverOpensFollowOn;
                 this.discardActiveManeuver();
 
-                if (duration >= momentumMinManeuverDuration) {
+                if (duration >= momentumMinManeuverDuration || opensFollowOn) {
                     this.lastManeuverEndTime = currentTime;
+                    this.followOn = new CooldownState(currentTime, currentTime + momentumWindow);
                 }
             } else if (this.cancellingManeuver || this.powerLevel < this.activeManeuver.power || this.health <= 0) {
                 // A ship can't finish a maneuver that it has called off, or no longer has the power for, or the helm to fly: one with every card damaged is out.
@@ -169,6 +219,13 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         }
     }
 
+    /** Close the follow-on window once it has run out. */
+    private updateFollowOn(currentTime: number) {
+        if (this.followOn && currentTime > this.followOn.endTime) {
+            this.followOn = null;
+        }
+    }
+
     /** A ship that hasn't moved or turned for longer than the decay interval loses a level of Momentum, and another each time that passes again. */
     private loseMomentumIfStill(currentTime: number) {
         const position = this.getShip().getPosition(currentTime);
@@ -203,24 +260,34 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     /**
      * Have the given card be the maneuver this ship is flying, until the time it ends. Any maneuver it was already flying ends here.
      * Starting one soon enough after the last one finished adds a level of Momentum.
+     *
+     * @param options.cutsShort Whether this maneuver cuts the one being flown short, and counts as that one ending: it adds a level of Momentum, as following on from it would,
+     * rather than earning nothing as replacing a maneuver usually does. That only holds if the one it replaces was long enough to open the follow-on window
+     * (see `momentumMinManeuverDuration`), and wasn't itself one that cut another short. Either way, such a maneuver opens the follow-on window when it finishes, however short it is.
      */
-    setActiveManeuver(maneuver: CardCooldownState) {
+    setActiveManeuver(maneuver: CardCooldownState, options: { cutsShort?: boolean } = {}) {
         const currentTime = this.getGameState().currentTime;
-        const followsOn = this.activeManeuver === null
-            && this.lastManeuverEndTime !== null
-            && currentTime - this.lastManeuverEndTime <= momentumWindow;
+        const replaced = this.activeManeuver;
+        const followsOn = replaced === null
+            ? this.lastManeuverEndTime !== null && currentTime - this.lastManeuverEndTime <= momentumWindow
+            : !!options.cutsShort
+                && !this.activeManeuverOpensFollowOn
+                && replaced.endTime - replaced.startTime >= momentumMinManeuverDuration;
 
         if (this.activeManeuver) {
             this.discardActiveManeuver();
         }
 
         this.activeManeuver = maneuver;
+        this.flyingSteadyPlatform = getCardDefinition(maneuver.card.type).synergy?.provides?.includes('steadyPlatform') ?? false;
+        this.activeManeuverOpensFollowOn = !!options.cutsShort;
         this.markCardSlotted(maneuver.card);
 
         // The ship is under way from now, even if it hasn't had time to get anywhere yet.
         this.lastMovedTime = currentTime;
         this.momentumFade = null;
         this.lastManeuverEndTime = null;
+        this.followOn = null;
 
         if (followsOn) {
             this.adjustEffectLevel('momentum', 1);
@@ -230,11 +297,25 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         this.scienceScanDataChanged.invoke();
     }
 
-    /** Have something done when the maneuver now being flown ends, whether it's flown to its end or cut short. */
+    /** Have something done when the maneuver now being flown ends, whether it's flown to its end or cut short. Anything already waiting for that is still done, first. */
     whenActiveManeuverEnds(callback: () => void) {
         if (this.activeManeuver) {
-            this.activeManeuverEnded = callback;
+            const previous = this.activeManeuverEnded;
+            this.activeManeuverEnded = previous ? () => {
+                previous();
+                callback();
+            } : callback;
         }
+    }
+
+    /** Make the maneuver now being flown last longer, by the given time in milliseconds. A maneuver that was flying to a point holds still there for it. Returns false if none is being flown. */
+    extendActiveManeuver(duration: number): boolean {
+        if (!this.activeManeuver) {
+            return false;
+        }
+
+        this.activeManeuver.endTime += duration;
+        return true;
     }
 
     /** Have something done on every update while the maneuver now being flown carries on, e.g. to change its course. It stops when that maneuver ends. */
@@ -258,8 +339,11 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         if (maneuver) {
             // Cleared first, so that its card is treated as one that has been played, not one that's being flown.
             this.activeManeuver = null;
+            this.flyingSteadyPlatform = false;
             this.activeManeuverSteering = null;
+            this.activeManeuverOpensFollowOn = false;
             this.lastManeuverEndTime = null;
+            this.followOn = null;
             this.markCardUnslotted(maneuver.card);
             this.handlePlayedCard(maneuver.card, -1, false);
 
@@ -278,10 +362,14 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
 
     cleanupAfterEncounter() {
         this.activeManeuver = null;
+        this.flyingSteadyPlatform = false;
         this.activeManeuverSteering = null;
+        this.activeManeuverOpensFollowOn = false;
         this.cancellingManeuver = false;
         this.finishManeuverEnded();
         this.lastManeuverEndTime = null;
+        this.followOn = null;
+        this.currentEvasion = 0;
         this.lastPosition = null;
         this.momentumFade = null;
         super.cleanupAfterEncounter();

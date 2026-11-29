@@ -121,6 +121,12 @@ export const Tactical = (props: Props) => {
                 lockLevel={tacticalState.lockLevel}
                 holdingFire={tacticalState.holdingFire}
                 aimSteadied={tacticalState.aimSteadied}
+                helmAccuracy={tacticalState.helmAccuracy}
+                helmEvasionIgnoredId={tacticalState.helmEvasionIgnoredId}
+                helmAttackRunPower={tacticalState.helmAttackRunPower}
+                helmWorkedSideTargetId={tacticalState.helmWorkedSideTargetId}
+                helmWorkedSide={tacticalState.helmWorkedSide}
+                helmWorkedSideAccuracy={tacticalState.helmWorkedSideAccuracy}
                 shotResults={shotResults}
             />
         </>

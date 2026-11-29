@@ -4,6 +4,7 @@ import { WeaponEffect, projectileFlightTime } from 'common-data/features/space/t
 import { IRandom } from 'common-data/types/IRandom';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
+import { CardState } from 'engine/state/CardState';
 import { seededRandom, setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import type { EngineWeaponSlotCardDefinition } from 'engine/cards/EngineCardDefinition';
@@ -103,6 +104,22 @@ describe('firing weapons', () => {
 
         expect(damage).not.toHaveBeenCalled();
         expect(effects.map(effect => effect.type)).toEqual(['shot', 'explosion']);
+    });
+
+    it('hits as often as its accuracy says, without taking the evasion of a maneuvering target off again', () => {
+        const { state, target, fire } = createFight();
+        target.startEncounter();
+        target.helmState.adjustPowerLevel(5);
+        const pattern = new CardState(target.getCardId(), 'patternAlpha');
+        target.helmState.addCardToHand(pattern);
+        expect(target.helmState.playCard(pattern.id, 'patternAlpha', 'no-target', '')).not.toBeNull();
+        expect(target.helmState.evasion).toBeGreaterThan(0);
+        const roll = vi.spyOn(state.random, 'getBoolean');
+
+        // The accuracy tactical fires with already allows for the target's evasion.
+        fire('phaserCannon', 70);
+
+        expect(roll).toHaveBeenCalledWith(0.7);
     });
 
     it('never lands a shot that missed, and says that it missed', () => {

@@ -7,6 +7,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isEligibleShipTarget } from 'common-data/features/cards/utils/isEligibleShipTarget';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { isCrewSystem, ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { getDefaultSystemSide, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { LeveledSystemEffectType, NonLeveledSystemEffectType, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { SystemInfo, SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
@@ -42,6 +43,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.maxPowerLevel = setup.maxPowerLevel;
 
         this.initialHandSize = setup.initialHandSize;
+        this.side = setup.side ?? getDefaultSystemSide(system);
 
         // Every card starts in the deck. Hands are only dealt when an encounter starts (see `dealInitialHand`).
         this.deck = new ArraySchema<CardState>(...cards);
@@ -53,6 +55,9 @@ export abstract class SystemState extends Schema implements SystemInfo {
     }
 
     private readonly initialHandSize: number;
+
+    /** Which side of the ship this system is on, if any, which decides where it can be hit from (see `TacticalState.applySystemSubTargets`). */
+    readonly side: SystemSide | null;
 
     /** Draw up to the initial hand size, e.g. at the start of an encounter. */
     dealInitialHand() {
@@ -1038,6 +1043,11 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
     hasEffect(effectType: SystemEffectType): boolean {
         return this.linkedEngineerSystemTile.hasEffect(effectType);
+    }
+
+    /** The level of an effect on this system, or 0 if it doesn't have it. */
+    getEffectLevel(effect: LeveledSystemEffectType): number {
+        return this.linkedEngineerSystemTile.getEffectLevel(effect);
     }
 
     get shieldPassThroughModifier(): number {

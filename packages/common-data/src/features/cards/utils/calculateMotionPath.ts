@@ -12,7 +12,7 @@ export type MotionPathKeyframe = Position & {
 export type MotionPathOptions = {
     /** Scales the card's base speed (momentum, for one, speeds some maneuvers up). 1 if not given. */
     speedMultiplier?: number;
-    /** Where the hostile ship closest to the ship is when the maneuver starts, if there is one. Broadside turns side-on towards it, and Slingshot swings round it. */
+    /** Where the hostile ship closest to the ship is when the maneuver starts, if there is one. Broadside turns side-on towards it, Slingshot swings round it, and Sweep finishes facing it. */
     hostilePosition?: Vector2D | null;
 };
 
@@ -299,7 +299,7 @@ function planRoute(
     if (path && totalDistance > 0.001) {
         switch (path.shape) {
             case 'sweep':
-                return planSweep(start, path, target, totalDistance);
+                return planSweep(start, path, target, totalDistance, options.hostilePosition ?? null);
             case 'sharpTurn':
                 return planSharpTurn(start, path, target);
             case 'slingshot':
@@ -389,12 +389,14 @@ function planZigZag(
  * Starts facing to one side of the line to the target and turns the other way at a steady rate, until any last stretch (after the turn fraction) is straight.
  * It's built as if the target were wherever that heading profile ends up, then scaled and turned to fit the real target:
  * that keeps the shape the same however far away it is, and leaves the ship facing the way it is going on arrival.
+ * If the path says so, and there is a hostile ship, the ship swings round over the end of the route to finish facing it instead, without the route changing.
  */
 function planSweep(
     start: Position,
     path: Extract<CardMotionPath, { shape: 'sweep' }>,
     target: Vector2D,
-    totalDistance: number
+    totalDistance: number,
+    hostilePosition: Vector2D | null
 ): Route {
     const sign = path.turn === 'left' ? 1 : -1;
     const chordAngle = determineAngle(start, target);
@@ -436,6 +438,20 @@ function planSweep(
     // The last point is the target itself, not just very near it.
     points[stepCount].x = target.x;
     points[stepCount].y = target.y;
+
+    // Swing round to face the hostile ship from the target, a little more at each point over the last part of the route. The route itself is as it was.
+    const swingLength = path.faceHostileFraction ?? 0;
+    if (swingLength > 0 && hostilePosition && distance(target, hostilePosition) > 0.001) {
+        const finalAngle = determineAngle(target, hostilePosition);
+        const swingStart = 1 - swingLength;
+
+        points.forEach((point, step) => {
+            const swing = smoothStep((step / stepCount - swingStart) / swingLength);
+            if (swing > 0) {
+                point.angle = turned(point.angle, getTurnBetween(point.angle, finalAngle), swing);
+            }
+        });
+    }
 
     return { points, rotateTo: points[0].angle };
 }

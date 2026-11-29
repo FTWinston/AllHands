@@ -3,7 +3,7 @@ import { calculateDriftPath } from 'common-data/features/cards/utils/calculateDr
 import { calculateMotionPath } from 'common-data/features/cards/utils/calculateMotionPath';
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { calculatePatternPath, isEvasivePattern } from 'common-data/features/cards/utils/evasivePatterns';
-import { calculateJukePath, getSideAwayFrom } from 'common-data/features/cards/utils/momentumManeuvers';
+import { calculateJukePath, calculateSnapRollPath, getSideAwayFrom } from 'common-data/features/cards/utils/momentumManeuvers';
 import { FieldInfo } from 'common-data/features/space/types/FieldInfo';
 import { GameObjectInfo, RelationshipViewer } from 'common-data/features/space/types/GameObjectInfo';
 import { ReadonlyKeyframes } from 'common-data/features/space/types/Keyframes';
@@ -31,6 +31,7 @@ import { drawMotionPath } from '../utils/drawMotionPath';
 import { drawShipTarget } from '../utils/drawShipTarget';
 import { findNearestEligibleShip, getShipTargetRelationship } from '../utils/findNearestEligibleShip';
 import { DropCells } from './DropCells';
+import { EvasionReadout } from './EvasionReadout';
 import styles from './HelmSpaceMap.module.css';
 import { MomentumReadout } from './MomentumReadout';
 
@@ -51,6 +52,10 @@ type Props = {
     momentumLevel?: number;
     /** When the ship next loses a level of Momentum. */
     momentumFade?: Cooldown | null;
+    /** The window in which starting a maneuver would add a level of Momentum, while there is one. */
+    followOn?: Cooldown | null;
+    /** How much harder the ship is to hit just now, in percentage points. */
+    evasion?: number;
     cancelManeuver: () => void;
     weaponEffectsRef: RefObject<WeaponEffect[]>;
 };
@@ -118,9 +123,9 @@ export const HelmSpaceMap = (props: Props) => {
                 const velocity = { x: (soon.x - shipPosition.x) / driftSampleTime * 1000, y: (soon.y - shipPosition.y) / driftSampleTime * 1000 };
                 return calculateDriftPath(shipPosition, velocity, (props.momentumLevel ?? 0) * cardDefinitions.drift.parameters.distancePerMomentum, targetLocation);
             }
-            // Broadside turns towards the closest hostile ship, and Slingshot swings round it, so they need to know where that is.
+            // Broadside turns towards the closest hostile ship, Slingshot swings round it, and Sweep finishes facing it, so they need to know where that is.
             const shape = (cardDef as LocationTargetCardDefinition).path?.shape;
-            const needsHostile = shape === 'broadside' || shape === 'slingshot';
+            const needsHostile = shape === 'broadside' || shape === 'slingshot' || shape === 'sweep';
             const hostile = needsHostile
                 ? findNearestEligibleShip(props.objects, props.viewer, shipPosition, 'hostile', currentTime)
                 : null;
@@ -145,7 +150,15 @@ export const HelmSpaceMap = (props: Props) => {
             const hostile = findNearestEligibleShip(props.objects, props.viewer, shipPosition, 'hostile', currentTime);
             return calculateJukePath(shipPosition, getSideAwayFrom(shipPosition, hostile?.position), cardDefinitions.juke.parameters.distance);
         })()
-        : null;
+        : activeCard?.cardType === 'snapRoll'
+            // Snap Roll rolls across the way the ship is going, away from the nearest hostile ship.
+            ? (() => {
+                const hostile = findNearestEligibleShip(props.objects, props.viewer, shipPosition, 'hostile', currentTime);
+                const soon = interpolatePosition(props.center, currentTime + driftSampleTime);
+                const velocity = { x: (soon.x - shipPosition.x) / driftSampleTime * 1000, y: (soon.y - shipPosition.y) / driftSampleTime * 1000 };
+                return calculateSnapRollPath(shipPosition, velocity, hostile?.position, cardDefinitions.snapRoll.parameters.distance);
+            })()
+            : null;
 
     // A ship card is played on whichever eligible ship is nearest the hexagon it's over. With none anywhere, it can't be dropped.
     const shipTargetRelationship = draggingShipCard && activeCard ? getShipTargetRelationship(activeCard.cardType) : null;
@@ -223,6 +236,13 @@ export const HelmSpaceMap = (props: Props) => {
                 className={styles.momentum}
                 level={props.momentumLevel ?? 0}
                 fade={props.momentumFade}
+                followOn={props.followOn}
+            />
+
+            <EvasionReadout
+                className={styles.evasion}
+                evasion={props.evasion ?? 0}
+                maneuvering={!!props.activeManeuver}
             />
 
             <Button
