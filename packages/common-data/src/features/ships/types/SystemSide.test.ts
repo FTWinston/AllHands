@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getFiringSolution } from '../../space/utils/getFiringSolution';
-import { isFacingSubTarget } from '../../space/utils/isFacingSubTarget';
+import { isFacingSubTarget, vulnerabilityFacingArc } from '../../space/utils/isFacingSubTarget';
 import { getAspectSide, getDefaultSystemSide, getSideAspect, getSideDirection, systemSides } from './SystemSide';
 
 /** The aspect a ship at the origin, facing the given angle, is seen from by another off its given side. */
@@ -59,6 +59,15 @@ describe('system sides', () => {
         // Just either side of dead ahead, the weapons can still be hit, even though the aspect wraps round from +pi to -pi there.
         expect(isFacingSubTarget(Math.PI - 0.1, weapons)).toBe(true);
         expect(isFacingSubTarget(-Math.PI + 0.1, weapons)).toBe(true);
+
+        // A vulnerability can only be hit from within 60 degrees of straight out from its own side, wherever its system is.
+        const coolantLeak = { id: 'helm:coolantLeak', system: 'helm' as const, aspect: getSideAspect('port'), arc: vulnerabilityFacingArc };
+        expect(isFacingSubTarget(aspectFrom('port', 0), coolantLeak)).toBe(true);
+        expect(isFacingSubTarget(getSideAspect('port') + 55 * Math.PI / 180, coolantLeak)).toBe(true);
+        expect(isFacingSubTarget(getSideAspect('port') - 55 * Math.PI / 180, coolantLeak)).toBe(true);
+        expect(isFacingSubTarget(getSideAspect('port') + 65 * Math.PI / 180, coolantLeak)).toBe(false);
+        expect(isFacingSubTarget(aspectFrom('bow', 0), coolantLeak)).toBe(false);
+        expect(isFacingSubTarget(aspectFrom('stern', 0), coolantLeak)).toBe(false);
 
         // A sub-target with no aspect can be hit from anywhere.
         expect(isFacingSubTarget(aspectFrom('bow', 0), { id: 'hull', system: 'hull', aspect: null })).toBe(true);

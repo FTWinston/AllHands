@@ -1,5 +1,6 @@
 import { Meta, StoryObj } from '@storybook/react';
 import { getDefaultSystemSide, getSideAspect } from 'common-data/features/ships/types/SystemSide';
+import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { TacticalTarget as Component } from './TacticalTarget';
 
@@ -44,6 +45,29 @@ export const SystemSides: Story = {
 };
 
 /** The label the crew calls this contact by, beside its name, which another contact may share. */
+/**
+ * A vulnerability science has found in the engines, on the ship's port side, seen from straight ahead.
+ * Unlike a system, it can only be hit from off its own side, so it's obscured, though the engines' other side (the stern) isn't the far side.
+ */
+export const Vulnerability: Story = {
+    args: {
+        ...TacticalTarget.args,
+        subTargets: [
+            { id: 'tactical', system: 'tactical', aspect: getSideAspect('bow') },
+            { id: 'helm:coolantLeak', system: 'helm', aspect: getSideAspect('port'), arc: vulnerabilityFacingArc },
+        ],
+        targetAspect: getSideAspect('bow'),
+    },
+};
+
+/** The same vulnerability seen from off the ship's port side, where it can be hit. */
+export const VulnerabilityInReach: Story = {
+    args: {
+        ...Vulnerability.args,
+        targetAspect: getSideAspect('port'),
+    },
+};
+
 export const WithContactLabel: Story = {
     args: {
         ...TacticalTarget.args,
