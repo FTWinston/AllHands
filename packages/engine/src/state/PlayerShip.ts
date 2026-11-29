@@ -5,7 +5,7 @@ import { crewRoleNames, type CrewRoleName, ownEngineerClientRole, ownHelmClientR
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { PlayerShipInfo, PlayerShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getContactLabel } from 'src/utils/contactLabels';
-import { OutfitBundleState, SalvageCardState } from './CardRewardState';
+import { OutfitBundleState, RoleCardState, SalvageCardState } from './CardRewardState';
 import { CardState } from './CardState';
 import { CommsState } from './CommsState';
 import { CrewState } from './CrewState';
@@ -84,11 +84,11 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
     @type({ map: 'number' }) readonly bundleVotes = new MapSchema<number>();
 
     /**
-     * The crew members still choosing their card at the first sector's outfitting station, in role order.
-     * Their cards are only synced to their own consoles, so this lets the viewscreen show who the crew is waiting on. No phone needs it.
+     * The cards offered at the first sector's outfitting station, for each crew member to choose one of their own, until they have.
+     * Synced to every screen, so the viewscreen can show who the crew is still waiting on.
      */
-    @view(ownShipClientRole)
-    @type(['string']) readonly outfitPickers = new ArraySchema<CrewRoleName>();
+    @view(ownShipClientRole | ownHelmClientRole | ownScienceClientRole | ownTacticalClientRole | ownEngineerClientRole)
+    @type([RoleCardState]) readonly outfitPicks = new ArraySchema<RoleCardState>();
 
     /**
      * Whether the crew still has a salvage or outfitting choice to make, or a crew member has cards to sell from a deck that's over its cap.
@@ -97,19 +97,15 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
     get hasUnsettledRewards(): boolean {
         return this.salvage.length > 0
             || this.outfitBundles.length > 0
-            || this.outfitPickers.length > 0
+            || this.outfitPicks.length > 0
             || crewRoleNames.some(role => this.getCrewSystem(role).excessDeckCards > 0);
     }
 
     /** Offers the given crew member a choice of cards, at the first sector's outfitting station. */
     offerOutfitPicks(role: CrewRoleName, cards: readonly CardState[]) {
-        this.getCrewSystem(role).offerOutfitCards(cards);
-        this.removeOutfitPicker(role);
-
-        if (cards.length > 0) {
-            this.outfitPickers.push(role);
-            this.outfitPickers.sort((a, b) => crewRoleNames.indexOf(a) - crewRoleNames.indexOf(b));
-        }
+        this.removeOutfitPicks(role);
+        this.outfitPicks.push(...cards.map(card => new RoleCardState(role, card)));
+        this.markCardTypesSeen(cards.map(card => card.type));
     }
 
     /**
@@ -117,27 +113,26 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
      * Returns null if it isn't offered. Doesn't give it to the crew member.
      */
     takeOutfitPick(role: CrewRoleName, cardId: number): CardState | null {
-        const card = this.getCrewSystem(role).takeOutfitCard(cardId);
-
-        if (card) {
-            this.removeOutfitPicker(role);
+        const offer = this.outfitPicks.find(candidate => candidate.role === role && candidate.card.id === cardId);
+        if (!offer) {
+            return null;
         }
 
-        return card;
+        this.removeOutfitPicks(role);
+        // A fresh card, rather than one that was part of the offer, which is no longer synced.
+        return new CardState(offer.card.id, offer.card.type);
     }
 
     /** Withdraws every crew member's outfitting cards. */
     clearOutfitPicks() {
-        for (const role of crewRoleNames) {
-            this.getCrewSystem(role).outfitCards.clear();
-        }
-        this.outfitPickers.clear();
+        this.outfitPicks.clear();
     }
 
-    private removeOutfitPicker(role: CrewRoleName) {
-        const index = this.outfitPickers.indexOf(role);
-        if (index !== -1) {
-            this.outfitPickers.splice(index, 1);
+    private removeOutfitPicks(role: CrewRoleName) {
+        for (let index = this.outfitPicks.length - 1; index >= 0; index--) {
+            if (this.outfitPicks[index].role === role) {
+                this.outfitPicks.splice(index, 1);
+            }
         }
     }
 
@@ -182,7 +177,7 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
     override cleanupAfterEncounter() {
         this.clearSalvage();
         this.clearOutfitBundles();
-        this.outfitPickers.clear();
+        this.clearOutfitPicks();
         super.cleanupAfterEncounter();
     }
 

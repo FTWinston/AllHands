@@ -269,30 +269,31 @@ describe('Outfitting', () => {
 
         expect(state.encounterKind).toBe('outfitting');
         expect(ship.outfitBundles.length).toBe(0);
-        expect([...ship.outfitPickers]).toEqual([...crewRoleNames]);
+        const picksFor = (role: CrewRoleName) => ship.outfitPicks.filter(offer => offer.role === role).map(offer => offer.card);
 
         for (const role of crewRoleNames) {
-            const system = ship.getCrewSystem(role);
-            expect(system.outfitCards.length).toBe(outfitPickCount);
-            expect(new Set(system.outfitCards.map(card => card.type)).size).toBe(outfitPickCount);
+            expect(picksFor(role).length).toBe(outfitPickCount);
+            expect(new Set(picksFor(role).map(card => card.type)).size).toBe(outfitPickCount);
         }
 
-        // Nobody can leave until everyone has picked.
+        // Nobody can leave until everyone has picked, and nobody can take another crew member's card.
+        const [helmCard] = picksFor('helm');
+        expect(campaign.takeOutfitCard(ship, 'science', helmCard.id)).toBe(false);
+
         for (const role of crewRoleNames) {
             expect(hasWarpCard(ship)).toBe(false);
             const system = ship.getCrewSystem(role);
-            const [picked] = system.outfitCards;
+            const [picked] = picksFor(role);
             const deckSize = system.deck.length;
 
-            expect(campaign.takeOutfitCard(ship, system, 9999)).toBe(false);
-            expect(campaign.takeOutfitCard(ship, system, picked.id)).toBe(true);
-            expect(system.outfitCards.length).toBe(0);
-            expect(ship.outfitPickers.includes(role)).toBe(false);
+            expect(campaign.takeOutfitCard(ship, role, 9999)).toBe(false);
+            expect(campaign.takeOutfitCard(ship, role, picked.id)).toBe(true);
+            expect(picksFor(role).length).toBe(0);
             expect(system.deck.length).toBe(deckSize + 1);
-            expect(system.deck.at(-1)).toBe(picked);
+            expect(system.deck.at(-1)!.type).toBe(picked.type);
         }
 
-        expect(ship.outfitPickers.length).toBe(0);
+        expect(ship.outfitPicks.length).toBe(0);
         expect(hasWarpCard(ship)).toBe(true);
         expect(campaign.warpAway(ship)).toBe(true);
         expect(state.phase).toBe('map');
@@ -338,8 +339,8 @@ describe('Outfitting', () => {
             }
         }
 
+        expect(ship.outfitPicks.length).toBe(0);
         for (const role of crewRoleNames) {
-            expect(ship.getCrewSystem(role).outfitCards.length).toBe(0);
             const offered = ship.outfitBundles.map(bundle => bundle.cards.find(offer => offer.role === role)!.card.type);
             expect(new Set(offered).size).toBe(offered.length);
         }

@@ -750,40 +750,30 @@ describe('GameRoom sensor ghosts', () => {
 
 describe('GameRoom card rewards', () => {
     const shipFor = (client: TestClient, ship: PlayerShip) => (client.state as GameRoom['state']).objects.get(ship.id) as PlayerShip | undefined;
-    // Decoded on the client without the server's methods, so found by field name.
-    const systemFor = (client: TestClient, ship: PlayerShip, role: RoleName) => shipFor(client, ship)?.[`${role}State`];
 
-    it('lets each crew member take one of their own outfitting cards, then gives helm Warp Away', async () => {
+    it('shows every outfitting card to every screen, and lets each crew member take one of their own, then gives helm Warp Away', async () => {
         const { room, state, ship, shipClient, clients } = await startGame();
         await send(room, clients.tactical, 'dismissMessage');
         expect(state.encounterKind).toBe('outfitting');
 
-        for (const role of roles) {
+        for (const client of [shipClient, ...roles.map(role => clients[role])]) {
             await vi.waitFor(() => {
-                expect(systemFor(clients[role], ship, role)?.outfitCards.length).toBe(3);
+                expect(shipFor(client, ship)?.outfitPicks.length).toBe(3 * roles.length);
             });
         }
 
-        // The viewscreen can't see anyone's cards, but can see who is still choosing.
-        await vi.waitFor(() => {
-            expect([...shipFor(shipClient, ship)?.outfitPickers ?? []].sort()).toEqual([...roles].sort());
-        });
-        expect(shipFor(shipClient, ship)?.helmState).toBeUndefined();
-        for (const role of roles) {
-            expect(shipFor(clients[role], ship)?.outfitPickers?.length ?? 0).toBe(0);
-        }
+        const picksFor = (role: RoleName) => ship.outfitPicks.filter(offer => offer.role === role).map(offer => offer.card);
 
         // Nobody can take another crew member's card.
-        await send(room, clients.science, 'takeOutfitCard', { cardId: ship.helmState.outfitCards[0].id });
-        expect(ship.helmState.outfitCards.length).toBe(3);
+        await send(room, clients.science, 'takeOutfitCard', { cardId: picksFor('helm')[0].id });
+        expect(picksFor('helm').length).toBe(3);
 
         for (const role of roles) {
-            const system = ship.getCrewSystem(role);
-            const [card] = system.outfitCards;
+            const [card] = picksFor(role);
             await send(room, clients[role], 'takeOutfitCard', { cardId: card.id });
-            expect(system.deck.at(-1)).toBe(card);
+            expect(ship.getCrewSystem(role).deck.at(-1)!.type).toBe(card.type);
             await vi.waitFor(() => {
-                expect(shipFor(shipClient, ship)?.outfitPickers.includes(role)).toBe(false);
+                expect(shipFor(shipClient, ship)?.outfitPicks.some(offer => offer.role === role)).toBe(false);
             });
         }
 

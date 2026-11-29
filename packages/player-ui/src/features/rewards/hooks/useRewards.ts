@@ -43,7 +43,7 @@ export function useRewards(room: Room<unknown, GameState>, crew: CrewRoleName, s
         crew,
         deckCards: system.deck,
         maxDeckSize: system.maxDeckSize,
-        outfitCards: system.outfitCards ?? [],
+        outfitCards: (ship.outfitPicks ?? []).filter(offer => offer.role === crew).map(offer => offer.card),
         bundles: bundles.flatMap((bundle, index): BundleOption[] => {
             const offer = bundle.cards.find(candidate => candidate.role === crew);
             return offer
