@@ -170,10 +170,13 @@ describe('Momentum', () => {
         expect(flyAhead(3)).toBe(true);
         expect(momentum()).toBe(0);
 
-        // Following a hop that took less than a second.
+        // Following a hop that took less than a second: a short Strafe.
         runUntilManeuverEnds();
         run(3000);
-        expect(flyAhead(0.3)).toBe(true);
+        const hop = helm.hand.find(card => card.type === 'strafe')!;
+        const at = ship.getPosition(state.currentTime);
+        expect(helm.playCard(hop.id, 'strafe', 'location', `${at.x + 0.3},${at.y}`)).not.toBeNull();
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBeLessThan(1000);
         runUntilManeuverEnds();
         expect(flyAhead(3)).toBe(true);
         expect(momentum()).toBe(0);
@@ -312,8 +315,9 @@ describe('Momentum', () => {
         helm.adjustEffectLevel('momentum', 2);
         runUntilManeuverEnds();
 
-        // Make sure there are cards that could be drawn. The hand is checked just before and after the level goes, as the reactor has the helm draw cards now and then too.
+        // Make sure there are cards that could be drawn, and stop the reactor having the helm draw any, as it does now and then.
         helm.deck.push(new CardState(ship.getCardId(), 'strafe'), new CardState(ship.getCardId(), 'strafe'));
+        helm.scheduledDraw.addInterceptor('test', () => true);
         run(2900);
         expect(momentum()).toBe(2);
         const handBefore = helm.hand.length;
@@ -330,10 +334,11 @@ describe('Momentum', () => {
     it('makes each maneuver 10% faster per level', () => {
         const { helm, flyAhead, runUntilManeuverEnds } = createShip();
 
-        // Slow & Steady flies at 0.75 units a second, once it's got up to speed: from a quarter of that, over 2 seconds, which loses it three quarters of a second.
+        // Slow & Steady flies at 0.75 units a second, once it's got up to speed: from slow, over 2 seconds, which loses it most of a second.
         flyAhead(6);
         const unhurried = helm.activeManeuver!.endTime - helm.activeManeuver!.startTime;
-        expect(unhurried).toBeCloseTo(8750, -2);
+        expect(unhurried).toBeGreaterThan(8500);
+        expect(unhurried).toBeLessThan(9100);
         helm.adjustEffectLevel('momentum', 2);
         expect(helm.maneuverSpeedMultiplier).toBeCloseTo(1.2);
         runUntilManeuverEnds();

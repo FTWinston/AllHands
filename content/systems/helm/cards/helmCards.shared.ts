@@ -13,7 +13,7 @@ export const cards = defineCards({
         system: 'helm',
         traits: ['primary'],
         // Get under way slowly the way the ship faces, without turning on the spot, coming round onto the target as it goes, then fly straight to it
-        path: { shape: 'getUnderway', startSpeed: 0.25, accelerationTime: 2 },
+        path: { shape: 'getUnderway', startSpeed: 0.15, accelerationTime: 2 },
         baseRotationSpeed: 0.75,
         baseSpeed: 0.75,
         parameters: { cost: 1, evasion: 0 },
