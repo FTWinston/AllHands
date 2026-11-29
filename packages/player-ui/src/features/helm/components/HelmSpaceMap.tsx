@@ -3,7 +3,7 @@ import { calculateDriftPath } from 'common-data/features/cards/utils/calculateDr
 import { calculateMotionPath } from 'common-data/features/cards/utils/calculateMotionPath';
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { calculatePatternPath, isEvasivePattern } from 'common-data/features/cards/utils/evasivePatterns';
-import { calculateHairpinPath, calculateJukePath, getSideAwayFrom, hairpinSpeed } from 'common-data/features/cards/utils/momentumManeuvers';
+import { calculateJukePath, getSideAwayFrom } from 'common-data/features/cards/utils/momentumManeuvers';
 import { FieldInfo } from 'common-data/features/space/types/FieldInfo';
 import { GameObjectInfo, RelationshipViewer } from 'common-data/features/space/types/GameObjectInfo';
 import { ReadonlyKeyframes } from 'common-data/features/space/types/Keyframes';
@@ -61,11 +61,19 @@ const driftSampleTime = 250;
 // Base cell radius in pixels for both SpaceMap and SpaceCells
 const BASE_CELL_RADIUS = 32;
 
+/**
+ * How much each press of a zoom button zooms by, and how many presses out it can go. It can't zoom in past where it starts:
+ * the cells there are already big enough to drop cards on, and closer in there's less of the map to plan a maneuver on.
+ */
+const zoomFactor = 1.25;
+const maxZoomOutSteps = 5;
+
 export const HelmSpaceMap = (props: Props) => {
     const activeCard = useActiveCard();
     const overTargetId = useOverTargetId();
 
-    const [zoomLevel, setZoomLevel] = useState(1);
+    const [zoomOutSteps, setZoomOutSteps] = useState(0);
+    const zoomLevel = zoomFactor ** -zoomOutSteps;
 
     // Animation state for activeManeuver button
     const maneuverAnimation = useVisibilityAnimation(!!props.activeManeuver);
@@ -131,14 +139,11 @@ export const HelmSpaceMap = (props: Props) => {
         ? calculatePatternPath(activeCard.cardType, shipPosition)
         : null;
 
-    // Hairpin and Juke turn or step away from the nearest hostile ship, and how far a Hairpin flies back depends on the Momentum there is to spend.
-    const momentumManeuverPath = activeCard && (activeCard.cardType === 'hairpin' || activeCard.cardType === 'juke')
+    // Juke steps away from the nearest hostile ship.
+    const momentumManeuverPath = activeCard?.cardType === 'juke'
         ? (() => {
             const hostile = findNearestEligibleShip(props.objects, props.viewer, shipPosition, 'hostile', currentTime);
-            const side = getSideAwayFrom(shipPosition, hostile?.position);
-            return activeCard.cardType === 'hairpin'
-                ? calculateHairpinPath(shipPosition, side, (props.momentumLevel ?? 0) * cardDefinitions.hairpin.parameters.distancePerMomentum, hairpinSpeed)
-                : calculateJukePath(shipPosition, side, cardDefinitions.juke.parameters.distance);
+            return calculateJukePath(shipPosition, getSideAwayFrom(shipPosition, hostile?.position), cardDefinitions.juke.parameters.distance);
         })()
         : null;
 
@@ -162,17 +167,21 @@ export const HelmSpaceMap = (props: Props) => {
         [fields, timeProvider]
     );
 
+    // The ship is drawn part way along a path it'll be facing well off of, so helm can see which way it'll face.
+    const ownAppearance = props.viewer.shipId ? props.objects[props.viewer.shipId]?.appearance : undefined;
+
     // Draw the motion path or ship target as extra foreground content on the SpaceMap
     const drawExtraForeground = useCallback(
         (ctx: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number) => {
+            const partWayShip = ownAppearance ? { appearance: ownAppearance, shipStyle: 'silhouette' as const } : undefined;
             if (motionPath) {
-                drawMotionPath(ctx, motionPath, pixelSize);
+                drawMotionPath(ctx, motionPath, pixelSize, partWayShip);
             }
             if (patternPath) {
-                drawMotionPath(ctx, patternPath, pixelSize);
+                drawMotionPath(ctx, patternPath, pixelSize, partWayShip);
             }
             if (momentumManeuverPath) {
-                drawMotionPath(ctx, momentumManeuverPath, pixelSize);
+                drawMotionPath(ctx, momentumManeuverPath, pixelSize, partWayShip);
             }
             if (shipTarget && pointerLocation) {
                 drawShipTarget(ctx, shipPosition, shipTarget.position, pointerLocation, pixelSize);
@@ -185,7 +194,7 @@ export const HelmSpaceMap = (props: Props) => {
             drawOffscreenTargetArrows(ctx, bounds, props.objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize, contactLabels);
             drawWeaponEffects(ctx, props.weaponEffectsRef.current, props.objects, drawTime, pixelSize);
         },
-        [motionPath, patternPath, momentumManeuverPath, shipTarget, pointerLocation, shipPosition, props.weaponEffectsRef, props.objects, props.viewer, timeProvider, contactLabels, tacticalTargetId, scienceTargetId]
+        [motionPath, patternPath, momentumManeuverPath, ownAppearance, shipTarget, pointerLocation, shipPosition, props.weaponEffectsRef, props.objects, props.viewer, timeProvider, contactLabels, tacticalTargetId, scienceTargetId]
     );
 
     return (
@@ -222,8 +231,8 @@ export const HelmSpaceMap = (props: Props) => {
 
             <Button
                 className={classNames(styles.zoomIn, draggingMapCard ? styles.zoomDisabled : null)}
-                onClick={() => setZoomLevel(level => Math.min(4, level * 1.25))}
-                disabled={draggingMapCard || zoomLevel >= 4}
+                onClick={() => setZoomOutSteps(steps => Math.max(0, steps - 1))}
+                disabled={draggingMapCard || zoomOutSteps <= 0}
                 focusableWhenDisabled
             >
                 +
@@ -231,8 +240,8 @@ export const HelmSpaceMap = (props: Props) => {
 
             <Button
                 className={classNames(styles.zoomOut, draggingMapCard ? styles.zoomDisabled : null)}
-                onClick={() => setZoomLevel(level => Math.max(0.5, level / 1.25))}
-                disabled={draggingMapCard || zoomLevel <= 0.5}
+                onClick={() => setZoomOutSteps(steps => Math.min(maxZoomOutSteps, steps + 1))}
+                disabled={draggingMapCard || zoomOutSteps >= maxZoomOutSteps}
                 focusableWhenDisabled
             >
                 -

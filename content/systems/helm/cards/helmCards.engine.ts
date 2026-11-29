@@ -1,7 +1,7 @@
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { calculateDriftPath } from 'common-data/features/cards/utils/calculateDriftPath';
 import { calculatePatternPath, evasivePatternDuration, type EvasivePatternType } from 'common-data/features/cards/utils/evasivePatterns';
-import { calculateHairpinPath, calculateJukePath, getSideAwayFrom, hairpinSpeed, jukeDuration } from 'common-data/features/cards/utils/momentumManeuvers';
+import { calculateJukePath, getSideAwayFrom, jukeDuration } from 'common-data/features/cards/utils/momentumManeuvers';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { clampAngle, determineAngle, distanceSq } from 'common-data/features/space/utils/vectors';
 import { screenShip, unscreenShip } from 'content/systems/helm/effects/helmEffects.engine';
@@ -40,10 +40,6 @@ const pirouetteHoldTime = 500;
 
 /** How close to the point alongside its target an attack run has to get before it goes on round behind it, in units. */
 const attackRunPassTolerance = 0.75;
-
-/** How fast an orbiting ship goes round, in units per second, and the smallest circle it will fly. */
-const orbitSpeed = 1;
-const orbitMinRadius = 1.5;
 
 /** How far from the ship it's protecting an interposing ship sits, at most, in units. */
 const interposeDistance = 3;
@@ -221,37 +217,56 @@ function startRelativeManeuver(
 }
 
 /**
- * The plan for circling the target ship at the range the ship starts at, or null if that's too close to circle.
+ * The plan for circling the target ship once over the maneuver's duration (more or less), at its `radius`: the ship spirals in (or out) to that range
+ * over the first part of it, at the speed it goes round, then keeps going round at that range. The circle is centred on where the target is, as it moves.
  * The ship's heading is along the circle, keeping the target square to one side, unless it's to face the target all the way round.
  */
-function planCircle(ship: Ship, target: GameObject, startTime: number, pivot: boolean): StationPlan | null {
+function planCircle(ship: Ship, target: GameObject, startTime: number, parameters: CardParameters, faceTarget: boolean): StationPlan {
     const position = ship.getPosition(startTime);
     const targetPosition = target.getPosition(startTime);
+    const radius = parameters['radius'] ?? 0;
+    const duration = (parameters['duration'] ?? 0) * 1000;
 
-    // Circle at the range the ship starts at, which can't be so close that it would have to turn faster than it can.
-    const radius = Math.hypot(position.x - targetPosition.x, position.y - targetPosition.y);
-    if (radius < orbitMinRadius) {
-        return null;
-    }
+    // Going round the circle once takes the duration, so that's the speed round it, and also how fast the ship closes in (or backs off) to the circle.
+    const speed = 2 * Math.PI * radius / duration;
+    const startRange = Math.hypot(position.x - targetPosition.x, position.y - targetPosition.y);
+    const rampTime = Math.max(500, Math.abs(startRange - radius) / speed);
+    const rangeAt = (elapsed: number) => radius + (startRange - radius) * (1 - Math.min(1, elapsed / rampTime) ** 2 * (3 - 2 * Math.min(1, elapsed / rampTime)));
 
     // Go whichever way round needs the smaller turn from the ship's heading to start with.
     // The bearing is measured as Math.atan2 does, the opposite way round to a ship's angle, so headings along the circle are negated to compare them with one.
-    const startBearing = Math.atan2(position.y - targetPosition.y, position.x - targetPosition.x);
+    const startBearing = startRange > 1e-6 ? Math.atan2(position.y - targetPosition.y, position.x - targetPosition.x) : -position.angle + Math.PI / 2;
     const turnOneWay = Math.abs(clampAngle(-(startBearing + Math.PI / 2) - position.angle));
     const turnTheOther = Math.abs(clampAngle(-(startBearing - Math.PI / 2) - position.angle));
     const direction = turnOneWay <= turnTheOther ? 1 : -1;
-    const angularSpeed = orbitSpeed / 1000 / radius;
 
-    return (time, from) => {
+    // How far round it has gone after a while: at the same speed throughout, whatever the range, so further round for each unit of the way the closer it is.
+    const bearingStep = 50;
+    const bearingAt = (elapsed: number) => {
+        let bearing = startBearing;
+        for (let at = 0; at < elapsed; at += bearingStep) {
+            const step = Math.min(bearingStep, elapsed - at);
+            bearing += direction * speed * step / Math.max(rangeAt(at + step / 2), 0.5);
+        }
+        return bearing;
+    };
+
+    return (time) => {
         const targetAt = target.getPosition(time);
-        const bearing = startBearing + direction * angularSpeed * (time - startTime);
+        const elapsed = Math.max(0, time - startTime);
+        const bearing = bearingAt(elapsed);
+        const range = rangeAt(elapsed);
+        const stationPosition = { x: targetAt.x + Math.cos(bearing) * range, y: targetAt.y + Math.sin(bearing) * range };
 
         return {
-            position: { x: targetAt.x + Math.cos(bearing) * radius, y: targetAt.y + Math.sin(bearing) * radius },
-            facing: pivot ? determineAngle(from, targetAt) : -(bearing + direction * Math.PI / 2),
+            position: stationPosition,
+            facing: faceTarget ? determineAngle(stationPosition, targetAt) : -(bearing + direction * Math.PI / 2),
         };
     };
 }
+
+/** How fast a circling ship can move and turn, which has to be fast enough to keep up with the circle round a moving target, and face the way it says. */
+const circleLimits: StationLimits = { speed: 5, turnRate: Math.PI / 1000 };
 
 export const cards = defineEngineCards(sharedCards, {
     warpAway: {
@@ -301,6 +316,11 @@ export const cards = defineEngineCards(sharedCards, {
     burn: {
         synergy: { provides: ['momentum'] },
         aiEvaluator: locationCardEvaluator('burn'),
+        play: playMomentumBuilder,
+    },
+    thrusterKick: {
+        synergy: { provides: ['momentum'] },
+        aiEvaluator: locationCardEvaluator('thrusterKick'),
         play: playMomentumBuilder,
     },
     punchIt: {
@@ -367,33 +387,6 @@ export const cards = defineEngineCards(sharedCards, {
         play: (_gameState, ship) => {
             // Playing it again while it lasts starts its time over.
             ship.helmState.addEffect('overdrive');
-            return true;
-        },
-    },
-    hairpin: {
-        synergy: { wants: ['momentum'] },
-        play: (gameState, ship, parameters, card) => {
-            const momentum = getMomentum(ship);
-
-            // Turn away from the nearest hostile ship, so as not to swing into it.
-            const now = gameState.currentTime;
-            const start = ship.getPosition(now);
-            const side = getSideAwayFrom(start, findClosestHostile(gameState, ship, start, now)?.getPosition(now));
-            const speed = hairpinSpeed * ship.helmState.maneuverSpeedMultiplier;
-            const path = calculateHairpinPath(start, side, (parameters['distance'] ?? 0) + momentum * (parameters['distancePerMomentum'] ?? 0), speed);
-
-            ship.setMotion(...path.map(keyframe => new MotionKeyframe(now + keyframe.time, keyframe.x, keyframe.y, keyframe.angle)));
-            ship.helmState.setActiveManeuver(new CardCooldownState(card, now, now + path[path.length - 1].time, parameters['cost']));
-
-            // The card itself is harder to hit with for as long as it's being flown, as that's where a maneuver's evasion is read from.
-            const extraEvasion = momentum * (parameters['evasionPerMomentum'] ?? 0);
-            if (extraEvasion !== 0) {
-                card.modifyParameter('evasion', extraEvasion);
-                ship.helmState.whenActiveManeuverEnds(() => card.modifyParameter('evasion', -extraEvasion));
-            }
-
-            // All the Momentum is spent, including any level that starting this maneuver just added.
-            spendMomentum(ship, getMomentum(ship));
             return true;
         },
     },
@@ -498,16 +491,16 @@ export const cards = defineEngineCards(sharedCards, {
             const interval = (parameters['momentumInterval'] ?? 0) * 1000;
             let lastMomentumTime = gameState.currentTime;
 
-            return startRelativeManeuver(gameState, ship, target, parameters, card, startTime => planCircle(ship, target, startTime, false), (currentTime) => {
+            return startRelativeManeuver(gameState, ship, target, parameters, card, startTime => planCircle(ship, target, startTime, parameters, false), (currentTime) => {
                 while (interval > 0 && currentTime - lastMomentumTime >= interval) {
                     lastMomentumTime += interval;
                     ship.helmState.adjustEffectLevel('momentum', parameters['momentum']);
                 }
-            });
+            }, circleLimits);
         },
     },
     circleStrafe: {
-        play: (gameState, ship, target, parameters, card) => startRelativeManeuver(gameState, ship, target, parameters, card, startTime => planCircle(ship, target, startTime, true)),
+        play: (gameState, ship, target, parameters, card) => startRelativeManeuver(gameState, ship, target, parameters, card, startTime => planCircle(ship, target, startTime, parameters, true), undefined, circleLimits),
     },
     interpose: {
         play: (gameState, ship, target, parameters, card) => {
