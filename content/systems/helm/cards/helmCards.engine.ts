@@ -244,20 +244,20 @@ function startRelativeManeuver(
 }
 
 /**
- * The plan for circling the target ship once over the maneuver's duration (more or less), at its `radius`: the ship spirals in (or out) to that range
- * over the first part of it, at the speed it goes round, then keeps going round at that range. The circle is centred on where the target is, as it moves.
+ * The plan for circling the target ship at its `radius`, at the steady `speed` the card gives (in units per second): the ship spirals in (or out) to that range
+ * over the first part of it, at that speed, then keeps going round at that range. The circle is centred on where the target is, as it moves.
  * The ship's heading is along the circle, keeping the target square to one side, unless it's to face the target all the way round.
  */
 function planCircle(ship: Ship, target: GameObject, startTime: number, parameters: CardParameters, faceTarget: boolean): StationPlan {
     const position = ship.getPosition(startTime);
     const targetPosition = target.getPosition(startTime);
     const radius = parameters['radius'] ?? 0;
-    const duration = (parameters['duration'] ?? 0) * 1000;
 
-    // Going round the circle once takes the duration, so that's the speed round it, and also how fast the ship closes in (or backs off) to the circle.
-    const speed = 2 * Math.PI * radius / duration;
+    // The speed round the circle, and also how fast the ship closes in (or backs off) to it, in units per millisecond.
+    const speed = (parameters['speed'] ?? 0) / 1000;
     const startRange = Math.hypot(position.x - targetPosition.x, position.y - targetPosition.y);
-    const rampTime = Math.max(500, Math.abs(startRange - radius) / speed);
+    // The range eases in and out, so on average it closes at two thirds of the speed round, so as not to go much faster than that while doing both.
+    const rampTime = Math.max(500, Math.abs(startRange - radius) / speed * 1.5);
     const rangeAt = (elapsed: number) => radius + (startRange - radius) * (1 - Math.min(1, elapsed / rampTime) ** 2 * (3 - 2 * Math.min(1, elapsed / rampTime)));
 
     // Go whichever way round needs the smaller turn from the ship's heading to start with.

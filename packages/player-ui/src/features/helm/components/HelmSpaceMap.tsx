@@ -166,21 +166,17 @@ export const HelmSpaceMap = (props: Props) => {
         [fields, timeProvider]
     );
 
-    // The ship is drawn part way along a path it'll be facing well off of, so helm can see which way it'll face.
-    const ownAppearance = props.viewer.shipId ? props.objects[props.viewer.shipId]?.appearance : undefined;
-
     // Draw the motion path or ship target as extra foreground content on the SpaceMap
     const drawExtraForeground = useCallback(
         (ctx: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number) => {
-            const partWayShip = ownAppearance ? { appearance: ownAppearance, shipStyle: 'silhouette' as const } : undefined;
             if (motionPath) {
-                drawMotionPath(ctx, motionPath, pixelSize, partWayShip);
+                drawMotionPath(ctx, motionPath, pixelSize);
             }
             if (patternPath) {
-                drawMotionPath(ctx, patternPath, pixelSize, partWayShip);
+                drawMotionPath(ctx, patternPath, pixelSize);
             }
             if (momentumManeuverPath) {
-                drawMotionPath(ctx, momentumManeuverPath, pixelSize, partWayShip);
+                drawMotionPath(ctx, momentumManeuverPath, pixelSize);
             }
             if (shipTarget && pointerLocation) {
                 drawShipTarget(ctx, shipPosition, shipTarget.position, pointerLocation, pixelSize);
@@ -193,7 +189,7 @@ export const HelmSpaceMap = (props: Props) => {
             drawOffscreenTargetArrows(ctx, bounds, props.objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize, contactLabels);
             drawWeaponEffects(ctx, props.weaponEffectsRef.current, props.objects, drawTime, pixelSize);
         },
-        [motionPath, patternPath, momentumManeuverPath, ownAppearance, shipTarget, pointerLocation, shipPosition, props.weaponEffectsRef, props.objects, props.viewer, timeProvider, contactLabels, tacticalTargetId, scienceTargetId]
+        [motionPath, patternPath, momentumManeuverPath, shipTarget, pointerLocation, shipPosition, props.weaponEffectsRef, props.objects, props.viewer, timeProvider, contactLabels, tacticalTargetId, scienceTargetId]
     );
 
     return (
