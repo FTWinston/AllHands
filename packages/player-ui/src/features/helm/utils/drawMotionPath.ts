@@ -1,6 +1,6 @@
 import { MotionPathKeyframe } from 'common-data/features/cards/utils/calculateMotionPath';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
-import { distance } from 'common-data/features/space/utils/vectors';
+import { clampAngle, distance } from 'common-data/features/space/utils/vectors';
 
 const PATH_COLOR = 'oklch(80% 0.22 200 / 0.75)';
 
@@ -111,14 +111,14 @@ export function drawMotionPath(
     ctx.fillStyle = ARROWHEAD_COLOR;
 
     // Paths are sampled densely to be smooth, so only mark the facing every so often, and at the end.
-    let lastMarked: Vector2D = keyframes[0];
+    let lastMarked: MotionPathKeyframe = keyframes[0];
     for (let i = 1; i < keyframes.length; i++) {
         const keyframe = keyframes[i];
         const isEnd = i === keyframes.length - 1;
         const movedSinceMark = distance(lastMarked, keyframe);
 
-        // A ship turning on the spot has no distance between keyframes, but still wants marking now and then.
-        const isTurnMark = movedSinceMark < 0.001 && Math.abs(keyframe.angle - keyframes[i - 1].angle) > 0.5;
+        // A ship turning on the spot has no distance between keyframes, but still wants marking now and then, as it turns.
+        const isTurnMark = movedSinceMark < 0.001 && Math.abs(clampAngle(keyframe.angle - lastMarked.angle)) > 0.5;
 
         if (movedSinceMark >= arrowSpacing || isTurnMark || isEnd) {
             drawArrowhead(ctx, keyframe.x, keyframe.y, keyframe.angle, arrowSize);

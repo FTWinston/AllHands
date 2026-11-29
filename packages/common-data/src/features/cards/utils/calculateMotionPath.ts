@@ -44,6 +44,18 @@ const underwaySampleInterval = 0.25;
 /** How far a ship that leaves some of its first turn to do while moving takes to finish it, in world units (or half the route, if that's shorter). */
 const turnWhileMovingDistance = 1.5;
 
+/**
+ * The time between the keyframes a maneuver is flown with, in milliseconds. The engine curves smoothly between keyframes, but can only keep the ship
+ * at a steady speed when they're close together and evenly spaced, so a route is laid out as a smooth curve, then given keyframes this often along it.
+ */
+const keyframeInterval = 150;
+
+/** How many points each stretch of a route is split into, to lay it out as a smooth curve. */
+const curveSubdivisions = 10;
+
+/** The longest a ship takes to get up to speed when it sets off, and to slow to a stop when it arrives, in milliseconds (or a third of the move, if shorter). */
+const maxEaseTime = 600;
+
 function smoothStep(fraction: number) {
     const x = Math.max(0, Math.min(1, fraction));
     return x * x * (3 - 2 * x);
@@ -118,6 +130,7 @@ export function calculateMotionPath(
     }
 
     // TODO: apply helm power (or other ship rotation modifiers) to the rotation speed here.
+    // Turning on the spot eases in and out, so the ship comes smoothly to rest facing the way it's about to set off. It's kept to the same time.
     let time = 0;
     if (route.rotateTo !== undefined && cardDefinition.baseRotationSpeed > 0) {
         const turn = getTurnBetween(start.angle, route.rotateTo, cardDefinition.turnDirection);
@@ -125,14 +138,14 @@ export function calculateMotionPath(
         if (Math.abs(turn) > 0.001) {
             time = (Math.abs(turn) / Math.PI / cardDefinition.baseRotationSpeed) * 4000; // 4 seconds to rotate 180 degrees.
 
-            // When the direction is set, flying the turn as one step could take the short way round instead: do it in stages.
-            const stages = cardDefinition.turnDirection ? Math.ceil(Math.abs(turn) / (Math.PI / 2)) : 1;
-            for (let stage = 1; stage <= stages; stage++) {
+            // Plenty of steps, each well under half a turn, so none of them can be flown the short way round instead.
+            const steps = Math.max(2, Math.ceil(time / keyframeInterval));
+            for (let step = 1; step <= steps; step++) {
                 keyframes.push({
-                    time: time * stage / stages,
+                    time: time * step / steps,
                     x: start.x,
                     y: start.y,
-                    angle: stage === stages ? route.rotateTo : start.angle + turn * stage / stages,
+                    angle: step === steps ? route.rotateTo : clampAngle(start.angle + turn * smoothStep(step / steps)),
                 });
             }
         }
@@ -141,17 +154,134 @@ export function calculateMotionPath(
     // TODO: apply helm power (or other ship movement modifiers) to the base speed here.
     const speed = cardDefinition.baseSpeed * (options.speedMultiplier ?? 1);
     if (totalDistance > 0.001 && speed > 0) {
-        const moveStart = time;
+        // A route that times itself is sped up or slowed down as a whole, so its shape doesn't change with the speed (and matches the helm's preview, which doesn't know it).
+        const timedPoints = route.points.map(point => ({
+            ...point,
+            time: point.time !== undefined ? point.time / (options.speedMultiplier ?? 1) : point.travelled / speed * 1000,
+        }));
+        keyframes.push(...flyRoute(timedPoints, time));
+    }
 
-        for (const point of route.points.slice(1)) {
-            keyframes.push({
-                // A route that times itself is sped up or slowed down as a whole, so its shape doesn't change with the speed (and matches the helm's preview, which doesn't know it).
-                time: moveStart + (point.time !== undefined ? point.time / (options.speedMultiplier ?? 1) : point.travelled / speed * 1000),
-                x: point.x,
-                y: point.y,
-                angle: point.angle,
-            });
+    return keyframes;
+}
+
+/** A point on a route laid out as a smooth curve, with the time it's reached, in milliseconds after the ship starts moving. */
+type CurvePoint = Position & { time: number };
+
+/**
+ * One coordinate of a point on a centripetal Catmull-Rom curve through four points, the given fraction of the way between the middle two:
+ * the same curve the engine flies a ship along between keyframes, and the helm draws a path along.
+ */
+function curveCoordinate(value0: number, value1: number, value2: number, value3: number, t01: number, t12: number, t23: number, fraction: number) {
+    const m1 = value2 - value1 + t12 * ((value1 - value0) / t01 - (value2 - value0) / (t01 + t12));
+    const m2 = value2 - value1 + t12 * ((value3 - value2) / t23 - (value3 - value1) / (t12 + t23));
+    const a = 2 * (value1 - value2) + m1 + m2;
+    const b = -3 * (value1 - value2) - m1 - m1 - m2;
+    return ((a * fraction + b) * fraction + m1) * fraction + value1;
+}
+
+/**
+ * Lay a route out as a smooth curve through its points, finely enough to be followed in straight lines, each part of it timed by how far along its stretch it is.
+ * The ship faces the way each point says, turning evenly between them.
+ */
+function traceRoute(points: (RoutePoint & { time: number })[]): CurvePoint[] {
+    const curve: CurvePoint[] = [{ x: points[0].x, y: points[0].y, angle: points[0].angle, time: points[0].time }];
+
+    for (let index = 0; index < points.length - 1; index++) {
+        const p1 = points[index];
+        const p2 = points[index + 1];
+        const p0 = points[index - 1] ?? p1;
+        const p3 = points[index + 2] ?? p2;
+        const t01 = Math.max(Math.sqrt(distance(p0, p1)), 1e-8);
+        const t12 = Math.max(Math.sqrt(distance(p1, p2)), 1e-8);
+        const t23 = Math.max(Math.sqrt(distance(p2, p3)), 1e-8);
+
+        // The shape of this stretch, then how far along it each part is, to time them by.
+        const shape: Vector2D[] = [];
+        for (let step = 1; step <= curveSubdivisions; step++) {
+            const fraction = step / curveSubdivisions;
+            shape.push(step === curveSubdivisions
+                ? { x: p2.x, y: p2.y }
+                : {
+                    x: curveCoordinate(p0.x, p1.x, p2.x, p3.x, t01, t12, t23, fraction),
+                    y: curveCoordinate(p0.y, p1.y, p2.y, p3.y, t01, t12, t23, fraction),
+                });
         }
+
+        const lengths = shape.map((point, step) => distance(step === 0 ? p1 : shape[step - 1], point));
+        const length = lengths.reduce((sum, part) => sum + part, 0);
+        const turn = getTurnBetween(p1.angle, p2.angle);
+        let along = 0;
+
+        shape.forEach((point, step) => {
+            along += lengths[step];
+            const fraction = length > 1e-9 ? along / length : (step + 1) / curveSubdivisions;
+            curve.push({ x: point.x, y: point.y, angle: turned(p1.angle, turn, fraction), time: p1.time + (p2.time - p1.time) * fraction });
+        });
+    }
+
+    return curve;
+}
+
+/**
+ * How far into a move of the given length (in time) the ship would be by the given time, if it didn't have to get up to speed or slow to a stop,
+ * for a ship that does: it eases in over the ease time, and out over the same time at the end, going a little faster in between to arrive at the same time.
+ */
+function easedTime(time: number, duration: number, ease: number) {
+    if (ease <= 0) {
+        return time;
+    }
+
+    const cruise = duration / (duration - ease);
+    if (time <= ease) {
+        return cruise * time * time / (2 * ease);
+    }
+    if (time >= duration - ease) {
+        const left = duration - time;
+        return duration - cruise * left * left / (2 * ease);
+    }
+    return cruise * ease / 2 + cruise * (time - ease);
+}
+
+/**
+ * The keyframes for flying a timed route, starting at the given time: it's laid out as a smooth curve, then keyframes are put along it at short, even intervals,
+ * so the engine flies it at the speed the route says, smoothly, rather than speeding up and slowing down between keyframes that are far apart.
+ * The ship eases into the move from rest, and to a stop at the end of it, taking the same time overall.
+ */
+function flyRoute(points: (RoutePoint & { time: number })[], startTime: number): MotionPathKeyframe[] {
+    const curve = traceRoute(points);
+    const last = curve[curve.length - 1];
+    const duration = last.time;
+    if (duration <= 0) {
+        return [{ time: startTime, x: last.x, y: last.y, angle: last.angle }];
+    }
+
+    const ease = Math.min(maxEaseTime, duration / 3);
+    const steps = Math.max(1, Math.ceil(duration / keyframeInterval));
+    const keyframes: MotionPathKeyframe[] = [];
+    let index = 1;
+
+    for (let step = 1; step <= steps; step++) {
+        if (step === steps) {
+            keyframes.push({ time: startTime + duration, x: last.x, y: last.y, angle: last.angle });
+            break;
+        }
+
+        const time = duration * step / steps;
+        const routeTime = easedTime(time, duration, ease);
+        while (index < curve.length - 1 && curve[index].time < routeTime) {
+            index++;
+        }
+
+        const from = curve[index - 1];
+        const to = curve[index];
+        const fraction = to.time > from.time ? (routeTime - from.time) / (to.time - from.time) : 1;
+        keyframes.push({
+            time: startTime + time,
+            x: from.x + (to.x - from.x) * fraction,
+            y: from.y + (to.y - from.y) * fraction,
+            angle: turned(from.angle, getTurnBetween(from.angle, to.angle), fraction),
+        });
     }
 
     return keyframes;
@@ -490,6 +620,9 @@ const underwayTimeLimit = 600;
  */
 const underwayTurnSlack = 0.6;
 
+/** How sharply a ship getting under way holds back its speed until it's on course: the higher, the slower it goes while it's still turning. */
+const underwayCourseSharpness = 6;
+
 /**
  * Gets under way the way the ship is facing, without turning on the spot first, turning towards the target as fast as the card allows, and flies straight to it once it's on course.
  * It sets off slowly, picking up speed as it comes round onto the target (no faster than it can accelerate), so it turns tightly at first and doesn't swing wide to reach a target behind it.
@@ -541,7 +674,8 @@ function planUnderway(
 
         // It speeds up as it comes round onto the target, to full speed once it's heading at it, and can't go faster than would let it turn inside the target.
         // A ship's left is along (-sin, -cos) of its angle, and the tightest it turns at a speed is that speed over its turn rate.
-        const wanted = startSpeed + (baseSpeed - startSpeed) * Math.max(0, Math.cos(error));
+        // It only picks up much speed once it's nearly on course, so it turns tightly, and doesn't end up having turned much past where the target first was.
+        const wanted = startSpeed + (baseSpeed - startSpeed) * Math.max(0, Math.cos(error)) ** underwayCourseSharpness;
         const sideways = Math.abs(dx * -Math.sin(heading) + dy * -Math.cos(heading));
         const turnable = sideways > 1e-9 ? underwayTurnSlack * turnRate * range * range / (2 * sideways) : Infinity;
         speed = Math.min(wanted, turnable, speed + acceleration * underwayTimeStep);
