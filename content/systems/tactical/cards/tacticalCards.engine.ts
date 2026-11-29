@@ -51,17 +51,9 @@ function scaleParameter(slot: WeaponSlotState, parameter: string, percent: numbe
     slot.adjustParameter(parameter, Math.round(current * percent / 100) - current);
 }
 
-function getTargetEvasion(target: GameObject): number {
-    if (isShip(target)) {
-        const activeCard = target.helmState.activeManeuver?.card;
-        return activeCard?.getParameter('evasion') ?? 0;
-    }
-    return 0;
-}
-
-function rollToHit(random: IRandom, evasion: number, accuracy: number): boolean {
-    const hitChance = Math.max(0, accuracy - evasion);
-    return random.getBoolean(hitChance / 100);
+/** Whether a shot hits, given its accuracy: the chance of hitting, in percent, which already allows for the target's evasion (see `TacticalState.determineAccuracy`). */
+function rollToHit(random: IRandom, accuracy: number): boolean {
+    return random.getBoolean(Math.max(0, accuracy) / 100);
 }
 
 function getTargetPosition(target: GameObject | null, time: number) {
@@ -99,12 +91,12 @@ function fireShot(
     targetSystem: ShipSystem | null,
     flightTime = 0
 ) {
-    // A ship interposing for the target takes the shot in its place, and it's resolved against that ship as any hit would be.
+    // A ship interposing for the target takes the shot in its place: a shot that would have hit the target hits it instead, and does damage as any hit would.
     const intercepted = aimedAt && isShip(aimedAt) ? getInterceptingShip(ship, aimedAt, world.currentTime) : null;
     const target = intercepted ?? aimedAt;
 
     const damageAmount = parameters.damage;
-    const hits = !!target && !!damageAmount && rollToHit(world.random, getTargetEvasion(target), accuracy);
+    const hits = !!target && !!damageAmount && rollToHit(world.random, accuracy);
 
     world.broadcastWeaponEffect({
         type: 'shot',

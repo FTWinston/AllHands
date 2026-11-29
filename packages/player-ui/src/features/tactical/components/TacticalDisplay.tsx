@@ -2,6 +2,7 @@ import { Snapshot } from '@colyseus/react';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { GameObjectInfo, RelationshipViewer, ScannedHullInfo, TargetSubTargets, WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { Screen } from 'common-ui/components/Screen';
@@ -15,6 +16,7 @@ import { CrewHeader } from '../../header';
 import { useReportSelectedTarget } from '../hooks/useReportSelectedTarget';
 import { ShotResult } from '../utils/shotResults';
 import { canPlayOnWeapon } from '../utils/weaponCards';
+import { HelmInfluences } from './HelmInfluences';
 import { ShotToasts } from './ShotToasts';
 import { TacticalTargetList } from './TacticalTargetList';
 import { WeaponSlots } from './WeaponSlots';
@@ -43,6 +45,13 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
     holdingFire?: boolean;
     /** Whether the helm is holding the ship steady, so that cumbersome weapons needn't hold their aim. */
     aimSteadied?: boolean;
+    /** What the helm is doing to the weapons' chance to hit, and to tactical's power, for the strip that says so. */
+    helmAccuracy?: number;
+    helmEvasionIgnoredId?: string;
+    helmAttackRunPower?: number;
+    helmWorkedSideTargetId?: string;
+    helmWorkedSide?: SystemSide | '';
+    helmWorkedSideAccuracy?: number;
     /** Whether our recent shots hit or missed, oldest first. */
     shotResults?: readonly ShotResult[];
     /** Whether shot results stay put rather than fading out. For stories. */
@@ -50,7 +59,7 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
 }>;
 
 export const TacticalDisplay = (props: Props) => {
-    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, holdingFire, aimSteadied, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
+    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, holdingFire, aimSteadied, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
 
     useRootClassName(crewStyles.tactical);
 
@@ -113,6 +122,16 @@ export const TacticalDisplay = (props: Props) => {
                     currentTargetId={currentTarget?.id ?? null}
                     getTargetName={getTargetName}
                     persistent={persistentShotResults}
+                />
+
+                <HelmInfluences
+                    accuracy={helmAccuracy}
+                    evasionIgnoredId={helmEvasionIgnoredId}
+                    attackRunPower={helmAttackRunPower}
+                    workedSideTargetId={helmWorkedSideTargetId}
+                    workedSide={helmWorkedSide}
+                    workedSideAccuracy={helmWorkedSideAccuracy}
+                    currentTargetId={currentTarget?.id ?? null}
                 />
 
                 <WeaponSlots

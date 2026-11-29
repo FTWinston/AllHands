@@ -299,3 +299,25 @@ export const ShotResults: Story = {
         ],
     },
 };
+
+/** The helm is flying an evasive pattern, which makes the weapons less accurate, and an Attack Run adds power. */
+export const HelmHindersAccuracy: Story = {
+    args: {
+        ...ShotResults.args,
+        persistentShotResults: false,
+        shotResults: [],
+        helmAccuracy: -25,
+        helmAttackRunPower: 1,
+    },
+};
+
+/** The helm is holding steady facing the target, and shadowing it from within its rear arc, so its evasion is ignored. */
+export const HelmHelpsAccuracy: Story = {
+    args: {
+        ...ShotResults.args,
+        persistentShotResults: false,
+        shotResults: [],
+        helmAccuracy: 20,
+        helmEvasionIgnoredId: 'target1',
+    },
+};

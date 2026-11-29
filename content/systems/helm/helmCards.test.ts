@@ -12,10 +12,12 @@ import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { PlayerShip } from 'engine/state/PlayerShip';
-import { momentumDecayInterval as engineMomentumDecayInterval } from 'engine/state/systems/HelmState';
+import { momentumDecayInterval as engineMomentumDecayInterval, momentumWindow as engineMomentumWindow } from 'engine/state/systems/HelmState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
-import { describe, expect, it } from 'vitest';
-import { momentumDecayInterval } from './effects/helmEffects.shared';
+import { describe, expect, it, vi } from 'vitest';
+import { momentumDecayInterval, momentumWindow } from './effects/helmEffects.shared';
+import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
+import type { EngineWeaponSlotCardDefinition } from 'engine/cards/EngineCardDefinition';
 import type { GameObject } from 'engine/state/GameObject';
 
 const rooms = setupGameRoom();
@@ -226,6 +228,10 @@ describe('Punch It', () => {
 describe('Momentum', () => {
     it('is described with the same decay time as the engine uses', () => {
         expect(momentumDecayInterval).toBe(engineMomentumDecayInterval);
+    });
+
+    it('is described with the same follow-on window as the engine uses', () => {
+        expect(momentumWindow).toBe(engineMomentumWindow);
     });
 });
 
@@ -1081,16 +1087,16 @@ describe('Slingshot', () => {
 
 describe('Sweep', () => {
     it('is as hard to hit as its options say, whichever way it is flown', () => {
-        expect(cardDefinitions.sweep).toMatchObject({ targetType: 'choice', parameters: { cost: 2, evasion: 15 } });
+        expect(cardDefinitions.sweep).toMatchObject({ targetType: 'choice', parameters: { cost: 2, evasion: 20 } });
 
         for (const option of ['sweepLeft', 'sweepRight'] as const) {
             const { helm, play } = createShip();
-            expect(cardDefinitions[option]).toMatchObject({ parameters: { evasion: 15 } });
+            expect(cardDefinitions[option]).toMatchObject({ parameters: { evasion: 20 } });
 
             const { card, played } = play('sweep', '6,0', option);
             expect(played).toBe(true);
             expect(helm.activeManeuver!.card).toBe(card);
-            expect(helm.evasion).toBe(15);
+            expect(helm.evasion).toBe(20);
         }
     });
 
@@ -1141,6 +1147,110 @@ describe('Sweep', () => {
             expect(path[path.length - 1].x).toBeCloseTo(6);
             expect(path[path.length - 1].y).toBeCloseTo(0);
         }
+    });
+
+    /** The whole of a sweep to a target 6 units away along the x axis, from the origin, facing along it, with a hostile ship at the given place, if there is one. */
+    const sweepPath = (option: 'sweepLeft' | 'sweepRight', hostilePosition?: { x: number; y: number }) =>
+        calculateMotionPath({ x: 0, y: 0, angle: 0 }, cardDefinitions[option], { x: 6, y: 0 }, { hostilePosition })!;
+
+    it('finishes facing the closest hostile ship, whichever way it curves', () => {
+        for (const option of ['sweepLeft', 'sweepRight'] as const) {
+            for (const hostile of [{ x: 6, y: -9 }, { x: 6, y: 9 }, { x: 15, y: 0 }, { x: -3, y: 4 }]) {
+                const path = sweepPath(option, hostile);
+                const end = path[path.length - 1];
+
+                expect(end.x).toBeCloseTo(6);
+                expect(end.y).toBeCloseTo(0);
+                expect(Math.abs(clampAngle(end.angle - determineAngle(end, hostile)))).toBeLessThan(1e-6);
+            }
+        }
+    });
+
+    it('swings round onto the hostile ship only over the end of the route, which is the same route as without one', () => {
+        for (const option of ['sweepLeft', 'sweepRight'] as const) {
+            const without = sweepPath(option);
+            const path = sweepPath(option, { x: 6, y: -9 });
+            expect(path.length).toBe(without.length);
+
+            path.forEach((keyframe, index) => {
+                expect(keyframe.time).toBeCloseTo(without[index].time, 6);
+                expect(keyframe.x).toBeCloseTo(without[index].x, 6);
+                expect(keyframe.y).toBeCloseTo(without[index].y, 6);
+            });
+
+            // The first two thirds of it is flown exactly as it would be without one.
+            const settled = path.findIndex(keyframe => keyframe.time >= path[path.length - 1].time * 0.6);
+            for (let index = 0; index < settled; index++) {
+                expect(path[index].angle).toBeCloseTo(without[index].angle, 6);
+            }
+
+            // Whereas the end of it is turned.
+            expect(Math.abs(clampAngle(path[path.length - 1].angle - without[without.length - 1].angle))).toBeGreaterThan(0.5);
+        }
+    });
+
+    it('is as it was with no hostile ship about', () => {
+        for (const option of ['sweepLeft', 'sweepRight'] as const) {
+            const none = calculateMotionPath({ x: 0, y: 0, angle: 0 }, cardDefinitions[option], { x: 6, y: 0 }, { hostilePosition: null })!;
+            expect(none).toEqual(calculateMotionPath({ x: 0, y: 0, angle: 0 }, cardDefinitions[option], { x: 6, y: 0 })!);
+
+            // It arrives facing along the line to the target, turned 50 degrees the other way to how it set off, as before.
+            const { first, last } = fly(option);
+            expect(last).toBeCloseTo(-first, 2);
+        }
+    });
+
+    it('stays symmetrical, whichever hostile ship it turns onto', () => {
+        const left = sweepPath('sweepLeft', { x: 6, y: -9 });
+        const right = sweepPath('sweepRight', { x: 6, y: 9 });
+
+        // A right sweep onto a hostile ship mirrored in the line to the target is the left sweep, mirrored.
+        left.forEach((keyframe, index) => {
+            expect(right[index].time).toBeCloseTo(keyframe.time, 6);
+            expect(right[index].x).toBeCloseTo(keyframe.x, 6);
+            expect(right[index].y).toBeCloseTo(-keyframe.y, 6);
+            expect(clampAngle(right[index].angle + keyframe.angle)).toBeCloseTo(0, 6);
+        });
+    });
+
+    it('stays smooth: no lurches in speed, or sudden spins, from one keyframe to the next', () => {
+        for (const option of ['sweepLeft', 'sweepRight'] as const) {
+            const whole = sweepPath(option, { x: 6, y: -9 });
+            const path = whole.slice(whole.indexOf(settingOff(whole)));
+            const steps = path.slice(1).map((keyframe, index) => ({
+                time: keyframe.time - path[index].time,
+                length: Math.hypot(keyframe.x - path[index].x, keyframe.y - path[index].y),
+                turn: Math.abs(clampAngle(keyframe.angle - path[index].angle)),
+            }));
+
+            // Close together in time, with no sudden spins.
+            for (const step of steps) {
+                expect(step.time).toBeLessThanOrEqual(150 + 1e-6);
+                expect(step.turn).toBeLessThan(0.25);
+            }
+
+            // It eases in and out over the first and last 600ms, and holds a steady speed between.
+            const speeds = steps.map(step => step.length / step.time);
+            const cruising = speeds.slice(5, speeds.length - 5);
+            expect(cruising.length).toBeGreaterThan(5);
+            for (const speed of cruising) {
+                expect(Math.abs(speed - cruising[0])).toBeLessThan(cruising[0] * 0.1);
+            }
+        }
+    });
+
+    it('is flown to finish facing the closest hostile ship when played', () => {
+        const { ship, state, play, addRaider, runShip } = createRelativeWorld();
+        addRaider(6, -9);
+        addRaider(40, 40);
+
+        expect(play('sweep', '6,0', 'sweepLeft').played).toBe(true);
+        runShip(8000);
+
+        const end = ship.getPosition(state.currentTime);
+        expect(end.x).toBeCloseTo(6, 1);
+        expect(end.y).toBeCloseTo(0, 1);
+        expect(Math.abs(clampAngle(end.angle - determineAngle(end, { x: 6, y: -9 })))).toBeLessThan(0.05);
     });
 });
 
@@ -1409,7 +1519,7 @@ function createRelativeWorld() {
 describe('Stand Off', () => {
     it('is a helm card for hostile ships that faces the target, and backs away to stay 8 units from it as it closes in', () => {
         const { helm, addRaider, fly, runShip, playOn, position, rangeTo } = createRelativeWorld();
-        expect(cardDefinitions.standOff).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', system: 'helm', parameters: { cost: 2, evasion: 5, duration: 12, range: 8 } });
+        expect(cardDefinitions.standOff).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', system: 'helm', parameters: { cost: 2, evasion: 5, duration: 9, range: 8 } });
         expect(cardDefinitions.standOff).not.toHaveProperty('rarity');
         expect(getCardDefinition('standOff').synergy).toEqual({ provides: ['steadyPlatform'] });
 
@@ -1420,7 +1530,7 @@ describe('Stand Off', () => {
         const { card, played } = playOn('standOff', raider);
         expect(played).toBe(true);
         expect(helm.activeManeuver!.card).toBe(card);
-        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(12000);
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(9000);
         expect(helm.evasion).toBe(5);
 
         // It backs off to 8 units, then keeps there, facing the raider all the while.
@@ -1431,7 +1541,7 @@ describe('Stand Off', () => {
         expect(position().x).toBeLessThan(-3);
         expect(position().angle).toBeCloseTo(0, 1);
 
-        runShip(5100);
+        runShip(2100);
         expect(helm.activeManeuver).toBeNull();
     });
 
@@ -2014,6 +2124,160 @@ describe('Shadow', () => {
     });
 });
 
+describe('Work the Angle', () => {
+    /**
+     * A raider at (5, 0) facing +x, with evasion of its own so that the accuracy bonus shows: its port side is towards -y, and its starboard towards +y.
+     * The chance of the ship's weapon hitting one of its systems is given too, and a way to play one of the card's options on it.
+     */
+    function angleWorld() {
+        const world = createRelativeWorld();
+        const raider = world.addRaider(5, 0, 0);
+        raider.helmState.evasionModifier = 30;
+        const hitChance = (system: 'helm' | 'tactical' | 'science' | 'engineer') => {
+            const subTarget = { id: system, system, aspect: null };
+            const base = (world.ship.tacticalState as unknown as { determineAccuracy: (target: GameObject, subTarget: unknown, weaponAccuracy: number) => number })
+                .determineAccuracy(raider, subTarget, 0);
+            // Each system has its own chance to hit modifier, so leave that out to show what the helm adds.
+            return base - raider.getSystem(system).chanceToHitPercentageModifier;
+        };
+        const playOption = (option: 'workTheAngleBow' | 'workTheAnglePort' | 'workTheAngleStarboard') => {
+            world.ship.updateKnownObjects(world.state.currentTime);
+            const card = new CardState(world.ship.getCardId(), 'workTheAngle');
+            world.helm.addCardToHand(card);
+            return { card, played: world.helm.playCard(card.id, option, 'ship', raider.id) !== null };
+        };
+        return { ...world, raider, hitChance, playOption };
+    }
+
+    it('is an uncommon choice of which side of a hostile ship to keep off: its bow, port or starboard', () => {
+        expect(cardDefinitions.workTheAngle).toMatchObject({
+            targetType: 'choice', rarity: 'uncommon', system: 'helm', cards: ['workTheAngleBow', 'workTheAnglePort', 'workTheAngleStarboard'], parameters: { cost: 2, evasion: 10 },
+        });
+        for (const option of ['workTheAngleBow', 'workTheAnglePort', 'workTheAngleStarboard'] as const) {
+            expect(cardDefinitions[option]).toMatchObject({
+                targetType: 'ship', targetRelationship: 'hostile', system: 'helm', parameters: { cost: 2, evasion: 10, duration: 8, range: 4, accuracy: 15, arc: 45 },
+            });
+        }
+        expect(getShopCardTypes('helm')).toContain('workTheAngle');
+        expect(getShopCardTypes('helm')).not.toContain('workTheAnglePort');
+    });
+
+    it.each([
+        ['workTheAngleBow', { x: 4, y: 0 }],
+        ['workTheAnglePort', { x: 0, y: -4 }],
+        ['workTheAngleStarboard', { x: 0, y: 4 }],
+    ] as const)('%s keeps 4 units off that side of the target, facing it, for 8 seconds, wherever it turns', (option, offset) => {
+        const { state, helm, raider, place, runShip, playOption, offsetFrom, position } = angleWorld();
+
+        const { card, played } = playOption(option);
+        expect(played).toBe(true);
+        expect(helm.activeManeuver!.card).toBe(card);
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(8000);
+        expect(helm.evasion).toBe(10);
+        expect(helm.hasEffect('workingTheAngle')).toBe(true);
+
+        runShip(6000);
+        expect(offsetFrom(raider).x).toBeCloseTo(offset.x, 0);
+        expect(offsetFrom(raider).y).toBeCloseTo(offset.y, 0);
+
+        // Getting to the bow, from behind the raider, takes it past the raider, and turning round to face it takes a while longer.
+        runShip(1500);
+        const at = raider.getPosition(state.currentTime);
+        expect(Math.cos(position().angle - determineAngle(position(), at))).toBeCloseTo(1, 2);
+
+        // The raider turning round a quarter turn (to face -y) takes that side round with it.
+        place(raider, at.x, at.y, Math.PI / 2);
+        helm.extendActiveManeuver(6000);
+        runShip(6000);
+        expect(offsetFrom(raider).x).toBeCloseTo(offset.y, 0);
+        expect(offsetFrom(raider).y).toBeCloseTo(-offset.x, 0);
+
+        helm.cancelActiveManeuver();
+        runShip(100);
+        expect(helm.hasEffect('workingTheAngle')).toBe(false);
+    });
+
+    it('makes shots at systems on that side more accurate, only while the ship is off that side', () => {
+        const { state, ship, helm, raider, place, runShip, playOption, hitChance } = angleWorld();
+
+        // With sensors to port and engineering to starboard, as usual.
+        expect(hitChance('science')).toBe(70);
+        playOption('workTheAnglePort');
+
+        // Not there yet: the ship is off the raider's stern.
+        expect(hitChance('science')).toBe(70);
+
+        runShip(6000);
+        expect(helm.getWorkedSide(raider)).toBe('port');
+        expect(hitChance('science')).toBe(85);
+        expect(hitChance('engineer')).toBe(70);
+        expect(hitChance('tactical')).toBe(70);
+        expect(hitChance('helm')).toBe(70);
+
+        // Within 45 degrees of straight out from the port side counts, and no further.
+        const at = raider.getPosition(state.currentTime);
+        const hitAtBearing = (degrees: number) => {
+            const radians = degrees * Math.PI / 180;
+            // Port is -y: the bearing is measured from there, round towards the bow.
+            place(ship, at.x + Math.sin(radians) * 4, at.y - Math.cos(radians) * 4, 0);
+            return hitChance('science');
+        };
+        expect(hitAtBearing(0)).toBe(85);
+        expect(hitAtBearing(40)).toBe(85);
+        expect(hitAtBearing(-40)).toBe(85);
+        expect(hitAtBearing(50)).toBe(70);
+        expect(hitAtBearing(-50)).toBe(70);
+        expect(hitAtBearing(180)).toBe(70);
+    });
+
+    it('lets tactical see the bonus, while the ship is off that side', () => {
+        const { ship, raider, runShip, playOption } = angleWorld();
+        const tactical = ship.tacticalState;
+
+        playOption('workTheAngleStarboard');
+        runShip(100);
+        expect(tactical.helmWorkedSide).toBe('');
+        expect(tactical.helmWorkedSideTargetId).toBe('');
+
+        runShip(6000);
+        expect(tactical.helmWorkedSide).toBe('starboard');
+        expect(tactical.helmWorkedSideTargetId).toBe(raider.id);
+        expect(tactical.helmWorkedSideAccuracy).toBe(15);
+
+        runShip(2500);
+        expect(ship.helmState.activeManeuver).toBeNull();
+        expect(tactical.helmWorkedSide).toBe('');
+        expect(tactical.helmWorkedSideAccuracy).toBe(0);
+    });
+
+    it('only counts for the ship whose side it is working, and ends with the maneuver', () => {
+        const { helm, other, raider, addRaider, runShip, playOption, hitChance } = angleWorld();
+        const second = addRaider(5, 0, 0);
+
+        playOption('workTheAnglePort');
+        runShip(6000);
+        expect(helm.getWorkedSide(raider)).toBe('port');
+        expect(helm.getWorkedSide(second)).toBeNull();
+        expect(other.helmState.hasEffect('workingTheAngle')).toBe(false);
+
+        runShip(2500);
+        expect(helm.activeManeuver).toBeNull();
+        expect(helm.hasEffect('workingTheAngle')).toBe(false);
+        expect(helm.getWorkedSide(raider)).toBeNull();
+        expect(hitChance('science')).toBe(70);
+    });
+
+    it('can only be played on hostile ships', () => {
+        const { helm, other, ship } = angleWorld();
+        for (const target of [other, ship]) {
+            const card = new CardState(ship.getCardId(), 'workTheAngle');
+            helm.addCardToHand(card);
+            expect(helm.playCard(card.id, 'workTheAnglePort', 'ship', target.id)).toBeNull();
+        }
+        expect(helm.activeManeuver).toBeNull();
+    });
+});
+
 describe('Overdrive', () => {
     it('is a rare card with no target that flies nowhere, and lasts 15 seconds', () => {
         const { helm, play, effectLevel, momentum, run } = createRelativeWorld();
@@ -2103,6 +2367,163 @@ describe('Juke', () => {
         expect(tactical.lockTargetId).toBe('');
         expect(tactical.slots[0].aimStartTimes.has(ship.id)).toBe(false);
         expect(tactical.slots[0].aimStartTimes.has(other.id)).toBe(true);
+    });
+});
+
+describe('Snap Roll', () => {
+    /** A world with a raider placed, the ship under way on a Slow & Steady to a point ahead, and half a second gone, ready to have that cut short. */
+    function createManeuveringWorld(raiderAt: [number, number]) {
+        const world = createRelativeWorld();
+        world.addRaider(...raiderAt);
+        expect(world.play('slowAndSteady', '8,0').played).toBe(true);
+        world.runShip(500);
+        return world;
+    }
+
+    it('is a common helm card that provides Momentum, for 1 power', () => {
+        expect(cardDefinitions.snapRoll).toMatchObject({ targetType: 'no-target', system: 'helm', parameters: { cost: 1, evasion: 35, distance: 2, momentum: 1 } });
+        expect(cardDefinitions.snapRoll).not.toHaveProperty('rarity');
+        expect(getCardDefinition('snapRoll').synergy).toEqual({ provides: ['momentum'] });
+        expect(getShopCardTypes('helm')).toContain('snapRoll');
+    });
+
+    it('cannot be played with no maneuver being flown', () => {
+        const { helm, play, momentum } = createRelativeWorld();
+
+        expect(play('snapRoll').played).toBe(false);
+        expect(helm.activeManeuver).toBeNull();
+        expect(momentum()).toBe(0);
+    });
+
+    it('replaces the maneuver being flown, rolling for 0.7 seconds, hard to hit', () => {
+        const { helm, play, maneuverDuration, momentum } = createManeuveringWorld([5, -5]);
+        const interrupted = helm.activeManeuver!.card;
+
+        const { card, played } = play('snapRoll');
+        expect(played).toBe(true);
+        expect(helm.activeManeuver!.card).toBe(card);
+        expect(maneuverDuration()).toBe(700);
+        expect(helm.hand.includes(interrupted)).toBe(true);
+
+        // Its 35, and 3 for the level of Momentum it gained.
+        expect(momentum()).toBe(1);
+        expect(helm.evasion).toBe(38);
+    });
+
+    it('counts as the maneuver it cuts short ending, so gains a level of Momentum', () => {
+        const { play, momentum } = createManeuveringWorld([5, -5]);
+        expect(momentum()).toBe(0);
+
+        expect(play('snapRoll').played).toBe(true);
+        expect(momentum()).toBe(1);
+    });
+
+    it('is not what replacing a maneuver with another one does, which earns nothing', () => {
+        const { helm, play, momentum } = createManeuveringWorld([5, -5]);
+
+        expect(play('slowAndSteady', '8,3').played).toBe(true);
+        expect(momentum()).toBe(0);
+        expect(helm.followOn).toBeNull();
+    });
+
+    it('opens the follow-on window when it finishes, though it is short, so the next maneuver gains a level', () => {
+        const { helm, play, runShip, momentum } = createManeuveringWorld([5, -5]);
+        play('snapRoll');
+
+        runShip(800);
+        expect(helm.activeManeuver).toBeNull();
+        expect(helm.followOn).not.toBeNull();
+
+        expect(play('slowAndSteady', '8,0').played).toBe(true);
+        expect(momentum()).toBe(2);
+    });
+
+    it('does not follow on once the window has run out', () => {
+        const { helm, play, runShip, momentum } = createManeuveringWorld([5, -5]);
+        play('snapRoll');
+        runShip(800 + 2200);
+        expect(helm.followOn).toBeNull();
+
+        play('slowAndSteady', '8,0');
+        expect(momentum()).toBe(1);
+    });
+
+    it('gains nothing for cutting short another Snap Roll, which is too short to follow on from', () => {
+        const { helm, play, momentum } = createManeuveringWorld([5, -5]);
+        play('snapRoll');
+        expect(momentum()).toBe(1);
+
+        expect(play('snapRoll').played).toBe(true);
+        expect(helm.activeManeuver).not.toBeNull();
+        expect(momentum()).toBe(1);
+    });
+
+    /** Has the ship fly on the given way, facing along the x axis, for half a second, then plays Snap Roll and flies that out. Says where the ship was and where it ended up. */
+    function rollWhileFlying(raiders: [number, number][], direction: [number, number]) {
+        const world = createRelativeWorld();
+        raiders.forEach(raider => world.addRaider(...raider));
+        expect(world.play('slowAndSteady', '8,0').played).toBe(true);
+        world.fly(world.ship, direction[0], direction[1], 1.5);
+        world.runShip(500);
+
+        const before = world.position();
+        expect(world.play('snapRoll').played).toBe(true);
+        const roll = world.ship.motion.map(keyframe => ({ x: keyframe.x, y: keyframe.y, angle: keyframe.angle }));
+        world.runShip(800);
+        return { before, after: world.position(), roll };
+    }
+
+    // The nearest raider is to the one side; the other, much further, is on the other. Each world is only good for one roll, as ships are added to the same state.
+    it('rolls 2 units to the side away from the nearest hostile, ignoring one that is further off', () => {
+        const { before, after } = rollWhileFlying([[5, -5], [5, 30]], [1, 0]);
+        expect(after.x).toBeCloseTo(before.x, 3);
+        expect(after.y).toBeCloseTo(before.y + 2, 3);
+    });
+
+    it('rolls the other way if the nearest hostile is on the other side', () => {
+        const { before, after } = rollWhileFlying([[5, 5], [5, -30]], [1, 0]);
+        expect(after.x).toBeCloseTo(before.x, 3);
+        expect(after.y).toBeCloseTo(before.y - 2, 3);
+    });
+
+    it('rolls across the way the ship is going, not the way it faces', () => {
+        // The ship faces along x but is flying along y, with a raider ahead of it: so it rolls back, away from the raider.
+        const { before, after } = rollWhileFlying([[5, 0]], [0, 1]);
+        expect(after.x).toBeCloseTo(before.x - 2, 3);
+        expect(after.y).toBeCloseTo(before.y, 3);
+    });
+
+    it('keeps the facing it had throughout, and does not yaw as a Juke does', () => {
+        const { before, after, roll } = rollWhileFlying([[5, -5]], [1, 0]);
+
+        expect(after.angle).toBeCloseTo(before.angle, 6);
+        for (const keyframe of roll) {
+            expect(keyframe.angle).toBeCloseTo(before.angle, 6);
+        }
+    });
+
+    it('rolls across the way the ship faces if it is hardly moving', () => {
+        const { helm, play, addRaider, runShip, position } = createRelativeWorld();
+        addRaider(5, -5);
+        expect(play('pivot', '0,5').played).toBe(true);
+        runShip(500);
+        expect(helm.activeManeuver).not.toBeNull();
+
+        const before = position();
+        expect(play('snapRoll').played).toBe(true);
+        runShip(800);
+        const after = position();
+
+        const moved = { x: after.x - before.x, y: after.y - before.y };
+        expect(Math.hypot(moved.x, moved.y)).toBeCloseTo(2, 3);
+        // A ship faces along (cos, -sin) of its angle: it moved square to that.
+        expect(moved.x * Math.cos(before.angle) - moved.y * Math.sin(before.angle)).toBeCloseTo(0, 3);
+        expect(after.angle).toBeCloseTo(before.angle, 6);
+    });
+
+    it('rolls to starboard when there is no hostile ship about', () => {
+        const { before, after } = rollWhileFlying([], [1, 0]);
+        expect(after.y).toBeCloseTo(before.y + 2, 3);
     });
 });
 
@@ -2305,5 +2726,283 @@ describe('Attack Run', () => {
 
     it('is left alone by the AI', () => {
         expect(getCardEvaluator('attackRun')).toBeUndefined();
+    });
+});
+
+describe('Hold Fast', () => {
+    /** A world as `createRelativeWorld` makes, with a raider to the side that the ship can lock on to, and the other ship set to be harder to hit, so accuracy shows. */
+    function createHoldingShip() {
+        const world = createRelativeWorld();
+        const raider = world.addRaider(0, -10);
+        world.other.helmState.evasionModifier = 30;
+        return { ...world, raider };
+    }
+
+    it('is an uncommon card that takes no target, wants a steady platform, and is sold', () => {
+        expect(cardDefinitions.holdFast).toMatchObject({ targetType: 'no-target', system: 'helm', rarity: 'uncommon', parameters: { cost: 1, duration: 6, accuracy: 10 } });
+        expect(getCardDefinition('holdFast').synergy).toEqual({ wants: ['steadyPlatform'] });
+        expect(getShopCardTypes('helm')).toContain('holdFast');
+        expect(getCardEvaluator('holdFast')).toBeUndefined();
+    });
+
+    it('is wanted by every Gun Platform maneuver, as they all provide a steady platform', () => {
+        for (const type of ['pivot', 'strafe', 'broadside', 'lockOn', 'standOff', 'bringAbout'] as const) {
+            expect(getCardDefinition(type).synergy?.provides, type).toContain('steadyPlatform');
+        }
+    });
+
+    it('cannot be played with no maneuver being flown', () => {
+        const { helm, play } = createHoldingShip();
+
+        expect(helm.flyingSteadyPlatform).toBe(false);
+        expect(play('holdFast').played).toBe(false);
+        expect(helm.activeManeuver).toBeNull();
+    });
+
+    it('cannot be played during a maneuver that is not a Gun Platform one', () => {
+        const { helm, play, effectLevel } = createHoldingShip();
+
+        expect(play('burn', '6,0').played).toBe(true);
+        expect(helm.flyingSteadyPlatform).toBe(false);
+        const endTime = helm.activeManeuver!.endTime;
+
+        expect(play('holdFast').played).toBe(false);
+        expect(helm.activeManeuver!.endTime).toBe(endTime);
+        expect(effectLevel('helm', 'holdingSteady')).toBe(0);
+    });
+
+    it('is no longer playable once the Gun Platform maneuver has ended', () => {
+        const { helm, play, runShip } = createHoldingShip();
+
+        play('pivot', '0,6');
+        expect(helm.flyingSteadyPlatform).toBe(true);
+        runShip(1200);
+        expect(helm.activeManeuver).toBeNull();
+        expect(helm.flyingSteadyPlatform).toBe(false);
+        expect(play('holdFast').played).toBe(false);
+    });
+
+    it('makes Lock On last 6 seconds longer, and the weapons 10% more accurate on top of its 20%, until it ends', () => {
+        const { ship, other, helm, playOn, play, runShip, position, effectLevel, accuracy, raider } = createHoldingShip();
+
+        const { card } = playOn('lockOn', raider);
+        expect(accuracy(ship, other)).toBe(90);
+        runShip(1000);
+
+        expect(play('holdFast').played).toBe(true);
+        // The lock carries on, rather than being replaced.
+        expect(helm.activeManeuver!.card).toBe(card);
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(14000);
+        expect(effectLevel('helm', 'holdingSteady')).toBe(30);
+        expect(accuracy(ship, other)).toBe(100);
+
+        // Still turned onto the raider, and steady, after the 8 seconds it would have lasted.
+        runShip(8000);
+        expect(helm.activeManeuver).not.toBeNull();
+        expect(position().angle).toBeCloseTo(Math.PI / 2, 2);
+        expect(effectLevel('helm', 'holdingSteady')).toBe(30);
+
+        runShip(4800);
+        expect(helm.activeManeuver).not.toBeNull();
+        runShip(400);
+        expect(helm.activeManeuver).toBeNull();
+        expect(effectLevel('helm', 'holdingSteady')).toBe(0);
+        expect(accuracy(ship, other)).toBe(70);
+    });
+
+    it('makes Stand Off last 6 seconds longer, still keeping its distance', () => {
+        const { helm, addRaider, fly, runShip, playOn, play, rangeTo, effectLevel } = createHoldingShip();
+        const raider = addRaider(6, 0);
+        fly(raider, -1, 0, 0.5);
+
+        playOn('standOff', raider);
+        runShip(1000);
+        expect(play('holdFast').played).toBe(true);
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(15000);
+        expect(effectLevel('helm', 'holdingSteady')).toBe(10);
+
+        // Past the original 9 seconds, it's still keeping its distance.
+        runShip(9000);
+        expect(helm.activeManeuver).not.toBeNull();
+        expect(rangeTo(raider)).toBeGreaterThan(7.5);
+
+        runShip(5200);
+        expect(helm.activeManeuver).toBeNull();
+        expect(effectLevel('helm', 'holdingSteady')).toBe(0);
+    });
+
+    it('stacks, adding another 6 seconds and another 10% each time it is played', () => {
+        const { helm, playOn, play, runShip, effectLevel, raider } = createHoldingShip();
+
+        playOn('lockOn', raider);
+        runShip(500);
+        play('holdFast');
+        runShip(500);
+        play('holdFast');
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(20000);
+        expect(effectLevel('helm', 'holdingSteady')).toBe(40);
+
+        // The effect doesn't run out ahead of the maneuver.
+        runShip(18500);
+        expect(helm.activeManeuver).not.toBeNull();
+        expect(effectLevel('helm', 'holdingSteady')).toBe(40);
+        runShip(600);
+        expect(helm.activeManeuver).toBeNull();
+        expect(effectLevel('helm', 'holdingSteady')).toBe(0);
+    });
+
+    it.each([
+        ['pivot', '0,6'],
+        ['strafe', '3,0'],
+        ['broadside', '8,0'],
+    ] as const)('holds the ship still for 6 seconds after %s gets it there, and only then finishes the maneuver', (type, location) => {
+        const { helm, play, runShip, position, effectLevel } = createHoldingShip();
+
+        expect(play(type, location).played).toBe(true);
+        const flightTime = helm.activeManeuver!.endTime - helm.activeManeuver!.startTime;
+        expect(play('holdFast').played).toBe(true);
+        expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBe(flightTime + 6000);
+        expect(effectLevel('helm', 'holdingSteady')).toBe(10);
+        // Playing it isn't starting another maneuver, so it gains no Momentum.
+        expect(effectLevel('helm', 'momentum')).toBe(0);
+
+        // Once it has arrived, it doesn't move or turn until the hold ends, and no follow-on window has opened.
+        runShip(flightTime + 200);
+        const arrived = position();
+        expect(helm.activeManeuver).not.toBeNull();
+        expect(helm.followOn).toBeNull();
+
+        runShip(5000);
+        expect(position()).toMatchObject({ x: arrived.x, y: arrived.y });
+        expect(position().angle).toBeCloseTo(arrived.angle, 6);
+        expect(helm.activeManeuver).not.toBeNull();
+        expect(helm.followOn).toBeNull();
+
+        runShip(1000);
+        expect(helm.activeManeuver).toBeNull();
+        expect(helm.followOn).not.toBeNull();
+        expect(effectLevel('helm', 'holdingSteady')).toBe(0);
+    });
+
+    it('can be played partway through a maneuver', () => {
+        const { helm, play, runShip } = createHoldingShip();
+
+        play('broadside', '8,0');
+        runShip(2000);
+        expect(play('holdFast').played).toBe(true);
+        runShip(20_000);
+        expect(helm.activeManeuver).toBeNull();
+        expect(helm.flyingSteadyPlatform).toBe(false);
+    });
+});
+
+describe('Bring About', () => {
+    /** A world as `createRelativeWorld` makes, with a raider to the side and an empty hand, a full deck, and the given Momentum. */
+    function createComingAboutShip(level: number) {
+        const world = createRelativeWorld();
+        const raider = world.addRaider(0, -10);
+        world.helm.adjustEffectLevel('momentum', level);
+        world.helm.hand.splice(0, world.helm.hand.length);
+        for (let index = 0; index < 5; index++) {
+            world.helm.deck.push(new CardState(world.ship.getCardId(), 'strafe'));
+        }
+        world.other.helmState.evasionModifier = 30;
+        return { ...world, raider };
+    }
+
+    it('is an uncommon card for hostile ships that needs Momentum, provides a steady platform and wants Momentum', () => {
+        expect(cardDefinitions.bringAbout).toMatchObject({
+            targetType: 'ship',
+            targetRelationship: 'hostile',
+            system: 'helm',
+            rarity: 'uncommon',
+            parameters: { cost: 2, evasion: 0, minMomentum: 1, baseDuration: 2, durationPerMomentum: 1, accuracyPerMomentum: 5 },
+        });
+        expect(getCardDefinition('bringAbout').synergy).toEqual({ provides: ['steadyPlatform'], wants: ['momentum'] });
+        expect(getShopCardTypes('helm')).toContain('bringAbout');
+    });
+
+    it('cannot be played with no Momentum', () => {
+        const { helm, playOn, raider, momentum } = createComingAboutShip(0);
+
+        expect(playOn('bringAbout', raider).played).toBe(false);
+        expect(helm.activeManeuver).toBeNull();
+        expect(momentum()).toBe(0);
+    });
+
+    it('cannot be played on a friendly ship', () => {
+        const { helm, other, playOn, momentum } = createComingAboutShip(2);
+
+        expect(playOn('bringAbout', other).played).toBe(false);
+        expect(helm.activeManeuver).toBeNull();
+        expect(momentum()).toBe(2);
+    });
+
+    it('spends all the Momentum, and draws a card', () => {
+        const { helm, playOn, raider, momentum } = createComingAboutShip(4);
+
+        const { card, played } = playOn('bringAbout', raider);
+        expect(played).toBe(true);
+        expect(momentum()).toBe(0);
+        // The card played is flown, not held: the one card in the hand is the one drawn.
+        expect(helm.hand).toHaveLength(1);
+        expect(helm.hand[0]).not.toBe(card);
+        expect(helm.activeManeuver!.card).toBe(card);
+    });
+
+    it('snaps round to face the target faster than Pivot turns, then holds it in its sights without moving', () => {
+        const { state, playOn, raider, runShip, position } = createComingAboutShip(1);
+
+        playOn('bringAbout', raider);
+        // A quarter turn at 135 degrees a second takes two thirds of a second: Pivot takes a whole second.
+        runShip(900);
+        expect(position().angle).toBeCloseTo(Math.PI / 2, 1);
+        expect(position()).toMatchObject({ x: 0, y: 0 });
+
+        // It keeps its nose on the raider as it moves.
+        raider.setMotion(new MotionKeyframe(state.currentTime, 10, 0, 0));
+        runShip(1500);
+        expect(position().angle).toBeCloseTo(0, 2);
+        expect(position()).toMatchObject({ x: 0, y: 0 });
+    });
+
+    it.each([1, 3, 5])('holds for 2 seconds, plus 1 for each of the %i level(s) spent, once it has come round', (levels) => {
+        const { helm, playOn, raider, maneuverDuration, runShip } = createComingAboutShip(levels);
+
+        playOn('bringAbout', raider);
+        const turnTime = 2000 / 3;
+        const duration = turnTime + (2 + levels) * 1000;
+        expect(maneuverDuration()).toBeCloseTo(duration, 3);
+
+        runShip(duration - 200);
+        expect(helm.activeManeuver).not.toBeNull();
+        runShip(400);
+        expect(helm.activeManeuver).toBeNull();
+    });
+
+    it.each([1, 3, 5])('makes the weapons 5% more accurate for each of the %i level(s) spent, until it ends', (levels) => {
+        const { ship, other, helm, playOn, raider, effectLevel, accuracy, runShip, maneuverDuration } = createComingAboutShip(levels);
+        expect(accuracy(ship, other)).toBe(70);
+
+        playOn('bringAbout', raider);
+        const duration = maneuverDuration();
+        expect(effectLevel('helm', 'holdingSteady')).toBe(5 * levels);
+        expect(accuracy(ship, other)).toBe(70 + 5 * levels);
+
+        runShip(duration + 200);
+        expect(helm.activeManeuver).toBeNull();
+        expect(effectLevel('helm', 'holdingSteady')).toBe(0);
+        expect(accuracy(ship, other)).toBe(70);
+    });
+
+    it('can be extended by Hold Fast', () => {
+        const { helm, play, playOn, raider, maneuverDuration, effectLevel } = createComingAboutShip(2);
+
+        playOn('bringAbout', raider);
+        const duration = maneuverDuration();
+        expect(play('holdFast').played).toBe(true);
+        expect(maneuverDuration()).toBe(duration + 6000);
+        expect(effectLevel('helm', 'holdingSteady')).toBe(20);
+        expect(helm.activeManeuver!.card.type).toBe('bringAbout');
     });
 });

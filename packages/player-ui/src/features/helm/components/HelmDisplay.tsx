@@ -39,14 +39,20 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     activeManeuver?: CardCooldown | null;
     /** How many levels of Momentum the ship has. */
     momentumLevel?: number;
+    /** Whether the maneuver being flown is a Gun Platform one, which Hold Fast can extend. */
+    flyingSteadyPlatform?: boolean;
     /** When the ship next loses a level of Momentum, as it has been still for a while. */
     momentumFade?: Cooldown | null;
+    /** The window in which starting a maneuver would add a level of Momentum, while there is one. */
+    followOn?: Cooldown | null;
+    /** How much harder the ship is to hit just now, in percentage points. */
+    evasion?: number;
     cancelManeuver: () => void;
     weaponEffectsRef: RefObject<WeaponEffect[]>;
 };
 
 export const HelmDisplay = (props: Props) => {
-    const { cards, playCard, center, objects, fields, viewer, contactLabels, tacticalTargetId, scienceTargetId, activeManeuver, momentumLevel, momentumFade, cancelManeuver, weaponEffectsRef, ...headerProps } = props;
+    const { cards, playCard, center, objects, fields, viewer, contactLabels, tacticalTargetId, scienceTargetId, activeManeuver, momentumLevel, flyingSteadyPlatform, momentumFade, followOn, evasion, cancelManeuver, weaponEffectsRef, ...headerProps } = props;
 
     useRootClassName(crewStyles.helm);
 
@@ -70,10 +76,10 @@ export const HelmDisplay = (props: Props) => {
         }
     }, [playCard, objects, viewer, timeProvider]);
 
-    // Cards that need or spend Momentum are greyed out without enough of it.
+    // Cards that need or spend Momentum are greyed out without enough of it, and those that need a Gun Platform maneuver without one.
     const isCardPlayable = useCallback(
-        (card: Snapshot<CardInstance>) => isHelmCardPlayable(card, { momentumLevel: momentumLevel ?? 0 }),
-        [momentumLevel]
+        (card: Snapshot<CardInstance>) => isHelmCardPlayable(card, { momentumLevel: momentumLevel ?? 0, flyingSteadyPlatform: flyingSteadyPlatform ?? false, maneuvering: !!activeManeuver }),
+        [momentumLevel, flyingSteadyPlatform, activeManeuver]
     );
 
     return (
@@ -100,6 +106,8 @@ export const HelmDisplay = (props: Props) => {
                     activeManeuver={activeManeuver}
                     momentumLevel={momentumLevel}
                     momentumFade={momentumFade}
+                    followOn={followOn}
+                    evasion={evasion}
                     cancelManeuver={cancelManeuver}
                     weaponEffectsRef={weaponEffectsRef}
                 />
