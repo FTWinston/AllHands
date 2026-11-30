@@ -287,15 +287,17 @@ function getFewestShopStations(layers: NodeSlot[][], roles: Map<string, NodeRole
     return new Map(layers.flat().map(slot => [slot.id, before.get(slot.id)! + after.get(slot.id)! - shopCount(slot)]));
 }
 
-/** The kinds of shop a node could be: any but those offered alongside it, so a fork never offers the same kind of shop twice. */
+/**
+ * The kinds of shop a node could be: any but those elsewhere in its layer. Routes that pass the same kind of shop at the same point
+ * offer much the same, whether or not they split at the node before, so a layer never holds the same kind of shop twice.
+ */
 function getAllowedShopStationKinds(layers: NodeSlot[][], roles: Map<string, NodeRole>, slot: NodeSlot): ShopStationKind[] {
-    const offeredAlongside = new Set(getSiblings(layers, slot).map(sibling => roles.get(sibling.id)));
-    return shopStationKinds.filter(kind => !offeredAlongside.has(kind));
+    const inLayer = new Set(layers[slot.layer].filter(other => other !== slot).map(other => roles.get(other.id)));
+    return shopStationKinds.filter(kind => !inLayer.has(kind));
 }
 
 /**
- * Picks which kind of shop a node should be, from those not offered alongside it, preferring one that no station on the same route already is,
- * then one that no other station in its layer that shares a link with it is, so routes that meet again passed different shops,
+ * Picks which kind of shop a node should be, from those not elsewhere in its layer, preferring one that no station on the same route already is,
  * then whichever the sector has fewest of.
  */
 function pickShopStationKind(random: IRandom, layers: NodeSlot[][], roles: Map<string, NodeRole>, slot: NodeSlot): ShopStationKind {
@@ -311,16 +313,11 @@ function pickShopStationKind(random: IRandom, layers: NodeSlot[][], roles: Map<s
     }
     onSameRoute.delete(slot.id);
 
-    const previous = layers[slot.layer - 1].filter(other => other.next.includes(slot.id));
-    const sharesLink = (other: NodeSlot) => other !== slot && other.layer === slot.layer
-        && (previous.some(from => from.next.includes(other.id)) || other.next.some(id => slot.next.includes(id)));
-    const alongside = slots.filter(sharesLink);
-
     const sameRoute = slots.filter(other => onSameRoute.has(other.id));
 
     const getCost = (kind: ShopStationKind) => {
         const count = (among: NodeSlot[]) => among.filter(other => roles.get(other.id) === kind).length;
-        return 100 * count(sameRoute) + 10 * count(alongside) + count(slots);
+        return 100 * count(sameRoute) + count(slots);
     };
 
     const costs = allowed.map(getCost);
@@ -331,7 +328,7 @@ function pickShopStationKind(random: IRandom, layers: NodeSlot[][], roles: Map<s
 /**
  * Whether a regular encounter could become a mid-sector station or an elite. Each must be in the layers allowed for it, within its limit,
  * and not linked to another of its kind, so no two stations (of any kind) or elites can be visited back to back.
- * A station also needs a kind of shop that isn't already offered alongside it.
+ * A station also needs a kind of shop that isn't already elsewhere in its layer.
  */
 function canTakeRole(layers: NodeSlot[][], roles: Map<string, NodeRole>, slot: NodeSlot, role: 'station' | 'elite', maxElites: number): boolean {
     if (roles.get(slot.id) !== 'combat') {

@@ -296,6 +296,17 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
         }
     });
 
+    it.each(seeds)('seed %i never puts the same kind of shop twice in one column, so routes never pass the same shop at the same point', (seed) => {
+        const sector = getSector(seed, sectorIndex);
+
+        for (let layer = 0; layer < sectorLayerCount; layer++) {
+            const shopKinds = sector.nodes
+                .filter(node => node.x === layer / (sectorLayerCount - 1) && isShopStationKind(node.kind))
+                .map(node => node.kind);
+            expect(new Set(shopKinds).size).toBe(shopKinds.length);
+        }
+    });
+
     describe('across seeds', () => {
         const getSectors = () => seeds.map(seed => getSector(seed, sectorIndex));
 
