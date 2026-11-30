@@ -26,7 +26,7 @@ The generator already tries hard to avoid meaningless choices (`resolveMeaningle
    - **never** an encounter already chosen for a node that shares a parent with it, so no fork offers the same request twice;
    - **preferably not** one already on any route through it, so a route doesn't meet the same request twice;
    - falling back to repeats only when the pool runs out. With `maxRouteChoices` at 3, any pool of three or more can always keep siblings apart.
-3. **Make the sibling rule for shops a hard rule too.** Two links from one node never lead to the same kind of shop. Avoiding a repeat along the route stays a preference.
+3. **Never put the same kind of shop twice in one layer,** whether or not the two share a parent. "Encounter A, then the navigation beacon" against "Encounter B, then the navigation beacon" is barely a choice, while "Encounter A, then the beacon" against "the beacon, then Encounter B" is a real one. This also covers forks. Avoiding a repeat along the route stays a preference.
 4. **Leave the kind-level dominance check as it is.** It keeps forks structurally different (an elite here, a shop there), and the new rules add on top that the options right in front of the crew always differ.
 
 The sector 1 pool fills up as encounters land, and placeholders drop out, so this improves by itself over time. These rules make sure the pool that exists is used well.
