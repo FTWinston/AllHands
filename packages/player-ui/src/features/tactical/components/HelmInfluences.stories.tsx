@@ -1,4 +1,8 @@
+import { getSideAspect } from 'common-data/features/ships/types/SystemSide';
+import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import crewStyles from 'common-ui/CrewColors.module.css';
 import { HelmInfluences as Component } from './HelmInfluences';
+import { TacticalTarget } from './TacticalTarget';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta: Meta<typeof Component> = {
@@ -7,6 +11,23 @@ const meta: Meta<typeof Component> = {
     args: {
         currentTargetId: 'target1',
     },
+    // The badges are laid over the target panel's drawing, so show them there.
+    render: args => (
+        <ul className={crewStyles.tactical}>
+            <TacticalTarget
+                id="target1"
+                name="Enemy Ship"
+                faction="raiders"
+                relationship={RelationshipType.Hostile}
+                motion={[{ time: 0, x: 100, y: 100, angle: 0 }]}
+                appearance="swallowtail-interceptor"
+                targetNumber={1}
+                totalTargets={3}
+                subTargets={[{ id: 'helm', system: 'helm', aspect: getSideAspect('stern') }, { id: 'tactical', system: 'tactical', aspect: getSideAspect('bow') }]}
+                overlay={<Component {...args} />}
+            />
+        </ul>
+    ),
 };
 
 export default meta;
@@ -38,6 +59,7 @@ export const WorkingPortSide: Story = {
     args: { workedSideTargetId: 'target1', workedSide: 'port', workedSideAccuracy: 15 },
 };
 
+/** Several at once, which wrap over the drawing without reaching the sub-targets below. */
 export const Everything: Story = {
-    args: { accuracy: -25, evasionIgnoredId: 'target1', attackRunPower: 1 },
+    args: { accuracy: 20, evasionIgnoredId: 'target1', attackRunPower: 1, workedSideTargetId: 'target1', workedSide: 'port', workedSideAccuracy: 15 },
 };

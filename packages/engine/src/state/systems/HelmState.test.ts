@@ -109,6 +109,13 @@ function createShip() {
         const x = ship.getPosition(state.currentTime).x + distance;
         return helm.playCard(card.id, card.type, 'location', `${x},0`) !== null;
     };
+    /** Plays a Zig-zag, a Momentum card, to a point straight ahead, and says whether it was played. */
+    const weaveAhead = (distance: number) => {
+        const card = new CardState(ship.getCardId(), 'zigZag');
+        helm.addCardToHand(card);
+        const x = ship.getPosition(state.currentTime).x + distance;
+        return helm.playCard(card.id, card.type, 'location', `${x},0`) !== null;
+    };
     const runUntilManeuverEnds = () => {
         while (helm.activeManeuver) {
             state.tick(100);
@@ -116,12 +123,12 @@ function createShip() {
     };
     const momentum = () => helm.getEffects().find(effect => effect.type === 'momentum')?.level ?? 0;
 
-    return { state, ship, helm, run, flyAhead, runUntilManeuverEnds, momentum };
+    return { state, ship, helm, run, flyAhead, weaveAhead, runUntilManeuverEnds, momentum };
 }
 
 describe('Momentum', () => {
-    it('is gained by starting a maneuver within 2s of the last one finishing', () => {
-        const { helm, run, flyAhead, runUntilManeuverEnds, momentum } = createShip();
+    it('is gained by starting a Momentum card within 2s of the last maneuver finishing, whatever that was', () => {
+        const { helm, run, flyAhead, weaveAhead, runUntilManeuverEnds, momentum } = createShip();
         expect(momentumWindow).toBe(2000);
 
         expect(flyAhead(3)).toBe(true);
@@ -129,13 +136,23 @@ describe('Momentum', () => {
         runUntilManeuverEnds();
 
         run(1500);
-        expect(flyAhead(3)).toBe(true);
+        expect(weaveAhead(6)).toBe(true);
         expect(momentum()).toBe(1);
 
         runUntilManeuverEnds();
-        expect(flyAhead(3)).toBe(true);
+        expect(weaveAhead(6)).toBe(true);
         expect(momentum()).toBe(2);
         expect(helm.getEffects().find(effect => effect.type === 'momentum')!.progress).toBeNull();
+    });
+
+    it('is not gained by following on with a card that is not a Momentum card', () => {
+        const { flyAhead, weaveAhead, runUntilManeuverEnds, momentum } = createShip();
+
+        // Slow & Steady neither builds nor spends Momentum.
+        weaveAhead(6);
+        runUntilManeuverEnds();
+        expect(flyAhead(3)).toBe(true);
+        expect(momentum()).toBe(0);
     });
 
     it('is not gained by a maneuver that starts later than that', () => {
@@ -293,7 +310,7 @@ describe('Momentum', () => {
     });
 
     it('loses nothing in the 2s that the next maneuver has to start within, to follow on', () => {
-        const { run, helm, flyAhead, runUntilManeuverEnds, momentum } = createShip();
+        const { run, helm, flyAhead, weaveAhead, runUntilManeuverEnds, momentum } = createShip();
         expect(momentumDecayInterval).toBeGreaterThan(momentumWindow);
 
         flyAhead(3);
@@ -302,8 +319,8 @@ describe('Momentum', () => {
         run(1900);
         expect(momentum()).toBe(2);
 
-        // Starting another adds a level.
-        expect(flyAhead(3)).toBe(true);
+        // Starting a Momentum card adds a level.
+        expect(weaveAhead(6)).toBe(true);
         expect(momentum()).toBe(3);
     });
 
@@ -420,10 +437,10 @@ describe('Momentum', () => {
         expect(helm.maneuverSpeedMultiplier).toBeCloseTo(1.2);
         runUntilManeuverEnds();
 
-        // Following straight on adds a third level, but the maneuver that earns it is flown with the two there were.
+        // Following straight on with Slow & Steady gains no level, as it isn't a Momentum card, but it's flown faster for the two there are.
         flyAhead(6);
         expect(helm.activeManeuver!.endTime - helm.activeManeuver!.startTime).toBeCloseTo(unhurried / 1.2);
-        expect(helm.maneuverSpeedMultiplier).toBeCloseTo(1.3);
+        expect(helm.maneuverSpeedMultiplier).toBeCloseTo(1.2);
 
         helm.removeEffect('momentum', 'expired');
         expect(helm.maneuverSpeedMultiplier).toBe(1);

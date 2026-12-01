@@ -10,7 +10,7 @@ import { Position } from 'common-data/features/space/types/Position';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { interpolatePosition } from 'common-data/features/space/utils/interpolate';
 import { parseVector } from 'common-data/features/space/utils/vectors';
-import { CardCooldown, Cooldown } from 'common-data/types/Cooldown';
+import { CardCooldown } from 'common-data/types/Cooldown';
 import { Button } from 'common-ui/components/Button';
 import { RadialProgress } from 'common-ui/components/RadialProgress';
 import { SpaceMap } from 'common-ui/features/spacemap/components/SpaceMap';
@@ -21,6 +21,7 @@ import { drawOffscreenTargetArrows, drawTargetReticles } from 'common-ui/feature
 import { drawWeaponEffects } from 'common-ui/features/spacemap/utils/drawWeaponEffects';
 import { useAnimationFrame } from 'common-ui/hooks/useAnimationFrame';
 import { useTimeProvider } from 'common-ui/hooks/useTimeProvider';
+import { default as EvasionIcon } from 'common-ui/icons/evasion.svg?react';
 import { classNames } from 'common-ui/utils/classNames';
 import { RefObject, useCallback, useRef, useState } from 'react';
 import { useActiveCard, useOverTargetId } from 'src/features/cardui/components/DragCardProvider';
@@ -30,9 +31,7 @@ import { drawMotionPath } from '../utils/drawMotionPath';
 import { drawShipTarget } from '../utils/drawShipTarget';
 import { findNearestEligibleShip, getShipTargetRelationship } from '../utils/findNearestEligibleShip';
 import { DropCells } from './DropCells';
-import { EvasionReadout } from './EvasionReadout';
 import styles from './HelmSpaceMap.module.css';
-import { MomentumReadout } from './MomentumReadout';
 
 type Props = {
     center: ReadonlyKeyframes<Position>;
@@ -49,11 +48,7 @@ type Props = {
     activeManeuver?: CardCooldown | null;
     /** How many levels of Momentum the ship has, which Drift spends to slide further. */
     momentumLevel?: number;
-    /** When the ship next loses a level of Momentum. */
-    momentumFade?: Cooldown | null;
-    /** The window in which starting a maneuver would add a level of Momentum, while there is one. */
-    followOn?: Cooldown | null;
-    /** How much harder the ship is to hit just now, in percentage points. */
+    /** How much harder the ship is to hit just now, in percentage points, shown on the button that stops the maneuver being flown. */
     evasion?: number;
     cancelManeuver: () => void;
     weaponEffectsRef: RefObject<WeaponEffect[]>;
@@ -81,6 +76,7 @@ export const HelmSpaceMap = (props: Props) => {
 
     // Animation state for activeManeuver button
     const maneuverAnimation = useVisibilityAnimation(!!props.activeManeuver);
+    const evasion = Math.max(0, Math.round(props.evasion ?? 0));
 
     const draggingLocationCard = activeCard?.targetType === 'location';
     const draggingShipCard = activeCard?.targetType === 'ship';
@@ -231,19 +227,6 @@ export const HelmSpaceMap = (props: Props) => {
                 shipStyle="silhouette"
             />
 
-            <MomentumReadout
-                className={styles.momentum}
-                level={props.momentumLevel ?? 0}
-                fade={props.momentumFade}
-                followOn={props.followOn}
-            />
-
-            <EvasionReadout
-                className={styles.evasion}
-                evasion={props.evasion ?? 0}
-                maneuvering={!!props.activeManeuver}
-            />
-
             <Button
                 className={classNames(styles.zoomIn, draggingMapCard ? styles.zoomDisabled : null)}
                 onClick={() => setZoomOutSteps(steps => Math.max(0, steps - 1))}
@@ -267,6 +250,8 @@ export const HelmSpaceMap = (props: Props) => {
                     className={`${styles.activeManeuver} ${maneuverAnimation.isEntering ? styles.activeManeuverEntering : ''} ${maneuverAnimation.isExiting ? styles.activeManeuverExiting : ''}`}
                     palette="danger"
                     onClick={props.cancelManeuver}
+                    aria-label={`Stop maneuver, evasion ${evasion}%`}
+                    title={`Stop maneuver. Evasion ${evasion}%`}
                 >
                     <RadialProgress
                         progress={props.activeManeuver!}
@@ -274,6 +259,11 @@ export const HelmSpaceMap = (props: Props) => {
                         className={styles.activeManeuverProgress}
                     />
                     <span className={styles.activeManeuverIcon}>■</span>
+                    <span className={styles.activeManeuverEvasion}>
+                        <EvasionIcon className={styles.activeManeuverEvasionIcon} aria-hidden="true" />
+                        {evasion}
+                        %
+                    </span>
                 </Button>
             )}
         </div>

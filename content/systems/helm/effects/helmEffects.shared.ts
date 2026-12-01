@@ -37,7 +37,7 @@ export const effects = defineEffects({
         maxLevel: maxMomentum,
     },
     /**
-     * On the helm: the ship is holding steady (see the Lock On, Bring About and Hold Fast cards), so its own weapons hit more often. Its level is the accuracy it adds, in percentage points.
+     * On the helm: the ship is holding steady (see the Lock On, Whip Round and Hold Fast cards), so its own weapons hit more often. Its level is the accuracy it adds, in percentage points.
      * It has no duration of its own, as the maneuver that causes it can be made longer: that card removes it when the maneuver ends, however it ends.
      */
     holdingSteady: {

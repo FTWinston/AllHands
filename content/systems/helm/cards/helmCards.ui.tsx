@@ -48,12 +48,12 @@ export const cards = defineUiCards(sharedCards, {
     },
     zigZag: {
         name: 'Zig-zag',
-        description: 'Weave widely from side to side while advancing towards a point, facing it the whole time. Longer moves zig and zag more.',
+        description: 'Weave gently from side to side while advancing towards a point, facing it the whole time. Longer moves zig and zag more.',
         image: <ExampleIcon />,
     },
     sharpTurn: {
         name: 'Sharp Turn',
-        description: 'Carry straight on the way the ship is facing, without turning first, then turn hard towards a point and fly straight to it.',
+        description: 'Carry straight on the way the ship is facing for a while, without turning first, then turn hard towards a point and fly straight to it.',
         image: <ExampleIcon />,
     },
     strafe: {
@@ -95,7 +95,7 @@ export const cards = defineUiCards(sharedCards, {
     thrusterKick: {
         name: 'Thruster Kick',
         description: <>
-            A quick hop to a point ahead of the ship, turning as it goes. Gain
+            A quick hop to a point ahead of the ship, or well off to one side, turning as it goes. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
@@ -113,7 +113,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="evasionPerMomentum" />
             {' '}
-            more evasion. Spends half of it, and draws a card if it spends any.
+            more evasion. Spends it all, and draws a card for each level spent.
         </>,
         image: <ExampleIcon />,
     },
@@ -154,11 +154,7 @@ export const cards = defineUiCards(sharedCards, {
     snapRoll: {
         name: 'Snap Roll',
         description: <>
-            Only during another maneuver. Cut it short with a quick roll
-            {' '}
-            <Parameter name="distance" />
-            {' '}
-            units to the side, away from the nearest hostile ship. Counts as finishing that maneuver, so it gains
+            Only during another maneuver. Cut it short by flipping round to face back the way the ship is going, sliding on as it does. Counts as finishing that maneuver, so it gains
             {' '}
             <Parameter name="momentum" />
             {' '}
@@ -199,7 +195,7 @@ export const cards = defineUiCards(sharedCards, {
     patternAlpha: {
         name: 'Pattern Alpha',
         description: <>
-            Loop round to starboard through a whole circle, crossing its own path, and carry on. Ends about 6 units ahead, facing the way it started. Harder to hit, but the ship's weapons are
+            Loop round to starboard through a whole circle, crossing its own path, and carry on. Ends about 12 units ahead, facing the way it started. Harder to hit, but the ship's weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -219,7 +215,7 @@ export const cards = defineUiCards(sharedCards, {
     patternGamma: {
         name: 'Pattern Gamma',
         description: <>
-            Hook hard to port, round across its own path, and back the way it came. Ends about 4 units to the right, facing back. Harder to hit, but the ship's weapons are
+            Hook hard to port, round across its own path, and back the way it came. Ends about 9 units to the right, facing back. Harder to hit, but the ship's weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -274,7 +270,7 @@ export const cards = defineUiCards(sharedCards, {
     holdFast: {
         name: 'Hold Fast',
         description: <>
-            Only while flying Pivot, Strafe, Broadside, Lock On, Stand Off or Bring About. Make it last
+            Only while flying Pivot, Strafe, Broadside, Lock On, Stand Off or Whip Round. Make it last
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -286,7 +282,7 @@ export const cards = defineUiCards(sharedCards, {
         image: <ExampleIcon />,
     },
     bringAbout: {
-        name: 'Bring About',
+        name: 'Whip Round',
         description: <>
             Spend all Momentum to snap round onto the target ship and hold it in your sights for
             {' '}

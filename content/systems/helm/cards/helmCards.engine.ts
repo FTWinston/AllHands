@@ -60,17 +60,17 @@ function getMomentum(ship: Ship): number {
 }
 
 /**
- * Spend up to the given levels of the ship's Momentum, drawing a card for the helm if any were spent. Every card that spends Momentum does so this way,
- * so that a burst of maneuvers that built it up and then cashed it in leaves the helm with a card to carry on with.
+ * Spend up to the given levels of the ship's Momentum, drawing a card for the helm if any were spent (or one for each level spent, if it says so).
+ * Every card that spends Momentum does so this way, so that a burst of maneuvers that built it up and then cashed it in leaves the helm with a card to carry on with.
  */
-function spendMomentum(ship: Ship, levels: number) {
+function spendMomentum(ship: Ship, levels: number, drawForEach = false) {
     const spent = Math.min(levels, getMomentum(ship));
     if (spent <= 0) {
         return;
     }
 
     ship.helmState.adjustEffectLevel('momentum', -spent);
-    ship.helmState.drawFromTop(1);
+    ship.helmState.drawFromTop(drawForEach ? spent : 1);
 }
 
 /**
@@ -428,8 +428,8 @@ export const cards = defineEngineCards(sharedCards, {
                 ship.helmState.whenActiveManeuverEnds(() => cardInstance.modifyParameter('evasion', -extraEvasion));
             }
 
-            // Spend half of that Momentum, rounded up.
-            spendMomentum(ship, Math.ceil(momentum / 2));
+            // Spend all of it, including any level that starting this maneuver just added, drawing a card for each level.
+            spendMomentum(ship, getMomentum(ship), true);
             return true;
         },
     },
@@ -511,7 +511,7 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            // Roll across the way the ship is going, away from the nearest hostile ship. Where it's going is read from where its motion has it a moment from now.
+            // Flip round to face back the way the ship is going, sliding on, turning through the side the nearest hostile ship is on. Where it's going is read from where its motion has it a moment from now.
             const now = world.currentTime;
             const start = ship.getPosition(now);
             const soon = ship.getPosition(now + driftSampleTime);

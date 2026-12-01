@@ -22,7 +22,7 @@ type Props = {
     targetType?: CardTargetType;
     slotted?: boolean;
     highlighted?: boolean;
-    /** False if the card can't be played now, for reasons other than its cost (see CardUI's `isCardPlayable`). It's greyed out, but can still be discarded. */
+    /** False if the card can't be played now, for reasons other than its cost (see CardUI's `isCardPlayable`). It's outlined in red, but can still be discarded. */
     playable?: boolean;
     modifiers?: CardParametersBase;
     extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
@@ -87,7 +87,8 @@ export const DraggableCard: FC<Props> = (props) => {
             <CardDisplay
                 {...definition}
                 slotted={props.slotted}
-                disabled={isUnplayable || isBlocked}
+                disabled={isUnplayable}
+                blocked={isBlocked}
                 highlighted={props.highlighted}
                 sufficientPower={props.slotted ? undefined : props.availablePower >= resolvedCost}
                 modifiers={props.modifiers}

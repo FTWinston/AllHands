@@ -38,7 +38,7 @@ describe('isHelmCardPlayable', () => {
         expect(isHelmCardPlayable({ type: 'slowAndSteady' }, { momentumLevel: 0, flyingSteadyPlatform: false })).toBe(true);
     });
 
-    it('allows Bring About only with some Momentum, which it spends', () => {
+    it('allows Whip Round only with some Momentum, which it spends', () => {
         expect(isHelmCardPlayable({ type: 'bringAbout' }, { momentumLevel: 0, flyingSteadyPlatform: false })).toBe(false);
         expect(isHelmCardPlayable({ type: 'bringAbout' }, { momentumLevel: 1, flyingSteadyPlatform: false })).toBe(true);
     });

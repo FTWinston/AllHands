@@ -129,7 +129,7 @@ describe('Thruster Kick', () => {
     it('is a cheap common card that hops quickly to a point ahead, turning as it goes, and gains a level of Momentum', () => {
         const { state, ship, helm, play, maneuverDuration, momentum } = createShip();
         expect(cardDefinitions.thrusterKick).toMatchObject({
-            targetType: 'location', system: 'helm', baseSpeed: 2.5, minDistance: 4, maxDistance: 8, maxBearing: Math.PI / 4, turnWhileMoving: Math.PI / 4,
+            targetType: 'location', system: 'helm', baseSpeed: 2.5, minDistance: 4, maxDistance: 8, maxBearing: Math.PI / 3, turnWhileMoving: Math.PI / 3,
             parameters: { cost: 1, evasion: 10, momentum: 1 },
         });
         expect(cardDefinitions.thrusterKick).not.toHaveProperty('rarity');
@@ -146,14 +146,17 @@ describe('Thruster Kick', () => {
         expect(ship.getPosition(state.currentTime).x).toBeGreaterThan(0.01);
     });
 
-    it('can only go 4 to 8 units, within 45 degrees of the way the ship faces', () => {
+    it('can only go 4 to 8 units, within 60 degrees of the way the ship faces', () => {
         const { helm, play } = createShip();
 
         expect(play('thrusterKick', '3,0').played).toBe(false);
         expect(play('thrusterKick', '9,0').played).toBe(false);
         expect(play('thrusterKick', '0,6').played).toBe(false);
+        // 65 degrees off to the right is too far round, but 55 degrees isn't.
+        const at = (degrees: number) => `${6 * Math.cos(degrees * Math.PI / 180)},${6 * Math.sin(degrees * Math.PI / 180)}`;
+        expect(play('thrusterKick', at(65)).played).toBe(false);
         expect(helm.activeManeuver).toBeNull();
-        expect(play('thrusterKick', '8,0').played).toBe(true);
+        expect(play('thrusterKick', at(55)).played).toBe(true);
     });
 });
 
@@ -191,7 +194,7 @@ describe('Punch It', () => {
         expect(play('punchIt', '5,-4').played).toBe(true);
     });
 
-    it('is faster and has more evasion for each level of Momentum, and spends half of it', () => {
+    it('is faster and has more evasion for each level of Momentum, and spends it all', () => {
         const { helm, other, ship, play, run, maneuverDuration, momentum, accuracy, runUntilManeuverEnds } = createShip();
 
         play('burn', '6,0');
@@ -204,26 +207,15 @@ describe('Punch It', () => {
         expect(played).toBe(true);
         const distance = 14 - ship.getPosition(helm.activeManeuver!.startTime).x;
         expect(maneuverDuration()).toBeCloseTo(distance / (2 * 1.4 * 2) * 1000);
-        // The card's 10 and 8 for each of the 4 levels it had, and 3 for each of the 2 it's left with.
-        expect(helm.evasion).toBe(10 + 4 * 8 + 2 * 3);
-        expect(accuracy(other, ship)).toBe(100 - 48);
-        expect(momentum()).toBe(2);
+        // The card's 10 and 8 for each of the 4 levels it had, with none left over.
+        expect(helm.evasion).toBe(10 + 4 * 8);
+        expect(accuracy(other, ship)).toBe(100 - 42);
+        expect(momentum()).toBe(0);
 
-        // The card goes back to what it was once it has been flown, leaving only what Momentum adds.
+        // The card goes back to what it was once it has been flown.
         runUntilManeuverEnds();
         expect(card.getParameter('evasion')).toBe(10);
-        expect(helm.evasion).toBe(2 * 3);
-    });
-
-    it('spends the larger half of an odd amount of Momentum', () => {
-        const { helm, play, momentum } = createShip();
-
-        play('burn', '6,0');
-        helm.adjustEffectLevel('momentum', 1);
-        expect(momentum()).toBe(3);
-
-        play('punchIt', '14,0');
-        expect(momentum()).toBe(1);
+        expect(helm.evasion).toBe(0);
     });
 });
 
@@ -254,8 +246,17 @@ describe('Spending Momentum', () => {
         return world;
     }
 
+    it('draws a card for each level when punchIt spends it', () => {
+        const { helm, play, momentum } = createSpendingShip(4);
+
+        const { card, played } = play('punchIt', '14,0');
+        expect(played).toBe(true);
+        expect(momentum()).toBe(0);
+        expect(helm.hand).toHaveLength(4);
+        expect(helm.hand).not.toContain(card);
+    });
+
     it.each([
-        ['punchIt', '14,0'],
         ['drift', '6,3'],
         ['juke', undefined],
     ] as const)('draws a card when %s spends it', (type, location) => {
@@ -383,9 +384,9 @@ describe('Evasive Pattern', () => {
 
     /** Where each pattern ends, relative to where the ship started and which way it faced: forward, to the right, and the angle it turns clockwise (to the right) by. */
     const expectedEnds = {
-        patternAlpha: { forward: 6, right: 0, turn: 0 },
-        patternBeta: { forward: -1.25, right: -0.5, turn: Math.PI / 2 },
-        patternGamma: { forward: -1.5, right: 4.5, turn: -Math.PI },
+        patternAlpha: { forward: 12, right: 0, turn: 0 },
+        patternBeta: { forward: -2.5, right: -1, turn: Math.PI / 2 },
+        patternGamma: { forward: -3, right: 9, turn: -Math.PI },
     } as const;
 
     /** How far two angles are apart, going the shortest way round. */
@@ -427,7 +428,7 @@ describe('Evasive Pattern', () => {
             for (let t = 0; t < 7900; t += 100) {
                 state.tick(100);
                 const position = ship.getPosition(state.currentTime);
-                expect(Math.hypot(position.x - previous.x, position.y - previous.y)).toBeLessThan(0.4);
+                expect(Math.hypot(position.x - previous.x, position.y - previous.y)).toBeLessThan(0.7);
                 expect(angleBetween(position.angle, previous.angle)).toBeLessThan(1);
                 previous = position;
             }
@@ -451,7 +452,7 @@ describe('Evasive Pattern', () => {
         });
     }
 
-    it('has patterns that cross back over their own paths, end within 6 units of the start, and turn the way they should', () => {
+    it('has patterns that cross back over their own paths, end within 12 units of the start, and turn the way they should', () => {
         const start = { x: 0, y: 0, angle: 0 };
         const alpha = calculatePatternPath('patternAlpha', start);
         const beta = calculatePatternPath('patternBeta', start);
@@ -475,9 +476,9 @@ describe('Evasive Pattern', () => {
         for (const path of [alpha, beta, gamma]) {
             expect(selfCrossings(path)).toBeGreaterThanOrEqual(1);
             const end = path[path.length - 1];
-            expect(Math.hypot(end.x, end.y)).toBeLessThan(6.5);
+            expect(Math.hypot(end.x, end.y)).toBeLessThan(12.5);
             // Each gets well away from where it started at some point.
-            expect(Math.max(...path.map(point => Math.hypot(point.x, point.y)))).toBeGreaterThan(4);
+            expect(Math.max(...path.map(point => Math.hypot(point.x, point.y)))).toBeGreaterThan(8);
         }
 
         // Alpha turns right (clockwise, a decreasing angle) all the way, and only goes to the right (y increases to the right of a ship facing along x).
@@ -500,10 +501,10 @@ describe('Evasive Pattern', () => {
         expect(play('evasiveManeuvers', undefined, 'patternBeta').played).toBe(true);
         runUntilManeuverEnds();
 
-        // Right of up the map is along x, and ahead is up. Beta ends 1.25 behind and half a unit to the left, facing right.
+        // Right of up the map is along x, and ahead is up. Beta ends 2.5 behind and a unit to the left, facing right.
         const end = ship.getPosition(state.currentTime);
-        expect(end.x).toBeCloseTo(5 - 0.5, 1);
-        expect(end.y).toBeCloseTo(5 + 1.25, 1);
+        expect(end.x).toBeCloseTo(5 - 1, 1);
+        expect(end.y).toBeCloseTo(5 + 2.5, 1);
         expect(angleBetween(end.angle, 0)).toBeLessThan(0.05);
         expect(helm.activeManeuver).toBeNull();
     });
@@ -511,14 +512,15 @@ describe('Evasive Pattern', () => {
     it('keeps Momentum, as the ship never stops moving', () => {
         const { helm, play, run, momentum, runUntilManeuverEnds } = createShip();
 
+        // Following on with it gains nothing, as it isn't a Momentum card, but the ship keeps what it had.
         play('burn', '6,0');
         runUntilManeuverEnds();
         expect(play('evasiveManeuvers', undefined, 'patternAlpha').played).toBe(true);
-        expect(momentum()).toBe(3);
+        expect(momentum()).toBe(2);
 
         run(7500);
         expect(helm.activeManeuver).not.toBeNull();
-        expect(momentum()).toBe(3);
+        expect(momentum()).toBe(2);
     });
 
     it('stops throwing the weapons off as soon as it is called off', () => {
@@ -631,39 +633,40 @@ describe('Zig-Zag', () => {
         return { path, helm, crossings: crossings(path, 0.5), width: Math.max(...path.map(({ y }) => Math.abs(y))) };
     }
 
-    it('weaves to the target, facing it all the way', () => {
-        const { path, helm, width } = fly(6);
-        expect(cardDefinitions.zigZag).toMatchObject({ targetType: 'location', minDistance: 4.5, path: { width: 2.5 }, parameters: { cost: 2, evasion: 25 } });
+    it('weaves gently to the target, facing it all the way', () => {
+        const { path, helm, width } = fly(8);
+        expect(cardDefinitions.zigZag).toMatchObject({ targetType: 'location', minDistance: 5, path: { legLength: 2.6, width: 1.8 }, parameters: { cost: 2, evasion: 25 } });
         expect(helm.evasion).toBe(25);
 
-        expect(width).toBeGreaterThan(1.5);
+        expect(width).toBeGreaterThan(1.2);
         for (const keyframe of path) {
             expect(keyframe.angle).toBeCloseTo(0);
         }
 
         // It starts and ends on the line.
         const end = path[path.length - 1];
-        expect(end.x).toBeCloseTo(6);
+        expect(end.x).toBeCloseTo(8);
         expect(end.y).toBeCloseTo(0);
     });
 
     it('has more legs, but no wider a path, the further it goes', () => {
         const near = fly(5);
-        const middling = fly(8);
-        const far = fly(16);
+        const middling = fly(10);
+        const far = fly(20);
 
         expect(near.crossings).toBeGreaterThanOrEqual(1);
         expect(middling.crossings).toBeGreaterThan(near.crossings);
         expect(far.crossings).toBeGreaterThan(middling.crossings);
         expect(far.crossings).toBeGreaterThanOrEqual(middling.crossings * 1.5);
 
-        expect(middling.width).toBeCloseTo(near.width, 1);
-        expect(far.width).toBeCloseTo(near.width, 1);
+        // The shortest moves taper off before they reach full width, but past that, it's no wider.
+        expect(near.width).toBeLessThanOrEqual(middling.width + 0.05);
+        expect(far.width).toBeCloseTo(middling.width, 1);
     });
 
     it('gains legs one at a time as the distance grows', () => {
-        let previous = fly(4.5).crossings;
-        for (let distance = 5; distance <= 14; distance += 0.5) {
+        let previous = fly(5).crossings;
+        for (let distance = 5.5; distance <= 16; distance += 0.5) {
             const { crossings: count } = fly(distance);
             expect(count).toBeGreaterThanOrEqual(previous);
             expect(count - previous).toBeLessThanOrEqual(1);
@@ -673,7 +676,7 @@ describe('Zig-Zag', () => {
 
     it('cannot be played too close', () => {
         const { play } = createShip();
-        expect(play('zigZag', '4,0').played).toBe(false);
+        expect(play('zigZag', '4.5,0').played).toBe(false);
     });
 });
 
@@ -834,38 +837,38 @@ describe('Sharp Turn', () => {
         return { path: motionPath(ship), helm, duration: maneuverDuration() };
     }
 
-    it('carries straight on for 3 units without turning first, then turns hard onto the target, facing the way it goes', () => {
-        const { path, helm, duration } = fly('4,6');
+    it('carries straight on for 5 units without turning first, then turns hard onto the target, facing the way it goes', () => {
+        const { path, helm, duration } = fly('6,6');
         // The first keyframe after the one the maneuver starts from (the ship keeps the keyframe it was at, ahead of the new ones).
         const firstMove = path.find(keyframe => keyframe.time > 0)!;
-        expect(cardDefinitions.sharpTurn).toMatchObject({ targetType: 'location', system: 'helm', minDistance: 3, path: { shape: 'sharpTurn', lead: 3, radius: 0.75 }, parameters: { cost: 2, evasion: 30 } });
-        expect(helm.evasion).toBe(30);
+        expect(cardDefinitions.sharpTurn).toMatchObject({ targetType: 'location', system: 'helm', minDistance: 3, path: { shape: 'sharpTurn', lead: 5, radius: 0.75 }, parameters: { cost: 2, evasion: 20 } });
+        expect(helm.evasion).toBe(20);
 
-        // Straight on along the x axis to start with, for 3 units, taking about 2 seconds at 1.5 units a second (it eases into the move).
+        // Straight on along the x axis to start with, for 5 units, taking well over 3 seconds at 1.5 units a second (it eases into the move).
         expect(firstMove.x).toBeGreaterThan(0);
         // (The curve it's flown along rounds off the corner where it turns a little.)
-        for (const keyframe of path.filter(candidate => candidate.x < 2)) {
+        for (const keyframe of path.filter(candidate => candidate.x < 4)) {
             expect(keyframe.y).toBeCloseTo(0, 1);
             expect(keyframe.angle).toBeCloseTo(0, 2);
         }
-        const reachesTurn = path.find(keyframe => keyframe.x >= 2.9)!;
+        const reachesTurn = path.find(keyframe => keyframe.x >= 4.9)!;
         expect(Math.abs(reachesTurn.y)).toBeLessThan(0.1);
-        expect(reachesTurn.time).toBeGreaterThan(1900);
-        expect(reachesTurn.time).toBeLessThan(2500);
+        expect(reachesTurn.time).toBeGreaterThan(3200);
+        expect(reachesTurn.time).toBeLessThan(3900);
 
         // Then it turns right (down the screen), staying within the radius of the turn of the line it was on, and heads straight for the target.
         const end = path[path.length - 1];
-        expect(end.x).toBeCloseTo(4);
+        expect(end.x).toBeCloseTo(6);
         expect(end.y).toBeCloseTo(6);
         expect(end.angle).toBeCloseTo(determineAngle(path[path.length - 2], end));
         expect(end.angle).toBeLessThan(-Math.PI / 4);
         for (const keyframe of path) {
             expect(keyframe.y).toBeGreaterThan(-0.01);
             if (keyframe.y < 0.75) {
-                expect(keyframe.x).toBeLessThan(3 + 0.75 + 0.01);
+                expect(keyframe.x).toBeLessThan(5 + 0.75 + 0.01);
             }
         }
-        expect(duration).toBeGreaterThan(2000 + 5000 / 1.5);
+        expect(duration).toBeGreaterThan((5 + 5) / 1.5 * 1000);
     });
 
     it('turns left for a target to the left, and can turn right round for one behind', () => {
@@ -876,7 +879,7 @@ describe('Sharp Turn', () => {
         expect(end.x).toBeCloseTo(-3);
         expect(end.y).toBeCloseTo(3);
         expect(Math.abs(clampAngle(end.angle))).toBeGreaterThan(Math.PI / 2);
-        expect(Math.max(...behind.map(keyframe => keyframe.x))).toBeGreaterThan(3);
+        expect(Math.max(...behind.map(keyframe => keyframe.x))).toBeGreaterThan(5);
     });
 
     it('cannot be played too close', () => {
@@ -1018,6 +1021,8 @@ describe('Slingshot', () => {
             targetType: 'location', system: 'helm', rarity: 'uncommon', path: { shape: 'slingshot', radius: 2 },
             parameters: { cost: 3, evasion: 30, momentum: 2 },
         });
+        // However close the point it flies out to.
+        expect(cardDefinitions.slingshot).not.toHaveProperty('minDistance');
         expect(getCardDefinition('slingshot').synergy).toEqual({ provides: ['momentum'] });
         expect(getCardEvaluator('slingshot')).toBeUndefined();
 
@@ -1451,15 +1456,16 @@ describe('Lock On', () => {
         // Straight ahead of the ship, so that it has no turning to do.
         const raider = addRaider(20, 0);
 
+        // Lock On isn't a Momentum card, so following on with it gains nothing.
         play('burn', '6,0');
         runUntilManeuverEnds();
         playOn(raider);
-        expect(momentum()).toBeGreaterThan(0);
-
-        run(3100);
         expect(momentum()).toBe(2);
 
-        run(6000);
+        run(3100);
+        expect(momentum()).toBe(1);
+
+        run(3000);
         expect(momentum()).toBe(0);
     });
 });
@@ -2318,9 +2324,9 @@ describe('Overdrive', () => {
         expect(momentum()).toBe(1);
         expect(effectLevel('helm', 'flux')).toBe(1);
 
-        // Following straight on adds a level of its own, as well.
+        // Following straight on with a Momentum card adds a level of its own, as well.
         runUntilManeuverEnds();
-        expect(play('slowAndSteady', '6,0').played).toBe(true);
+        expect(play('zigZag', '9,0').played).toBe(true);
         expect(momentum()).toBe(3);
         expect(effectLevel('helm', 'flux')).toBe(2);
         expect(helm.hasEffect('overdrive')).toBe(true);
@@ -2411,14 +2417,14 @@ describe('Snap Roll', () => {
         expect(momentum()).toBe(0);
     });
 
-    it('replaces the maneuver being flown, rolling for 0.7 seconds, hard to hit', () => {
+    it('replaces the maneuver being flown, flipping round for 0.9 seconds, hard to hit', () => {
         const { helm, play, maneuverDuration, momentum } = createManeuveringWorld([5, -5]);
         const interrupted = helm.activeManeuver!.card;
 
         const { card, played } = play('snapRoll');
         expect(played).toBe(true);
         expect(helm.activeManeuver!.card).toBe(card);
-        expect(maneuverDuration()).toBe(700);
+        expect(maneuverDuration()).toBe(900);
         expect(helm.hand.includes(interrupted)).toBe(true);
 
         // Its 35, and 3 for the level of Momentum it gained.
@@ -2442,25 +2448,25 @@ describe('Snap Roll', () => {
         expect(helm.followOn).toBeNull();
     });
 
-    it('opens the follow-on window when it finishes, though it is short, so the next maneuver gains a level', () => {
+    it('opens the follow-on window when it finishes, though it is short, so the next Momentum card gains a level', () => {
         const { helm, play, runShip, momentum } = createManeuveringWorld([5, -5]);
         play('snapRoll');
 
-        runShip(800);
+        runShip(1000);
         expect(helm.activeManeuver).toBeNull();
         expect(helm.followOn).not.toBeNull();
 
-        expect(play('slowAndSteady', '8,0').played).toBe(true);
+        expect(play('zigZag', '9,0').played).toBe(true);
         expect(momentum()).toBe(2);
     });
 
     it('does not follow on once the window has run out', () => {
         const { helm, play, runShip, momentum } = createManeuveringWorld([5, -5]);
         play('snapRoll');
-        runShip(800 + 2200);
+        runShip(1000 + 2200);
         expect(helm.followOn).toBeNull();
 
-        play('slowAndSteady', '8,0');
+        expect(play('zigZag', '9,0').played).toBe(true);
         expect(momentum()).toBe(1);
     });
 
@@ -2474,51 +2480,61 @@ describe('Snap Roll', () => {
         expect(momentum()).toBe(1);
     });
 
-    /** Has the ship fly on the given way, facing along the x axis, for half a second, then plays Snap Roll and flies that out. Says where the ship was and where it ended up. */
-    function rollWhileFlying(raiders: [number, number][], direction: [number, number]) {
+    /**
+     * Has the ship fly on the given way at the given speed, facing along the x axis, for half a second, then plays Snap Roll and flies that out.
+     * Says where the ship was and where it ended up, and the path of the Snap Roll.
+     */
+    function flipWhileFlying(raiders: [number, number][], direction: [number, number], speed = 1.5) {
         const world = createRelativeWorld();
         raiders.forEach(raider => world.addRaider(...raider));
         expect(world.play('slowAndSteady', '8,0').played).toBe(true);
-        world.fly(world.ship, direction[0], direction[1], 1.5);
+        world.fly(world.ship, direction[0], direction[1], speed);
         world.runShip(500);
 
         const before = world.position();
         expect(world.play('snapRoll').played).toBe(true);
-        const roll = world.ship.motion.map(keyframe => ({ x: keyframe.x, y: keyframe.y, angle: keyframe.angle }));
-        world.runShip(800);
-        return { before, after: world.position(), roll };
+        const flip = world.ship.motion.map(keyframe => ({ x: keyframe.x, y: keyframe.y, angle: keyframe.angle }));
+        world.runShip(1000);
+        return { before, after: world.position(), flip };
     }
 
-    // The nearest raider is to the one side; the other, much further, is on the other. Each world is only good for one roll, as ships are added to the same state.
-    it('rolls 2 units to the side away from the nearest hostile, ignoring one that is further off', () => {
-        const { before, after } = rollWhileFlying([[5, -5], [5, 30]], [1, 0]);
-        expect(after.x).toBeCloseTo(before.x, 3);
-        expect(after.y).toBeCloseTo(before.y + 2, 3);
-    });
+    /** How far two angles are apart, going the shortest way round. */
+    const angleBetween = (a: number, b: number) => Math.abs(clampAngle(a - b));
 
-    it('rolls the other way if the nearest hostile is on the other side', () => {
-        const { before, after } = rollWhileFlying([[5, 5], [5, -30]], [1, 0]);
-        expect(after.x).toBeCloseTo(before.x, 3);
-        expect(after.y).toBeCloseTo(before.y - 2, 3);
-    });
-
-    it('rolls across the way the ship is going, not the way it faces', () => {
-        // The ship faces along x but is flying along y, with a raider ahead of it: so it rolls back, away from the raider.
-        const { before, after } = rollWhileFlying([[5, 0]], [0, 1]);
-        expect(after.x).toBeCloseTo(before.x - 2, 3);
+    it('flips round to face back the way the ship is going, sliding on that way as it slows to a stop', () => {
+        // Going along x at 1.5 units a second, it slows evenly to a stop over 0.9 seconds, so slides on 0.675 units.
+        const { before, after } = flipWhileFlying([], [1, 0]);
+        expect(after.x).toBeCloseTo(before.x + 1.5 * 0.9 / 2, 2);
         expect(after.y).toBeCloseTo(before.y, 3);
+        expect(angleBetween(after.angle, Math.PI)).toBeLessThan(1e-6);
     });
 
-    it('keeps the facing it had throughout, and does not yaw as a Juke does', () => {
-        const { before, after, roll } = rollWhileFlying([[5, -5]], [1, 0]);
-
-        expect(after.angle).toBeCloseTo(before.angle, 6);
-        for (const keyframe of roll) {
-            expect(keyframe.angle).toBeCloseTo(before.angle, 6);
-        }
+    it('faces back along the way the ship is going, not the way it faced', () => {
+        // The ship faces along x but is flying along y (down the screen), so it ends facing up the screen, sliding on down it.
+        const { before, after } = flipWhileFlying([], [0, 1]);
+        expect(after.x).toBeCloseTo(before.x, 3);
+        expect(after.y).toBeGreaterThan(before.y + 0.5);
+        expect(angleBetween(after.angle, Math.PI / 2)).toBeLessThan(1e-6);
     });
 
-    it('rolls across the way the ship faces if it is hardly moving', () => {
+    it('slides on no further than its distance, however fast the ship was going', () => {
+        const { before, after } = flipWhileFlying([], [1, 0], 6);
+        expect(after.x).toBeCloseTo(before.x + 2, 2);
+    });
+
+    // A ship's angle increases as it turns left (to port), which is up the screen for one facing along x.
+    // Each world is only good for one flip, as ships are added to the same state.
+    const middleAngle = (flip: { angle: number }[]) => flip[Math.floor(flip.length / 2)].angle;
+
+    it('turns through the side the nearest hostile ship is on, ignoring one that is further off', () => {
+        expect(middleAngle(flipWhileFlying([[5, -5], [5, 30]], [1, 0]).flip)).toBeGreaterThan(0.5);
+    });
+
+    it('turns the other way if the nearest hostile ship is on the other side', () => {
+        expect(middleAngle(flipWhileFlying([[5, 5], [5, -30]], [1, 0]).flip)).toBeLessThan(-0.5);
+    });
+
+    it('flips round on the spot to face back the way the ship faced, if it is hardly moving', () => {
         const { helm, play, addRaider, runShip, position } = createRelativeWorld();
         addRaider(5, -5);
         expect(play('pivot', '0,5').played).toBe(true);
@@ -2527,19 +2543,11 @@ describe('Snap Roll', () => {
 
         const before = position();
         expect(play('snapRoll').played).toBe(true);
-        runShip(800);
+        runShip(1000);
         const after = position();
 
-        const moved = { x: after.x - before.x, y: after.y - before.y };
-        expect(Math.hypot(moved.x, moved.y)).toBeCloseTo(2, 3);
-        // A ship faces along (cos, -sin) of its angle: it moved square to that.
-        expect(moved.x * Math.cos(before.angle) - moved.y * Math.sin(before.angle)).toBeCloseTo(0, 3);
-        expect(after.angle).toBeCloseTo(before.angle, 6);
-    });
-
-    it('rolls to starboard when there is no hostile ship about', () => {
-        const { before, after } = rollWhileFlying([], [1, 0]);
-        expect(after.y).toBeCloseTo(before.y + 2, 3);
+        expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(0.01);
+        expect(angleBetween(after.angle, before.angle + Math.PI)).toBeLessThan(1e-6);
     });
 });
 
@@ -2912,7 +2920,7 @@ describe('Hold Fast', () => {
     });
 });
 
-describe('Bring About', () => {
+describe('Whip Round', () => {
     /** A world as `createRelativeWorld` makes, with a raider to the side and an empty hand, a full deck, and the given Momentum. */
     function createComingAboutShip(level: number) {
         const world = createRelativeWorld();
