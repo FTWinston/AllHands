@@ -259,7 +259,6 @@ export const HelmSpaceMap = (props: Props) => {
                         title="Maneuver progress"
                         className={styles.activeManeuverProgress}
                     />
-                    <span className={styles.activeManeuverIcon}>■</span>
                     <span className={styles.activeManeuverEvasion}>
                         <EvasionIcon className={styles.activeManeuverEvasionIcon} aria-hidden="true" />
                         {evasion}

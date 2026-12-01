@@ -2517,11 +2517,13 @@ describe('Pirouette', () => {
         expect(helm.evasion).toBe(30 + 3);
     });
 
-    it('darts in to 2 units, swings half way round behind the target facing it, and stops on its far side', () => {
-        const { helm, addRaider, playOn, runShip, position, rangeTo } = createRelativeWorld();
-        // The raider faces up the screen, so behind it is down the screen.
-        const raider = addRaider(8, 0, Math.PI / 2);
+    /** Plays Pirouette on a raider 8 units to the right, facing the given way, with the ship set up by `setUp`, and returns how far up and down the screen the ship went. */
+    const pirouetteRound = (raiderAngle: number, setUp?: (world: ReturnType<typeof createRelativeWorld>) => void) => {
+        const world = createRelativeWorld();
+        const { helm, addRaider, playOn, runShip, position, rangeTo } = world;
+        const raider = addRaider(8, 0, raiderAngle);
         helm.adjustEffectLevel('momentum', 3);
+        setUp?.(world);
 
         expect(playOn('pirouette', raider).played).toBe(true);
         let lowest = 0;
@@ -2539,27 +2541,36 @@ describe('Pirouette', () => {
             }
         }
 
-        expect(highest).toBeGreaterThan(1.7);
-        expect(lowest).toBeGreaterThan(-0.3);
-        expect(closest).toBeGreaterThan(1.6);
-        const end = position();
-        expect(end.x).toBeCloseTo(10, 0);
-        expect(end.y).toBeCloseTo(0, 0);
-        expect(Math.abs(clampAngle(end.angle - Math.PI))).toBeLessThan(0.3);
+        return { lowest, highest, closest, end: position() };
+    };
+
+    it('darts in to 2 units, swings half way round the target facing it, and stops on the side of it opposite where it started, whichever way the target faces', () => {
+        for (const raiderAngle of [Math.PI / 2, -Math.PI / 2, 0, Math.PI]) {
+            // Sitting still and facing straight at the raider, nothing picks a way round, so it goes down the screen.
+            const { lowest, highest, closest, end } = pirouetteRound(raiderAngle);
+            expect(lowest).toBeLessThan(-1.7);
+            expect(highest).toBeLessThan(0.3);
+            expect(closest).toBeGreaterThan(1.6);
+            expect(end.x).toBeCloseTo(10, 0);
+            expect(end.y).toBeCloseTo(0, 0);
+            expect(Math.abs(clampAngle(end.angle - Math.PI))).toBeLessThan(0.3);
+        }
     });
 
-    it('goes round the other way for a target facing the other way', () => {
-        const { helm, addRaider, playOn, runShip, position } = createRelativeWorld();
-        const raider = addRaider(8, 0, -Math.PI / 2);
-        helm.adjustEffectLevel('momentum', 3);
+    it('goes round whichever way the ship is already moving round the target', () => {
+        const goingUp = pirouetteRound(Math.PI / 2, ({ ship, fly }) => fly(ship, 0, 1, 1));
+        expect(goingUp.highest).toBeGreaterThan(1.7);
+        expect(goingUp.lowest).toBeGreaterThan(-0.3);
 
-        expect(playOn('pirouette', raider).played).toBe(true);
-        let lowest = 0;
-        while (helm.activeManeuver) {
-            runShip(100);
-            lowest = Math.min(lowest, position().y);
-        }
-        expect(lowest).toBeLessThan(-1.7);
+        const goingDown = pirouetteRound(Math.PI / 2, ({ ship, fly }) => fly(ship, 0, -1, 1));
+        expect(goingDown.lowest).toBeLessThan(-1.7);
+    });
+
+    it("goes round the way the ship faces off the line to the target, when it's not moving round it", () => {
+        // A ship's angle goes the opposite way round to Math.atan2's, so this faces down and to the right, towards larger y.
+        const { highest, lowest } = pirouetteRound(Math.PI / 2, ({ ship, place }) => place(ship, 0, 0, -Math.PI / 4));
+        expect(highest).toBeGreaterThan(1.7);
+        expect(lowest).toBeGreaterThan(-0.3);
     });
 
     it('cannot be played on a friendly ship', () => {
@@ -2712,7 +2723,7 @@ describe('Hold Fast', () => {
     });
 
     it('is wanted by every Gun Platform maneuver, as they all provide a steady platform', () => {
-        for (const type of ['pivot', 'strafe', 'broadside', 'lockOn', 'standOff', 'bringAbout'] as const) {
+        for (const type of ['pivot', 'strafe', 'broadside', 'lockOn', 'standOff', 'whipRound'] as const) {
             expect(getCardDefinition(type).synergy?.provides, type).toContain('steadyPlatform');
         }
     });
@@ -2877,21 +2888,21 @@ describe('Whip Round', () => {
     }
 
     it('is an uncommon card for hostile ships that needs Momentum, provides a steady platform and wants Momentum', () => {
-        expect(cardDefinitions.bringAbout).toMatchObject({
+        expect(cardDefinitions.whipRound).toMatchObject({
             targetType: 'ship',
             targetRelationship: 'hostile',
             system: 'helm',
             rarity: 'uncommon',
             parameters: { cost: 2, evasion: 0, minMomentum: 1, baseDuration: 2, durationPerMomentum: 1, accuracyPerMomentum: 5 },
         });
-        expect(getCardDefinition('bringAbout').synergy).toEqual({ provides: ['steadyPlatform'], wants: ['momentum'] });
-        expect(getShopCardTypes('helm')).toContain('bringAbout');
+        expect(getCardDefinition('whipRound').synergy).toEqual({ provides: ['steadyPlatform'], wants: ['momentum'] });
+        expect(getShopCardTypes('helm')).toContain('whipRound');
     });
 
     it('cannot be played with no Momentum', () => {
         const { helm, playOn, raider, momentum } = createComingAboutShip(0);
 
-        expect(playOn('bringAbout', raider).played).toBe(false);
+        expect(playOn('whipRound', raider).played).toBe(false);
         expect(helm.activeManeuver).toBeNull();
         expect(momentum()).toBe(0);
     });
@@ -2899,7 +2910,7 @@ describe('Whip Round', () => {
     it('cannot be played on a friendly ship', () => {
         const { helm, other, playOn, momentum } = createComingAboutShip(2);
 
-        expect(playOn('bringAbout', other).played).toBe(false);
+        expect(playOn('whipRound', other).played).toBe(false);
         expect(helm.activeManeuver).toBeNull();
         expect(momentum()).toBe(2);
     });
@@ -2907,7 +2918,7 @@ describe('Whip Round', () => {
     it('spends all the Momentum, and draws a card', () => {
         const { helm, playOn, raider, momentum } = createComingAboutShip(4);
 
-        const { card, played } = playOn('bringAbout', raider);
+        const { card, played } = playOn('whipRound', raider);
         expect(played).toBe(true);
         expect(momentum()).toBe(0);
         // The card played is flown, not held: the one card in the hand is the one drawn.
@@ -2919,7 +2930,7 @@ describe('Whip Round', () => {
     it('snaps round to face the target faster than Pivot turns, then holds it in its sights without moving', () => {
         const { state, playOn, raider, runShip, position } = createComingAboutShip(1);
 
-        playOn('bringAbout', raider);
+        playOn('whipRound', raider);
         // A quarter turn at 135 degrees a second takes two thirds of a second: Pivot takes a whole second.
         runShip(900);
         expect(position().angle).toBeCloseTo(Math.PI / 2, 1);
@@ -2935,7 +2946,7 @@ describe('Whip Round', () => {
     it.each([1, 3, 5])('holds for 2 seconds, plus 1 for each of the %i level(s) spent, once it has come round', (levels) => {
         const { helm, playOn, raider, maneuverDuration, runShip } = createComingAboutShip(levels);
 
-        playOn('bringAbout', raider);
+        playOn('whipRound', raider);
         const turnTime = 2000 / 3;
         const duration = turnTime + (2 + levels) * 1000;
         expect(maneuverDuration()).toBeCloseTo(duration, 3);
@@ -2950,7 +2961,7 @@ describe('Whip Round', () => {
         const { ship, other, helm, playOn, raider, effectLevel, accuracy, runShip, maneuverDuration } = createComingAboutShip(levels);
         expect(accuracy(ship, other)).toBe(70);
 
-        playOn('bringAbout', raider);
+        playOn('whipRound', raider);
         const duration = maneuverDuration();
         expect(effectLevel('helm', 'holdingSteady')).toBe(5 * levels);
         expect(accuracy(ship, other)).toBe(70 + 5 * levels);
@@ -2964,11 +2975,11 @@ describe('Whip Round', () => {
     it('can be extended by Hold Fast', () => {
         const { helm, play, playOn, raider, maneuverDuration, effectLevel } = createComingAboutShip(2);
 
-        playOn('bringAbout', raider);
+        playOn('whipRound', raider);
         const duration = maneuverDuration();
         expect(play('holdFast').played).toBe(true);
         expect(maneuverDuration()).toBe(duration + 6000);
         expect(effectLevel('helm', 'holdingSteady')).toBe(20);
-        expect(helm.activeManeuver!.card.type).toBe('bringAbout');
+        expect(helm.activeManeuver!.card.type).toBe('whipRound');
     });
 });

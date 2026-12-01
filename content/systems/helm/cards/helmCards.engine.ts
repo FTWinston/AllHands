@@ -28,7 +28,7 @@ const lockOnStepsAhead = 3;
 const lockOnTurnRate = Math.PI / 4000;
 
 /** How fast a ship coming about turns onto its target, in radians per millisecond: a rotation speed of 3, where 1 is 180 degrees in 4 seconds. Faster than Pivot. */
-const bringAboutTurnRate = 3 * Math.PI / 4000;
+const whipRoundTurnRate = 3 * Math.PI / 4000;
 
 /** How fast a ship can move to keep its station relative to another ship, in units per second: as fast as Burn flies. */
 const stationMaxSpeed = 1.5;
@@ -77,6 +77,32 @@ function spendMomentum(ship: Ship, levels: number, drawForEach = false) {
  * Have the ship's own weapons be more accurate, by the given percentage points, until the maneuver now being flown ends, however it ends. Doing it again adds to what's there.
  * The ship counts as holding steady meanwhile, so weapons that need a steady aim have it (see `TacticalState`).
  */
+/**
+ * Which way Pirouette goes round the target, in the map's terms (1 for the way Math.atan2's angles increase): the way the ship is already moving round it,
+ * or failing that, the way it's facing off the line to it, or failing that, 1.
+ */
+function getPirouetteDirection(ship: Ship, target: GameObject, time: number): number {
+    const start = ship.getPosition(time);
+    const soon = ship.getPosition(time + driftSampleTime);
+    const targetStart = target.getPosition(time);
+    const targetSoon = target.getPosition(time + driftSampleTime);
+    const offset = { x: start.x - targetStart.x, y: start.y - targetStart.y };
+    const range = Math.hypot(offset.x, offset.y);
+    if (range < 1e-6) {
+        return 1;
+    }
+
+    // How fast it's moving round the target, in units per second, and how far its facing points off the line to it.
+    const relative = { x: (soon.x - start.x) - (targetSoon.x - targetStart.x), y: (soon.y - start.y) - (targetSoon.y - targetStart.y) };
+    const roundSpeed = (offset.x * relative.y - offset.y * relative.x) / range / driftSampleTime * 1000;
+    if (Math.abs(roundSpeed) > 0.2) {
+        return Math.sign(roundSpeed);
+    }
+
+    const facingRound = (offset.x * -Math.sin(start.angle) - offset.y * Math.cos(start.angle)) / range;
+    return Math.abs(facingRound) > 0.1 ? Math.sign(facingRound) : 1;
+}
+
 function steadyAim(ship: Ship, accuracy: number) {
     const helm = ship.helmState;
     const alreadySteady = helm.hasEffect('holdingSteady');
@@ -580,7 +606,7 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    bringAbout: {
+    whipRound: {
         synergy: { provides: ['steadyPlatform'], wants: ['momentum'] },
         play: (gameState, ship, target, parameters, card) => {
             const momentum = getMomentum(ship);
@@ -591,9 +617,9 @@ export const cards = defineEngineCards(sharedCards, {
             // Snap round onto the target, then keep it in the nose, wherever it goes, with the ship staying where it is. The hold lasts longer for each level of Momentum.
             const startTime = gameState.currentTime;
             const position = ship.getPosition(startTime);
-            const turnTime = Math.abs(clampAngle(determineAngle(position, target.getPosition(startTime)) - position.angle)) / bringAboutTurnRate;
+            const turnTime = Math.abs(clampAngle(determineAngle(position, target.getPosition(startTime)) - position.angle)) / whipRoundTurnRate;
             const holdTime = ((parameters['baseDuration'] ?? 0) + momentum * (parameters['durationPerMomentum'] ?? 0)) * 1000;
-            const limits = { speed: stationMaxSpeed, turnRate: bringAboutTurnRate };
+            const limits = { speed: stationMaxSpeed, turnRate: whipRoundTurnRate };
 
             const played = startRelativeManeuver(gameState, ship, target, { ...parameters, duration: (turnTime + holdTime) / 1000 }, card, () => (time, from) => ({
                 facing: determineAngle(from, target.getPosition(time)),
@@ -693,8 +719,9 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            // Straight in to the circle round the target, then half way round it, facing it all the way, then still on its far side until the maneuver ends.
-            // It goes round whichever way passes behind the target, rather than across its front. The circle is worked out from where the target is as it moves.
+            // Straight in to the circle round the target, then half way round it, facing it all the way, then still on the side of it opposite where it came in until the maneuver ends.
+            // Which way round has nothing to do with which way the target faces: it's whichever way the ship is already going round it, so as not to throw it back the other way.
+            // The circle is worked out from where the target is as it moves.
             const radius = parameters['radius'] ?? 0;
             const startTime = gameState.currentTime;
             const start = ship.getPosition(startTime);
@@ -702,9 +729,10 @@ export const cards = defineEngineCards(sharedCards, {
             const speed = pirouetteSpeed * ship.helmState.maneuverSpeedMultiplier;
             const gap = Math.hypot(start.x - targetStart.x, start.y - targetStart.y);
             const duration = (Math.abs(gap - radius) + Math.PI * radius) / speed + pirouetteHoldTime / 1000;
+            const direction = getPirouetteDirection(ship, target, startTime);
 
             // Angles round the target here are in the map's terms (as Math.atan2 gives them), not ships' angles.
-            let circle: { startTime: number; startAngle: number; direction: number } | null = null;
+            let circle: { startTime: number; startAngle: number } | null = null;
             const onCircle = (targetAt: Vector2D, angle: number) => ({ x: targetAt.x + Math.cos(angle) * radius, y: targetAt.y + Math.sin(angle) * radius });
 
             // It faces the target from where it's heading for at each step, rather than from where it starts that step, or going round it'd always be a step behind.
@@ -721,13 +749,11 @@ export const cards = defineEngineCards(sharedCards, {
                         return { position: onCircle(targetAt, angle), facing: determineAngle(from, targetAt) };
                     }
 
-                    // The target faces along (cos, -sin) of its angle. The way round whose half way point is further behind it is the way to go.
-                    const ahead = (direction: number) => Math.cos(angle + direction * Math.PI / 2) * Math.cos(targetAt.angle) - Math.sin(angle + direction * Math.PI / 2) * Math.sin(targetAt.angle);
-                    circle = { startTime: time, startAngle: angle, direction: ahead(1) <= ahead(-1) ? 1 : -1 };
+                    circle = { startTime: time, startAngle: angle };
                 }
 
                 const swept = Math.max(0, Math.min(Math.PI, (time - circle.startTime) / 1000 * speed / radius));
-                return station(targetAt, onCircle(targetAt, circle.startAngle + circle.direction * swept));
+                return station(targetAt, onCircle(targetAt, circle.startAngle + direction * swept));
             }, undefined, { speed: pirouetteSpeed * 1.2, turnRate: pirouetteTurnRate });
             if (!played) {
                 return false;
