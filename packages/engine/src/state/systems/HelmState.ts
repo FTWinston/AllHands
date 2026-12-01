@@ -259,7 +259,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
 
     /**
      * Have the given card be the maneuver this ship is flying, until the time it ends. Any maneuver it was already flying ends here.
-     * Starting one soon enough after the last one finished adds a level of Momentum.
+     * Starting a Momentum card (one whose synergy provides or wants it) soon enough after the last maneuver finished, whatever that was, adds a level of Momentum.
      *
      * @param options.cutsShort Whether this maneuver cuts the one being flown short, and counts as that one ending: it adds a level of Momentum, as following on from it would,
      * rather than earning nothing as replacing a maneuver usually does. That only holds if the one it replaces was long enough to open the follow-on window
@@ -268,18 +268,22 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     setActiveManeuver(maneuver: CardCooldownState, options: { cutsShort?: boolean } = {}) {
         const currentTime = this.getGameState().currentTime;
         const replaced = this.activeManeuver;
-        const followsOn = replaced === null
+
+        // Only a Momentum card (one that builds or spends it) gains a level by following on: other styles' maneuvers don't quietly build it.
+        const synergy = getCardDefinition(maneuver.card.type).synergy;
+        const isMomentumCard = !!synergy?.provides?.includes('momentum') || !!synergy?.wants?.includes('momentum');
+        const followsOn = isMomentumCard && (replaced === null
             ? this.lastManeuverEndTime !== null && currentTime - this.lastManeuverEndTime <= momentumWindow
             : !!options.cutsShort
                 && !this.activeManeuverOpensFollowOn
-                && replaced.endTime - replaced.startTime >= momentumMinManeuverDuration;
+                && replaced.endTime - replaced.startTime >= momentumMinManeuverDuration);
 
         if (this.activeManeuver) {
             this.discardActiveManeuver();
         }
 
         this.activeManeuver = maneuver;
-        this.flyingSteadyPlatform = getCardDefinition(maneuver.card.type).synergy?.provides?.includes('steadyPlatform') ?? false;
+        this.flyingSteadyPlatform = synergy?.provides?.includes('steadyPlatform') ?? false;
         this.activeManeuverOpensFollowOn = !!options.cutsShort;
         this.markCardSlotted(maneuver.card);
 

@@ -37,6 +37,9 @@ type PatternDefinition = {
 
 const degrees = Math.PI / 180;
 
+/** How much bigger each pattern is flown than its definition below says: its speed and where it ends are both scaled by this, so it takes the same time. */
+const patternScale = 2;
+
 const patterns: Record<EvasivePatternType, PatternDefinition> = {
     // A loop to starboard: round through a whole circle, crossing its own path, then on the way it was going.
     patternAlpha: {
@@ -90,7 +93,9 @@ function headingAt(headings: PatternDefinition['headings'], progress: number) {
  * This is all that the pattern's path is: the engine flies these keyframes, and the helm's preview of a pattern draws them.
  */
 export function calculatePatternPath(pattern: EvasivePatternType, start: Position): PatternKeyframe[] {
-    const { headings, speed, end } = patterns[pattern];
+    const { headings } = patterns[pattern];
+    const speed = patterns[pattern].speed * patternScale;
+    const end = { forward: patterns[pattern].end.forward * patternScale, right: patterns[pattern].end.right * patternScale };
 
     // Work out the path in the ship's own terms, by flying at each heading for each step of the pattern.
     const local = [{ forward: 0, right: 0, heading: 0 }];

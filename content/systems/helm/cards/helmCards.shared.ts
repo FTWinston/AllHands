@@ -43,22 +43,22 @@ export const cards = defineCards({
         startFacing: CardMotionSegmentFacing.FinalVector,
         endFacing: CardMotionSegmentFacing.FinalVector,
         baseRotationSpeed: 1.25,
-        // Fast along the weave, as the path is over three times as long as the distance it covers
-        baseSpeed: 2.5,
-        // Fixed legs and width, so a longer move has more legs rather than a wider path
-        path: { shape: 'zigZag', legLength: 1.6, width: 2.5 },
-        minDistance: 4.5,
+        // Fast along the weave, as the path is longer than the distance it covers
+        baseSpeed: 1.6,
+        // Fixed legs and width, so a longer move has more legs rather than a wider path. Long, shallow legs, so the weave is gentle.
+        path: { shape: 'zigZag', legLength: 2.6, width: 1.8 },
+        minDistance: 5,
         parameters: { cost: 2, evasion: 25 },
     },
     sharpTurn: {
         targetType: 'location',
         system: 'helm',
         // Carry straight on the way the ship faces, without turning on the spot first, then turn hard onto the target and fly straight to it
-        path: { shape: 'sharpTurn', lead: 3, radius: 0.75 },
+        path: { shape: 'sharpTurn', lead: 5, radius: 0.75 },
         baseRotationSpeed: 1.25,
         baseSpeed: 1.5,
         minDistance: 3,
-        parameters: { cost: 2, evasion: 30 },
+        parameters: { cost: 2, evasion: 20 },
     },
     strafe: {
         targetType: 'location',
@@ -120,11 +120,11 @@ export const cards = defineCards({
     thrusterKick: {
         targetType: 'location',
         system: 'helm',
-        // A quick hop to a point ahead of the ship, turning as it goes rather than on the spot first
+        // A quick hop to a point ahead of the ship, or well off to one side, turning as it goes rather than on the spot first
         startFacing: CardMotionSegmentFacing.FinalVector,
         endFacing: CardMotionSegmentFacing.FinalVector,
-        turnWhileMoving: Math.PI / 4,
-        maxBearing: Math.PI / 4,
+        turnWhileMoving: Math.PI / 3,
+        maxBearing: Math.PI / 3,
         baseRotationSpeed: 1.5,
         baseSpeed: 2.5,
         minDistance: 4,
@@ -144,7 +144,8 @@ export const cards = defineCards({
         baseRotationSpeed: 1.5,
         baseSpeed: 2,
         minDistance: 3,
-        // speedPerMomentum: percentage of extra speed for each level of Momentum held; evasionPerMomentum: extra evasion for each level
+        // speedPerMomentum: percentage of extra speed for each level of Momentum held; evasionPerMomentum: extra evasion for each level.
+        // It spends all the Momentum, drawing a card for each level spent.
         parameters: { cost: 2, evasion: 10, speedPerMomentum: 25, evasionPerMomentum: 8 },
     },
     overdrive: {
@@ -166,8 +167,8 @@ export const cards = defineCards({
     snapRoll: {
         targetType: 'no-target',
         system: 'helm',
-        // Can only be played while another maneuver is being flown, which it cuts short, counting as that one ending.
-        // distance: how far the ship rolls sideways, in units; momentum: the levels of Momentum gained by playing it, as following on from the maneuver it cuts short would
+        // Can only be played while another maneuver is being flown, which it cuts short, counting as that one ending. The ship flips round to face back the way it's going.
+        // distance: how far the ship slides on as it flips, at most, in units; momentum: the levels of Momentum gained by playing it, as following on from the maneuver it cuts short would
         parameters: { cost: 1, evasion: 35, distance: 2, momentum: 1 },
     },
     drift: {
@@ -224,7 +225,6 @@ export const cards = defineCards({
         turnWhileMoving: 35 * Math.PI / 180,
         baseRotationSpeed: 1.25,
         baseSpeed: 1.75,
-        minDistance: 3,
         // momentum: the levels of Momentum gained by playing it
         parameters: { cost: 3, evasion: 30, momentum: 2 },
     },

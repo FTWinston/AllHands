@@ -162,15 +162,21 @@ export const FollowOn: Story = {
         followOn: { startTime: Date.now(), endTime: Date.now() + 600_000 },
         evasion: 0,
     },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByRole('button', { name: /follow on now/ })).toBeInTheDocument();
+    },
 };
 
-/** The ship is flying a maneuver, so the evasion beside Momentum is lit, with Momentum's bonus in it. */
+/** The ship is flying a maneuver, so the button that stops it shows the ship's evasion, with Momentum's bonus in it. */
 export const ManeuveringEvasion: Story = {
     args: {
         ...UI.args,
         momentumLevel: 2,
         activeManeuver: { startTime: Date.now(), endTime: Date.now() + 600_000, power: 2 },
         evasion: 36,
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByRole('button', { name: 'Stop maneuver, evasion 36%' })).toHaveTextContent('36%');
     },
 };
 
@@ -190,24 +196,17 @@ export const MomentumHelp: Story = {
     },
 };
 
-/** Pressing the Evasion readout explains it, and that a ship that isn't maneuvering has little or none. */
-export const EvasionHelp: Story = {
-    args: {
-        ...UI.args,
-        evasion: 6,
-        momentumLevel: 2,
-    },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await userEvent.click(canvas.getByRole('button', { name: /Evasion 6%, not maneuvering/ }));
-        await expect(await within(document.body).findByText(/little or none/)).toBeInTheDocument();
-    },
-};
-
-/** The ship has no Momentum, so there's nothing to drift with. */
+/** The ship has no Momentum, so there's no Momentum readout, and Drift, which needs some, is outlined in red. */
 export const NoMomentum: Story = {
     args: {
         ...UI.args,
         momentumLevel: 0,
+        cards: [
+            { id: 1, type: 'drift' },
+            { id: 2, type: 'slowAndSteady' },
+        ],
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).queryByRole('button', { name: /Momentum \d of/ })).toBeNull();
     },
 };

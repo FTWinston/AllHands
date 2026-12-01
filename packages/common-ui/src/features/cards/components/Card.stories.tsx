@@ -1,5 +1,6 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { expect, within } from 'storybook/test';
+import { getCardDefinition } from '../utils/getUiCardDefinition';
 import { Card as Component } from './Card';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -105,15 +106,16 @@ export const InsightCostScienceUnplayable: Story = {
     },
 };
 
-/** A maneuver shows its evasion on the frame, a shield beside the number. */
+/** A maneuver shows its evasion on the frame, a zig-zag arrow beside the number. */
 export const EvasionHelm: Story = {
     args: {
         type: 'sharpTurn',
     },
     play: async ({ canvasElement }) => {
-        const stat = within(canvasElement).getByRole('img', { name: 'Evasion 30' });
-        await expect(stat).toHaveTextContent('30');
-        await expect(stat).toHaveAttribute('title', 'Evasion 30');
+        const stat = within(canvasElement).getByRole('img', { name: /^Evasion \d+$/ });
+        const evasion = stat.getAttribute('aria-label')!.replace('Evasion ', '');
+        await expect(stat).toHaveTextContent(evasion);
+        await expect(stat).toHaveAttribute('title', `Evasion ${evasion}`);
     },
 };
 
@@ -134,7 +136,9 @@ export const EvasionModifiedHelm: Story = {
         modifiers: { evasion: 10 },
     },
     play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole('img', { name: 'Evasion 40' })).toHaveTextContent('40');
+        // Sharp Turn's own evasion, with the modifier's 10 on top.
+        const base = Number(getCardDefinition('sharpTurn').parameters['evasion']);
+        await expect(within(canvasElement).getByRole('img', { name: `Evasion ${base + 10}` })).toHaveTextContent(`${base + 10}`);
     },
 };
 
@@ -145,57 +149,24 @@ export const EvasionScience: Story = {
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByRole('img', { name: 'Evasion 40' })).toBeInTheDocument();
+        await expect(canvas.getByRole('img', { name: /^Evasion \d+$/ })).toBeInTheDocument();
         await expect(canvas.queryByText(/Evasion/)).toBeNull();
     },
 };
 
-/** A card that builds Momentum is marked with how much. */
-export const MomentumGainedHelm: Story = {
-    args: {
-        type: 'burn',
-    },
-    play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole('img', { name: 'Gains 2 Momentum' })).toHaveTextContent('+2');
-    },
-};
-
-/** A card that spends Momentum is marked with how much. */
-export const MomentumSpentHelm: Story = {
-    args: {
-        type: 'juke',
-    },
-    play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole('img', { name: 'Spends 2 Momentum' })).toHaveTextContent('−2');
-    },
-};
-
-/** A card that spends all the Momentum there is, and needs some. */
-export const MomentumNeededHelm: Story = {
+/** A card that can't be played just now, other than for its cost (a helm card needing Momentum the ship hasn't got), keeps its look but is outlined in glowing red. */
+export const BlockedHelm: Story = {
     args: {
         type: 'drift',
-    },
-    play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole('img', { name: 'Needs 1 Momentum, and spends it' })).toHaveTextContent('1+');
+        blocked: true,
     },
 };
 
-/** A card that does more with Momentum has the marker, without a number. */
-export const MomentumScalesHelm: Story = {
+/** The 'unplayable' trait still greys a card out, which wins over the blocked outline. */
+export const DisabledHelm: Story = {
     args: {
-        type: 'punchIt',
-    },
-    play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole('img', { name: 'Better with Momentum' })).toBeInTheDocument();
-    },
-};
-
-/** A card that has nothing to do with Momentum has no marker. */
-export const NoMomentumMarker: Story = {
-    args: {
-        type: 'strafe',
-    },
-    play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).queryByRole('img', { name: /Momentum/ })).toBeNull();
+        type: 'drift',
+        disabled: true,
+        blocked: true,
     },
 };

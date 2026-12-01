@@ -20,6 +20,7 @@ import { CrewHeader } from '../../header';
 import { findNearestEligibleShip, getShipTargetRelationship } from '../utils/findNearestEligibleShip';
 import { isHelmCardPlayable } from '../utils/isHelmCardPlayable';
 import { HelmSpaceMap } from './HelmSpaceMap';
+import { MomentumReadout } from './MomentumReadout';
 
 type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     power: number;
@@ -93,6 +94,7 @@ export const HelmDisplay = (props: Props) => {
                 <CrewHeader
                     crew="helm"
                     {...headerProps}
+                    extraIndicators={<MomentumReadout level={momentumLevel ?? 0} fade={momentumFade} followOn={followOn} />}
                 />
 
                 <HelmSpaceMap
@@ -105,8 +107,6 @@ export const HelmDisplay = (props: Props) => {
                     scienceTargetId={scienceTargetId}
                     activeManeuver={activeManeuver}
                     momentumLevel={momentumLevel}
-                    momentumFade={momentumFade}
-                    followOn={followOn}
                     evasion={evasion}
                     cancelManeuver={cancelManeuver}
                     weaponEffectsRef={weaponEffectsRef}
