@@ -281,7 +281,7 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    bringAbout: {
+    whipRound: {
         name: 'Whip Round',
         description: <>
             Spend all Momentum to snap round onto the target ship and hold it in your sights for
@@ -394,7 +394,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="radius" />
             {' '}
-            units from the target ship, swing half way round it (behind it, not across its front), facing it all the way, and stop on its far side. Draws a card.
+            units from the target ship, swing half way round it whichever way the ship is already going, facing it all the way, and stop on its far side, looking at the side of it opposite the one you started from. Draws a card.
         </>,
         image: <ExampleIcon />,
     },
