@@ -1,17 +1,18 @@
 import { EffectLevel } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
+import { default as MomentumIcon } from 'common-ui/icons/momentum.svg?react';
 import { effects as sharedEffects, momentumDecayInterval, momentumEvasionPerLevel, momentumWindow, momentumSpeedPerLevel, overdriveFlux, overdriveMomentum } from './helmEffects.shared';
 
 export const effects = defineUiEffects(sharedEffects, {
     momentum: {
         name: 'Momentum',
         description: <>
-            {`Each level makes every maneuver ${momentumSpeedPerLevel}% faster, and the ship ${momentumEvasionPerLevel}% harder to hit. Starting a maneuver within ${momentumWindow / 1000}s of finishing one adds a level. A hit on the ship takes one away, and sitting still loses one every ${momentumDecayInterval / 1000}s. Cards that spend it draw a card. Currently at level `}
+            {`Built by Momentum cards: starting one within ${momentumWindow / 1000}s of finishing a maneuver adds a level, and some add more. Each level makes every maneuver ${momentumSpeedPerLevel}% faster, and the ship ${momentumEvasionPerLevel}% harder to hit. A hit on the ship takes one away, and sitting still loses one every ${momentumDecayInterval / 1000}s. Cards that spend it draw a card. Currently at level `}
             <EffectLevel />
             .
         </>,
-        image: ExampleIcon,
+        image: MomentumIcon,
     },
     holdingSteady: {
         name: 'Holding Steady',

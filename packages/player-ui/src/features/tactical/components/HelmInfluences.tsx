@@ -14,11 +14,15 @@ const palettes = {
 };
 
 /**
- * A strip of whatever the helm is doing that changes how well the ship's weapons hit, or how much power tactical has, so that tactical can ask for it to be kept up, or stopped.
- * It takes no room while the helm isn't doing any such thing.
+ * Badges for whatever the helm is doing that changes how well the ship's weapons hit, or how much power tactical has, so that tactical can ask for it to be kept up, or stopped.
+ * They're laid over the top of the target panel's drawing, so they take no room, and nothing moves as they come and go.
  */
 export const HelmInfluences = (props: Props) => {
     const influences = getHelmInfluences(props, props.currentTargetId);
+
+    if (influences.length === 0) {
+        return null;
+    }
 
     return (
         <ul className={styles.influences} aria-label="Helm's effect on tactical">

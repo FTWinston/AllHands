@@ -45,44 +45,55 @@ export function calculateJukePath(start: Position, side: ManeuverSide, distance:
 }
 
 /** How long a Snap Roll takes, in milliseconds. */
-export const snapRollDuration = 700;
+export const snapRollDuration = 900;
 
-/** How fast a ship has to be going, in units a second, for a Snap Roll to be across its direction of travel rather than across the way it faces. */
+/** How fast a ship has to be going, in units a second, for a Snap Roll to flip it round to face back along its direction of travel rather than back the way it faces. */
 const snapRollMinSpeed = 0.1;
 
 /** The number of steps a Snap Roll's path is laid out in. It's smoothed between them, so this only needs to be enough for the ship to keep to an even pace. */
-const snapRollSteps = 5;
+const snapRollSteps = 8;
 
 /**
- * Work out the path of a Snap Roll: a quick roll the given distance to one side, across the ship's direction of travel (or across the way it faces, if it's hardly moving),
- * to whichever side is away from the given point, easing in and out and keeping the ship facing as it was throughout.
- * Unlike a Juke, which steps to the side the ship faces, it's across the way the ship is going, and the ship doesn't yaw.
- * Shared by the engine, which flies it, and the helm's preview of it, so that they agree.
+ * Work out the path of a Snap Roll: the ship flips round to face back the way it's going (or the way it faced, if it's hardly moving), while sliding on in that direction,
+ * slowing to a stop: it carries on at the speed it was going, but no further than the given distance. So it can shoot back at whatever it's leaving behind.
+ * It turns through whichever side the given point is on, so its nose swings past the nearest hostile ship rather than away from it, if it's to one side.
+ * Unlike a Juke, which steps aside, it carries on the way the ship was going. Shared by the engine, which flies it, and the helm's preview of it, so that they agree.
  *
  * @param velocity How the ship is moving just now, in units a second.
- * @param away Where to go away from, if anywhere: the nearest hostile ship. It goes to the starboard side if there's no point, or it's dead ahead or behind.
+ * @param towards Which side to turn through, if either: the nearest hostile ship. It turns to starboard if there's no point, or it's dead ahead or behind.
  */
-export function calculateSnapRollPath(start: Position, velocity: Vector2D, away: Vector2D | null | undefined, distance: number): MomentumManeuverKeyframe[] {
+export function calculateSnapRollPath(start: Position, velocity: Vector2D, towards: Vector2D | null | undefined, distance: number): MomentumManeuverKeyframe[] {
     // The way the ship is going (a ship points along (cos, -sin) of its angle), or the way it faces if it isn't going anywhere.
     const speed = Math.hypot(velocity.x, velocity.y);
-    const heading = speed > snapRollMinSpeed
+    const moving = speed > snapRollMinSpeed;
+    const heading = moving
         ? { x: velocity.x / speed, y: velocity.y / speed }
         : { x: Math.cos(start.angle), y: -Math.sin(start.angle) };
 
-    // Which side of that heading the point is on: its left is along (y, -x).
-    const left = { x: heading.y, y: -heading.x };
-    const leftness = away ? (away.x - start.x) * left.x + (away.y - start.y) * left.y : 0;
-    const sign = leftness < 0 ? 1 : -1;
+    // Slowing evenly to a stop from the speed it's going covers half the distance it would have at that speed.
+    const slide = moving ? Math.min(distance, speed * snapRollDuration / 1000 / 2) : 0;
+
+    // Facing back along the heading, as a ship's angle. A ship's left is along (-sin, -cos) of its angle, and turning left adds to its angle.
+    const endAngle = Math.atan2(heading.y, -heading.x);
+    const leftness = towards ? (towards.x - start.x) * -Math.sin(start.angle) + (towards.y - start.y) * -Math.cos(start.angle) : 0;
+    const turnLeft = leftness > 0;
+    let turn = clampAngle(endAngle - start.angle);
+    if (turnLeft && turn < 0) {
+        turn += Math.PI * 2;
+    } else if (!turnLeft && turn > 0) {
+        turn -= Math.PI * 2;
+    }
 
     const path: MomentumManeuverKeyframe[] = [];
     for (let step = 0; step <= snapRollSteps; step++) {
         const fraction = step / snapRollSteps;
-        const eased = fraction * fraction * (3 - 2 * fraction);
+        const slid = 1 - (1 - fraction) * (1 - fraction);
+        const turned = fraction * fraction * (3 - 2 * fraction);
         path.push({
             time: snapRollDuration * fraction,
-            x: start.x + left.x * sign * distance * eased,
-            y: start.y + left.y * sign * distance * eased,
-            angle: start.angle,
+            x: start.x + heading.x * slide * slid,
+            y: start.y + heading.y * slide * slid,
+            angle: clampAngle(start.angle + turn * turned),
         });
     }
 

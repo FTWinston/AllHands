@@ -5,6 +5,7 @@ import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType'
 import { FC, Fragment, useCallback, useContext, useMemo, useState } from 'react';
 import { RestrictedHeightText } from '../../../components/RestrictedHeightText';
 import crewStyles from '../../../CrewColors.module.css';
+import { default as EvasionIcon } from '../../../icons/evasion.svg?react';
 import { classNames } from '../../../utils/classNames';
 import { CardTargetIcon } from '../assets/cardTargetTypes';
 import { UICardDefinition } from '../types/UICardDefinition';
@@ -18,6 +19,8 @@ type Props = UICardDefinition & {
     className?: string;
     slotted?: boolean;
     disabled?: boolean;
+    /** A card that can't be played just now, for a reason other than its cost: shown as normal, but with a glowing red outline. */
+    blocked?: boolean;
     highlighted?: boolean;
     sufficientPower?: boolean;
     modifiers?: CardParametersBase;
@@ -40,6 +43,7 @@ export const CardDisplay: FC<Props> = (props) => {
                 styles.card,
                 crewStyles[props.system],
                 props.disabled ? styles.disabled : undefined,
+                props.blocked && !props.disabled ? styles.blocked : undefined,
                 props.sufficientPower === false ? styles.insufficientPower : undefined,
                 props.highlighted ? styles.highlighted : undefined,
                 isDamaged ? styles.damaged : undefined,
@@ -55,8 +59,6 @@ export const CardDisplay: FC<Props> = (props) => {
                 {props.slotted || props.parameters['insightCost'] === undefined ? null : <InsightCost />}
 
                 {props.slotted || props.parameters['evasion'] === undefined ? null : <EvasionStat />}
-
-                {props.slotted ? null : <MomentumMarker />}
 
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 
@@ -105,48 +107,8 @@ const EvasionStat: FC = () => {
 
     return (
         <div className={styles.evasion} role="img" aria-label={label} title={label}>
-            <svg className={styles.evasionIcon} viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2.5 20.5 5.5V12c0 4.6-3.4 8.2-8.5 9.9C6.9 20.2 3.5 16.6 3.5 12V5.5Z" />
-            </svg>
+            <EvasionIcon className={styles.evasionIcon} aria-hidden="true" />
             <Parameter name="evasion" />
-        </div>
-    );
-};
-
-/**
- * Marks a card that builds or spends Momentum, at the foot of the right of its picture, with how much where that's fixed.
- * Which cards do is read from their parameters, as the synergy tags that also say so are only known to the engine.
- */
-const MomentumMarker: FC = () => {
-    const gained = useParameterValue('momentum');
-    const spent = useParameterValue('momentumCost');
-    const needed = useParameterValue('minMomentum');
-    const speedScales = useParameterValue('speedPerMomentum') !== undefined;
-    const evasionScales = useParameterValue('evasionPerMomentum') !== undefined;
-
-    let amount: string | null = null;
-    let label: string;
-    if (gained !== undefined && gained > 0) {
-        amount = `+${gained}`;
-        label = `Gains ${gained} Momentum`;
-    } else if (spent !== undefined && spent > 0) {
-        amount = `−${spent}`;
-        label = `Spends ${spent} Momentum`;
-    } else if (needed !== undefined && needed > 0) {
-        amount = `${needed}+`;
-        label = `Needs ${needed} Momentum, and spends it`;
-    } else if (speedScales || evasionScales) {
-        label = 'Better with Momentum';
-    } else {
-        return null;
-    }
-
-    return (
-        <div className={styles.momentum} role="img" aria-label={label} title={label}>
-            <svg className={styles.momentumIcon} viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 5 12 12 3 19ZM12 5 21 12 12 19Z" />
-            </svg>
-            {amount}
         </div>
     );
 };

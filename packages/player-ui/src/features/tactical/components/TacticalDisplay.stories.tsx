@@ -300,7 +300,7 @@ export const ShotResults: Story = {
     },
 };
 
-/** The helm is flying an evasive pattern, which makes the weapons less accurate, and an Attack Run adds power. */
+/** The helm is flying an evasive pattern, which makes the weapons less accurate, and an Attack Run adds power: badges over the target's drawing, with the weapon slots staying put. */
 export const HelmHindersAccuracy: Story = {
     args: {
         ...ShotResults.args,
@@ -319,5 +319,16 @@ export const HelmHelpsAccuracy: Story = {
         shotResults: [],
         helmAccuracy: 20,
         helmEvasionIgnoredId: 'target1',
+    },
+};
+
+/** Every helm badge at once, which must fit over the target at phone width, clear of its sub-targets and Lock. */
+export const HelmEverything: Story = {
+    args: {
+        ...HelmHelpsAccuracy.args,
+        helmAttackRunPower: 1,
+        helmWorkedSideTargetId: 'target1',
+        helmWorkedSide: 'port',
+        helmWorkedSideAccuracy: 15,
     },
 };

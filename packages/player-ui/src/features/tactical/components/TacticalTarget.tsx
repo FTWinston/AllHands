@@ -3,6 +3,7 @@ import { GameObjectInfo, ScannedHullInfo, SubTargetInfo } from 'common-data/feat
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import colorPalettes from 'common-ui/ColorPalette.module.css';
 import { classNames } from 'common-ui/utils/classNames';
+import { ReactNode } from 'react';
 import { ContactLabel } from 'src/components/ContactLabel';
 import { TargetReadout } from 'src/components/TargetReadout';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
@@ -25,6 +26,8 @@ type Props = GameObjectInfo & {
     scannedHull?: ScannedHullInfo | null;
     /** How much Lock is held against this target. Zero for every target but the locked one. */
     lockLevel?: number;
+    /** Laid over the top of the ship's drawing, such as what the helm is doing that affects this target. */
+    overlay?: ReactNode;
 };
 
 export const TacticalTarget = (props: Props) => {
@@ -33,7 +36,8 @@ export const TacticalTarget = (props: Props) => {
             className={classNames(
                 styles.target,
                 colorPalettes.primary,
-                props.subTargets && props.subTargets.length > 0 ? styles.hasVulnerabilities : styles.noVulnerabilities
+                props.subTargets && props.subTargets.length > 0 ? styles.hasVulnerabilities : styles.noVulnerabilities,
+                props.lockLevel !== undefined && props.lockLevel > 0 ? styles.locked : undefined
             )}
         >
             <CardDropTarget
@@ -65,6 +69,8 @@ export const TacticalTarget = (props: Props) => {
                     className={styles.image}
                 />
             </div>
+
+            {props.overlay && <div className={styles.overlay}>{props.overlay}</div>}
 
             {props.lockLevel !== undefined && props.lockLevel > 0 && (
                 <TargetReadout label="Lock" side="start" className={styles.lockReadout}>

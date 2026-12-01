@@ -16,7 +16,6 @@ import { CrewHeader } from '../../header';
 import { useReportSelectedTarget } from '../hooks/useReportSelectedTarget';
 import { ShotResult } from '../utils/shotResults';
 import { canPlayOnWeapon } from '../utils/weaponCards';
-import { HelmInfluences } from './HelmInfluences';
 import { ShotToasts } from './ShotToasts';
 import { TacticalTargetList } from './TacticalTargetList';
 import { WeaponSlots } from './WeaponSlots';
@@ -115,6 +114,14 @@ export const TacticalDisplay = (props: Props) => {
                     contactLabels={contactLabels}
                     lockTargetId={lockTargetId}
                     lockLevel={lockLevel}
+                    helmInfluence={{
+                        accuracy: helmAccuracy,
+                        evasionIgnoredId: helmEvasionIgnoredId,
+                        attackRunPower: helmAttackRunPower,
+                        workedSideTargetId: helmWorkedSideTargetId,
+                        workedSide: helmWorkedSide,
+                        workedSideAccuracy: helmWorkedSideAccuracy,
+                    }}
                 />
 
                 <ShotToasts
@@ -122,16 +129,6 @@ export const TacticalDisplay = (props: Props) => {
                     currentTargetId={currentTarget?.id ?? null}
                     getTargetName={getTargetName}
                     persistent={persistentShotResults}
-                />
-
-                <HelmInfluences
-                    accuracy={helmAccuracy}
-                    evasionIgnoredId={helmEvasionIgnoredId}
-                    attackRunPower={helmAttackRunPower}
-                    workedSideTargetId={helmWorkedSideTargetId}
-                    workedSide={helmWorkedSide}
-                    workedSideAccuracy={helmWorkedSideAccuracy}
-                    currentTargetId={currentTarget?.id ?? null}
                 />
 
                 <WeaponSlots

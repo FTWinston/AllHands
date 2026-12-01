@@ -2,6 +2,7 @@ import { Meta, StoryObj } from '@storybook/react';
 import { getDefaultSystemSide, getSideAspect } from 'common-data/features/ships/types/SystemSide';
 import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import crewStyles from 'common-ui/CrewColors.module.css';
+import { HelmInfluences as HelmInfluencesComponent } from './HelmInfluences';
 import { TacticalTarget as Component } from './TacticalTarget';
 
 const meta: Meta<typeof Component> = {
@@ -87,6 +88,14 @@ export const Locked: Story = {
     args: {
         ...ScannedHull.args,
         lockLevel: 3,
+    },
+};
+
+/** What the helm is doing, laid over the top of the drawing, with Lock held and the hull scanned: none of it is covered, and it doesn't move anything. */
+export const HelmInfluences: Story = {
+    args: {
+        ...Locked.args,
+        overlay: <HelmInfluencesComponent accuracy={20} evasionIgnoredId="Enemy-01" attackRunPower={1} workedSideTargetId="Enemy-01" workedSide="port" workedSideAccuracy={15} currentTargetId="Enemy-01" />,
     },
 };
 

@@ -12,6 +12,11 @@
   filter: grayscale(0.85) brightness(0.55);
 }
 
+.blocked {
+  border-color: var(--danger-light) !important;
+  box-shadow: 0 0 0.8em 0.4em color-mix(in srgb, var(--danger-light) 60%, transparent);
+}
+
 .image {
   /* Placed explicitly, so the rarity marker can share its grid cell. */
   grid-row: 1;
@@ -46,14 +51,14 @@
   line-height: 1em;
 }
 
-.card:not(.disabled, .insufficientPower, .damaged):hover {
+.card:not(.disabled, .insufficientPower, .damaged, .blocked):hover {
   border-color: var(--grey-lightest);
   .name {
     color: var(--grey-lightest);
   }
 }
 
-.card:not(.disabled, .insufficientPower, .damaged).highlighted {
+.card:not(.disabled, .insufficientPower, .damaged, .blocked).highlighted {
   border-color: var(--primary-light);
   box-shadow: 0 0 0.8em 0.5em color-mix(in srgb, var(--primary-light) 65%, transparent);
   .name {
@@ -150,8 +155,8 @@
   border-color: var(--energy-mid);
 }
 
-/* The stats at the foot of the picture, either side of the rarity marker, which hang half over its bottom edge the same way. */
-.evasion, .momentum {
+/* The evasion stat at the foot of the left of the picture, beside the rarity marker, which hangs half over its bottom edge the same way. */
+.evasion {
   grid-row: 1;
   grid-column: 1;
   align-self: end;
@@ -181,23 +186,8 @@
 .evasionIcon {
   width: 1em;
   height: 1em;
-  fill: var(--energy-mid);
-  stroke: var(--energy-light);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.momentum {
-  justify-self: end;
-  margin-right: 0.3em;
-  color: var(--primary-lightest);
-  border-color: var(--primary-mid);
-}
-
-.momentumIcon {
-  width: 0.9em;
-  height: 0.9em;
-  fill: var(--primary-light);
+  flex-shrink: 0;
+  color: var(--energy-light);
 }
 
 /* Centred on the card's top border, just right of the power cost, and shaped like a lit pip of science's Insight meter. */

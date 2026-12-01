@@ -2,6 +2,8 @@ import { IArray } from '@colyseus/react';
 import { GameObjectInfo, RelationshipViewer, ScannedHullInfo, TargetSubTargets } from 'common-data/features/space/types/GameObjectInfo';
 import { getDisplayRelationship } from 'common-data/features/space/utils/getDisplayRelationship';
 import { HorizontalScroll } from 'common-ui/components/HorizontalScroll';
+import { HelmInfluenceState } from '../utils/helmInfluence';
+import { HelmInfluences } from './HelmInfluences';
 import { TacticalTarget } from './TacticalTarget';
 import styles from './TacticalTargetList.module.css';
 
@@ -19,10 +21,12 @@ type Props = {
     lockTargetId: string;
     /** How many levels of Lock are held against that ship. */
     lockLevel: number;
+    /** What the helm is doing that affects the weapons or power, shown over whichever target it applies to. */
+    helmInfluence?: HelmInfluenceState;
 };
 
 export const TacticalTargetList = (props: Props) => {
-    const { targets, targetAspect, subTargetsByTarget, scannedHull, onVisibleTargetChange, contactLabels, viewer, lockTargetId, lockLevel } = props;
+    const { targets, targetAspect, subTargetsByTarget, scannedHull, onVisibleTargetChange, contactLabels, viewer, lockTargetId, lockLevel, helmInfluence } = props;
 
     // Handler for HorizontalScroll's onScrollFractionChange
     const handleScrollFractionChange = (fraction: number) => {
@@ -61,6 +65,7 @@ export const TacticalTargetList = (props: Props) => {
                         targetAspect={targetAspect}
                         totalTargets={targets.length}
                         lockLevel={lockTargetId === target.id ? lockLevel : 0}
+                        overlay={helmInfluence && <HelmInfluences {...helmInfluence} currentTargetId={target.id} />}
                     />
                 </li>
             ))}
