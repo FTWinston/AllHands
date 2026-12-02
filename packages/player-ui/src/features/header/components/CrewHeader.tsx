@@ -1,4 +1,5 @@
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { Cooldown } from 'common-data/types/Cooldown';
 import { Button } from 'common-ui/components/Button';
 import { default as AntimatterIcon } from 'common-ui/icons/antimatter.svg?react';
@@ -56,6 +57,7 @@ export const CrewHeader: FC<Props> = (props) => {
                                 <PowerIcon />
                                 {' '}
                                 is not consumed by playing cards, and is controlled by the Engineer.
+                                {props.crew === 'helm' && ` Each level above a maneuver's cost makes it ${helmSpeedPerSparePower}% faster.`}
                             </>
                         )}
                     />
