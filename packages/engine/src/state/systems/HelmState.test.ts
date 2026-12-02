@@ -1,3 +1,4 @@
+import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { CardState } from 'src/state/CardState';
 import { PlayerShip } from 'src/state/PlayerShip';
 import { shipSetup, setupGameRoom } from 'src/testUtils';
@@ -125,6 +126,37 @@ function createShip() {
 
     return { state, ship, helm, run, flyAhead, weaveAhead, runUntilManeuverEnds, momentum };
 }
+
+describe('Helm power', () => {
+    it('makes a maneuver 10% faster, at moving and turning, for each level above its cost', () => {
+        expect(helmSpeedPerSparePower).toBe(10);
+        const durations = new Map<number, number>();
+        for (const power of [1, 2, 3, 5]) {
+            const { helm, flyAhead } = createShip();
+            helm.adjustPowerLevel(power - helm.powerLevel);
+            expect(helm.getManeuverSpeedMultiplier(1)).toBeCloseTo(1 + (power - 1) / 10);
+            expect(helm.getManeuverTurnMultiplier(1)).toBeCloseTo(1 + (power - 1) / 10);
+
+            // Slow & Steady (costing 1) comes round onto the point behind as it goes, so this times both turning and moving.
+            expect(flyAhead(-6)).toBe(true);
+            durations.set(power, helm.activeManeuver!.endTime - helm.activeManeuver!.startTime);
+        }
+
+        const noneToSpare = durations.get(1)!;
+        expect(durations.get(2)).toBeCloseTo(noneToSpare / 1.1, -1);
+        expect(durations.get(3)).toBeCloseTo(noneToSpare / 1.2, -1);
+        expect(durations.get(5)).toBeCloseTo(noneToSpare / 1.4, -1);
+    });
+
+    it('gives nothing for power that a card needs', () => {
+        const { helm } = createShip();
+        helm.adjustPowerLevel(2 - helm.powerLevel);
+
+        expect(helm.getManeuverSpeedMultiplier(2)).toBe(1);
+        expect(helm.getManeuverSpeedMultiplier(3)).toBe(1);
+        expect(helm.getManeuverTurnMultiplier(3)).toBe(1);
+    });
+});
 
 describe('Momentum', () => {
     it('is gained by starting a Momentum card within 2s of the last maneuver finishing, whatever that was', () => {
@@ -287,6 +319,8 @@ describe('Momentum', () => {
     it('is lost a level at a time, every 3s that the ship sits still, but not while it keeps flying, however long the flight', () => {
         const { run, helm, flyAhead, runUntilManeuverEnds, momentum } = createShip();
         expect(momentumDecayInterval).toBe(3000);
+        // Slow & Steady costs 1: with no power to spare, nothing but Momentum speeds it up.
+        helm.adjustPowerLevel(1 - helm.powerLevel);
 
         flyAhead(6);
         helm.adjustEffectLevel('momentum', 3);
@@ -427,12 +461,13 @@ describe('Momentum', () => {
 
     it('makes each maneuver 10% faster per level', () => {
         const { helm, flyAhead, runUntilManeuverEnds } = createShip();
+        helm.adjustPowerLevel(1 - helm.powerLevel);
 
-        // Slow & Steady flies at 0.75 units a second, once it's got up to speed: from slow, over 2 seconds, which loses it most of a second.
+        // Slow & Steady flies at 0.68 units a second, once it's got up to speed: from slow, over 2 seconds, which loses it most of a second.
         flyAhead(6);
         const unhurried = helm.activeManeuver!.endTime - helm.activeManeuver!.startTime;
-        expect(unhurried).toBeGreaterThan(8500);
-        expect(unhurried).toBeLessThan(9100);
+        expect(unhurried).toBeGreaterThan(9300);
+        expect(unhurried).toBeLessThan(9900);
         helm.adjustEffectLevel('momentum', 2);
         expect(helm.maneuverSpeedMultiplier).toBeCloseTo(1.2);
         runUntilManeuverEnds();
@@ -444,6 +479,15 @@ describe('Momentum', () => {
 
         helm.removeEffect('momentum', 'expired');
         expect(helm.maneuverSpeedMultiplier).toBe(1);
+    });
+
+    it('adds to the speed that helm power to spare gives, but only at moving, not at turning', () => {
+        const { helm } = createShip();
+        helm.adjustPowerLevel(4 - helm.powerLevel);
+        helm.adjustEffectLevel('momentum', 2);
+
+        expect(helm.getManeuverSpeedMultiplier(1)).toBeCloseTo(1 + 0.3 + 0.2);
+        expect(helm.getManeuverTurnMultiplier(1)).toBeCloseTo(1.3);
     });
 
     it('is cleared away after an encounter', () => {

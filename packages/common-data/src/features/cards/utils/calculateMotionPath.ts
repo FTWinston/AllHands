@@ -10,8 +10,10 @@ export type MotionPathKeyframe = Position & {
 };
 
 export type MotionPathOptions = {
-    /** Scales the card's base speed (momentum, for one, speeds some maneuvers up). 1 if not given. */
+    /** Scales how fast the ship moves (Momentum, and helm power above the card's cost). 1 if not given. It doesn't change the route's shape. */
     speedMultiplier?: number;
+    /** Scales how fast the ship turns on the spot before it sets off (helm power above the card's cost). 1 if not given. */
+    turnMultiplier?: number;
     /** Where the hostile ship closest to the ship is when the maneuver starts, if there is one. Broadside turns side-on towards it, Slingshot swings round it, and Sweep finishes facing it. */
     hostilePosition?: Vector2D | null;
 };
@@ -129,14 +131,13 @@ export function calculateMotionPath(
         }
     }
 
-    // TODO: apply helm power (or other ship rotation modifiers) to the rotation speed here.
     // Turning on the spot eases in and out, so the ship comes smoothly to rest facing the way it's about to set off. It's kept to the same time.
     let time = 0;
     if (route.rotateTo !== undefined && cardDefinition.baseRotationSpeed > 0) {
         const turn = getTurnBetween(start.angle, route.rotateTo, cardDefinition.turnDirection);
 
         if (Math.abs(turn) > 0.001) {
-            time = (Math.abs(turn) / Math.PI / cardDefinition.baseRotationSpeed) * 4000; // 4 seconds to rotate 180 degrees.
+            time = (Math.abs(turn) / Math.PI / cardDefinition.baseRotationSpeed) * 4000 / (options.turnMultiplier ?? 1); // 4 seconds to rotate 180 degrees, before the turn multiplier.
 
             // Plenty of steps, each well under half a turn, so none of them can be flown the short way round instead.
             const steps = Math.max(2, Math.ceil(time / keyframeInterval));
@@ -151,7 +152,6 @@ export function calculateMotionPath(
         }
     }
 
-    // TODO: apply helm power (or other ship movement modifiers) to the base speed here.
     const speed = cardDefinition.baseSpeed * (options.speedMultiplier ?? 1);
     if (totalDistance > 0.001 && speed > 0) {
         // A route that times itself is sped up or slowed down as a whole, so its shape doesn't change with the speed (and matches the helm's preview, which doesn't know it).

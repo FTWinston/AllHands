@@ -427,6 +427,8 @@ With a simulated crew, on a few random seeds, so treat these as rough. Two seeds
 
 **Since the review changes** (an AI goes for its target's hull about half the time, cards are damaged in a random order, a damaged weapon leaves its slot, an AI unloads a weapon it can't use), on seeds 3, 7, 11, 13 and 17: a crew that does nothing loses *Marrow* at 87 to 124 seconds, every time; one that stays alongside with shields extended gets it there every time, ending with none of its own shield on all five.
 
+**Since helm power counts** (each level above a card's cost makes a manoeuvre 10% faster), harriers, on 3 helm power, fly and turn about 10% faster than before. Across seeds 1 to 12, staying alongside then got *Marrow* there on 6 seeds, not 9, and an idle crew lost it on all 12, not 10. Harriers now play at skill 0.55, not 0.6, which brings both back to 9 and 10. The balance tests use seeds 8 and 9, on which the two plans come out differently.
+
 So extending shields alone is just about enough, and driving harriers off is what makes it comfortable. What a real crew manages, with a card that costs 3 power and a helm that has to keep within 4 units, is the thing to playtest.
 
 ### Still to check, by playing it

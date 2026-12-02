@@ -1,6 +1,7 @@
 import { type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { getSideDirection, SystemSide } from 'common-data/features/ships/types/SystemSide';
+import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { HelmSystemInfo, SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Position } from 'common-data/features/space/types/Position';
 import { clampAngle, determineAngle, parseVector } from 'common-data/features/space/utils/vectors';
@@ -150,9 +151,27 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         return Math.max(0, (this.activeManeuver?.card?.getParameter('evasion') ?? 0) + this.evasionModifier);
     }
 
-    /** What to multiply the speed of a maneuver that's starting by. */
+    /** What Momentum and other effects multiply how fast a maneuver moves by. See `getManeuverSpeedMultiplier` for helm power as well. */
     get maneuverSpeedMultiplier(): number {
         return Math.max(0.1, 1 + this.maneuverSpeedModifier / 100);
+    }
+
+    /** How much faster, in percent, the helm's power makes a maneuver of the given cost move and turn: for each level it has above the cost. */
+    private getSparePowerSpeedModifier(cost: number): number {
+        return Math.max(0, this.powerLevel - cost) * helmSpeedPerSparePower;
+    }
+
+    /**
+     * What to multiply how fast a maneuver of the given cost moves by: Momentum and other effects, and each level of helm power above the cost,
+     * so a cheap maneuver flown with plenty of power is a fast one.
+     */
+    getManeuverSpeedMultiplier(cost: number): number {
+        return Math.max(0.1, 1 + (this.maneuverSpeedModifier + this.getSparePowerSpeedModifier(cost)) / 100);
+    }
+
+    /** What to multiply how fast a maneuver of the given cost turns by: only each level of helm power above the cost, as Momentum and other effects only speed up moving. */
+    getManeuverTurnMultiplier(cost: number): number {
+        return 1 + this.getSparePowerSpeedModifier(cost) / 100;
     }
 
     update(currentTime: number) {

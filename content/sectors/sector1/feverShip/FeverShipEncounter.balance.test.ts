@@ -74,24 +74,36 @@ function shootAt(ship: PlayerShip, ostler: AiShip, systems: CrewRoleName[], weap
 /** What a played-out Fever Ship comes to, which says whether it's tuned right, rather than whether it works. */
 describe('FeverShipEncounter balance', () => {
     const idleRuns = (['helm', 'science', 'engineer'] as const).flatMap(infected => [3, 7, 11, 13, 17].map(seed => [infected, seed] as const));
-    const idleOutcomes: ReturnType<typeof run>['outcome'][] = [];
+    const idleRunsSeen: { destroyed: boolean; wentForSystems: boolean }[] = [];
 
     it.each(idleRuns)('a crew that does nothing loses most of its shields to her strips in four minutes, and sometimes the ship (%s infected, seed %i)', (infected, seed) => {
-        const { state, ship } = createFeverShip(infected, { seed });
+        const { state, ship, ostler } = createFeverShip(infected, { seed });
         const startingShield = ship.hullState.shield;
+        // Going for its hull, she fires plain shots and never has a system in mind.
+        let wentForSystems = false;
 
-        const { outcome } = run(state, 240_000);
-        idleOutcomes.push(outcome);
+        const { outcome } = run(state, 240_000, () => {
+            wentForSystems ||= ostler.ai.blackboard.focusSystem !== null;
+        });
+        idleRunsSeen.push({ destroyed: outcome === 'crew destroyed', wentForSystems });
 
         expect([null, 'crew destroyed']).toContain(outcome);
         expect(outcome === 'crew destroyed' ? 0 : ship.hullState.shield).toBeLessThan(startingShield / 2);
     });
 
+    // An idle crew is always destroyed in the end, at anything from 100 to 330 seconds. Which side of four minutes it falls is decided by a coin:
+    // whether she goes for its hull or its systems, an even chance each time she takes a target. Going for its hull, 23 runs of 27 were over inside four minutes;
+    // going for its systems, 6 of 33 (seeds 1 to 20, three cases each). So how many of these 15 end inside four minutes follows how many times the coin came up hull,
+    // and is about half: it's whether each run went the way of its coin that says the encounter is tuned as it should be.
     it('a crew that does nothing is destroyed in some of those runs: those where she goes for its hull rather than its tactical system', () => {
-        const destroyed = idleOutcomes.filter(outcome => outcome === 'crew destroyed').length;
+        const forHull = idleRunsSeen.filter(seen => !seen.wentForSystems);
+        const forSystems = idleRunsSeen.filter(seen => seen.wentForSystems);
+        const destroyed = (runs: typeof idleRunsSeen) => runs.filter(seen => seen.destroyed).length;
 
-        expect(destroyed).toBeGreaterThanOrEqual(3);
-        expect(destroyed).toBeLessThan(idleRuns.length / 2);
+        expect(forHull.length).toBeGreaterThan(0);
+        expect(forSystems.length).toBeGreaterThan(0);
+        expect(destroyed(forHull)).toBeGreaterThan(forHull.length / 2);
+        expect(destroyed(forSystems)).toBeLessThan(forSystems.length / 2);
     });
 
     it('science gets a new scan card every six seconds, on top of the one it starts with', () => {

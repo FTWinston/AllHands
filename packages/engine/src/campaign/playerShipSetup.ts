@@ -15,7 +15,7 @@ export const playerShipSetup: PlayerShipSetupInfo = {
         initialHandSize: 0,
     },
     helm: {
-        cards: ['slowAndSteady', 'pivot', 'strafe', 'zigZag', 'zigZag', 'sweep', 'burn', 'lockOn'],
+        cards: ['slowAndSteady', 'pivot', 'strafe', 'broadside', 'zigZag', 'sweep', 'burn', 'lockOn'],
         maxPowerLevel: 5,
         initialHandSize: 1,
     },

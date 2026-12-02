@@ -87,7 +87,7 @@ describe('SlowBoatEncounter balance', () => {
         expect(harriers.every(harrier => harrier.ai.commander.isWithdrawing)).toBe(true);
     });
 
-    it.each([7, 11])('a crew that does nothing loses the clinic ship before it gets there (seed %i)', (seed) => {
+    it.each([8, 9])('a crew that does nothing loses the clinic ship before it gets there (seed %i)', (seed) => {
         const { state } = createSlowBoat(seed);
 
         const { hails } = runCrossing(state);
@@ -97,7 +97,7 @@ describe('SlowBoatEncounter balance', () => {
         expect(hails.some(line => line.startsWith('Shields'))).toBe(true);
     });
 
-    it.each([7, 11])('a crew that stays close with its shields extended gets it there, at the cost of its own shields (seed %i)', (seed) => {
+    it.each([8, 9])('a crew that stays close with its shields extended gets it there, at the cost of its own shields (seed %i)', (seed) => {
         const { state, ship, marrow } = createSlowBoat(seed);
         const ownShield = ship.hullState.shield;
 

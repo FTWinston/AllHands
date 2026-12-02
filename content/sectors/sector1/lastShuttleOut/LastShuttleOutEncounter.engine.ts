@@ -45,7 +45,7 @@ const launchCallMaxDelayMs = 3000;
 export const fragmentWaves = [3, 3, 4, 4, 4, 5] as const;
 export const liveInWave = [1, 1, 2, 2, 2, 3] as const;
 /** How far from the middle of its shuttle's lane each fragment arrives. They come from either side of the lane, never from along it. */
-export const fragmentSpawnDistance = 30;
+export const fragmentSpawnDistance = 29;
 /** How far either side of square on to its lane a fragment can come from. */
 const fragmentSpread = Math.PI / 4;
 /** How far along its lane from the middle a dead fragment can cross it. */
