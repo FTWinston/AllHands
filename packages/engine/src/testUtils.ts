@@ -12,6 +12,7 @@ import { GameRoom } from 'src/classes/GameRoom';
 import { PlayerShip } from 'src/state/PlayerShip';
 import { getPlayerShips } from 'src/utils/shipQueries';
 import { beforeAll, afterAll, beforeEach } from 'vitest';
+import type { IArray } from '@colyseus/react';
 import type { IRandom } from 'common-data/types/IRandom';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 import type { GameState } from 'src/state/GameState';
@@ -96,6 +97,144 @@ export function seededRandom(seed: number): Random {
         t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     });
+}
+
+type DrawMethod = 'getBoolean' | 'getFloat' | 'getInt';
+
+/**
+ * A random source for tests that need a particular outcome, so the test says what it is rather than finding a seed that happens to give it.
+ *
+ * Every draw is answered by a rule that says what that kind of decision returns, or else by the fallback, which by default is
+ * "the minimum": the lowest float or int, the first item picked, nothing shuffled, and a boolean only when it's certain (so an accuracy 100 shot hits). So a test only specifies the decisions it
+ * cares about, and the others, and how many random numbers anything draws or in what order, can change without affecting it.
+ *
+ * - `booleans` answers every `getBoolean`, either with a fixed value or from the chance asked about, which identifies the decision.
+ * - `floats` answers every `getFloat` from the range asked about, e.g. its middle.
+ * - `picking` makes `pick` choose the first item satisfying a predicate, in calls where there is one. Rules are tried in the order added.
+ * - `shuffling` says how `shuffle` reorders what it's given, which is otherwise left as it is.
+ * - `queue` gives the next few answers to one method's draws, then falls back again once it runs out, so an extra draw can't break it.
+ *
+ * ```ts
+ * new TestRandom().booleans(chance => chance === HULL_FOCUS_CHANCE).picking<ShipSystem>(system => system === 'helm')
+ * ```
+ */
+export class TestRandom implements IRandom {
+    private booleanRule: boolean | ((chanceOfTrue: number) => boolean) | undefined;
+    private floatRule: ((min: number, max: number) => number) | undefined;
+    private shuffleRule: ((items: unknown[]) => void) | undefined;
+    private readonly pickRules: ((value: never) => boolean)[] = [];
+    private readonly queues: Record<DrawMethod, number[]> = { getBoolean: [], getFloat: [], getInt: [] };
+
+    constructor(private readonly fallback: IRandom = new MinimumRandom()) {
+    }
+
+    /** Answers `getBoolean` with this, or with what it returns for the chance of true being asked about. Queued answers take priority. */
+    booleans(answer: boolean | ((chanceOfTrue: number) => boolean)): this {
+        this.booleanRule = answer;
+        return this;
+    }
+
+    /** Answers `getFloat` with what this returns for the range being asked about, e.g. `(min, max) => (min + max) / 2`. Queued answers take priority. */
+    floats(answer: (min: number, max: number) => number): this {
+        this.floatRule = answer;
+        return this;
+    }
+
+    /** Makes `pick` choose the first item that satisfies this, whenever one does. Otherwise it's left to the next rule, then the fallback. */
+    picking<T>(matches: (value: T) => boolean): this {
+        this.pickRules.push(matches as (value: never) => boolean);
+        return this;
+    }
+
+    /** Makes `shuffle` reorder its items in place with this, e.g. `items => items.reverse()`. */
+    shuffling(reorder: (items: unknown[]) => void): this {
+        this.shuffleRule = reorder;
+        return this;
+    }
+
+    /** Answers this method's next draws with these, in turn. Booleans are 1 for true, 0 for false. Once they've run out, it's back to the usual rules. */
+    queue(method: DrawMethod, ...answers: (number | boolean)[]): this {
+        this.queues[method].push(...answers.map(Number));
+        return this;
+    }
+
+    getBoolean(chanceOfTrue: number): boolean {
+        const queued = this.queues.getBoolean.shift();
+        if (queued !== undefined) {
+            return queued !== 0;
+        }
+        if (this.booleanRule === undefined) {
+            return this.fallback.getBoolean(chanceOfTrue);
+        }
+        return typeof this.booleanRule === 'function' ? this.booleanRule(chanceOfTrue) : this.booleanRule;
+    }
+
+    getFloat(min: number, max: number): number {
+        const queued = this.queues.getFloat.shift();
+        if (queued !== undefined) {
+            return queued;
+        }
+        return this.floatRule ? this.floatRule(min, max) : this.fallback.getFloat(min, max);
+    }
+
+    getInt(maxExclusive: number): number {
+        return this.queues.getInt.shift() ?? this.fallback.getInt(maxExclusive);
+    }
+
+    pick<T>(values: IArray<T>): T {
+        for (const matches of this.pickRules) {
+            const match = [...values].find(value => matches(value as never));
+            if (match !== undefined) {
+                return match;
+            }
+        }
+        return this.fallback.pick(values);
+    }
+
+    insert<T>(array: IArray<T>, value: T): void {
+        this.fallback.insert(array, value);
+    }
+
+    delete<T>(values: IArray<T>): T {
+        return this.fallback.delete(values);
+    }
+
+    shuffle(items: IArray<unknown>): void {
+        if (this.shuffleRule) {
+            this.shuffleRule(items as unknown as unknown[]);
+        } else {
+            this.fallback.shuffle(items);
+        }
+    }
+}
+
+/** The default fallback of a `TestRandom`: the lowest of every float and int, the first item picked, nothing shuffled, and a boolean true only when its chance is 1 or more. */
+class MinimumRandom implements IRandom {
+    getBoolean(chanceOfTrue: number) {
+        return chanceOfTrue >= 1;
+    }
+
+    getFloat(min: number) {
+        return min;
+    }
+
+    getInt() {
+        return 0;
+    }
+
+    pick<T>(values: IArray<T>): T {
+        return values[0];
+    }
+
+    insert<T>(array: IArray<T>, value: T) {
+        (array as unknown as T[]).push(value);
+    }
+
+    delete<T>(values: IArray<T>): T {
+        return (values as unknown as T[]).pop() as T;
+    }
+
+    shuffle() { }
 }
 
 /** Creates the player faction, one player ship per count, and a started campaign (in its first sector intro) on the state. */

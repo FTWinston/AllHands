@@ -1,27 +1,14 @@
-import { IRandom } from 'common-data/types/IRandom';
 import { AiShip } from 'src/state/AiShip';
 import { EngineerState } from 'src/state/systems/engineer/EngineerState';
-import { shipSetup, setupGameRoom } from 'src/testUtils';
+import { shipSetup, setupGameRoom, TestRandom } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
 import { createBlackboard, resolveAiConfig } from '../types';
 import { EngineerOfficer } from './EngineerOfficer';
 
-function fixedRandom(): IRandom {
-    return {
-        getFloat: () => 0, getBoolean: () => false, getInt: () => 0,
-        pick: values => values[0],
-        insert: (array, value) => {
-            (array as unknown as unknown[]).push(value);
-        },
-        delete: values => (values as unknown as unknown[]).pop() as never,
-        shuffle: () => {},
-    };
-}
-
 const rooms = setupGameRoom();
 
 function createWorld(engineerCards: string[]) {
-    const state = rooms.createState(fixedRandom());
+    const state = rooms.createState(new TestRandom());
     state.initFactions([{ id: 'raiders' }], 'raiders');
     const setup = { ...shipSetup('raiders'), goal: { type: 'search-and-destroy' as const }, skill: 1 };
     setup.engineer = { ...setup.engineer, cards: engineerCards as never, initialHandSize: engineerCards.length };

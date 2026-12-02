@@ -1,30 +1,17 @@
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { parseVector, distance } from 'common-data/features/space/utils/vectors';
-import { IRandom } from 'common-data/types/IRandom';
 import { AiShip } from 'src/state/AiShip';
 import { CardState } from 'src/state/CardState';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
-import { shipSetup, setupGameRoom } from 'src/testUtils';
+import { shipSetup, setupGameRoom, TestRandom } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
 import { createBlackboard, resolveAiConfig } from '../types';
 import { HelmOfficer } from './HelmOfficer';
 
-function fixedRandom(): IRandom {
-    return {
-        getFloat: () => 0, getBoolean: () => false, getInt: () => 0,
-        pick: values => values[0],
-        insert: (array, value) => {
-            (array as unknown as unknown[]).push(value);
-        },
-        delete: values => (values as unknown as unknown[]).pop() as never,
-        shuffle: () => {},
-    };
-}
-
 const rooms = setupGameRoom();
 
 function createWorld(helmCards: string[], targetDistance: number) {
-    const state = rooms.createState(fixedRandom());
+    const state = rooms.createState(new TestRandom());
     state.initFactions([
         { id: 'player' },
         { id: 'raiders', relations: { player: RelationshipType.Hostile } },
