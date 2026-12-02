@@ -6,9 +6,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CardInstance } from 'common-data/features/cards/types/CardInstance';
 
 const deliveredCards: Snapshot<CardInstance>[] = [
-    { id: 301, type: 'extendedRange' },
-    { id: 302, type: 'projectileManoeuvrability' },
-    { id: 303, type: 'highYield' },
+    { id: 301, type: 'steadyFire' },
+    { id: 302, type: 'ionicSurge' },
+    { id: 303, type: 'weaponOvercharge' },
 ];
 
 const meta: Meta<typeof Component> = {
@@ -49,7 +49,7 @@ export const ChooseOne: Story = {
         // A card's Take button only shows once it's focused.
         await expect(canvas.queryByRole('button', { name: 'Take' })).not.toBeInTheDocument();
 
-        await userEvent.click(canvas.getByText('Projectile Manoeuvrability'));
+        await userEvent.click(canvas.getByText('Ionic Surge'));
         await userEvent.click(canvas.getByRole('button', { name: 'Take' }));
         await expect(args.takeDelivery).toHaveBeenCalledWith(302);
     },

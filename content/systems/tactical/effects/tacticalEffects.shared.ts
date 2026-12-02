@@ -13,6 +13,12 @@ export const holdFireLockGain = 2;
 /** How long a called shot can be taken for, once the Called Shot card is played. */
 export const calledShotDuration = 10000;
 
+/** How long Paint Target lasts, once played. */
+export const paintTargetDuration = 12000;
+
+/** How often Paint Target gains a level of Lock on the painted ship, while helm is holding steady. */
+export const paintTargetInterval = 3000;
+
 export const effects = defineEffects({
     /** On a ship's tactical system: a flare it launched is burning. It does nothing itself: an encounter decides what that's worth. */
     flareBurning: {
@@ -31,6 +37,16 @@ export const effects = defineEffects({
         category: SystemEffectCategory.Positive,
         usesLevels: false,
         duration: calledShotDuration,
+    },
+    /**
+     * On a ship's tactical system: it's painting another ship (see `TacticalState.paintTargetId`). Each time it ticks, it gains a level of Lock on that ship,
+     * if the helm is flying a Gun Platform manoeuvre (holding steady) just then.
+     */
+    paintingTarget: {
+        category: SystemEffectCategory.Positive,
+        usesLevels: false,
+        duration: paintTargetDuration,
+        tickInterval: paintTargetInterval,
     },
     /** On a ship's tactical system: Lock held against one other ship (see `TacticalState.lockTargetId`). Each level makes every shot at that ship more accurate. */
     lock: {

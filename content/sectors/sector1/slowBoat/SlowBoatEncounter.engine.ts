@@ -110,6 +110,7 @@ export class SlowBoatEncounter extends Encounter {
         this.hail(marrowName, openingLine);
 
         this.keepInHand('engineer', 'extendShields');
+        this.keepInHand('helm', 'interpose');
         this.harrierArrivals = this.every(harrierIntervalMs, () => this.harrierArrives());
 
         if (this.node.elite) {

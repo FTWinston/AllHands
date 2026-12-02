@@ -2,6 +2,7 @@ import { FiringState } from 'common-data/features/space/types/FiringState';
 import { SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
+import { getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { chargeScore } from '../evaluators/tactical';
 import { CandidatePlay, EvaluationContext } from '../types';
@@ -29,7 +30,17 @@ export class TacticalOfficer extends Officer {
     private stuck: { targetId: string; unloadAt: number } | null = null;
 
     protected override standingCandidates(ctx: EvaluationContext): CandidatePlay[] {
-        return [...this.firingCandidates(ctx), ...this.chargeCandidates(ctx), ...this.unloadCandidates(ctx)];
+        return [...this.firingCandidates(ctx), ...this.chargeCandidates(ctx), ...this.unloadCandidates(ctx), ...this.spentCandidates()];
+    }
+
+    /**
+     * Eject a weapon that's been loaded but hasn't enough charge left for another shot. Only a rechargeable one is left like that (any other is discarded),
+     * and this officer only charges a weapon while it's first loading, so it would otherwise sit there until its charge ran down.
+     */
+    private spentCandidates(): CandidatePlay[] {
+        return this.ship.tacticalState.slots
+            .filter(slot => slot.card && slot.hasBeenFullyCharged && !slot.isActive && !slot.staysActive && getShotsLeft(slot.charge, slot.getParameters()) === 0)
+            .map(slot => ({ score: UNLOAD_SCORE, cost: 0, action: { kind: 'ejectWeapon', slotId: slot.id } }));
     }
 
     /**

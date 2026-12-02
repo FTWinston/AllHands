@@ -326,14 +326,16 @@ describe('ScienceState reading a hand', () => {
         expect(scanner.scienceState.scannedHelm!.hand![1].getParameter('cost')).toBe(cost + 1);
     });
 
-    it('shows the cards a destabilizing hit makes unstable', () => {
+    it('shows the cards in the hand that a hit has made unstable', () => {
         const { scanner, target } = createWorld();
         scan(scanner, target, target.helmState.scannedSystemIndex);
         readHand(scanner, target, 'helm');
 
-        applyWeaponTrait('destabilizing', target.helmState, { amount: 0, traits: ['destabilizing'], targetSystem: 'helm' });
+        // A corrupting hit makes the next cards drawn unstable: the ones in the deck, which are drawn into the hand that science sees.
+        applyWeaponTrait('corrupting', target.helmState, { amount: 0, traits: ['corrupting'], targetSystem: 'helm' });
+        target.helmState.drawFromTop(1);
 
-        expect([...scanner.scienceState.scannedHelm!.hand!].every(card => card.hasTrait('unstable'))).toBe(true);
+        expect([...scanner.scienceState.scannedHelm!.hand!].some(card => card.hasTrait('unstable'))).toBe(true);
     });
 
     it('shows a card that stays in the hand when played losing the traits that go when it\'s played', () => {

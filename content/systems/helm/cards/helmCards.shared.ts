@@ -278,6 +278,8 @@ export const cards = defineCards({
         targetRelationship: 'friendly',
         rarity: 'uncommon',
         system: 'helm',
+        // Only the encounters with a friendly ship to cover deal it, as it's no use anywhere else.
+        encounterOnly: true,
         // duration: how long the ship holds its place between the target ship and the hostile ship closest to it, in seconds
         parameters: { cost: 2, evasion: 0, duration: 8 },
     },

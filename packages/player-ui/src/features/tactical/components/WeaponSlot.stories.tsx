@@ -87,8 +87,8 @@ export const ModifiedWithExtraTraits: Story = {
             id: 5,
             type: 'phaserStrip',
             extraTraits: {
-                dampening: ExtraTraitType.RemoveOnPlay,
-                disabling: ExtraTraitType.RemoveOnPlay,
+                overloading: ExtraTraitType.RemoveOnPlay,
+                hacking: ExtraTraitType.RemoveOnPlay,
             },
         },
         decay,

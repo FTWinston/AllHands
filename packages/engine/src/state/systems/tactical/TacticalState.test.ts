@@ -4,6 +4,7 @@ import { FiringState } from 'common-data/features/space/types/FiringState';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
 import { subTargetFacingArc, vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
+import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { AiShip } from 'src/state/AiShip';
 import { CardState } from 'src/state/CardState';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
@@ -158,14 +159,35 @@ describe('TacticalState weapon slot charging', () => {
         expect(slot.charge).toBe(0);
     });
 
-    it('consumes one use of charge when firing and keeps the weapon while charge remains', () => {
+    it("consumes one shot's share of the charge when firing and keeps the weapon while shots remain", () => {
         const { tactical } = createTactical(['phaserCannon']);
         const slot = loadWeapon(tactical);
-        slot.charge = slot.getParameter('chargePerUse') * 2;
+        // Eight charge for four shots.
+        expect(getChargePerShot(slot.getParameters())).toBe(2);
+        slot.addCharge(slot.getParameter('totalCharge'), 0);
+        slot.charge = 4;
 
         expect(slot.afterFiring(0)).toBe(false);
-        expect(slot.charge).toBe(slot.getParameter('chargePerUse'));
+        expect(slot.charge).toBe(2);
         expect(slot.card).not.toBeNull();
+
+        expect(slot.afterFiring(0)).toBe(true);
+        expect(slot.card).toBeNull();
+    });
+
+    it("gives each shot a fraction of the charge when the shots don't divide it evenly, and leaves none stranded", () => {
+        const { tactical } = createTactical(['phaserCannon']);
+        const slot = loadWeapon(tactical);
+        // Five shots from eight charge.
+        slot.adjustParameter('shots', 1);
+        slot.addCharge(slot.getParameter('totalCharge'), 0);
+
+        for (let shot = 1; shot < 5; shot++) {
+            expect(slot.afterFiring(0)).toBe(false);
+        }
+        expect(slot.charge).toBeCloseTo(8 / 5);
+        expect(slot.afterFiring(0)).toBe(true);
+        expect(slot.card).toBeNull();
     });
 
     it('discards the weapon, resetting the slot, when firing uses up its charge', () => {
@@ -256,17 +278,29 @@ describe('TacticalState weapon slot charging', () => {
         expect(slot.modifiers.size).toBe(0);
     });
 
-    it('keeps a weapon whose charge is still above zero after decaying', () => {
+    it("keeps a weapon that still has a shot's charge after decaying", () => {
         const { state, tactical } = createTactical(['phaserCannon']);
         const slot = loadWeapon(tactical);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
-        slot.charge = 2;
+        slot.charge = 3;
 
         state.currentTime = slot.decay!.endTime + 1;
         tactical.update(state.currentTime);
 
         expect(slot.card).not.toBeNull();
-        expect(slot.charge).toBe(1);
+        expect(slot.charge).toBe(2);
+    });
+
+    it("discards a weapon once decay leaves it short of a shot, as what's left could never be fired", () => {
+        const { state, tactical } = createTactical(['phaserCannon']);
+        const slot = loadWeapon(tactical);
+        slot.addCharge(slot.getParameter('totalCharge'), 0);
+        slot.charge = 2;
+        expect(getShotsLeft(slot.charge, slot.getParameters())).toBe(1);
+
+        state.currentTime = slot.decay!.endTime + 1;
+        tactical.update(state.currentTime);
+        expect(slot.card).toBeNull();
     });
 });
 

@@ -212,6 +212,11 @@ export const effects = defineEngineEffects(sharedEffects, {
         apply: system => system.system === 'tactical',
         remove: system => system.systemState.getShip().tacticalState.calledShotEnded(),
     },
+    paintingTarget: {
+        apply: system => system.system === 'tactical',
+        remove: system => system.systemState.getShip().tacticalState.paintEnded(),
+        tick: system => system.systemState.getShip().tacticalState.paintTick(),
+    },
     heldByTractorBeam: tractorBeamEffect(beamsByTargetHelm),
     tractorBeamEngaged: tractorBeamEffect(beamsBySourceHelm),
 });

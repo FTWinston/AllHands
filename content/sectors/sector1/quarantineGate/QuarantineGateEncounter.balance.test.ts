@@ -382,7 +382,10 @@ describe('QuarantineGateEncounter balance', () => {
         });
 
         it('in the last phase, a crew that does neither loses boats', () => {
-            expect(results.get('door: neither')!.filter(({ boatsLost }) => boatsLost > 0).length).toBeGreaterThanOrEqual(4);
+            // As above, only the runs that got as far as the last phase say anything about it.
+            const reachedDoor = results.get('door: neither')!.filter(({ shieldAt }) => shieldAt.door !== undefined);
+            expect(reachedDoor.length).toBeGreaterThanOrEqual(4);
+            expect(reachedDoor.filter(({ boatsLost }) => boatsLost > 0).length).toBeGreaterThanOrEqual(3);
         });
     });
 });

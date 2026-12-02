@@ -422,7 +422,7 @@ describe('Tractor Beam', () => {
     it('can\'t be modified', () => {
         const { slot, play } = createTow();
 
-        expect(play('extendedUse', slot.id)).toBe(false);
+        expect(play('efficiency', slot.id)).toBe(false);
         expect(slot.modified).toBe(false);
     });
 

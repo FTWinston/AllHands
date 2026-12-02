@@ -28,7 +28,7 @@ const meta: Meta<typeof Component> = {
             { id: 5, type: 'highYield', extraTraits: { damaged: ExtraTraitType.Normal } },
             ...createCards(['fullSpread', 'weaponOvercharge'], 6),
             { id: 8, type: 'subCritical', extraTraits: { critical: ExtraTraitType.Normal } },
-            { id: 9, type: 'rapidFire', extraTraits: { expendable: ExtraTraitType.Normal } },
+            { id: 9, type: 'fullSpread', extraTraits: { expendable: ExtraTraitType.Normal } },
         ],
         // The expendable card doesn't count.
         health: { health: 6, maxHealth: 8, stabilised: 1, damaged: 1, critical: 1 },

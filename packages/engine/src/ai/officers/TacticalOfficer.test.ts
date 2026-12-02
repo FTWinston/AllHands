@@ -1,4 +1,5 @@
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { getChargePerShot } from 'common-data/features/space/utils/weaponShots';
 import { AiShip } from 'src/state/AiShip';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
 import { SubTargetState } from 'src/state/systems/tactical/SubTargetState';
@@ -73,7 +74,24 @@ describe('TacticalOfficer', () => {
 
         officer.think(bb, 1000);
 
-        expect(slot.charge).toBe(slot.getParameter('totalCharge') - slot.getParameter('chargePerUse')); // the shot really happened
+        expect(slot.charge).toBe(slot.getParameter('totalCharge') - getChargePerShot(slot.getParameters())); // the shot really happened
+    });
+
+    it('ejects a rechargeable weapon left without enough charge for another shot, as it only charges weapons while they load', () => {
+        const { ship, officer, bb } = createWorld(['photonicCannon'], 60);
+        // It costs 5.
+        (ship.tacticalState as { powerLevel: number }).powerLevel = 5;
+        officer.think(bb, 0); // load
+        expect(ship.tacticalState.slots[0].card?.type).toBe('photonicCannon');
+        const slot = ship.tacticalState.slots[0];
+        slot.addCharge(slot.getParameter('totalCharge'), 0);
+        // Half a shot's charge left: a rechargeable weapon isn't discarded for it, as it could be topped up.
+        slot.charge = 1;
+        expect(slot.card).not.toBeNull();
+
+        officer.think(bb, 1000);
+
+        expect(slot.card).toBeNull();
     });
 
     it('aims at a vulnerability sub-target when one is exposed', () => {
@@ -235,7 +253,7 @@ describe('TacticalOfficer', () => {
             expect(other.charge).toBe(other.getParameter('totalCharge'));
 
             officer.think(bb, 2000);
-            expect(other.charge).toBe(other.getParameter('totalCharge') - other.getParameter('chargePerUse'));
+            expect(other.charge).toBe(other.getParameter('totalCharge') - getChargePerShot(other.getParameters()));
         });
 
         it('is never fired again while active, or charged', () => {

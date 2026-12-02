@@ -195,7 +195,7 @@ describe('Sensor Ghost', () => {
         expect(burst).toEqual([raider]);
 
         // A hit with the area trait on the raider hurts nothing but ships, so the ghost, which is beside it, is left.
-        raider.damage({ amount: 4, traits: ['area'], sourceId: owner.id, targetSystem: 'hull' });
+        raider.damage({ amount: 4, traits: ['blast'], sourceId: owner.id, targetSystem: 'hull' });
         expect(state.objects.has(ghost.id)).toBe(true);
     });
 

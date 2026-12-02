@@ -1835,6 +1835,9 @@ describe('Interpose', () => {
     it('holds the point between a friendly ship and the hostile ship closest to it, for 8 seconds', () => {
         const { helm, other, addRaider, place, runShip, playOn, position } = createRelativeWorld();
         expect(cardDefinitions.interpose).toMatchObject({ targetType: 'ship', targetRelationship: 'friendly', system: 'helm', rarity: 'uncommon', parameters: { cost: 2, evasion: 0, duration: 8 } });
+        // Only encounters with a friendly ship to cover deal it.
+        expect(cardDefinitions.interpose).toMatchObject({ encounterOnly: true });
+        expect(getShopCardTypes('helm')).not.toContain('interpose');
 
         place(other, 4, 0);
         const raider = addRaider(4, 6);

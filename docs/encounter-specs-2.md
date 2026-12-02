@@ -1233,7 +1233,7 @@ For when legacies are built. This is the list the boss reads, in one place:
 | `reseatDelayMs` | 5 000 |
 | Key cost / `keyWindowMs` / `keyRange` | 4 / 5 000 / 8 |
 | `boardingMs` | 90 000 |
-| `droneIntervalMs` / `maxDrones` | 20 000 / 4 |
+| `droneIntervalMs` / `maxDrones` | 22 000 (was 20 000: see below) / 4 |
 | `secondBoatDelayMs` | 10 000 |
 | Pylon skill | 0.5 |
 
@@ -1289,6 +1289,7 @@ Built, on `quarantine-gate`, and registered as Sector 1's boss in place of `boss
 - **A copy's shields are put back 5 seconds after they reach 0**, by `restoreShields`, so to their capacity then. "PYLON TWO RESEATED." is the gate's, urgent, and the keepers' "Wrong one" follows.
 - **"SEQUENCE INCOMPLETE."** is said when a ship's keys all lapse without four having been turned together; **"NO HANDSHAKE."** once per attempt when four are turned more than 8 units from the master. Four turned out of range that come within range while still turned open the door.
 - **The boat** spawns 30 units out on the line from the square's middle through the master, flies `travel-route` to a point 1.5 out, and is docked within 2. Drones prefer it (`prefer: 'tally'`), and are given the preference again when a new boat launches. Drones are the `drone` design, launched beside each fighting pylon, named "Drone One" onwards.
+- **Drones launch every 22 seconds, not 20.** Once a weapon that can't make another shot was discarded, rather than sitting spent in its slot, a drone whose torpedo had decayed loaded a fresh one, so drones kept firing, and a careful crew got the boat in on three seeds of five. At 22 seconds it's four again, and a crew that does neither still loses boats on three of the four runs that reach the last phase.
 - **Speakers**: "Keeper Team", "Quarantine Gate", "Keeper Boat Tally". The request is from "The Shallows". The briefing isn't urgent; the gate's opening line queues behind it. The gate's other lines, "That's the master", the docking line and the boat-lost line are urgent.
 - `Campaign.test.ts`'s `completeEncounter` met every boss by destroying scenario id `boss`; it now plays the gate through, and `SectorGenerator.test.ts` expects a boss's objective and request from its definition.
 

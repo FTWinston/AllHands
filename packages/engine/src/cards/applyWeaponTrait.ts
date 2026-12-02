@@ -1,20 +1,22 @@
 import { CardTrait, WeaponTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { areaDamagePercent, areaRadius, drainingPowerLoss, persistentDamagePerTick } from 'common-data/features/cards/utils/weaponTraitStats';
+import { blastDamagePercent, blastRadius, corruptingCardCount, irradiationDamagePerTick, sappingPowerLoss } from 'common-data/features/cards/utils/weaponTraitStats';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { ShipSystem, isCrewSystem } from 'common-data/features/ships/types/ShipSystem';
 import { weaponTraitTunings } from 'common-data/features/ships/utils/shieldStats';
 import { LeveledSystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { Damage } from 'common-data/features/space/types/Damage';
 import { CrewSystemState } from 'src/state/systems/CrewSystemState';
 import { SystemState } from 'src/state/systems/SystemState';
+import type { Ship } from 'src/state/Ship';
 
-/** The card a hit from a disrupting weapon puts in the hand of each crew system. */
-const disruptedCardTypes: Record<CrewRoleName, CardType> = {
-    helm: 'disruptedHelm',
-    science: 'disruptedScience',
-    tactical: 'disruptedTactical',
-    engineer: 'disruptedEngineer',
+/** The card a hit from a glitching weapon puts in the hand of each crew system. */
+const glitchCardTypes: Record<CrewRoleName, CardType> = {
+    helm: 'glitchHelm',
+    science: 'glitchScience',
+    tactical: 'glitchTactical',
+    engineer: 'glitchEngineer',
 };
 
 /** Put an effect on the system at the given level, or start its time over if it's already there, at the level it has. */
@@ -32,12 +34,12 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
     energyWeapon: () => { },
     torpedoWeapon: () => { },
     // These change how the shields take the hit, so they're worked out there (see resolveShieldHit).
-    penetrating: () => { },
-    dampening: () => { },
-    area: (targetSystem, damage) => {
+    phasing: () => { },
+    overloading: () => { },
+    blast: (targetSystem, damage) => {
         // Every other ship close to the one hit takes a share of the damage, landing on a random system, apart from the ship that fired.
         // That's plain damage, though shields tuned against the weapon still reduce it.
-        const amount = Math.round(damage.amount * areaDamagePercent / 100);
+        const amount = Math.round(damage.amount * blastDamagePercent / 100);
         if (amount <= 0) {
             return;
         }
@@ -45,7 +47,7 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
         const world = targetSystem.getWorld();
         const traits = damage.traits.filter(trait => weaponTraitTunings[trait] !== undefined);
 
-        for (const other of targetSystem.getShip().shipsWithin(areaRadius)) {
+        for (const other of targetSystem.getShip().shipsWithin(blastRadius)) {
             if (other.id === damage.sourceId) {
                 continue;
             }
@@ -65,55 +67,65 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
     },
     // This changes when the weapon can fire, not what a hit does: it's checked as the weapon is fired (see `TacticalState.getAimedFor`).
     cumbersome: () => { },
-    draining: (targetSystem) => {
-        addOrRenewEffect(targetSystem, 'powerDrain', drainingPowerLoss);
+    sapping: (targetSystem) => {
+        addOrRenewEffect(targetSystem, 'sapped', sappingPowerLoss);
     },
-    persistent: (targetSystem) => {
-        addOrRenewEffect(targetSystem, 'persistentDamage', persistentDamagePerTick);
+    irradiating: (targetSystem) => {
+        addOrRenewEffect(targetSystem, 'irradiated', irradiationDamagePerTick);
     },
-    disabling: (targetSystem) => {
-        // Only crew systems can be disabled: the effect refuses any other.
-        targetSystem.getShip().engineerState.systems
-            .find(candidate => candidate.system === targetSystem.system)
-            ?.addEffect('systemDisabled');
+    hacking: (targetSystem) => {
+        // Only crew systems can be hacked: the effect refuses any other.
+        getTile(targetSystem.getShip(), targetSystem.system)?.addEffect('hacked');
     },
-    disrupting: (targetSystem) => {
-        if (!(targetSystem instanceof CrewSystemState)) {
-            return; // Only crew system states have hands to disrupt.
+    suppressing: (targetSystem) => {
+        // Wherever the hit landed, it's the ship's weapons that are put off their aim.
+        getTile(targetSystem.getShip(), 'tactical')?.addEffect('suppressed');
+    },
+    telemetry: (targetSystem, damage) => {
+        // The firing ship's science sees the system hit, as scanning it would. Only systems with a crew can be scanned,
+        // and science is left alone if it's scanning something already, as a hit shouldn't take its scan away from it.
+        const shooter = damage.sourceId ? targetSystem.getWorld().objects.get(damage.sourceId) : undefined;
+        if (!shooter || !('scienceState' in shooter) || !isCrewSystem(targetSystem.system)) {
+            return;
         }
 
-        // Room is made for it in a full hand, by discarding another card.
-        targetSystem.addCard(disruptedCardTypes[targetSystem.system as CrewRoleName], true);
+        const science = (shooter as Ship).scienceState;
+        if (!science.getScannedSystemTarget()) {
+            science.subscribeToSystem(targetSystem.getShip(), targetSystem.system);
+        }
     },
-    destabilizing: (targetSystem) => {
-        if (!(targetSystem instanceof CrewSystemState)) {
-            return; // Only crew system states have cards, so only they can be destabilized.
-        }
-
-        // Apply unstable trait to every card in hand that lacks it,
-        // and one card from the deck for every hand card that already has it.
-        let numFromDeck = 0;
-
-        for (const card of targetSystem.hand) {
-            if (card.hasTrait('unstable')) {
-                numFromDeck++;
-            } else {
-                card.addTrait('unstable', ExtraTraitType.RemoveOnPlay);
-            }
-        }
-
+    scrambling: (targetSystem) => {
+        // The deck no longer comes round in the order the crew knew it.
+        targetSystem.getWorld().random.shuffle(targetSystem.deck);
+    },
+    corrupting: (targetSystem) => {
+        // The next cards it would draw shuffle back into the deck once played, rather than going on the end of it.
+        let corrupted = 0;
         for (const card of targetSystem.deck) {
-            if (numFromDeck <= 0) {
+            if (corrupted >= corruptingCardCount) {
                 break;
             }
 
             if (!card.hasTrait('unstable')) {
                 card.addTrait('unstable', ExtraTraitType.RemoveOnPlay);
-                numFromDeck--;
             }
+            corrupted++;
         }
     },
+    glitching: (targetSystem) => {
+        if (!(targetSystem instanceof CrewSystemState)) {
+            return; // Only crew system states have hands to put a Glitch card in.
+        }
+
+        // Room is made for it in a full hand, by discarding another card.
+        targetSystem.addCard(glitchCardTypes[targetSystem.system as CrewRoleName], true);
+    },
 };
+
+/** The engineer's tile for the given system of a ship, which is where effects on that system go. */
+function getTile(ship: Ship, system: ShipSystem) {
+    return ship.engineerState.systems.find(candidate => candidate.system === system);
+}
 
 export function isWeaponTrait(trait: CardTrait): trait is WeaponTrait {
     return trait in traitBehaviors;

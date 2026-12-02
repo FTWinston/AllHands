@@ -7,6 +7,7 @@ import { FiringSolution } from 'common-data/features/space/types/FiringSolution'
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
+import { getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import colorPalletes from 'common-ui/ColorPalette.module.css';
 import { Button } from 'common-ui/components/Button';
 import { DiscreteProgress } from 'common-ui/components/DiscreteProgress';
@@ -203,11 +204,13 @@ export const WeaponSlot = (props: Props) => {
             statusHint = `Hold aim: ${Math.min(99, Math.floor((aimedFor ?? 0) / cumbersomeAimTime * 100))}%`;
             mainPallete = 'primary';
             break;
-        case FiringState.CanFire:
-            statusTitle = 'Ready';
+        case FiringState.CanFire: {
+            const shotsLeft = getShotsLeft(charge, slotParameters);
+            statusTitle = `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}`;
             statusHint = 'Drag onto the target';
             mainPallete = 'good';
             break;
+        }
     }
 
     // Weapons that are being held can't fire, whatever else is true of them.
