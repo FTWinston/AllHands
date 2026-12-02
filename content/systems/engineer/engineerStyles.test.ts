@@ -668,13 +668,13 @@ describe('Ground Out', () => {
 
     it('keeps the time that a moved effect has left', () => {
         const { tile, play, wait } = createShip();
-        tile('helm').addEffect('persistentDamage');
-        const endTime = tile('helm').effects.find(effect => effect.type === 'persistentDamage')?.progress?.endTime;
+        tile('helm').addEffect('irradiated');
+        const endTime = tile('helm').effects.find(effect => effect.type === 'irradiated')?.progress?.endTime;
         wait(1000);
 
         expect(play('groundOut', 'helm')).toBe(true);
 
-        expect(tile('hull').effects.find(effect => effect.type === 'persistentDamage')?.progress?.endTime).toBe(endTime);
+        expect(tile('hull').effects.find(effect => effect.type === 'irradiated')?.progress?.endTime).toBe(endTime);
     });
 
     it('leaves an auto-destruct where it is', () => {

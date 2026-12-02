@@ -132,6 +132,19 @@ describe('SlowBoatEncounter', () => {
         expect(inDeck()).toBe(false);
     });
 
+    it("keeps an Interpose card in the helm's hand for as long as it lasts, as it's an encounter-only card", () => {
+        const { state, campaign, ship, marrow, waypoints } = createSlowBoat();
+        expect(ship.helmState.hand.some(card => card.type === 'interpose')).toBe(true);
+
+        for (const waypoint of waypoints) {
+            moveMarrow(state, marrow, waypoint);
+        }
+        campaign.tick(0);
+        expect(campaign.warpAway(ship)).toBe(true);
+
+        expect([...ship.helmState.hand, ...ship.helmState.deck].some(card => card.type === 'interpose')).toBe(false);
+    });
+
     it('is a success once the clinic ship reaches the end of its route, and then everyone leaves', () => {
         const { state, campaign, ship, marrow, waypoints, harriers } = createSlowBoat();
 

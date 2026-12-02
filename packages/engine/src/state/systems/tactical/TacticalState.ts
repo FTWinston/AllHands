@@ -12,6 +12,7 @@ import { TacticalSystemInfo, TacticalSystemSetupInfo, SubTargetInfo } from 'comm
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
 import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
+import { getChargePerShot } from 'common-data/features/space/utils/weaponShots';
 import { isWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { EngineCardDefinition, EngineEnemyTargetCardDefinition, EngineWeaponSlotCardDefinition, EngineWeaponTargetCardDefinition } from 'src/cards/EngineCardDefinition';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -96,6 +97,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /** The ship that every crew system can be aimed at, as the Called Shot card says (see `callShot`). Empty while there's none. */
     private calledShotTargetId = '';
 
+    /** The ship that Paint Target is gaining Lock on, while its `paintingTarget` effect lasts. Empty when nothing is being painted. */
+    private paintTargetId = '';
+
     /** The systems that science has identified on each ship, which can be aimed at (see `setSystemSubTargets`). */
     private readonly identifiedSystems = new Map<string, ShipSystem[]>();
 
@@ -167,7 +171,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
                 // Charge doesn't matter here, so the weapon is taken to be charged.
                 const solution = getFiringSolution(ship.motion, object.motion, currentTime);
-                if (getFiringState(solution, true, parameters['chargePerUse'] ?? 1, parameters) === FiringState.CanFire) {
+                if (getFiringState(solution, true, getChargePerShot(parameters), parameters) === FiringState.CanFire) {
                     inPosition.add(objectId);
                 }
             }
@@ -286,6 +290,33 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         // Gaining Lock starts its time over.
         this.lockFadeTime = this.getGameState().currentTime + lockFadeInterval;
         return true;
+    }
+
+    /**
+     * Start painting the target (see the Paint Target card): while the `paintingTarget` effect lasts, each time it ticks, Lock on it goes up a level
+     * if the helm is holding steady just then. Painting another ship stops painting the last one. Returns false for a target that isn't another ship.
+     */
+    paintTarget(target: GameObject): boolean {
+        if (!(target instanceof Ship) || target === this.getShip()) {
+            return false;
+        }
+
+        this.paintTargetId = target.id;
+        this.addEffect('paintingTarget');
+        return true;
+    }
+
+    /** Called by the `paintingTarget` effect each time it ticks: a level of Lock on the painted ship, if it's still in sight and the helm is holding steady. */
+    paintTick() {
+        const target = this.resolveTarget(this.paintTargetId);
+        if (target && this.getShip().helmState.flyingSteadyPlatform) {
+            this.addLock(target, 1);
+        }
+    }
+
+    /** Called by the `paintingTarget` effect as it ends. */
+    paintEnded() {
+        this.paintTargetId = '';
     }
 
     /** Lose all Lock, and the ship it was held against. */
@@ -424,6 +455,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         if (!instant) {
             slot.modified = true;
             slot.modifierCard = cardType;
+            slot.loadChanged();
         }
 
         this.scienceScanDataChanged.invoke();
@@ -606,6 +638,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         const slotCard = slot.card;
         const accuracy = this.determineAccuracy(target, subTarget, slotParameters['accuracy'] ?? 0);
         const weaponTraits = this.getWeaponTraits(cardDef, slotCard);
+        if (this.hacksAimedSystem(slot, target, targetSystem) && !weaponTraits.includes('hacking')) {
+            weaponTraits.push('hacking');
+        }
 
         const gameState = this.getGameState();
         const ship = this.getShip();
@@ -655,11 +690,6 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             this.discardSlotCard(slotCard);
         }
 
-        const selfDamage = slotParameters['selfDamage'];
-        if (selfDamage) {
-            this.adjustHealth(-selfDamage);
-        }
-
         return cardDef;
     }
 
@@ -683,13 +713,16 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
      */
     private getAimedDamageBonus(slot: WeaponSlotState, target: GameObject, targetSystem: ShipSystem | null): number {
         const damagePerEffect = slot.getParameter('damagePerNegativeEffect');
-        if (!damagePerEffect || !targetSystem || !(target instanceof Ship)) {
-            return 0;
-        }
+        return damagePerEffect ? countNegativeEffects(target, targetSystem) * damagePerEffect : 0;
+    }
 
-        const tile = target.engineerState.systems.find(candidate => candidate.system === targetSystem);
-        const negativeEffects = tile?.effects.filter(effect => getSystemEffectDefinition(effect.type).category === SystemEffectCategory.Negative) ?? [];
-        return negativeEffects.length * damagePerEffect;
+    /**
+     * Whether a weapon with a `negativeEffectsToHack` parameter hacks a ship's system it's aimed at: it does if there are at least that many negative effects on the system.
+     * A shot that isn't aimed never does, as the system it will land on isn't known until it does.
+     */
+    private hacksAimedSystem(slot: WeaponSlotState, target: GameObject, targetSystem: ShipSystem | null): boolean {
+        const threshold = slot.getParameter('negativeEffectsToHack');
+        return threshold > 0 && countNegativeEffects(target, targetSystem) >= threshold;
     }
 
     private determineAccuracy(target: GameObject, subTarget: SubTargetInfo | undefined, weaponAccuracy: number) {
@@ -916,4 +949,14 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.holdFireTargetId = '';
         this.calledShotTargetId = '';
     }
+}
+
+/** How many negative effects are on the given system of a ship. None for anything that isn't a ship, or no system. */
+function countNegativeEffects(target: GameObject, system: ShipSystem | null): number {
+    if (!system || !(target instanceof Ship)) {
+        return 0;
+    }
+
+    const tile = target.engineerState.systems.find(candidate => candidate.system === system);
+    return tile?.effects.filter(effect => getSystemEffectDefinition(effect.type).category === SystemEffectCategory.Negative).length ?? 0;
 }

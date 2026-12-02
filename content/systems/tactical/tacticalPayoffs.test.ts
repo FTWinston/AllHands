@@ -72,19 +72,19 @@ function createFight() {
 }
 
 describe('Siege Lance', () => {
-    it('is a rare, cumbersome energy weapon with a heavy hit', () => {
+    it('is a rare, cumbersome, phasing energy weapon with a heavy hit, for Alpha Strike', () => {
         expect(cardDefinitions.siegeLance).toMatchObject({
-            targetType: 'weapon-slot', rarity: 'rare', system: 'tactical', traits: ['energyWeapon', 'cumbersome'], parameters: { cost: 5, damage: 70 },
+            targetType: 'weapon-slot', rarity: 'rare', system: 'tactical', traits: ['energyWeapon', 'cumbersome', 'phasing'], parameters: { cost: 5, damage: 70, totalCharge: 10, shots: 1 },
         });
-        expect(getCardSynergy('siegeLance')).toEqual({ provides: ['energyWeapon'], wants: ['lock'] });
+        expect(getCardSynergy('siegeLance')).toEqual({ provides: [], wants: ['lock'] });
         expect(getCardEvaluator('siegeLance')).toBeDefined();
     });
 
-    it('takes energy weapon modifiers', () => {
+    it('takes modifiers', () => {
         const { play, load } = createFight();
         const slot = load('siegeLance', 0);
 
-        expect(play('highIntensity', slot.id)).toBe(true);
+        expect(play('precisionFocus', slot.id)).toBe(true);
     });
 });
 
@@ -209,7 +209,8 @@ describe('Hold Fire', () => {
 describe('Called Shot', () => {
     it('is uncommon, costs 2 and 3 Lock, and has no AI evaluator', () => {
         expect(cardDefinitions.calledShot).toMatchObject({ targetType: 'no-target', rarity: 'uncommon', system: 'tactical', parameters: { cost: 2, lockCost: 3, duration: 10 } });
-        expect(getCardSynergy('calledShot')).toEqual({ provides: [], wants: ['lock'] });
+        // It opens up a ship's systems for Saboteur's aimed shots to hit.
+        expect(getCardSynergy('calledShot')).toEqual({ provides: ['sabotage'], wants: ['lock'] });
     });
 
     it('is refused without 3 Lock', () => {
@@ -286,7 +287,9 @@ describe('Steady Fire', () => {
     it('makes each shot 5% more accurate than the last, up to 20%, for as long as the weapon stays', () => {
         const { enemy, play, load, fire } = createFight();
         const slot = load('phaserCannon', 0);
+        // Plenty of shots, of the same charge each.
         slot.adjustParameter('totalCharge', 20);
+        slot.adjustParameter('shots', 10);
         slot.addCharge(20, 0);
         // The enemy would be destroyed by the shots, so they're stopped from landing.
         vi.spyOn(enemy, 'damage').mockReturnValue(0);
@@ -347,7 +350,9 @@ describe('Disabling Shot', () => {
     it('never lands an unaimed hit on the hull', () => {
         const { enemy, play, load, fire } = createFight();
         const slot = load('phaserCannon', 0);
+        // Plenty of shots, of the same charge each.
         slot.adjustParameter('totalCharge', 20);
+        slot.adjustParameter('shots', 10);
         slot.addCharge(20, 0);
         play('disablingShot', slot.id);
         const hull = enemy.hullState.health;
@@ -363,15 +368,15 @@ describe('Disabling Shot', () => {
 
 describe('Tracer Round', () => {
     it('costs 1, and has no tags or AI evaluator', () => {
-        expect(cardDefinitions.tracerRound).toMatchObject({ targetType: 'weapon', system: 'tactical', parameters: { cost: 1 } });
-        expect(cardDefinitions.tracerRound).not.toHaveProperty('rarity');
+        expect(cardDefinitions.telemetryRound).toMatchObject({ targetType: 'weapon', system: 'tactical', parameters: { cost: 1 } });
+        expect(cardDefinitions.telemetryRound).not.toHaveProperty('rarity');
     });
 
     it('shows science the system a hit landed on, as a scan would', () => {
         const { ship, enemy, tactical, play, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['helm']);
         const slot = load('phaserCannon', 0);
-        play('tracerRound', slot.id);
+        play('telemetryRound', slot.id);
         expect(ship.scienceState.getScannedSystemTarget()).toBeNull();
 
         expect(fire(0, 'helm')).toBe(true);
@@ -394,7 +399,7 @@ describe('Tracer Round', () => {
         tactical.setSystemSubTargets(enemy.id, ['helm']);
         ship.scienceState.subscribeToSystem(enemy, 'engineer');
         const slot = load('phaserCannon', 0);
-        play('tracerRound', slot.id);
+        play('telemetryRound', slot.id);
 
         fire(0, 'helm');
 

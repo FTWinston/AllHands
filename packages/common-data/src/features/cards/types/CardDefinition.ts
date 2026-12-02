@@ -12,6 +12,8 @@ interface CommonCardDefinition {
     traits?: CardTrait[];
     /** How seldom shops offer this card, and how much it costs there. Common when not given. */
     rarity?: CardRarity;
+    /** Whether only an encounter ever deals this card (see `Encounter.keepInHand`), as it's only any use there, so shops never offer it. */
+    encounterOnly?: boolean;
 }
 
 export type NoTargetCardDefinition = CommonCardDefinition & {
@@ -26,8 +28,10 @@ export type ChoiceCardDefinition<TCardKey extends string = CardType> = CommonCar
 export type WeaponSlotTargetCardDefinition = CommonCardDefinition & {
     targetType: 'weapon-slot';
     parameters: CardParameters & {
-        chargePerUse: number;
+        /** How much charge it takes to load it. */
         totalCharge: number;
+        /** How many shots a full load gives it: each shot uses an even share of its charge (see `getChargePerShot`). */
+        shots: number;
         maxRange: number;
         firingArc: number;
         damage: number;

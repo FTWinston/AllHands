@@ -156,48 +156,100 @@ Brace moved to engineer, as Brace for Impact. Hard Brake, Hold Steady (merged in
 
 Tactical's job is deciding what gets shot, with what, and when. Ships have two weapon slots, and holding a target in a firing arc for long takes a good helmsman, so nothing here depends on that.
 
+**Shots.** Every weapon loads with some charge and then fires a number of shots, each using an even share of the charge (a fraction, if they don't divide it evenly), so a full load fires exactly that many and none is ever stranded. A loaded weapon is discarded as soon as it hasn't enough charge for another shot, decay included, unless it's rechargeable, as that can still be topped up (the AI ejects one of those, as it never recharges a weapon). Modifiers work on any weapon, and say what they cost in a player's terms: "one shot fewer", "2 more charge to load", "twice the shots at half the damage". A modifier played on a weapon that's already loaded, leaving it short of a shot, sets it loading again, so it can be topped up. A ready weapon's slot says how many shots it has left.
+
 | Style | Feel | Resource | Synergy tag | Risk |
 |---|---|---|---|---|
 | **Gun Line** (reliable) | Keep weapons loaded and firing; win on tempo | weapon charge | `weaponCharge` | Low damage per shot |
 | **Alpha Strike** (risky) | Build towards one volley that ends it | **Lock**, on tactical | `lock` | Lock fades, and the volley empties both weapons |
-| **Saboteur** (technical) | Shots that leave something behind on the target | effects on the target | none yet | Little damage of its own: needs someone to exploit it |
+| **Saboteur** (technical) | Shots that leave something behind on the target | effects on the target | `sabotage` | Little damage of its own: needs someone to exploit it |
 
-### Gun Line (built)
+### Weapon effects
+
+| Effect | What a hit does | Style | Carried by |
+|---|---|---|---|
+| **Suppressing** | The ship hit is 15% less accurate for 3s, wherever the hit lands | Gun Line | Pulse Array |
+| **Overloading** | Drains the target's shields 50% more | Gun Line | Ionic Surge |
+| **Phasing** | The shields absorb half their usual share | Alpha Strike | Quantum Torpedo, Siege Lance, Phase Shift |
+| **Cumbersome** | The target must be held in arc for 2s before it can fire, unless helm holds steady | Alpha Strike | Siege Lance |
+| **Irradiating** | The system hit takes 1 damage every 2s for 8s | Saboteur | Plasma Warhead |
+| **Sapping** | The system hit loses 1 power for 8s | Saboteur | Ion Projector |
+| **Hacking** | The crew system hit can't play cards for 4s | Saboteur | Disabling Shot, Cripple |
+| **Telemetry** | Science sees the system hit, as a scan would | Saboteur | Telemetry Round |
+| **Scrambling** | The system hit has its deck shuffled | Saboteur | Scrambler |
+| **Corrupting** | The next 2 cards the system hit would draw become unstable, so they shuffle back into its deck once played | Saboteur | Logic Bomb |
+| **Glitching** | A Glitch card goes in the crew system hit's hand, which damages it when played | Saboteur | Logic Bomb |
+| **Blast** | Other ships within 4 take half the damage | none | Proximity Fuse |
+
+The deck otherwise comes round in order, so Scrambling and Corrupting are mostly for enemies to use on the crew: the engineer has to deal with a system whose cards no longer come in the order everyone knew. They were Dampening, Penetrating, Persistent, Draining, Disabling (now Hacking), Disrupting and Destabilizing (which made hand cards unstable), and Area.
+
+### Basic
+
+The starter weapons and stat modifiers belong to no style.
+
+| Card | Cost | Effect |
+|---|---|---|
+| Phaser Strip | 2 | Short range, wide arc. 6 charge for 2 shots of 10. |
+| Phaser Cannon | 3 | Medium range, narrow arc. 8 charge for 4 shots of 20. |
+| Photon Torpedo | 3 | Long range. 4 charge for 1 shot of 40. |
+| High Yield | 3 | 12 more damage a shot, one shot fewer (at least one), 2 more charge to load. |
+| Precision Focus | 3 | 20% more accurate. |
+| Lensing Enhancement | 2 | A wider field of fire, by about 30 degrees. |
+| Extended Range | 2 | Reaches 5 further. |
+| Proximity Fuse | 3 | Blast, and 15% more accurate. |
+
+### Gun Line
 
 | Card | Kind | Effect |
 |---|---|---|
+| Efficiency | Builder | One more shot from the same charge. |
+| Sub-Critical | Builder | Twice the shots, each doing half the damage. |
+| Low Yield | Builder | A single quick shot, loading with 2 less charge than one of its shots, doing 6 less damage. Enemies use it a lot. |
 | Power Cell | Builder | Does little when played (a weapon gains 1 charge), but is worth 5 when spent as charge. |
-| Hot Swap | Utility | Take all the charge from the other weapon. |
-| Steady Fire | Payoff | A weapon modifier: each shot from this weapon makes its next 5% more accurate, up to 20%. |
+| Hot Swap | Builder | Take all the charge from the other weapon. |
+| Rechargeable | Builder | The weapon can be charged again and again. |
+| Steady Fire | Payoff | Uncommon. Each shot is 5% more accurate than the last, up to 20%. |
+| Ionic Surge | Payoff | The weapon is Overloading. |
+| Weapon Overcharge | Payoff | Uncommon, cost 4. All the weapon's shots as one, 25% harder, for a point of damage to tactical. A bridge to Alpha Strike. |
+| Pulse Array | Payoff weapon | Uncommon. Medium range, wide arc, Suppressing: 8 charge for 4 shots of 12. |
+| Photonic Cannon | Payoff weapon | Rare, cost 5. Long range and Rechargeable: 8 charge for 4 shots of 25, for as long as it's fed. |
 
-Existing cards that fit: Phaser Strip, Efficiency, Extended Use, Sub-Critical, Rechargeable, Rapid Fire. Bleed Off (eject a weapon and pass its charge on) was cut: with two slots, it's Hot Swap the other way round.
-
-### Alpha Strike (built)
+### Alpha Strike
 
 Lock is held against one target ship. It's lost when another ship is locked, or the target is destroyed or lost from sensors, and each level fades 8s after Lock was last gained.
 
 | Card | Kind | Effect |
 |---|---|---|
 | Acquire Lock | Builder | +1 Lock on a ship. Each level makes every shot at it more accurate. |
-| Alpha Strike | Payoff | Fire every weapon that can fire at the locked ship at once. Spend all Lock: each level adds damage. The weapons that fired are emptied. |
 | Hold Fire | Builder | For 6s, weapons can't fire. When it ends, +2 Lock on the locked ship. |
-| Called Shot | Payoff | Spend 3 Lock: for the next shot at the locked ship (within 10s), every one of its systems can be aimed at, whether or not science has found it. |
+| Paint Target | Builder | For 12s, +1 Lock on a ship every 3s that helm is holding steady (flying a Gun Platform manoeuvre). Helm's Gun Platform builds tactical's Lock. |
+| Focus Fire | Payoff | Uncommon. Spend all Lock: the weapon's next shot does 8 more damage per level. Instant, so it doesn't take the modifier spot. |
+| Called Shot | Payoff | Uncommon. Spend 3 Lock: for the next shot at the locked ship (within 10s), every one of its systems can be aimed at. Provides `sabotage` too, as it opens a ship's systems to Saboteur's aimed shots. |
+| Alpha Strike | Payoff | Rare. Fire every weapon that can fire at the locked ship at once. Spend all Lock: each level adds damage. The weapons that fired are emptied. |
+| Full Spread | Payoff | Uncommon, cost 4. One volley of three shots, each 4 weaker and 15% less accurate, loading with two and a half shots' charge. Took in Rapid Fire. Enemies use it. |
+| Phase Shift | Payoff | The weapon is Phasing, and takes 2 more charge to load. |
+| Quantum Torpedo | Payoff weapon | Uncommon, cost 4. Medium range, Phasing: 8 charge for 1 shot of 60. |
+| Siege Lance | Payoff weapon | Rare, cost 5. Long range, narrow, Cumbersome and Phasing: 10 charge for 1 shot of 70. |
 
-Existing cards that fit: Photonic Cannon, High Yield, tactical's Overcharge, Full Spread, High Intensity. Helm's Lock On is what makes this style work.
+Helm's Lock On and Whip Round are what make the style work.
 
 ### Saboteur
 
-| Card | Kind | Status | Effect |
-|---|---|---|---|
-| Tractor Beam | Weapon | built | *Energised* and *Rechargeable*: loads fully charged, and once fired holds the target while its charge runs down (about 8s from full). The target's manoeuvre is cut short and its manoeuvres heavily slowed, and yours a little. Tactical can keep it up by dropping cards on its meter. The held ship breaks free if it starts a manoeuvre while its helm's power plus its Momentum is more than the holder's tactical power; every card in its helm's hand is marked *Caught* while it's held. Helm can't see whether it would break free, but science can. |
-| Exploit | Modifier | built | More damage for each negative effect on the system an aimed shot hits. |
-| Plasma Warhead | Modifier | built | A torpedo gains *persistent*, and does less damage on impact. |
-| Proximity Fuse | Modifier | built | A torpedo gains *area*, and is more accurate. |
-| Phase Shift | Modifier | built | An energy weapon gains *penetrating*, and costs more charge per use. |
-| Disabling Shot | Modifier | built | The weapon's hits damage the system they land on, but not the hull. |
-| Siege Lance | Weapon | built | A rare, heavy *cumbersome* energy weapon: it must hold its aim on a target for 2s before it can fire, unless helm is holding steady. |
+| Card | Kind | Effect |
+|---|---|---|
+| Tractor Beam | Builder weapon | Uncommon. *Energised* and *Rechargeable*: loads fully charged, and once fired holds the target while its charge runs down (about 8s from full). The target's manoeuvre is cut short and its manoeuvres heavily slowed, and yours a little, and you gain a Lock on it. Tactical can keep it up by dropping cards on its meter. The held ship breaks free if it starts a manoeuvre while its helm's power plus its Momentum is more than the holder's tactical power; Sapping its helm keeps it held. Helm can't see whether it would break free, but science can. Wants `weaponCharge`. |
+| Ion Projector | Builder weapon | Uncommon. Medium range, Sapping: 6 charge for 3 shots of 8. |
+| Scrambler | Builder weapon | Uncommon. Medium range, Scrambling: 4 charge for 2 shots of 10. Mostly for enemies. |
+| Logic Bomb | Builder weapon | Uncommon. Long range torpedo, Corrupting and Glitching: 4 charge for 1 shot of 20. Mostly for enemies. |
+| Plasma Warhead | Builder | The weapon is Irradiating, and does half damage. |
+| Telemetry Round | Builder | The weapon has Telemetry. Feeds science. |
+| Disabling Shot | Builder | Uncommon. The weapon is Hacking, and its hits damage the system they land on, but not the hull. |
+| Exploit | Payoff | Uncommon. An aimed shot does 6 more damage for each negative effect on the system it hits. |
+| Cripple | Payoff | Uncommon. An aimed shot at a system with two or more negative effects hacks it. |
 
-Every weapon trait now does something. A *cumbersome* weapon can only fire once the target has been in its arc and range for 2s, unless helm is holding steady. A weapon that's *Rechargeable* can be charged any number of times; one that's *Energised* loads fully charged and can't take a modifier. Existing cards that fit: Ionic Surge, Precision Focus, Flare.
+### Cut and moved
+
+High Intensity went into High Yield, Projectile Manoeuvrability into Precision Focus and Lensing Enhancement, Extended Use into Efficiency, and Rapid Fire into Full Spread. Tracer Round is now Telemetry Round. Flare is only dealt by Quiet Running, so shops no longer sell it (cards marked `encounterOnly`). Modifiers no longer need a torpedo or an energy weapon, and `energyWeapon` and `torpedoWeapon` are only traits now (shields can be tuned against them), not synergy tags.
 
 ## Science
 
@@ -266,7 +318,8 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Firing Solution | Science | Analyst | Tactical gets an expendable accuracy card (above). |
 | Plotted Course | Science | Analyst | Helm gets an expendable, fast, high-evasion manoeuvre (aimed by helm, rather than flying automatically to the scanned ship's blind side). |
 | Attack Run | Helm | Dogfighting | While this manoeuvre lasts, tactical has 1 more power. |
-| Tracer Round | Tactical | Saboteur | A weapon modifier: a hit reveals that system to science, with no scan card. |
+| Telemetry Round | Tactical | Saboteur | A weapon modifier: a hit reveals that system to science, with no scan card. |
+| Paint Target | Tactical | Alpha Strike | Lock builds while helm holds steady, so helm's Gun Platform feeds tactical's Lock. |
 | All Hands | everyone | none | Planned. An expendable card dealt to each station. If all four are played within 5s, something big happens. Auto-destruct's Confirm cards show cards can be dealt across stations like this. |
 
 ### Where styles meet

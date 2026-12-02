@@ -1,5 +1,5 @@
 import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
-import { areaDamagePercent, areaRadius, drainingPowerLoss, persistentDamagePerTick } from 'common-data/features/cards/utils/weaponTraitStats';
+import { blastDamagePercent, blastRadius, corruptingCardCount, irradiationDamagePerTick, sappingPowerLoss, suppressingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { Damage } from 'common-data/features/space/types/Damage';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
@@ -10,8 +10,8 @@ import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
 import { Ship } from 'engine/state/Ship';
 import { setupGameRoom } from 'engine/testUtils';
-import { describe, expect, it } from 'vitest';
-import { disruptedDamage, persistentDamageDuration, persistentDamageInterval, powerDrainDuration, systemDisabledDuration } from './weaponTraits.shared';
+import { describe, expect, it, vi } from 'vitest';
+import { glitchDamage, irradiatedDuration, irradiatedInterval, sappedDuration, hackedDuration, suppressedDuration } from './weaponTraits.shared';
 
 const rooms = setupGameRoom();
 
@@ -44,67 +44,67 @@ function createWorld() {
     return { state, target, addShip, tile, hit, wait };
 }
 
-describe('the draining weapon trait', () => {
+describe('the sapping weapon trait', () => {
     it('takes power from the system hit for a while, and another hit starts that time over without taking more', () => {
         const { target, tile, hit, wait } = createWorld();
-        expect(drainingPowerLoss).toBe(1);
-        expect(powerDrainDuration).toBe(8_000);
+        expect(sappingPowerLoss).toBe(1);
+        expect(sappedDuration).toBe(8_000);
         const power = target.helmState.powerLevel;
 
-        hit('helm', 'draining');
-        expect(tile('helm').getEffectLevel('powerDrain')).toBe(drainingPowerLoss);
-        expect(target.helmState.powerLevel).toBe(power - drainingPowerLoss);
+        hit('helm', 'sapping');
+        expect(tile('helm').getEffectLevel('sapped')).toBe(sappingPowerLoss);
+        expect(target.helmState.powerLevel).toBe(power - sappingPowerLoss);
 
-        wait(powerDrainDuration - 1);
-        hit('helm', 'draining');
-        expect(target.helmState.powerLevel).toBe(power - drainingPowerLoss);
+        wait(sappedDuration - 1);
+        hit('helm', 'sapping');
+        expect(target.helmState.powerLevel).toBe(power - sappingPowerLoss);
 
-        wait(powerDrainDuration - 1);
-        expect(target.helmState.powerLevel).toBe(power - drainingPowerLoss);
+        wait(sappedDuration - 1);
+        expect(target.helmState.powerLevel).toBe(power - sappingPowerLoss);
 
         wait(1);
-        expect(tile('helm').hasEffect('powerDrain')).toBe(false);
+        expect(tile('helm').hasEffect('sapped')).toBe(false);
         expect(target.helmState.powerLevel).toBe(power);
     });
 });
 
-describe('the persistent weapon trait', () => {
+describe('the irradiating weapon trait', () => {
     it('damages the system hit every 2 seconds for 8 seconds', () => {
         const { target, tile, hit, wait } = createWorld();
-        expect(persistentDamagePerTick).toBe(1);
-        expect(persistentDamageInterval).toBe(2_000);
-        expect(persistentDamageDuration).toBe(8_000);
+        expect(irradiationDamagePerTick).toBe(1);
+        expect(irradiatedInterval).toBe(2_000);
+        expect(irradiatedDuration).toBe(8_000);
         const health = target.tacticalState.health;
 
-        hit('tactical', 'persistent');
-        expect(tile('tactical').getEffectLevel('persistentDamage')).toBe(persistentDamagePerTick);
+        hit('tactical', 'irradiating');
+        expect(tile('tactical').getEffectLevel('irradiated')).toBe(irradiationDamagePerTick);
         expect(target.tacticalState.health).toBe(health);
 
-        wait(persistentDamageInterval);
+        wait(irradiatedInterval);
         expect(target.tacticalState.health).toBe(health - 1);
 
-        wait(persistentDamageInterval);
-        wait(persistentDamageInterval);
+        wait(irradiatedInterval);
+        wait(irradiatedInterval);
         expect(target.tacticalState.health).toBe(health - 3);
 
-        wait(persistentDamageInterval);
-        expect(tile('tactical').hasEffect('persistentDamage')).toBe(false);
+        wait(irradiatedInterval);
+        expect(tile('tactical').hasEffect('irradiated')).toBe(false);
 
         const healthAfter = target.tacticalState.health;
-        wait(persistentDamageInterval * 2);
+        wait(irradiatedInterval * 2);
         expect(target.tacticalState.health).toBe(healthAfter);
     });
 });
 
-describe('the disabling weapon trait', () => {
+describe('the hacking weapon trait', () => {
     it('makes every card in the crew system\'s hand unplayable, and any it draws, for a while', () => {
         const { target, tile, hit, wait } = createWorld();
-        expect(systemDisabledDuration).toBe(4_000);
+        expect(hackedDuration).toBe(4_000);
         const helm = target.helmState;
         expect(helm.hand.length).toBeGreaterThan(0);
 
-        hit('helm', 'disabling');
-        expect(tile('helm').hasEffect('systemDisabled')).toBe(true);
+        hit('helm', 'hacking');
+        expect(tile('helm').hasEffect('hacked')).toBe(true);
         expect(helm.hand.every(card => card.hasTrait('unplayable'))).toBe(true);
 
         const [card] = helm.hand;
@@ -113,36 +113,36 @@ describe('the disabling weapon trait', () => {
         helm.drawFromTop();
         expect(helm.hand.every(card => card.hasTrait('unplayable'))).toBe(true);
 
-        wait(systemDisabledDuration);
-        expect(tile('helm').hasEffect('systemDisabled')).toBe(false);
+        wait(hackedDuration);
+        expect(tile('helm').hasEffect('hacked')).toBe(false);
         expect(helm.hand.some(card => card.hasTrait('unplayable'))).toBe(false);
     });
 
     it('does nothing to a system that doesn\'t play cards by choice', () => {
         const { tile, hit } = createWorld();
 
-        hit('hull', 'disabling');
-        expect(tile('hull').hasEffect('systemDisabled')).toBe(false);
+        hit('hull', 'hacking');
+        expect(tile('hull').hasEffect('hacked')).toBe(false);
     });
 });
 
-describe('the disrupting weapon trait', () => {
-    it('puts a Disrupted card in the crew system\'s hand, which damages that system when played, and is used up', () => {
+describe('the glitching weapon trait', () => {
+    it('puts a Glitch card in the crew system\'s hand, which damages that system when played, and is used up', () => {
         const { target, hit } = createWorld();
-        expect(disruptedDamage).toBe(2);
+        expect(glitchDamage).toBe(2);
         const engineer = target.engineerState;
 
-        hit('engineer', 'disrupting');
-        const disrupted = engineer.hand.find(card => card.type === 'disruptedEngineer')!;
-        expect(disrupted).toBeDefined();
-        expect(disrupted.hasTrait('priority')).toBe(true);
-        expect(engineer.discardCard(disrupted.id)).toBe(false);
+        hit('engineer', 'glitching');
+        const glitch = engineer.hand.find(card => card.type === 'glitchEngineer')!;
+        expect(glitch).toBeDefined();
+        expect(glitch.hasTrait('priority')).toBe(true);
+        expect(engineer.discardCard(glitch.id)).toBe(false);
 
         const health = engineer.health;
-        expect(engineer.playCard(disrupted.id, 'disruptedEngineer', 'no-target', '')).not.toBeNull();
-        expect(engineer.health).toBe(health - disruptedDamage);
-        expect(engineer.hand).not.toContain(disrupted);
-        expect(engineer.deck).not.toContain(disrupted);
+        expect(engineer.playCard(glitch.id, 'glitchEngineer', 'no-target', '')).not.toBeNull();
+        expect(engineer.health).toBe(health - glitchDamage);
+        expect(engineer.hand).not.toContain(glitch);
+        expect(engineer.deck).not.toContain(glitch);
     });
 
     it('makes room for it in a full hand', () => {
@@ -152,28 +152,28 @@ describe('the disrupting weapon trait', () => {
             science.addCardToHand(new CardState(target.getCardId(), 'jam'));
         }
 
-        hit('science', 'disrupting');
+        hit('science', 'glitching');
         expect(science.hand.length).toBe(science.maxHandSize);
-        expect(science.hand.some(card => card.type === 'disruptedScience')).toBe(true);
+        expect(science.hand.some(card => card.type === 'glitchScience')).toBe(true);
     });
 
     it('does nothing to a system without a hand of its own', () => {
         const { target, hit } = createWorld();
 
-        hit('hull', 'disrupting');
-        expect(target.hullState.hand.some(card => card.type.startsWith('disrupted'))).toBe(false);
+        hit('hull', 'glitching');
+        expect(target.hullState.hand.some(card => card.type.startsWith('glitch'))).toBe(false);
     });
 });
 
-describe('the area weapon trait', () => {
+describe('the blast weapon trait', () => {
     it('hits every other ship close to the one hit, apart from the ship that fired, with half the damage', () => {
         const { target, addShip } = createWorld();
-        expect(areaRadius).toBe(4);
-        expect(areaDamagePercent).toBe(50);
+        expect(blastRadius).toBe(4);
+        expect(blastDamagePercent).toBe(50);
 
         const shooter = addShip(2);
-        const near = addShip(areaRadius - 1);
-        const far = addShip(areaRadius + 1);
+        const near = addShip(blastRadius - 1);
+        const far = addShip(blastRadius + 1);
 
         const hitsOn = (ship: Ship) => {
             const hits: Damage[] = [];
@@ -184,7 +184,7 @@ describe('the area weapon trait', () => {
         const nearHits = hitsOn(near);
         const farHits = hitsOn(far);
 
-        target.damage({ amount: 40, traits: ['torpedoWeapon', 'area'], targetSystem: 'helm', sourceId: shooter.id });
+        target.damage({ amount: 40, traits: ['torpedoWeapon', 'blast'], targetSystem: 'helm', sourceId: shooter.id });
 
         // Shields tuned against torpedoes still reduce the blast, but it doesn't spread again.
         expect(nearHits).toEqual([expect.objectContaining({ amount: 20, traits: ['torpedoWeapon'], sourceId: shooter.id })]);
@@ -193,7 +193,7 @@ describe('the area weapon trait', () => {
     });
 });
 
-describe('the penetrating and dampening weapon traits', () => {
+describe('the phasing and overloading weapon traits', () => {
     it('let more of a hit past the shields, and drain them more, as the hit is taken', () => {
         const { state } = createWorld();
 
@@ -209,7 +209,73 @@ describe('the penetrating and dampening weapon traits', () => {
 
         const plain = passedThrough();
         expect(plain.drain).toBeGreaterThan(0);
-        expect(passedThrough('penetrating').damage).toBeGreaterThan(plain.damage);
-        expect(passedThrough('dampening').drain).toBeGreaterThan(plain.drain);
+        expect(passedThrough('phasing').damage).toBeGreaterThan(plain.damage);
+        expect(passedThrough('overloading').drain).toBeGreaterThan(plain.drain);
+    });
+});
+
+describe('the suppressing weapon trait', () => {
+    it('makes the ship hit less accurate for a moment, wherever the hit lands, and another hit starts that time over', () => {
+        const { target, tile, hit, wait } = createWorld();
+        expect(suppressingAccuracyLoss).toBe(15);
+        expect(suppressedDuration).toBe(3_000);
+        const accuracy = target.helmState.weaponAccuracyModifier;
+
+        hit('hull', 'suppressing');
+        expect(tile('tactical').hasEffect('suppressed')).toBe(true);
+        expect(target.helmState.weaponAccuracyModifier).toBe(accuracy - suppressingAccuracyLoss);
+
+        wait(suppressedDuration - 1);
+        hit('engineer', 'suppressing');
+        expect(target.helmState.weaponAccuracyModifier).toBe(accuracy - suppressingAccuracyLoss);
+
+        wait(suppressedDuration);
+        expect(tile('tactical').hasEffect('suppressed')).toBe(false);
+        expect(target.helmState.weaponAccuracyModifier).toBe(accuracy);
+    });
+});
+
+describe('the telemetry weapon trait', () => {
+    it('shows the system hit to the science of the ship that fired, as a scan would', () => {
+        const { target, addShip } = createWorld();
+        const shooter = addShip(5);
+
+        target.damage({ amount: 0, traits: ['telemetry'], targetSystem: 'helm', sourceId: shooter.id });
+
+        expect(shooter.scienceState.getScannedSystemTarget()).toEqual({ ship: target, system: 'helm' });
+    });
+
+    it("leaves science alone if it's scanning something already", () => {
+        const { target, addShip } = createWorld();
+        const shooter = addShip(5);
+        shooter.scienceState.subscribeToSystem(target, 'engineer');
+
+        target.damage({ amount: 0, traits: ['telemetry'], targetSystem: 'helm', sourceId: shooter.id });
+
+        expect(shooter.scienceState.getScannedSystemTarget()).toEqual({ ship: target, system: 'engineer' });
+    });
+});
+
+describe('the scrambling weapon trait', () => {
+    it('shuffles the deck of the system hit', () => {
+        const { state, target, hit } = createWorld();
+        const shuffle = vi.spyOn(state.random, 'shuffle');
+
+        hit('tactical', 'scrambling');
+
+        expect(shuffle).toHaveBeenCalledWith(target.tacticalState.deck);
+    });
+});
+
+describe('the corrupting weapon trait', () => {
+    it('makes the next cards the system hit would draw unstable, so they shuffle back into its deck once played', () => {
+        const { target, hit } = createWorld();
+        expect(corruptingCardCount).toBe(2);
+        const deck = [...target.helmState.deck];
+        expect(deck.length).toBeGreaterThan(corruptingCardCount);
+
+        hit('helm', 'corrupting');
+
+        expect(deck.map(card => card.hasTrait('unstable'))).toEqual(deck.map((_card, index) => index < corruptingCardCount));
     });
 });

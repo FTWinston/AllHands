@@ -39,24 +39,30 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Energy weapon';
         case 'torpedoWeapon':
             return 'Torpedo weapon';
-        case 'area':
-            return 'Area';
+        case 'blast':
+            return 'Blast';
         case 'cumbersome':
             return 'Cumbersome';
-        case 'draining':
-            return 'Draining';
-        case 'dampening':
-            return 'Dampening';
-        case 'persistent':
-            return 'Persistent';
-        case 'disabling':
-            return 'Disabling';
-        case 'penetrating':
-            return 'Penetrating';
-        case 'disrupting':
-            return 'Disrupting';
-        case 'destabilizing':
-            return 'Destabilizing';
+        case 'sapping':
+            return 'Sapping';
+        case 'overloading':
+            return 'Overloading';
+        case 'irradiating':
+            return 'Irradiating';
+        case 'hacking':
+            return 'Hacking';
+        case 'phasing':
+            return 'Phasing';
+        case 'suppressing':
+            return 'Suppressing';
+        case 'telemetry':
+            return 'Telemetry';
+        case 'scrambling':
+            return 'Scrambling';
+        case 'glitching':
+            return 'Glitching';
+        case 'corrupting':
+            return 'Corrupting';
 
         // Deflector effects
         case 'Phased':

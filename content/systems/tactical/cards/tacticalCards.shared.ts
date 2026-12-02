@@ -1,208 +1,84 @@
 import { defineCards } from 'common-data/content/SharedContent';
-import { calledShotDuration, holdFireDuration, holdFireLockGain } from 'content/systems/tactical/effects/tacticalEffects.shared';
+import { calledShotDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval } from 'content/systems/tactical/effects/tacticalEffects.shared';
 
 /** How long a flare burns, once the Flare card is played. */
 export const flareDuration = 8000;
 
+// Every weapon loads with its totalCharge, and a full load fires its number of shots, each using an even share of the charge.
+// Modifiers work on any weapon, and say what they cost in shots or in charge to load, rather than in charge per shot.
 export const cards = defineCards({
     flare: {
         targetType: 'no-target',
         system: 'tactical',
+        // Only Quiet Running deals it, as it does nothing anywhere else.
+        encounterOnly: true,
         parameters: { cost: 2, duration: flareDuration / 1000 },
+    },
+
+    // Basic weapons: the starter deck's, and what most enemies carry.
+    phaserStrip: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        traits: ['energyWeapon'],
+        parameters: { cost: 2, totalCharge: 6, shots: 2, maxRange: 6, firingArc: 3, damage: 10 },
     },
     phaserCannon: {
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['energyWeapon'],
-        parameters: {
-            cost: 3,
-            chargePerUse: 2,
-            totalCharge: 8,
-            maxRange: 10,
-            firingArc: 1,
-            damage: 20,
-        },
-    },
-    phaserStrip: {
-        targetType: 'weapon-slot',
-        system: 'tactical',
-        traits: ['energyWeapon'],
-        parameters: {
-            cost: 2,
-            chargePerUse: 3,
-            totalCharge: 6,
-            maxRange: 6,
-            firingArc: 3,
-            damage: 10,
-        },
-    },
-    photonicCannon: {
-        targetType: 'weapon-slot',
-        rarity: 'rare',
-        system: 'tactical',
-        traits: ['energyWeapon'],
-        parameters: {
-            cost: 5,
-            chargePerUse: 8,
-            totalCharge: 10,
-            maxRange: 15,
-            firingArc: 0.5,
-            damage: 60,
-        },
+        parameters: { cost: 3, totalCharge: 8, shots: 4, maxRange: 10, firingArc: 1, damage: 20 },
     },
     photonTorpedo: {
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['torpedoWeapon'],
-        parameters: {
-            cost: 3,
-            chargePerUse: 4,
-            totalCharge: 4,
-            maxRange: 20,
-            firingArc: 0.5,
-            damage: 40,
-        },
+        parameters: { cost: 3, totalCharge: 4, shots: 1, maxRange: 20, firingArc: 0.5, damage: 40 },
     },
-    quantumTorpedo: {
-        targetType: 'weapon-slot',
-        rarity: 'uncommon',
-        system: 'tactical',
-        traits: ['torpedoWeapon'],
-        parameters: {
-            cost: 4,
-            chargePerUse: 6,
-            totalCharge: 8,
-            maxRange: 15,
-            firingArc: 0.5,
-            damage: 60,
-        },
-    },
-    siegeLance: {
-        targetType: 'weapon-slot',
-        rarity: 'rare',
-        system: 'tactical',
-        // Cumbersome: its target has to be held in its arc for 2s before it can fire.
-        traits: ['energyWeapon', 'cumbersome'],
-        parameters: {
-            cost: 5,
-            chargePerUse: 8,
-            totalCharge: 10,
-            maxRange: 18,
-            firingArc: 0.4,
-            damage: 70,
-        },
-    },
-    lowYield: {
-        targetType: 'weapon',
-        system: 'tactical',
-        requiredWeaponTrait: 'torpedoWeapon',
-        parameters: { cost: 1, damageReduction: 6, chargeReduction: 2 },
-    },
+
+    // Basic modifiers: stat changes that suit any style.
     highYield: {
         targetType: 'weapon',
         system: 'tactical',
-        requiredWeaponTrait: 'torpedoWeapon',
-        parameters: { cost: 3, damageIncrease: 12, chargeIncrease: 2 },
-    },
-    extendedRange: {
-        targetType: 'weapon',
-        system: 'tactical',
-        requiredWeaponTrait: 'torpedoWeapon',
-        parameters: { cost: 2, damageReduction: 2, maxRangeIncrease: 5, minRangeIncrease: 2 },
-    },
-    projectileManoeuvrability: {
-        targetType: 'weapon',
-        system: 'tactical',
-        requiredWeaponTrait: 'torpedoWeapon',
-        parameters: { cost: 3, chargeIncrease: 1, firingArcIncrease: 0.5, accuracyIncrease: 20 },
-    },
-    fullSpread: {
-        targetType: 'weapon',
-        rarity: 'uncommon',
-        system: 'tactical',
-        requiredWeaponTrait: 'torpedoWeapon',
-        parameters: { cost: 4, damageReduction: 4, chargeMultiplier: 250, accuracyReduction: 15, extraShots: 2 },
-    },
-    highIntensity: {
-        targetType: 'weapon',
-        system: 'tactical',
-        requiredWeaponTrait: 'energyWeapon',
-        parameters: { cost: 2, damageIncrease: 4, firingArcReduction: 0.25, chargeIncrease: 1 },
-    },
-    lensingEnhancement: {
-        targetType: 'weapon',
-        system: 'tactical',
-        requiredWeaponTrait: 'energyWeapon',
-        parameters: { cost: 3, firingArcIncrease: 0.5, damageIncrease: 2, chargeIncrease: 1 },
+        parameters: { cost: 3, damageIncrease: 12, shotsReduction: 1, loadIncrease: 2 },
     },
     precisionFocus: {
         targetType: 'weapon',
         system: 'tactical',
-        requiredWeaponTrait: 'energyWeapon',
-        parameters: { cost: 3, damageIncrease: 2, accuracyIncrease: 20, chargeIncrease: 1 },
+        parameters: { cost: 3, accuracyIncrease: 20 },
+    },
+    lensingEnhancement: {
+        targetType: 'weapon',
+        system: 'tactical',
+        parameters: { cost: 2, firingArcIncrease: 0.5 },
+    },
+    extendedRange: {
+        targetType: 'weapon',
+        system: 'tactical',
+        parameters: { cost: 2, maxRangeIncrease: 5 },
+    },
+    proximityFuse: {
+        targetType: 'weapon',
+        system: 'tactical',
+        traits: ['blast'],
+        parameters: { cost: 3, accuracyIncrease: 15 },
+    },
+
+    // Gun Line: keep weapons loaded and firing.
+    efficiency: {
+        targetType: 'weapon',
+        system: 'tactical',
+        parameters: { cost: 2, shotsIncrease: 1 },
     },
     subCritical: {
         targetType: 'weapon',
         system: 'tactical',
-        requiredWeaponTrait: 'energyWeapon',
-        parameters: { cost: 2, damageMultiplier: 75, chargeReduction: 1, totalChargeIncrease: 4 },
+        parameters: { cost: 2, shotsMultiplier: 200, damageMultiplier: 50 },
     },
-    weaponOvercharge: {
-        targetType: 'weapon',
-        rarity: 'uncommon',
-        system: 'tactical',
-        requiredWeaponTrait: 'energyWeapon',
-        parameters: { cost: 4, damageIncrease: 4, chargeIncrease: 2, totalChargeIncrease: 4, selfDamage: 2 },
-    },
-    rapidFire: {
+    lowYield: {
         targetType: 'weapon',
         system: 'tactical',
-        requiredWeaponTrait: 'energyWeapon',
-        parameters: { cost: 4, damageReduction: 3, chargeMultiplier: 350, extraShots: 5 },
-    },
-    ionicSurge: {
-        targetType: 'weapon',
-        system: 'tactical',
-        requiredWeaponTrait: 'energyWeapon',
-        traits: ['dampening', 'draining'],
-        parameters: { cost: 4, damageReduction: 2, chargeIncrease: 2 },
-    },
-    extendedUse: {
-        targetType: 'weapon',
-        system: 'tactical',
-        parameters: { cost: 1, totalChargeIncrease: 3 },
-    },
-    efficiency: {
-        targetType: 'weapon',
-        system: 'tactical',
-        parameters: { cost: 2, chargeReduction: 1 },
-    },
-    rechargeable: {
-        targetType: 'weapon',
-        system: 'tactical',
-        parameters: { cost: 2 },
-    },
-    acquireLock: {
-        targetType: 'enemy',
-        system: 'tactical',
-        parameters: { cost: 1, lockGain: 1, accuracyPerLevel: 10, fadeSeconds: 8 },
-    },
-    alphaStrike: {
-        targetType: 'no-target',
-        rarity: 'rare',
-        system: 'tactical',
-        parameters: { cost: 3, damagePerLock: 5 },
-    },
-    holdFire: {
-        targetType: 'no-target',
-        system: 'tactical',
-        parameters: { cost: 1, duration: holdFireDuration / 1000, lockGain: holdFireLockGain },
-    },
-    calledShot: {
-        targetType: 'no-target',
-        rarity: 'uncommon',
-        system: 'tactical',
-        parameters: { cost: 2, lockCost: 3, duration: calledShotDuration / 1000 },
+        // One quick shot, which loads with this much less charge than one of the weapon's shots usually takes.
+        parameters: { cost: 1, damageReduction: 6, loadReduction: 2 },
     },
     powerCell: {
         targetType: 'weapon',
@@ -216,6 +92,110 @@ export const cards = defineCards({
         instant: true,
         parameters: { cost: 1 },
     },
+    rechargeable: {
+        targetType: 'weapon',
+        system: 'tactical',
+        parameters: { cost: 2 },
+    },
+    steadyFire: {
+        targetType: 'weapon',
+        rarity: 'uncommon',
+        system: 'tactical',
+        parameters: { cost: 2, accuracyPerShot: 5, maxStackedAccuracy: 20 },
+    },
+    ionicSurge: {
+        targetType: 'weapon',
+        system: 'tactical',
+        traits: ['overloading'],
+        parameters: { cost: 2 },
+    },
+    weaponOvercharge: {
+        targetType: 'weapon',
+        rarity: 'uncommon',
+        system: 'tactical',
+        // All its shots go into one, this much harder (in percent), and tactical takes the self damage as it's played.
+        parameters: { cost: 4, damageMultiplier: 125, selfDamage: 1 },
+    },
+    pulseArray: {
+        targetType: 'weapon-slot',
+        rarity: 'uncommon',
+        system: 'tactical',
+        traits: ['energyWeapon', 'suppressing'],
+        parameters: { cost: 3, totalCharge: 8, shots: 4, maxRange: 8, firingArc: 2, damage: 12 },
+    },
+    photonicCannon: {
+        targetType: 'weapon-slot',
+        rarity: 'rare',
+        system: 'tactical',
+        traits: ['energyWeapon', 'rechargeable'],
+        parameters: { cost: 5, totalCharge: 8, shots: 4, maxRange: 15, firingArc: 0.5, damage: 25 },
+    },
+
+    // Alpha Strike: build Lock on one ship, towards one volley.
+    acquireLock: {
+        targetType: 'enemy',
+        system: 'tactical',
+        parameters: { cost: 1, lockGain: 1, accuracyPerLevel: 10, fadeSeconds: 8 },
+    },
+    holdFire: {
+        targetType: 'no-target',
+        system: 'tactical',
+        parameters: { cost: 1, duration: holdFireDuration / 1000, lockGain: holdFireLockGain },
+    },
+    paintTarget: {
+        targetType: 'enemy',
+        system: 'tactical',
+        parameters: { cost: 1, duration: paintTargetDuration / 1000, interval: paintTargetInterval / 1000, lockGain: 1 },
+    },
+    calledShot: {
+        targetType: 'no-target',
+        rarity: 'uncommon',
+        system: 'tactical',
+        parameters: { cost: 2, lockCost: 3, duration: calledShotDuration / 1000 },
+    },
+    focusFire: {
+        targetType: 'weapon',
+        rarity: 'uncommon',
+        system: 'tactical',
+        instant: true,
+        parameters: { cost: 2, damagePerLock: 8 },
+    },
+    alphaStrike: {
+        targetType: 'no-target',
+        rarity: 'rare',
+        system: 'tactical',
+        parameters: { cost: 3, damagePerLock: 5 },
+    },
+    fullSpread: {
+        targetType: 'weapon',
+        rarity: 'uncommon',
+        system: 'tactical',
+        // One volley of 1 + extraShots shots, which loads with this much (in percent) of one of the weapon's shots.
+        parameters: { cost: 4, damageReduction: 4, accuracyReduction: 15, extraShots: 2, loadMultiplier: 250 },
+    },
+    phaseShift: {
+        targetType: 'weapon',
+        system: 'tactical',
+        traits: ['phasing'],
+        parameters: { cost: 2, loadIncrease: 2 },
+    },
+    quantumTorpedo: {
+        targetType: 'weapon-slot',
+        rarity: 'uncommon',
+        system: 'tactical',
+        traits: ['torpedoWeapon', 'phasing'],
+        parameters: { cost: 4, totalCharge: 8, shots: 1, maxRange: 15, firingArc: 0.5, damage: 60 },
+    },
+    siegeLance: {
+        targetType: 'weapon-slot',
+        rarity: 'rare',
+        system: 'tactical',
+        // Cumbersome: its target has to be held in its arc for 2s before it can fire.
+        traits: ['energyWeapon', 'cumbersome', 'phasing'],
+        parameters: { cost: 5, totalCharge: 10, shots: 1, maxRange: 18, firingArc: 0.4, damage: 70 },
+    },
+
+    // Saboteur: shots that leave something behind on the target, for others to exploit.
     tractorBeam: {
         targetType: 'weapon-slot',
         rarity: 'uncommon',
@@ -224,8 +204,8 @@ export const cards = defineCards({
         parameters: {
             cost: 3,
             // Loaded fully charged, and once fired, held for as long as it has charge, losing a point a second: about 8s from full, longer for every card fed onto its meter.
-            chargePerUse: 1,
             totalCharge: 8,
+            shots: 8,
             drainPerSecond: 1,
             maxRange: 8,
             firingArc: 1.5,
@@ -236,22 +216,45 @@ export const cards = defineCards({
             lockGain: 1,
         },
     },
-    steadyFire: {
-        targetType: 'weapon',
+    ionProjector: {
+        targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
-        parameters: { cost: 2, accuracyPerShot: 5, maxStackedAccuracy: 20 },
+        traits: ['energyWeapon', 'sapping'],
+        parameters: { cost: 3, totalCharge: 6, shots: 3, maxRange: 10, firingArc: 1, damage: 8 },
+    },
+    scrambler: {
+        targetType: 'weapon-slot',
+        rarity: 'uncommon',
+        system: 'tactical',
+        traits: ['energyWeapon', 'scrambling'],
+        parameters: { cost: 3, totalCharge: 4, shots: 2, maxRange: 10, firingArc: 1, damage: 10 },
+    },
+    logicBomb: {
+        targetType: 'weapon-slot',
+        rarity: 'uncommon',
+        system: 'tactical',
+        traits: ['torpedoWeapon', 'corrupting', 'glitching'],
+        parameters: { cost: 3, totalCharge: 4, shots: 1, maxRange: 15, firingArc: 0.5, damage: 20 },
+    },
+    plasmaWarhead: {
+        targetType: 'weapon',
+        system: 'tactical',
+        traits: ['irradiating'],
+        parameters: { cost: 2, damageMultiplier: 50 },
+    },
+    telemetryRound: {
+        targetType: 'weapon',
+        system: 'tactical',
+        traits: ['telemetry'],
+        parameters: { cost: 1 },
     },
     disablingShot: {
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
+        traits: ['hacking'],
         parameters: { cost: 2 },
-    },
-    tracerRound: {
-        targetType: 'weapon',
-        system: 'tactical',
-        parameters: { cost: 1 },
     },
     exploit: {
         targetType: 'weapon',
@@ -259,25 +262,11 @@ export const cards = defineCards({
         system: 'tactical',
         parameters: { cost: 2, damagePerNegativeEffect: 6 },
     },
-    plasmaWarhead: {
+    cripple: {
         targetType: 'weapon',
+        rarity: 'uncommon',
         system: 'tactical',
-        requiredWeaponTrait: 'torpedoWeapon',
-        traits: ['persistent'],
-        parameters: { cost: 2, damageReduction: 10 },
-    },
-    proximityFuse: {
-        targetType: 'weapon',
-        system: 'tactical',
-        requiredWeaponTrait: 'torpedoWeapon',
-        traits: ['area'],
-        parameters: { cost: 3, accuracyIncrease: 15 },
-    },
-    phaseShift: {
-        targetType: 'weapon',
-        system: 'tactical',
-        requiredWeaponTrait: 'energyWeapon',
-        traits: ['penetrating'],
-        parameters: { cost: 2, chargeIncrease: 2 },
+        // An aimed hit on a system with at least this many negative effects on it hacks it.
+        parameters: { cost: 2, negativeEffectsToHack: 2 },
     },
 });

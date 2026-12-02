@@ -95,8 +95,8 @@ export const ArmsDealer: Story = {
             { id: 201, type: 'photonicCannon' },
             { id: 202, type: 'quantumTorpedo' },
             { id: 203, type: 'extendedRange' },
-            { id: 204, type: 'highIntensity' },
-            { id: 205, type: 'flare' },
+            { id: 204, type: 'pulseArray' },
+            { id: 205, type: 'efficiency' },
         ],
     },
 };

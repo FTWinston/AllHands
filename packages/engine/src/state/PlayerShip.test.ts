@@ -107,12 +107,12 @@ describe('PlayerShip seen card types', () => {
         expect([...ship.seenCardTypes]).toEqual(['purge', 'slowAndSteady', 'phaserCannon']);
     });
 
-    it('ignores expendable and campaign cards', () => {
+    it('ignores expendable, campaign and encounter-only cards', () => {
         const ship = createShipWithDecks();
 
-        ship.markCardTypesSeen(['warpAway', 'deflectorPhasedAntiprotonBeam', 'reactorPowerHelm', 'flare', 'flare']);
+        ship.markCardTypesSeen(['warpAway', 'deflectorPhasedAntiprotonBeam', 'reactorPowerHelm', 'flare', 'efficiency', 'efficiency']);
 
-        expect([...ship.seenCardTypes]).toEqual(['slowAndSteady', 'phaserCannon', 'flare']);
+        expect([...ship.seenCardTypes]).toEqual(['slowAndSteady', 'phaserCannon', 'efficiency']);
     });
 
     it('sees cards added to a hand', () => {

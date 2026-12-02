@@ -13,10 +13,9 @@ export type SynergyTag
         | 'momentum'
         | 'steadyPlatform'
     // Tactical
-        | 'energyWeapon'
-        | 'torpedoWeapon'
-        | 'lock'
         | 'weaponCharge'
+        | 'lock'
+        | 'sabotage'
     // Science
         | 'insight'
         | 'particles';
