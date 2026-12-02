@@ -1,30 +1,17 @@
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
-import { IRandom } from 'common-data/types/IRandom';
 import { AiShip } from 'src/state/AiShip';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
 import { SubTargetState } from 'src/state/systems/tactical/SubTargetState';
 import { TargetSubTargetsState } from 'src/state/systems/tactical/TargetSubTargetsState';
-import { shipSetup, setupGameRoom } from 'src/testUtils';
+import { shipSetup, setupGameRoom, TestRandom } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
 import { createBlackboard, resolveAiConfig } from '../types';
 import { TacticalOfficer, UNLOAD_WAIT_MAX_MS, UNLOAD_WAIT_MIN_MS } from './TacticalOfficer';
 
-function fixedRandom(): IRandom {
-    return {
-        getFloat: () => 0, getBoolean: () => true, getInt: () => 0, // getBoolean true → weapon hits always land
-        pick: values => values[0],
-        insert: (array, value) => {
-            (array as unknown as unknown[]).push(value);
-        },
-        delete: values => (values as unknown as unknown[]).pop() as never,
-        shuffle: () => {},
-    };
-}
-
 const rooms = setupGameRoom();
 
 function createWorld(tacticalCards: string[], targetDistance: number, numSlots = 1) {
-    const state = rooms.createState(fixedRandom());
+    const state = rooms.createState(new TestRandom().booleans(true));
     state.initFactions([
         { id: 'player' },
         { id: 'raiders', relations: { player: RelationshipType.Hostile } },

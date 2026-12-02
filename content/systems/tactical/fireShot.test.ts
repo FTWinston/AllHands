@@ -5,7 +5,7 @@ import { IRandom } from 'common-data/types/IRandom';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
-import { seededRandom, setupGameRoom, shipSetup } from 'engine/testUtils';
+import { seededRandom, setupGameRoom, shipSetup, TestRandom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import type { EngineWeaponSlotCardDefinition } from 'engine/cards/EngineCardDefinition';
 
@@ -147,8 +147,8 @@ describe('firing weapons', () => {
     });
 
     it('leaves an unaimed shot to land on a system picked at random', () => {
-        const { state, target, fire } = createFight();
-        const pick = vi.spyOn(state.random, 'pick').mockReturnValueOnce('helm');
+        const { state, target, fire } = createFight(new TestRandom().picking<ShipSystem>(system => system === 'helm'));
+        const pick = vi.spyOn(state.random, 'pick');
 
         fire('phaserCannon', 100);
 
