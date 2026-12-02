@@ -1,7 +1,7 @@
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { PlayerShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { IRandom } from 'common-data/types/IRandom';
-import { seededRandom, setupGameRoom, shipSetup } from 'src/testUtils';
+import { seededRandom, setupGameRoom, shipSetup, TestRandom } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
 import { AiShip } from '../AiShip';
 import { CardState } from '../CardState';
@@ -234,7 +234,7 @@ describe('SystemState damage', () => {
     }
 
     it('damages cards in an order the game\'s random picks, not the order they\'re listed and drawn in', () => {
-        const reversing = Object.assign(seededRandom(1), { shuffle: (items: unknown[]) => items.reverse() });
+        const reversing = new TestRandom().shuffling(items => items.reverse());
 
         expect(damageOrder(reversing)).toEqual([...cards].reverse());
     });

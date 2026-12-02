@@ -323,13 +323,12 @@ describe('StandingOrdersEncounter', () => {
 
     describe('played out with the real AI', () => {
         it('the platform stays exactly where it is, turns to face the player ship, and fires on it', () => {
-            // A seed that arms it with something other than a strip, whose arc is so wide it never has to turn.
-            const { state, ship, platform } = createStandingOrders({ seed: 6 });
+            const { state, ship, platform } = createStandingOrders();
             const start = platform.getPosition(state.currentTime);
             const ownShield = ship.hullState.shield;
 
-            // Off to one side, so it has to turn. The room's timers aren't otherwise running, so those are moved on as well.
-            ship.setMotion(new MotionKeyframe(state.currentTime, 6, 8, 0));
+            // Off to one side, far enough round that whatever it's armed with, it has to turn. The room's timers aren't otherwise running, so those are moved on as well.
+            ship.setMotion(new MotionKeyframe(state.currentTime, 12, 8, 0));
 
             for (let elapsed = 0; elapsed < 90_000; elapsed += 100) {
                 state.tick(100);

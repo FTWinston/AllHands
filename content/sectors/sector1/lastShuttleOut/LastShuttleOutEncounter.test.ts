@@ -2,7 +2,7 @@ import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { seededRandom, setupGameRoom, startCampaign, TestRandom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import {
     coldAnswers, coldLaunchIntervalMs, firstLaunchMs, lanes, fragmentSpawnDistance, fragmentWaves, laneLength, launchIntervalMs, launchWarningMs, liveInWave,
@@ -10,6 +10,7 @@ import {
     type LastShuttleOutEncounter,
 } from './LastShuttleOutEncounter.engine';
 import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
+import type { IRandom } from 'common-data/types/IRandom';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
 import type { Ship } from 'engine/state/Ship';
@@ -19,8 +20,8 @@ const rooms = setupGameRoom();
 const station = 'Corrie Deep Station';
 
 /** A campaign running Last Shuttle Out. Times in it are counted from when it started. */
-function createEvacuation({ elite = false, seed = 3 } = {}) {
-    const state = rooms.createState(seededRandom(seed));
+function createEvacuation({ elite = false, seed = 3, random = seededRandom(seed) }: { elite?: boolean; seed?: number; random?: IRandom } = {}) {
+    const state = rooms.createState(random);
     const { campaign, ships } = startCampaign(state);
     campaign.devLoadEncounter('lastShuttleOut', elite);
     const start = state.currentTime;
@@ -562,7 +563,8 @@ describe('LastShuttleOutEncounter', () => {
         });
 
         it('has live fragments fire on shuttles, and never on the crew, while dead ones never fire at all', () => {
-            const evacuation = createEvacuation({ seed: 2 });
+            // The lanes and the fragments' scatter are fixed (the first lane, the lowest offsets), so they always come near enough to fire, rather than only for some seeds.
+            const evacuation = createEvacuation({ random: new TestRandom() });
             const { state, ship, encounter } = evacuation;
             const shots: { from: AiShip; at: string | undefined }[] = [];
             const spy = vi.spyOn(state, 'broadcastWeaponEffect').mockImplementation((effect: WeaponEffect) => {
