@@ -212,12 +212,14 @@ const defaultStationLimits: StationLimits = { speed: stationMaxSpeed, turnRate: 
 /**
  * Have the ship head for its station for the next few steps, no further than the given end time, moving no faster than the limits allow (the station speed,
  * unless a card says otherwise), while turning to face the way the station says, no faster than they allow either (the locked-on turn rate, unless a card says otherwise).
+ * The limits are scaled by how fast the helm flies a maneuver of the given cost, as it is at each step, so helm power added or taken away part way through counts.
  * Planning uses the same short keyframes as Lock On, and each step heads for where the station will be at that step's time.
  */
-function steerToStation(world: World, ship: Ship, endTime: number, plan: StationPlan, limits: StationLimits = defaultStationLimits) {
+function steerToStation(world: World, ship: Ship, endTime: number, plan: StationPlan, cost: number, limits: StationLimits = defaultStationLimits) {
     const startTime = world.currentTime;
     const position = ship.getPosition(startTime);
-    const maxSpeed = limits.speed * ship.helmState.maneuverSpeedMultiplier / 1000;
+    const maxSpeed = limits.speed * ship.helmState.getManeuverSpeedMultiplier(cost) / 1000;
+    const turnMultiplier = ship.helmState.getManeuverTurnMultiplier(cost);
 
     // Start from a "now" keyframe, so the move carries on from wherever the ship currently is.
     const keyframes = [new MotionKeyframe(startTime, position.x, position.y, position.angle)];
@@ -240,7 +242,7 @@ function steerToStation(world: World, ship: Ship, endTime: number, plan: Station
         }
 
         if (station.facing !== undefined) {
-            const maxTurn = limits.turnRate * stepDuration;
+            const maxTurn = limits.turnRate * turnMultiplier * stepDuration;
             angle += Math.max(-maxTurn, Math.min(maxTurn, clampAngle(station.facing - angle)));
         }
 
@@ -277,7 +279,7 @@ function startRelativeManeuver(
 
     // The maneuver's end can be put back while it's flown (see `HelmState.extendActiveManeuver`), so it's always read from there.
     const maneuver = new CardCooldownState(card, startTime, endTime, parameters['cost']);
-    steerToStation(world, ship, maneuver.endTime, plan, limits);
+    steerToStation(world, ship, maneuver.endTime, plan, parameters['cost'] ?? 0, limits);
     ship.helmState.setActiveManeuver(maneuver);
 
     // Keep planning the move a short way ahead until the maneuver ends.
@@ -288,7 +290,7 @@ function startRelativeManeuver(
         } else {
             if (currentTime - lastSteerTime >= lockOnStepDuration) {
                 lastSteerTime = currentTime;
-                steerToStation(world, ship, maneuver.endTime, plan, limits);
+                steerToStation(world, ship, maneuver.endTime, plan, parameters['cost'] ?? 0, limits);
             }
             onStep?.(currentTime);
         }
@@ -753,7 +755,7 @@ export const cards = defineEngineCards(sharedCards, {
             const startTime = world.currentTime;
             const start = ship.getPosition(startTime);
             const targetStart = target.getPosition(startTime);
-            const speed = pirouetteSpeed * ship.helmState.maneuverSpeedMultiplier;
+            const speed = pirouetteSpeed * ship.helmState.getManeuverSpeedMultiplier(parameters['cost'] ?? 0);
             const gap = Math.hypot(start.x - targetStart.x, start.y - targetStart.y);
             const duration = (Math.abs(gap - radius) + Math.PI * radius) / speed + pirouetteHoldTime / 1000;
             const direction = getPirouetteDirection(ship, target, startTime);

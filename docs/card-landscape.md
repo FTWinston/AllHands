@@ -20,7 +20,7 @@ Each station starts with 8 cards, and a system's maximum health is its card coun
 
 | Station | Deck | Styles |
 |---|---|---|
-| Helm | Slow & Steady, Pivot, Strafe, Zig-zag × 2, Sweep, Burn, Lock On | Gun Platform (Lock On) and Slipstream (Burn) |
+| Helm | Slow & Steady, Pivot, Strafe, Broadside, Zig-zag, Sweep, Burn, Lock On | Gun Platform (Lock On) and Slipstream (Burn): four Gun Platform cards (Pivot, Strafe, Broadside, Lock On) to three Slipstream ones (Zig-zag, Sweep, Burn), and Slow & Steady |
 | Tactical | Phaser Strip × 2, Phaser Cannon, Photon Torpedo, Efficiency, High Yield, Power Cell, Acquire Lock | Gun Line (Power Cell) and Alpha Strike (Acquire Lock) |
 | Science | Passive Scan, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Cross-reference, Phased Chroniton Scan | Analyst (Cross-reference) and Catalyst (Phased Chroniton Scan) |
 | Engineer | Jury-rig, Purge, Focus Shields, Swap Systems, Priority Feed, Trickle Charge, Redline, Run Quiet | Reserve (Trickle Charge, Run Quiet) and Redline (Redline) |
@@ -90,7 +90,7 @@ A rare, expensive choice card, outside the three styles, for when things have go
 
 ## Helm
 
-Helm's job is deciding where the ship is and what it's showing the enemy. Slow & Steady (turn, then fly straight) is the baseline: every other location card moves while turning, or takes a route of its own. Facing matters: cards turn to face the way they're going before they move, rather than setting off backwards, though most finish the last of the turn on the move. Strafe, Back Away and Drift move without facing the way they go, and Sharp Turn and Punch It are for changing course without stopping to turn first. Only one card offers a left/right choice (Sweep); Evasive Maneuvers offers three set patterns.
+Helm's job is deciding where the ship is and what it's showing the enemy. Each level of helm power above a manoeuvre's cost makes it 10% faster, at moving and turning (Momentum only speeds up moving). Below its cost a manoeuvre can't be flown at all, so power never slows one down. Card speeds are what a ship with 2 helm power (as most have) flies them at, so cost-1 cards are a tenth slower on paper than before helm power counted: the crew, on 3, fly everything 10% faster than that, and on 5 a cost-2 card gains a little more than a cost-1 one does. Helm's cards are cheap, so power the engineer gives helm shows up as speed, and power taken away for other stations costs it. Slow & Steady (turn, then fly straight) is the baseline: every other location card moves while turning, or takes a route of its own. Facing matters: cards turn to face the way they're going before they move, rather than setting off backwards, though most finish the last of the turn on the move. Strafe, Back Away and Drift move without facing the way they go, and Sharp Turn and Punch It are for changing course without stopping to turn first. Only one card offers a left/right choice (Sweep); Evasive Maneuvers offers three set patterns.
 
 | Style | Feel | Resource | Synergy tag | Risk |
 |---|---|---|---|---|

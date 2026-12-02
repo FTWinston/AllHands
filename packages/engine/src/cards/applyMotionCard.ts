@@ -18,9 +18,10 @@ export function applyMotionCard(
     pathOptions?: MotionPathOptions
 ): boolean {
     const startTime = world.currentTime;
-    // Anything speeding the helm's maneuvers up or slowing them down (e.g. Momentum) changes how long the move takes.
+    // Anything speeding the helm's maneuvers up or slowing them down (e.g. Momentum, or helm power) changes how long the move takes.
     const path = calculateMotionPath(ship.getPosition(startTime), cardDefinition, location, {
-        speedMultiplier: ship.helmState.maneuverSpeedMultiplier,
+        speedMultiplier: ship.helmState.getManeuverSpeedMultiplier(parameters['cost'] ?? 0),
+        turnMultiplier: ship.helmState.getManeuverTurnMultiplier(parameters['cost'] ?? 0),
         ...pathOptions,
     });
 

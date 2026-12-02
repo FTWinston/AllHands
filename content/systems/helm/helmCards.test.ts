@@ -24,6 +24,14 @@ import type { GameObject } from 'engine/state/GameObject';
 
 const rooms = setupGameRoom();
 
+/**
+ * Sets the helm's power to the given cost, so that a card of that cost has none to spare to speed it up, and is flown at the speed it says.
+ * Expects the helm's power not to be held above or below its limits (as `createShip` leaves it).
+ */
+function leaveNoPowerToSpare(helm: { powerLevel: number; adjustPowerLevel: (adjustment: number) => void }, cost: number) {
+    helm.adjustPowerLevel(cost - helm.powerLevel);
+}
+
 /** A ship at the origin, facing +x, with full helm power, an empty helm hand and a ten-card hull, and another ship 10 units ahead of it. */
 function createShip() {
     const state = rooms.createState();
@@ -39,7 +47,7 @@ function createShip() {
     other.startEncounter();
 
     const helm = ship.helmState;
-    helm.adjustPowerLevel(5);
+    helm.adjustPowerLevel(5 - helm.powerLevel);
 
     /** Puts a card of the given type into the helm's hand and plays it, at a location if one is given. Says whether it was played. */
     const play = (type: CardType, location?: string, playedType: CardType = type) => {
@@ -70,13 +78,14 @@ function createShip() {
 
 describe('Pivot', () => {
     it('turns on the spot to face the point, twice as fast as Slow & Steady turns', () => {
-        const { state, ship, play, maneuverDuration } = createShip();
-        expect(cardDefinitions.pivot).toMatchObject({ targetType: 'location', system: 'helm', baseSpeed: 0, baseRotationSpeed: 2 });
+        const { state, ship, helm, play, maneuverDuration } = createShip();
+        leaveNoPowerToSpare(helm, 1);
+        expect(cardDefinitions.pivot).toMatchObject({ targetType: 'location', system: 'helm', baseSpeed: 0, baseRotationSpeed: 1.8 });
 
-        // A quarter turn, to face down the screen, in a second.
+        // A quarter turn, to face down the screen, in about 1.1 seconds (half of 4 seconds a half turn, at 1.8 times that speed).
         expect(play('pivot', '0,6').played).toBe(true);
-        expect(maneuverDuration()).toBeCloseTo(1000);
-        state.tick(1100);
+        expect(maneuverDuration()).toBeCloseTo(2000 / 1.8);
+        state.tick(1200);
         const end = ship.getPosition(state.currentTime);
         expect(end.x).toBeCloseTo(0);
         expect(end.y).toBeCloseTo(0);
@@ -87,6 +96,7 @@ describe('Pivot', () => {
 describe('Burn', () => {
     it('flies straight to the target at speed, and adds 2 Momentum', () => {
         const { state, ship, helm, play, momentum, maneuverDuration, runUntilManeuverEnds } = createShip();
+        leaveNoPowerToSpare(helm, 2);
         expect(cardDefinitions.burn).toMatchObject({ targetType: 'location', system: 'helm', baseSpeed: 1.5, parameters: { cost: 2, evasion: 10, momentum: 2 } });
 
         const { card, played } = play('burn', '6,0');
@@ -113,7 +123,8 @@ describe('Burn', () => {
     });
 
     it('makes the next maneuver faster', () => {
-        const { play, maneuverDuration, runUntilManeuverEnds, momentum } = createShip();
+        const { helm, play, maneuverDuration, runUntilManeuverEnds, momentum } = createShip();
+        leaveNoPowerToSpare(helm, 2);
 
         play('burn', '6,0');
         runUntilManeuverEnds();
@@ -128,17 +139,18 @@ describe('Burn', () => {
 describe('Thruster Kick', () => {
     it('is a cheap common card that hops quickly to a point ahead, turning as it goes, and gains a level of Momentum', () => {
         const { state, ship, helm, play, maneuverDuration, momentum } = createShip();
+        leaveNoPowerToSpare(helm, 1);
         expect(cardDefinitions.thrusterKick).toMatchObject({
-            targetType: 'location', system: 'helm', baseSpeed: 2.5, minDistance: 4, maxDistance: 8, maxBearing: Math.PI / 3, turnWhileMoving: Math.PI / 3,
+            targetType: 'location', system: 'helm', baseSpeed: 2.25, minDistance: 4, maxDistance: 8, maxBearing: Math.PI / 3, turnWhileMoving: Math.PI / 3,
             parameters: { cost: 1, evasion: 10, momentum: 1 },
         });
         expect(cardDefinitions.thrusterKick).not.toHaveProperty('rarity');
         expect(getCardDefinition('thrusterKick').synergy).toEqual({ provides: ['momentum'] });
 
-        // 30 degrees off to the left, 6 units away: it sets off straight away, and gets there in 2.4 seconds.
+        // 30 degrees off to the left, 6 units away: it sets off straight away, and gets there in under 3 seconds.
         const target = { x: 6 * Math.cos(Math.PI / 6), y: -6 * Math.sin(Math.PI / 6) };
         expect(play('thrusterKick', `${target.x},${target.y}`).played).toBe(true);
-        expect(maneuverDuration()).toBeCloseTo(2400);
+        expect(maneuverDuration()).toBeCloseTo(6 / 2.25 * 1000);
         expect(helm.evasion).toBe(10 + 3);
         expect(momentum()).toBe(1);
 
@@ -163,6 +175,7 @@ describe('Thruster Kick', () => {
 describe('Punch It', () => {
     it('races to a point ahead, turning as it goes rather than on the spot, at 2 units a second with no Momentum', () => {
         const { state, ship, helm, play, maneuverDuration, momentum } = createShip();
+        leaveNoPowerToSpare(helm, 2);
         expect(cardDefinitions.punchIt).toMatchObject({
             targetType: 'location', system: 'helm', baseSpeed: 2, maxBearing: Math.PI / 4, turnWhileMoving: Math.PI / 4,
             parameters: { cost: 2, evasion: 10, speedPerMomentum: 25, evasionPerMomentum: 8 },
@@ -196,6 +209,7 @@ describe('Punch It', () => {
 
     it('is faster and has more evasion for each level of Momentum, and spends it all', () => {
         const { helm, other, ship, play, run, maneuverDuration, momentum, accuracy, runUntilManeuverEnds } = createShip();
+        leaveNoPowerToSpare(helm, 2);
 
         play('burn', '6,0');
         helm.adjustEffectLevel('momentum', 2);
@@ -311,6 +325,7 @@ describe('Drift', () => {
 
     it('slides on the way the ship was going for 1.5 units per level, stopping there facing the point, and spends all the Momentum', () => {
         const { state, ship, helm, play, run, runUntilManeuverEnds, momentum } = createShip();
+        leaveNoPowerToSpare(helm, 2);
 
         // Flying along +x, with 4 levels (the second one starts it, so it gives none of its own).
         play('burn', '20,0');
@@ -682,8 +697,10 @@ describe('Zig-Zag', () => {
 
 describe('Slow & Steady', () => {
     const definition = cardDefinitions.slowAndSteady;
-    /** It turns 180 degrees in about 5.3 seconds. */
-    const turnRate = 0.75 * Math.PI / 4000;
+    /** Its speed, in units a second, before helm power to spare or Momentum speed it up. */
+    const speed = 0.68;
+    /** It turns 180 degrees in about 5.9 seconds, before anything speeds it up. */
+    const turnRate = 0.68 * Math.PI / 4000;
 
     /** Slow & Steady's path from the origin, with the ship facing along the x axis, to the given target. */
     const pathTo = (x: number, y: number, speedMultiplier?: number) => calculateMotionPath({ x: 0, y: 0, angle: 0 }, definition, { x, y }, { speedMultiplier })!;
@@ -697,8 +714,8 @@ describe('Slow & Steady', () => {
             system: 'helm',
             traits: ['primary'],
             path: { shape: 'getUnderway', startSpeed: 0.15, accelerationTime: 2 },
-            baseSpeed: 0.75,
-            baseRotationSpeed: 0.75,
+            baseSpeed: speed,
+            baseRotationSpeed: 0.68,
             parameters: { cost: 1, evasion: 0 },
         });
         expect(definition).not.toHaveProperty('startFacing');
@@ -713,11 +730,11 @@ describe('Slow & Steady', () => {
                 expect(Math.hypot(keyframe.x, keyframe.y)).toBeGreaterThan(1e-6);
             }
 
-            // Half a second in, it's moving off forwards, at no more than a fraction of its 0.75 units a second.
+            // Half a second in, it's moving off forwards, at no more than a fraction of its full speed.
             const first = path.find(keyframe => keyframe.time >= 500)!;
             expect(first.x).toBeGreaterThan(0.005);
             expect(Math.abs(first.y)).toBeLessThan(first.x / 5);
-            expect(speedBetween(path[0], first)).toBeLessThan(0.75 * 0.4);
+            expect(speedBetween(path[0], first)).toBeLessThan(speed * 0.4);
         }
     });
 
@@ -728,13 +745,13 @@ describe('Slow & Steady', () => {
             expect(keyframe.angle).toBeCloseTo(0);
         }
 
-        // From slow, up to full speed over 2 seconds, so most of a second longer than going the whole way at 0.75 units a second.
+        // From slow, up to full speed over 2 seconds, so most of a second longer than going the whole way at full speed.
         // It goes a little faster than that in the middle, to make up for slowing to a stop at the end.
         const fastest = Math.max(...path.slice(1).map((keyframe, index) => speedBetween(path[index], keyframe)));
-        expect(fastest).toBeGreaterThan(0.74);
-        expect(fastest).toBeLessThan(0.85);
-        expect(path[path.length - 1].time).toBeGreaterThan(8500);
-        expect(path[path.length - 1].time).toBeLessThan(9100);
+        expect(fastest).toBeGreaterThan(speed - 0.01);
+        expect(fastest).toBeLessThan(speed * 1.15);
+        expect(path[path.length - 1].time).toBeGreaterThan(6 / speed * 1000 + 400);
+        expect(path[path.length - 1].time).toBeLessThan(6 / speed * 1000 + 1000);
         expect(speedBetween(path[path.length - 2], path[path.length - 1])).toBeLessThan(0.3);
     });
 
@@ -759,7 +776,7 @@ describe('Slow & Steady', () => {
         expect(Math.max(...path.map(keyframe => Math.abs(keyframe.y)))).toBeLessThan(1.5);
 
         // About as long as turning round on the spot then flying straight there would take.
-        expect(path[path.length - 1].time).toBeLessThan(6000 / 0.75 + Math.PI / turnRate);
+        expect(path[path.length - 1].time).toBeLessThan(6000 / speed + Math.PI / turnRate);
     });
 
     it('slows down to turn in to a target close to one side, rather than circling it', () => {
@@ -782,13 +799,14 @@ describe('Slow & Steady', () => {
                 const end = path[path.length - 1];
                 expect(end.x).toBe(x);
                 expect(end.y).toBe(y);
-                expect(end.angle).toBeCloseTo(determineAngle(path[path.length - 2], end));
+                // To within about a degree: the last step is short, so its direction is only roughly the way the ship was going.
+                expect(Math.abs(clampAngle(end.angle - determineAngle(path[path.length - 2], end)))).toBeLessThan(0.02);
 
                 // It never wanders off, and takes no more than a couple of seconds longer than turning on the spot then flying straight there.
                 for (const keyframe of path) {
                     expect(Math.hypot(keyframe.x - x, keyframe.y - y)).toBeLessThan(range + 0.5);
                 }
-                expect(end.time).toBeLessThan(range / 0.75 * 1000 + Math.PI / turnRate + 2500);
+                expect(end.time).toBeLessThan(range / speed * 1000 + Math.PI / turnRate + 2500);
             }
         }
     });
@@ -809,7 +827,8 @@ describe('Slow & Steady', () => {
     });
 
     it('is flown as the path says, the maneuver lasting until the ship reaches the target', () => {
-        const { state, ship, play, maneuverDuration, runUntilManeuverEnds } = createShip();
+        const { state, ship, helm, play, maneuverDuration, runUntilManeuverEnds } = createShip();
+        leaveNoPowerToSpare(helm, 1);
         const expected = pathTo(-4, 3);
 
         expect(play('slowAndSteady', '-4,3').played).toBe(true);
@@ -833,6 +852,7 @@ describe('Sharp Turn', () => {
     /** Plays Sharp Turn from the origin, with the ship facing along the x axis, to the given target. */
     function fly(target: string) {
         const { ship, helm, play, maneuverDuration } = createShip();
+        leaveNoPowerToSpare(helm, 2);
         expect(play('sharpTurn', target).played).toBe(true);
         return { path: motionPath(ship), helm, duration: maneuverDuration() };
     }
@@ -897,6 +917,7 @@ describe('Broadside', () => {
         ], 'player');
         const world = createShip();
         const { state, ship } = world;
+        leaveNoPowerToSpare(world.helm, 1);
         ship.setMotion(new MotionKeyframe(state.currentTime, 0, 0, angle));
 
         if (raiderAt) {
@@ -919,12 +940,12 @@ describe('Broadside', () => {
 
     it('moves briskly to the target, in a straight line', () => {
         const { ship, helm, play, maneuverDuration } = createBroadsideShip(0, [3, -8]);
-        expect(cardDefinitions.broadside).toMatchObject({ targetType: 'location', system: 'helm', baseSpeed: 1, parameters: { cost: 1, evasion: 0 } });
+        expect(cardDefinitions.broadside).toMatchObject({ targetType: 'location', system: 'helm', baseSpeed: 0.9, baseRotationSpeed: 0.9, parameters: { cost: 1, evasion: 0 } });
 
         const { card, played } = play('broadside', '6,0');
         expect(played).toBe(true);
         expect(helm.activeManeuver!.card).toBe(card);
-        expect(maneuverDuration()).toBeCloseTo(6000);
+        expect(maneuverDuration()).toBeCloseTo(6 / 0.9 * 1000);
         expect(helm.evasion).toBe(0);
 
         for (const keyframe of motionPath(ship)) {
@@ -939,7 +960,8 @@ describe('Broadside', () => {
         expect(angleAt(0)).toBeCloseTo(0);
         expect(angleAt(0.25)).toBeGreaterThan(0.3);
         expect(angleAt(0.25)).toBeLessThan(Math.PI / 2 - 0.3);
-        expect(angleAt(0.5)).toBeCloseTo(Math.PI / 2);
+        // Side-on to within a few degrees: the half way point falls between keyframes.
+        expect(angleAt(0.5)).toBeCloseTo(Math.PI / 2, 1);
         expect(angleAt(0.75)).toBeGreaterThan(0.3);
         expect(angleAt(0.75)).toBeLessThan(Math.PI / 2 - 0.3);
 
@@ -954,7 +976,7 @@ describe('Broadside', () => {
         const { play, angleAt } = createBroadsideShip(0, [3, 8]);
 
         expect(play('broadside', '6,0').played).toBe(true);
-        expect(angleAt(0.5)).toBeCloseTo(-Math.PI / 2);
+        expect(angleAt(0.5)).toBeCloseTo(-Math.PI / 2, 1);
     });
 
     it('goes by which side of its direction of travel the hostile ship is on, not which side of the map', () => {
@@ -962,7 +984,7 @@ describe('Broadside', () => {
         const { play, angleAt } = createBroadsideShip(Math.PI, [-3, -8]);
 
         expect(play('broadside', '-6,0').played).toBe(true);
-        expect(angleAt(0.5)).toBeCloseTo(Math.PI / 2);
+        expect(angleAt(0.5)).toBeCloseTo(Math.PI / 2, 1);
     });
 
     it('turns to face the way it is going before it moves, finishing the last of the turn on the move, and never moves backwards', () => {
@@ -973,10 +995,10 @@ describe('Broadside', () => {
         const path = motionPath(ship);
         const turned = settingOff(path);
 
-        // It turns on the spot to within 35 degrees of facing back along the x axis, which takes 145/180 of 4 seconds.
+        // It turns on the spot to within 35 degrees of facing back along the x axis, which takes 145/180 of 4 seconds, at 0.9 times that speed.
         expect(Math.abs(clampAngle(turned.angle))).toBeCloseTo(Math.PI - 35 * Math.PI / 180);
-        expect(turned.time).toBeCloseTo(4000 * 145 / 180);
-        expect(maneuverDuration()).toBeCloseTo(4000 * 145 / 180 + 6000);
+        expect(turned.time).toBeCloseTo(4000 * 145 / 180 / 0.9);
+        expect(maneuverDuration()).toBeCloseTo((4000 * 145 / 180 + 6000) / 0.9);
 
         // Then it moves, facing within 35 degrees of the way it's going, until it turns side-on.
         for (const keyframe of path) {
@@ -987,16 +1009,16 @@ describe('Broadside', () => {
     it('with no hostile ship, turns whichever way is less far from its heading', () => {
         const left = createBroadsideShip(0.3);
         expect(left.play('broadside', '6,0').played).toBe(true);
-        expect(left.angleAt(0.5)).toBeCloseTo(Math.PI / 2);
+        expect(left.angleAt(0.5)).toBeCloseTo(Math.PI / 2, 1);
 
         const right = createBroadsideShip(-0.3);
         expect(right.play('broadside', '6,0').played).toBe(true);
-        expect(right.angleAt(0.5)).toBeCloseTo(-Math.PI / 2);
+        expect(right.angleAt(0.5)).toBeCloseTo(-Math.PI / 2, 1);
 
         // Dead ahead, it's the left.
         const ahead = createBroadsideShip(0);
         expect(ahead.play('broadside', '6,0').played).toBe(true);
-        expect(ahead.angleAt(0.5)).toBeCloseTo(Math.PI / 2);
+        expect(ahead.angleAt(0.5)).toBeCloseTo(Math.PI / 2, 1);
     });
 });
 
@@ -1273,6 +1295,7 @@ describe('Lock On', () => {
         ], 'player');
         const world = createShip();
         const { state, ship, helm } = world;
+        leaveNoPowerToSpare(helm, 2);
 
         const addRaider = (x: number, y: number) => {
             const raider = new AiShip(state, { ...shipSetup('raiders', x, y), goal: { type: 'search-and-destroy' }, skill: 1 });
@@ -2644,6 +2667,7 @@ describe('Attack Run', () => {
     /** A ship as `createRelativeWorld` makes, with a raider 6 units ahead of it facing the given way, and the power that tactical has to start with. */
     function createRunningShip(raiderAngle = Math.PI) {
         const world = createRelativeWorld();
+        leaveNoPowerToSpare(world.helm, 3);
         const raider = world.addRaider(6, 0, raiderAngle);
         const tactical = world.ship.tacticalState;
         tactical.adjustPowerLevel(-3);

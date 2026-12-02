@@ -28,9 +28,9 @@ export const tugDistance = 10;
 export const towLength = 2.5;
 /**
  * How far the tug has to tow the module to get away with it. It flies there on one Slow and Steady, which starts and ends slowly:
- * it covers the first 5 units in about 20 seconds, then reaches 1 unit a second, the crew's best speed, about halfway.
+ * it covers the first 5 units in about 20 seconds, then reaches 1 unit a second, the crew's best speed, about halfway. The whole tow takes about 162 seconds.
  */
-export const towDistance = 130;
+export const towDistance = 122;
 /** How close to the end of its route the tug has to be to have reached it. */
 const arrivalRadius = 2;
 /** How far to either side of the tug its bailiffs start. */

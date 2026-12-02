@@ -17,7 +17,7 @@ export const marrowScenarioId = 'marrow';
 const marrowName = 'Clinic Ship Marrow';
 /** Full marks, so it holds a steady course, and doesn't keep changing its mind about what to shoot at. */
 const marrowSkill = 1;
-const harrierSkill = 0.6;
+const harrierSkill = 0.55;
 
 /** Marrow starts this far to starboard of the player ships, on the same heading. */
 const marrowOffset = 4;

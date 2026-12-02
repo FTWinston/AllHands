@@ -20,8 +20,8 @@ export const cards = defineCards({
         traits: ['primary'],
         // Get under way slowly the way the ship faces, without turning on the spot, coming round onto the target as it goes, then fly straight to it
         path: { shape: 'getUnderway', startSpeed: 0.15, accelerationTime: 2 },
-        baseRotationSpeed: 0.75,
-        baseSpeed: 0.75,
+        baseRotationSpeed: 0.68,
+        baseSpeed: 0.68,
         parameters: { cost: 1, evasion: 0 },
     },
     backAway: {
@@ -64,8 +64,8 @@ export const cards = defineCards({
         targetType: 'location',
         system: 'helm',
         // Don't rotate before moving, keep current heading throughout
-        baseRotationSpeed: 1,
-        baseSpeed: 0.4,
+        baseRotationSpeed: 0.9,
+        baseSpeed: 0.36,
         maxDistance: 6,
         parameters: { cost: 1, evasion: 15 },
     },
@@ -101,7 +101,7 @@ export const cards = defineCards({
         system: 'helm',
         // Turn on the spot to face the target, no movement, twice as fast as anything else turns
         startFacing: CardMotionSegmentFacing.FinalVector,
-        baseRotationSpeed: 2,
+        baseRotationSpeed: 1.8,
         baseSpeed: 0,
         parameters: { cost: 1, evasion: 0 },
     },
@@ -125,8 +125,8 @@ export const cards = defineCards({
         endFacing: CardMotionSegmentFacing.FinalVector,
         turnWhileMoving: Math.PI / 3,
         maxBearing: Math.PI / 3,
-        baseRotationSpeed: 1.5,
-        baseSpeed: 2.5,
+        baseRotationSpeed: 1.35,
+        baseSpeed: 2.25,
         minDistance: 4,
         maxDistance: 8,
         // momentum: the levels of Momentum gained by playing it
@@ -211,8 +211,8 @@ export const cards = defineCards({
         // Turn to face the target (finishing the turn on the move), then turn side-on towards the closest hostile ship half way along, and straighten up again
         path: { shape: 'broadside' },
         turnWhileMoving: 35 * Math.PI / 180,
-        baseRotationSpeed: 1,
-        baseSpeed: 1,
+        baseRotationSpeed: 0.9,
+        baseSpeed: 0.9,
         parameters: { cost: 1, evasion: 0 },
     },
     slingshot: {
