@@ -2,6 +2,7 @@ import { MapSchema, Schema, type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { chargeTolerance, getChargePerShot, getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { CardState } from 'src/state/CardState';
 import { CooldownState } from 'src/state/CooldownState';
 
@@ -118,6 +119,19 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         return !!this.card && !this.modified && !this.card.hasTrait('energised');
     }
 
+    /**
+     * Called once a modifier has changed what the weapon takes to load, or how many shots that gives it. It can't hold more than its new load,
+     * and if it had been loaded but is now short of a shot, it's loading again, so it can be topped up rather than left unable to fire.
+     */
+    loadChanged() {
+        this.charge = Math.min(this.charge, this.getParameter('totalCharge'));
+
+        if (this.hasBeenFullyCharged && !this.staysActive && getShotsLeft(this.charge, this.getParameters()) === 0) {
+            this.hasBeenFullyCharged = false;
+            this.decay = null;
+        }
+    }
+
     /** Until first full charge a weapon takes charge freely. After that, only a rechargeable weapon can be charged, as many times as there's room, even while active. */
     canBeCharged(): boolean {
         if (!this.card || this.charge >= this.getParameter('totalCharge')) {
@@ -164,9 +178,9 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         return this.hasBeenFullyCharged && this.discardIfEmpty();
     }
 
-    /** Consume one use's charge & reset charge decay. Return true if the weapon was discarded for running out of charge. */
+    /** Consume one shot's share of the charge & reset charge decay. Return true if the weapon was discarded for having no shots left. */
     afterFiring(currentTime: number): boolean {
-        this.charge -= this.getParameter('chargePerUse');
+        this.charge -= getChargePerShot(this.getParameters());
 
         if (this.discardIfEmpty()) {
             return true;
@@ -222,8 +236,17 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         return card;
     }
 
+    /**
+     * Empty the slot once its weapon is used up: when it has no charge left, or, once loaded, not enough for another shot,
+     * which is lost with it as it could never be fired. A rechargeable weapon stays until its charge is gone, as it can still be topped up.
+     */
     private discardIfEmpty(): boolean {
-        if (this.charge > 0) {
+        if (this.charge < chargeTolerance) {
+            this.charge = 0;
+        }
+
+        const spent = this.hasBeenFullyCharged && !this.staysActive && !this.card?.hasTrait('rechargeable') && getShotsLeft(this.charge, this.getParameters()) === 0;
+        if (this.charge > 0 && !spent) {
             return false;
         }
 

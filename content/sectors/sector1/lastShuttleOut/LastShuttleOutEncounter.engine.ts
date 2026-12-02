@@ -159,6 +159,7 @@ export class LastShuttleOutEncounter extends Encounter {
 
         this.hail(station, briefing);
         this.keepInHand('engineer', 'extendShields');
+        this.keepInHand('helm', 'interpose');
 
         for (let index = 0; index < shuttleCount; index++) {
             this.scheduleLaunch([index], firstLaunchMs + index * launchIntervalMs);

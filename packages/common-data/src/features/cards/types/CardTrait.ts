@@ -1,29 +1,35 @@
 /**
  * A sub-group of @see CardTrait that applies to weapons, affecting how they behave when fired.
- * - area: damage nearby targets.
+ * - blast: other ships near the target take some of the damage.
  * - cumbersome: needs to hold aim for 2 seconds.
- * - draining: adds a power draining effect on target system.
- * - dampening: extra reduction to shield power.
- * - persistent: adds a damage over time effect to target system.
- * - disabling: adds an effect that prevents the target system from playing cards.
- * - penetrating: partly bypasses shields.
- * - disrupting: Adds a disrupted card to target system hand. Card deals damage when played.
- * - destabilizing: adds an unstable effect to cards in the target system's hand.
- * - energyWeapon: A group of tactical weapon cards. Some charge cards only target cards with this trait, and shields can be tuned against it.
- * - torpedoWeapon: A group of tactical weapon cards. Some charge cards only target cards with this trait, and shields can be tuned against it.
+ * - sapping: the system hit loses power for a while.
+ * - overloading: drains the target's shields more than usual.
+ * - irradiating: the system hit takes damage every few seconds for a while.
+ * - hacking: the crew system hit can't play cards for a while.
+ * - phasing: partly bypasses shields.
+ * - suppressing: the ship hit is less accurate for a short while.
+ * - telemetry: the system hit is shown to the firing ship's science, as a scan would.
+ * - scrambling: the system hit has its deck shuffled.
+ * - corrupting: the next cards the system hit would draw become unstable, so they shuffle back into its deck once played.
+ * - glitching: puts a Glitch card in the hand of the crew system hit, which damages it when played.
+ * - energyWeapon: A group of tactical weapon cards. Shields can be tuned against it.
+ * - torpedoWeapon: A group of tactical weapon cards. Shields can be tuned against it.
  */
 export type WeaponTrait
     = 'energyWeapon'
         | 'torpedoWeapon'
-        | 'area'
+        | 'blast'
         | 'cumbersome'
-        | 'draining'
-        | 'dampening'
-        | 'persistent'
-        | 'disabling'
-        | 'penetrating'
-        | 'disrupting'
-        | 'destabilizing';
+        | 'sapping'
+        | 'overloading'
+        | 'irradiating'
+        | 'hacking'
+        | 'phasing'
+        | 'suppressing'
+        | 'telemetry'
+        | 'scrambling'
+        | 'corrupting'
+        | 'glitching';
 
 /**
  * Traits that can be assigned to cards, giving them unique behavior.

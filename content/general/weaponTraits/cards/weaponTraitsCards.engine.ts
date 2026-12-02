@@ -1,22 +1,22 @@
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { defineEngineCards } from 'engine/content/EngineContent';
-import { cards as sharedCards, disruptedDamage } from './weaponTraitsCards.shared';
+import { cards as sharedCards, glitchDamage } from './weaponTraitsCards.shared';
 import type { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { CardEvaluator } from 'engine/ai/types';
 import type { Ship } from 'engine/state/Ship';
 import type { World } from 'engine/state/World';
 
-/** A Disrupted card's play: it damages its own station's system. */
-function disrupt(role: CrewRoleName) {
+/** A Glitch card's play: it damages its own station's system. */
+function glitch(role: CrewRoleName) {
     return (_world: World, ship: Ship, parameters: CardParameters) => {
-        ship.getSystem(role).applyDamage.invoke(parameters.damage ?? disruptedDamage);
+        ship.getSystem(role).applyDamage.invoke(parameters.damage ?? glitchDamage);
         return true;
     };
 }
 
-/** The AI plays a Disrupted card to clear it from the hand, though it's worth less than anything useful. */
-function disruptedEvaluator(cardType: CardType): CardEvaluator {
+/** The AI plays a Glitch card to clear it from the hand, though it's worth less than anything useful. */
+function glitchEvaluator(cardType: CardType): CardEvaluator {
     return card => [{
         score: 25,
         cost: card.getParameter('cost'),
@@ -25,8 +25,8 @@ function disruptedEvaluator(cardType: CardType): CardEvaluator {
 }
 
 export const cards = defineEngineCards(sharedCards, {
-    disruptedHelm: { play: disrupt('helm'), aiEvaluator: disruptedEvaluator('disruptedHelm') },
-    disruptedScience: { play: disrupt('science'), aiEvaluator: disruptedEvaluator('disruptedScience') },
-    disruptedTactical: { play: disrupt('tactical'), aiEvaluator: disruptedEvaluator('disruptedTactical') },
-    disruptedEngineer: { play: disrupt('engineer'), aiEvaluator: disruptedEvaluator('disruptedEngineer') },
+    glitchHelm: { play: glitch('helm'), aiEvaluator: glitchEvaluator('glitchHelm') },
+    glitchScience: { play: glitch('science'), aiEvaluator: glitchEvaluator('glitchScience') },
+    glitchTactical: { play: glitch('tactical'), aiEvaluator: glitchEvaluator('glitchTactical') },
+    glitchEngineer: { play: glitch('engineer'), aiEvaluator: glitchEvaluator('glitchEngineer') },
 });

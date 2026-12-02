@@ -5,15 +5,15 @@ import { CardDescription } from 'common-ui/features/cards/types/UICardDefinition
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { cards as sharedCards } from './weaponTraitsCards.shared';
 
-// Every station's Disrupted card reads the same: whose system it damages goes without saying.
-const disrupted: CardDescription = {
-    name: 'Disrupted',
+// Every station's Glitch card reads the same: whose system it damages goes without saying.
+const glitch: CardDescription = {
+    name: 'Glitch',
     description: <>
         <Trait trait="expendable" />
         {' '}
         <Trait trait="priority" />
         {' '}
-        Left by a disrupting weapon. Playing it deals
+        Left by a glitching weapon. Playing it deals
         {' '}
         <Parameter name="damage" />
         {' '}
@@ -23,8 +23,8 @@ const disrupted: CardDescription = {
 };
 
 export const cards = defineUiCards(sharedCards, {
-    disruptedHelm: disrupted,
-    disruptedScience: disrupted,
-    disruptedTactical: disrupted,
-    disruptedEngineer: disrupted,
+    glitchHelm: glitch,
+    glitchScience: glitch,
+    glitchTactical: glitch,
+    glitchEngineer: glitch,
 });

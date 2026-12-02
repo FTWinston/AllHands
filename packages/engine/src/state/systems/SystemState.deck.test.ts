@@ -121,20 +121,20 @@ describe('SystemState addDeckCard', () => {
     it('adds the card to the bottom of the deck, raising health and max health', () => {
         const { ship, system } = createDeck();
 
-        system.addDeckCard(new CardState(ship.getCardId(), 'rapidFire'));
+        system.addDeckCard(new CardState(ship.getCardId(), 'fullSpread'));
 
-        expect(deckTypes(system.deck)).toEqual([...cards, 'rapidFire']);
+        expect(deckTypes(system.deck)).toEqual([...cards, 'fullSpread']);
         expect(system.maxHealth).toBe(6);
         expect(system.health).toBe(6);
 
         ship.cleanupAfterEncounter();
-        expect(deckTypes(system.deck)).toEqual([...cards, 'rapidFire']);
+        expect(deckTypes(system.deck)).toEqual([...cards, 'fullSpread']);
     });
 
     it('does not add expendable cards to the pool', () => {
         const { ship, system } = createDeck();
 
-        system.addDeckCard(CardState.createExpendable('rapidFire', ship.getCardId()));
+        system.addDeckCard(CardState.createExpendable('fullSpread', ship.getCardId()));
 
         expect(system.deck.length).toBe(6);
         expect(system.maxHealth).toBe(5);

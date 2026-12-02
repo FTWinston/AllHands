@@ -18,6 +18,11 @@ export const effects = defineUiEffects(sharedEffects, {
         description: <>Every crew system of the locked ship can be aimed at, until the next shot at it.</>,
         image: ExampleIcon,
     },
+    paintingTarget: {
+        name: 'Painting Target',
+        description: <>Lock on the painted ship goes up a level every few seconds that helm holds steady.</>,
+        image: ExampleIcon,
+    },
     lock: {
         name: 'Lock',
         description: <>Weapons are locked onto one ship. Each level makes every shot at it more accurate. Lock fades by a level each time a while passes without any being gained.</>,

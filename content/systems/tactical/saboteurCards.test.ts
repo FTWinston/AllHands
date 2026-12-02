@@ -66,93 +66,103 @@ function createFight() {
 }
 
 describe('Plasma Warhead', () => {
-    it('costs 2, and is for torpedoes', () => {
+    it('costs 2, works on any weapon, and leaves something behind for Saboteur', () => {
         expect(cardDefinitions.plasmaWarhead).toMatchObject({
-            targetType: 'weapon', system: 'tactical', requiredWeaponTrait: 'torpedoWeapon', traits: ['persistent'], parameters: { cost: 2, damageReduction: 10 },
+            targetType: 'weapon', system: 'tactical', traits: ['irradiating'], parameters: { cost: 2, damageMultiplier: 50 },
         });
+        expect(cardDefinitions.plasmaWarhead).not.toHaveProperty('requiredWeaponTrait');
         expect(cardDefinitions.plasmaWarhead).not.toHaveProperty('rarity');
     });
 
-    it('takes 10 damage off a torpedo, which then fires with the persistent trait', () => {
+    it("halves a torpedo's damage, which then fires with the irradiating trait", () => {
         const { play, load, fire } = createFight();
         const slot = load('photonTorpedo', 0);
 
         expect(play('plasmaWarhead', slot.id)).toBe(true);
-        expect(slot.getParameter('damage')).toBe(40 - 10);
-        expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'persistent']));
+        expect(slot.getParameter('damage')).toBe(40 / 2);
+        expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'irradiating']));
     });
 
-    it('can\'t be played on an energy weapon', () => {
-        const { play, load } = createFight();
+    it('works on an energy weapon too', () => {
+        const { play, load, fire } = createFight();
         const slot = load('phaserCannon', 0);
 
-        expect(play('plasmaWarhead', slot.id)).toBe(false);
+        expect(play('plasmaWarhead', slot.id)).toBe(true);
+        expect(slot.getParameter('damage')).toBe(20 / 2);
+        expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'irradiating']));
     });
 });
 
 describe('Proximity Fuse', () => {
-    it('costs 3, and is for torpedoes', () => {
+    it('costs 3, and works on any weapon', () => {
         expect(cardDefinitions.proximityFuse).toMatchObject({
-            targetType: 'weapon', system: 'tactical', requiredWeaponTrait: 'torpedoWeapon', traits: ['area'], parameters: { cost: 3, accuracyIncrease: 15 },
+            targetType: 'weapon', system: 'tactical', traits: ['blast'], parameters: { cost: 3, accuracyIncrease: 15 },
         });
+        expect(cardDefinitions.proximityFuse).not.toHaveProperty('requiredWeaponTrait');
         expect(cardDefinitions.proximityFuse).not.toHaveProperty('rarity');
     });
 
-    it('makes a torpedo 15 more accurate, and fire with the area trait', () => {
+    it('makes a torpedo 15 more accurate, and fire with the blast trait', () => {
         const { play, load, fire } = createFight();
         const slot = load('photonTorpedo', 0);
         const accuracy = slot.getParameter('accuracy');
 
         expect(play('proximityFuse', slot.id)).toBe(true);
         expect(slot.getParameter('accuracy')).toBe(accuracy + 15);
-        expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'area']));
+        expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'blast']));
     });
 
-    it('can\'t be played on an energy weapon', () => {
-        const { play, load } = createFight();
+    it('works on an energy weapon too', () => {
+        const { play, load, fire } = createFight();
         const slot = load('phaserStrip', 0);
 
-        expect(play('proximityFuse', slot.id)).toBe(false);
+        expect(play('proximityFuse', slot.id)).toBe(true);
+        expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'blast']));
     });
 });
 
 describe('Phase Shift', () => {
-    it('costs 2, and is for energy weapons', () => {
+    it('costs 2, and works on any weapon', () => {
         expect(cardDefinitions.phaseShift).toMatchObject({
-            targetType: 'weapon', system: 'tactical', requiredWeaponTrait: 'energyWeapon', traits: ['penetrating'], parameters: { cost: 2, chargeIncrease: 2 },
+            targetType: 'weapon', system: 'tactical', traits: ['phasing'], parameters: { cost: 2, loadIncrease: 2 },
         });
+        expect(cardDefinitions.phaseShift).not.toHaveProperty('requiredWeaponTrait');
         expect(cardDefinitions.phaseShift).not.toHaveProperty('rarity');
     });
 
-    it('makes an energy weapon use 2 more charge per shot, and fire with the penetrating trait', () => {
+    it('makes a weapon take 2 more charge to load, for the same shots, and fire with the phasing trait', () => {
         const { play, load, fire } = createFight();
         const slot = load('phaserCannon', 0);
-        const chargePerUse = slot.getParameter('chargePerUse');
 
         expect(play('phaseShift', slot.id)).toBe(true);
-        expect(slot.getParameter('chargePerUse')).toBe(chargePerUse + 2);
-        expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'penetrating']));
+        expect(slot.getParameter('totalCharge')).toBe(8 + 2);
+        expect(slot.getParameter('shots')).toBe(4);
+        expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'phasing']));
     });
 
-    it('can\'t be played on a torpedo', () => {
-        const { play, load } = createFight();
+    it("works on a torpedo too, which, played once it's loaded, needs topping up before it can fire", () => {
+        const { state, play, load, fire } = createFight();
         const slot = load('photonTorpedo', 0);
 
-        expect(play('phaseShift', slot.id)).toBe(false);
+        expect(play('phaseShift', slot.id)).toBe(true);
+        expect(slot.hasBeenFullyCharged).toBe(false);
+        expect(slot.canBeCharged()).toBe(true);
+        slot.addCharge(2, state.currentTime);
+        expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'phasing']));
     });
 });
 
-describe('the Saboteur weapon modifiers', () => {
+describe('the trait-giving weapon modifiers', () => {
     const types = ['plasmaWarhead', 'proximityFuse', 'phaseShift'] as const;
 
-    it('are sold in tactical\'s shop', () => {
+    it("are sold in tactical's shop", () => {
         expect(getShopCardTypes('tactical')).toEqual(expect.arrayContaining([...types]));
     });
 
-    it('want the kind of weapon they modify', () => {
-        expect(getCardSynergy('plasmaWarhead')).toEqual({ provides: [], wants: ['torpedoWeapon'] });
-        expect(getCardSynergy('proximityFuse')).toEqual({ provides: [], wants: ['torpedoWeapon'] });
-        expect(getCardSynergy('phaseShift')).toEqual({ provides: [], wants: ['energyWeapon'] });
+    it('belong to the styles whose effects they give: Saboteur for Irradiating, Alpha Strike for Phasing, and none for Blast', () => {
+        expect(getCardSynergy('plasmaWarhead')).toEqual({ provides: ['sabotage'], wants: [] });
+        expect(getCardSynergy('proximityFuse')).toEqual({ provides: [], wants: [] });
+        expect(getCardSynergy('phaseShift')).toEqual({ provides: [], wants: ['lock'] });
     });
 
     it.each(types)('lets the AI play %s on each weapon that has no modifier yet', (type) => {

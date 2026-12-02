@@ -1,5 +1,5 @@
-import { areaDamagePercent, areaRadius, drainingPowerLoss, persistentDamagePerTick } from 'common-data/features/cards/utils/weaponTraitStats';
-import { dampeningDrainPercent, penetratingAbsorptionPercent } from 'common-data/features/ships/utils/shieldStats';
+import { blastDamagePercent, blastRadius, corruptingCardCount, irradiationDamagePerTick, sappingPowerLoss, suppressingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
+import { overloadingDrainPercent, phasingAbsorptionPercent } from 'common-data/features/ships/utils/shieldStats';
 import { DisplayableTrait } from './getTraitDisplayName';
 
 export const getTraitDescription = (trait: DisplayableTrait): string => {
@@ -32,24 +32,30 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
             return 'A weapon that fires a beam or pulse of energy';
         case 'torpedoWeapon':
             return 'A weapon that fires a projectile';
-        case 'area':
-            return `Other ships within ${areaRadius} of the target, apart from the one firing, take ${areaDamagePercent}% of the damage.`;
+        case 'blast':
+            return `Other ships within ${blastRadius} of the target, apart from the one firing, take ${blastDamagePercent}% of the damage.`;
         case 'cumbersome':
             return 'Needs to hold aim for 2 seconds';
-        case 'draining':
-            return `The system hit loses ${drainingPowerLoss} power for a while.`;
-        case 'dampening':
-            return `Drains the target's shields by ${dampeningDrainPercent - 100}% more than usual.`;
-        case 'persistent':
-            return `The system hit takes ${persistentDamagePerTick} damage every few seconds for a while.`;
-        case 'disabling':
+        case 'sapping':
+            return `The system hit loses ${sappingPowerLoss} power for a while.`;
+        case 'overloading':
+            return `Drains the target's shields by ${overloadingDrainPercent - 100}% more than usual.`;
+        case 'irradiating':
+            return `The system hit takes ${irradiationDamagePerTick} damage every few seconds for a while.`;
+        case 'hacking':
             return 'The crew system hit can\'t play cards for a while.';
-        case 'penetrating':
-            return `The target's shields absorb only ${penetratingAbsorptionPercent}% of their usual share of the damage.`;
-        case 'disrupting':
-            return 'Puts a Disrupted card in the hand of the crew system hit. It can only be got rid of by playing it, which damages that system.';
-        case 'destabilizing':
-            return 'Adds an unstable effect to cards in the target system\'s hand.';
+        case 'phasing':
+            return `The target's shields absorb only ${phasingAbsorptionPercent}% of their usual share of the damage.`;
+        case 'suppressing':
+            return `The ship hit is ${suppressingAccuracyLoss}% less accurate for a moment.`;
+        case 'telemetry':
+            return 'Science sees the system hit, as a scan would show it.';
+        case 'scrambling':
+            return 'Shuffles the deck of the system hit.';
+        case 'glitching':
+            return 'Puts a Glitch card in the hand of the crew system hit. It can only be got rid of by playing it, which damages that system.';
+        case 'corrupting':
+            return `The next ${corruptingCardCount} cards the system hit would draw become unstable.`;
 
         // Deflector effects
         case 'Phased':
