@@ -3,7 +3,6 @@ import { getCardDefinition as getEngineCardDefinition } from 'src/cards/getEngin
 import type { CardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import type { CardRangeExtras, CardRangeSetup } from 'common-data/features/cards/types/CardRangeInfo';
 import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
-import type { SynergyTag } from 'src/cards/CardSynergy';
 
 /** The order the card range goes through the systems in: the crew's, then those whose cards play themselves. */
 export const cardRangeSystemOrder: readonly ShipSystem[] = ['helm', 'tactical', 'science', 'engineer', 'hull', 'reactor'];
@@ -13,9 +12,6 @@ const maxHelpers = 2;
 
 /** Cards that need targets that shoot, which can't be told from their definitions. */
 const needEnemiesFiring: ReadonlySet<CardType> = new Set<CardType>(['flare']);
-
-/** What a loaded weapon already gives the card it's loaded for, so nothing more is dealt for it. */
-const weaponTags: readonly SynergyTag[] = ['energyWeapon', 'torpedoWeapon'];
 
 export function getCardRangeDefinition(cardType: CardType): CardDefinition {
     return (cardDefinitions as Record<CardType, CardDefinition>)[cardType];
@@ -48,7 +44,7 @@ export function getCardRangeExtras(cardType: CardType): CardRangeExtras {
         ally: definition.targetType === 'ship' && definition.targetRelationship === 'friendly',
         damageSystems: definition.system === 'engineer' && (definition.targetType === 'system' || definition.targetType === 'choice'),
         enemiesFire: needEnemiesFiring.has(cardType),
-        helpers: getHelpers(cardType, loadWeapon ? weaponTags : []),
+        helpers: getHelpers(cardType),
     };
 }
 
@@ -56,8 +52,8 @@ export function getCardRangeExtras(cardType: CardType): CardRangeExtras {
  * Cards of the same crew member's that build up what this card wants (see `CardSynergy`), such as Momentum for a card that spends it.
  * Those that only build it up, without wanting anything themselves, and that are named for what they build (a `momentum` parameter, say) come first.
  */
-function getHelpers(cardType: CardType, alreadyGiven: readonly SynergyTag[]): CardType[] {
-    const wants = (getEngineCardDefinition(cardType).synergy?.wants ?? []).filter(tag => !alreadyGiven.includes(tag));
+function getHelpers(cardType: CardType): CardType[] {
+    const wants = getEngineCardDefinition(cardType).synergy?.wants ?? [];
     if (wants.length === 0) {
         return [];
     }
