@@ -10,6 +10,21 @@ export const cardRangeSystemOrder: readonly ShipSystem[] = ['helm', 'tactical', 
 /** How many cards that build up what a card needs are dealt alongside it, at most. */
 const maxHelpers = 2;
 
+/** How many cards are dealt alongside the card being tried in all, at most, leaving room for it in a hand of five. */
+const maxDealtWith = 4;
+
+/**
+ * Cards dealt with a tactical weapon, to spend on its meter as charge or try on it as modifiers: worth 10 charge, enough to load any weapon.
+ * Power Cell comes first, as it's worth the most.
+ */
+const chargeForWeapon: readonly CardType[] = ['powerCell', 'precisionFocus', 'extendedRange'];
+
+/**
+ * Cards dealt with a tactical modifier, as the weapon loaded for it needs charging: a weapon to spend as charge, and a couple more modifiers,
+ * worth 11 charge between them, which loads the Phaser Cannon put in the slot even with 2 more to load.
+ */
+const chargeForModifier: readonly CardType[] = ['photonTorpedo', 'powerCell', 'precisionFocus', 'extendedRange'];
+
 /** Cards that need targets that shoot, which can't be told from their definitions. */
 const needEnemiesFiring: ReadonlySet<CardType> = new Set<CardType>(['flare']);
 
@@ -44,8 +59,20 @@ export function getCardRangeExtras(cardType: CardType): CardRangeExtras {
         ally: definition.targetType === 'ship' && definition.targetRelationship === 'friendly',
         damageSystems: definition.system === 'engineer' && (definition.targetType === 'system' || definition.targetType === 'choice'),
         enemiesFire: needEnemiesFiring.has(cardType),
-        helpers: getHelpers(cardType),
+        // What's needed to charge a weapon comes first, as the card can't be tried without it.
+        helpers: [...new Set([...getChargeHelpers(cardType), ...getHelpers(cardType)])].slice(0, maxDealtWith),
     };
+}
+
+/** For a tactical weapon or modifier, cards to charge the weapon with (see `chargeForWeapon` and `chargeForModifier`), other than the card itself. */
+function getChargeHelpers(cardType: CardType): CardType[] {
+    const { system, targetType } = getCardRangeDefinition(cardType);
+    if (system !== 'tactical') {
+        return [];
+    }
+
+    const cards = targetType === 'weapon-slot' ? chargeForWeapon : targetType === 'weapon' ? chargeForModifier : [];
+    return cards.filter(candidate => candidate !== cardType).slice(0, 3);
 }
 
 /**
