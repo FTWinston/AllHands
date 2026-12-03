@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { cardRangeEncounterId } from 'common-data/features/cards/types/CardRangeInfo';
+import { type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { getCardDefinition as getEngineCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -13,7 +14,6 @@ import { getCardRangeCardTypes, getCardRangeDefinition, getCardRangeExtras } fro
 import { CardRangeEncounter, respawnDelayMs } from './CardRangeEncounter';
 import { createFileStore, createMemoryStore, type CardRangeProgress } from './cardRangeProgress';
 import { CardRangeSession } from './CardRangeSession';
-import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { Campaign } from 'src/campaign/Campaign';
 import type { GameState } from 'src/state/GameState';
 
@@ -80,11 +80,39 @@ describe('Card range cards', () => {
     });
 
     it('adds what each kind of card needs', () => {
-        expect(getCardRangeExtras('phaserCannon')).toEqual({ loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, helpers: [] });
+        expect(getCardRangeExtras('slowAndSteady')).toEqual({ loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, helpers: [] });
         expect(getCardRangeExtras('flare').enemiesFire).toBe(true);
 
         const weaponCard = getCardRangeCardTypes().find(cardType => getCardRangeDefinition(cardType).targetType === 'weapon')!;
         expect(getCardRangeExtras(weaponCard).loadWeapon).toBe(true);
+    });
+
+    it('deals a weapon some modifiers, worth enough charge to load it', () => {
+        const helpers = getCardRangeExtras('siegeLance').helpers;
+
+        expect(helpers.slice(0, 3)).toEqual(['powerCell', 'precisionFocus', 'extendedRange']);
+        expect(chargeValue(helpers.slice(0, 3))).toBeGreaterThanOrEqual(getCardRangeDefinition('siegeLance').parameters.totalCharge!);
+        // It wants Lock as well, so a Lock builder comes after.
+        expect(getEngineCardDefinition(helpers[3]).synergy?.provides).toContain('lock');
+    });
+
+    it('deals a modifier a weapon and a couple more modifiers, worth enough to charge the weapon loaded for it, but never itself', () => {
+        expect(getCardRangeExtras('highYield').helpers).toEqual(['photonTorpedo', 'powerCell', 'precisionFocus']);
+        expect(getCardRangeExtras('powerCell').helpers).toEqual(['photonTorpedo', 'precisionFocus', 'extendedRange']);
+
+        // The Phaser Cannon loaded for it, with however much more charge to load the modifier asks.
+        for (const modifier of ['highYield', 'phaseShift', 'powerCell', 'precisionFocus'] as const) {
+            const loadIncrease = (getCardRangeDefinition(modifier).parameters as Record<string, number | undefined>)['loadIncrease'] ?? 0;
+            expect(chargeValue(getCardRangeExtras(modifier).helpers)).toBeGreaterThanOrEqual(getCardRangeDefinition('phaserCannon').parameters.totalCharge! + loadIncrease);
+        }
+    });
+
+    it('puts charge first for a tactical card that also wants its style built up, keeping room in the hand for the card itself', () => {
+        const helpers = getCardRangeExtras('steadyFire').helpers;
+
+        expect(helpers.slice(0, 3)).toEqual(['photonTorpedo', 'powerCell', 'precisionFocus']);
+        expect(helpers.length).toBe(4);
+        expect(getEngineCardDefinition(helpers[3]).synergy?.provides).toContain('weaponCharge');
     });
 
     it('deals momentum builders with a card that spends Momentum, those that build the most first', () => {
@@ -99,6 +127,14 @@ describe('Card range cards', () => {
         expect(getCardRangeDefinition(helpers[0]).parameters).toHaveProperty('momentum');
     });
 });
+
+/** How much charge the given cards are worth, spent on a weapon's meter: a card's chargeValue, or else its cost. */
+function chargeValue(cardTypes: readonly CardType[]): number {
+    return cardTypes.reduce((total, cardType) => {
+        const parameters = getCardRangeDefinition(cardType).parameters as Record<string, number | undefined>;
+        return total + (parameters['chargeValue'] ?? parameters['cost'] ?? 0);
+    }, 0);
+}
 
 describe('Card range', () => {
     it('loads the range with passive targets ahead, and deals the card to its crew member, with the power to play it', () => {
@@ -199,6 +235,18 @@ describe('Card range', () => {
         const fullHealth = ship.helmState.health;
         session.handle({ action: 'setup', setup: { damageSystems: true } });
         expect(ship.helmState.health).toBeLessThan(fullHealth);
+    });
+
+    it('loads a cannon for a modifier, and deals tactical enough to charge it as well as the modifier, with room in the hand for all of them', () => {
+        const { ship, session } = createSession();
+
+        session.start('highYield');
+        const tactical = ship.tacticalState;
+        expect(tactical.slots[0].card?.type).toBe('phaserCannon');
+        for (const cardType of ['highYield', 'photonTorpedo', 'powerCell', 'precisionFocus'] as const) {
+            expect(handCount(tactical.hand, cardType)).toBe(1);
+        }
+        expect(tactical.hand.length).toBeLessThanOrEqual(tactical.maxHandSize);
     });
 
     it('deals the helpers with the card, and deals any that have been played again on replay', () => {
