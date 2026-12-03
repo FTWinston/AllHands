@@ -73,6 +73,9 @@ function completeEncounter(state: GameState) {
         default:
             if (encounter instanceof QuarantineGateEncounter) {
                 openQuarantineGate(state, encounter);
+            } else {
+                // These tests are about the campaign, not how each encounter is won, and which encounters a route meets depends on the seed.
+                (encounter as unknown as { complete(outcome: 'success'): void }).complete('success');
             }
             break;
     }
