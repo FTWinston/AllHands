@@ -168,12 +168,12 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 
 | Effect | What a hit does | Style | Carried by |
 |---|---|---|---|
-| **Suppressing** | The ship hit is 15% less accurate for 3s, wherever the hit lands | Gun Line | Pulse Array |
+| **Jolting** | The ship hit is 15% less accurate for 3s, wherever the hit lands | Gun Line | Pulse Array |
 | **Overloading** | Drains the target's shields 50% more | Gun Line | Ionic Surge |
 | **Phasing** | The shields absorb half their usual share | Alpha Strike | Quantum Torpedo, Siege Lance, Phase Shift |
 | **Cumbersome** | The target must be held in arc for 2s before it can fire, unless helm holds steady | Alpha Strike | Siege Lance |
 | **Irradiating** | The system hit takes 1 damage every 2s for 8s | Saboteur | Plasma Warhead |
-| **Sapping** | The system hit loses 1 power for 8s | Saboteur | Ion Projector |
+| **Draining** | The system hit loses 1 power for 8s | Saboteur | Ion Projector |
 | **Hacking** | The crew system hit can't play cards for 4s | Saboteur | Disabling Shot, Cripple |
 | **Telemetry** | Science sees the system hit, as a scan would | Saboteur | Telemetry Round |
 | **Scrambling** | The system hit has its deck shuffled | Saboteur | Scrambler |
@@ -181,7 +181,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Glitching** | A Glitch card goes in the crew system hit's hand, which damages it when played | Saboteur | Logic Bomb |
 | **Blast** | Other ships within 4 take half the damage | none | Proximity Fuse |
 
-The deck otherwise comes round in order, so Scrambling and Corrupting are mostly for enemies to use on the crew: the engineer has to deal with a system whose cards no longer come in the order everyone knew. They were Dampening, Penetrating, Persistent, Draining, Disabling (now Hacking), Disrupting and Destabilizing (which made hand cards unstable), and Area.
+The deck otherwise comes round in order, so Scrambling and Corrupting are mostly for enemies to use on the crew: the engineer has to deal with a system whose cards no longer come in the order everyone knew. They were Dampening, Penetrating, Persistent, Disabling, Disrupting and Destabilizing (which made hand cards unstable), and Area, and Draining kept its name. Only Cumbersome and Corrupting share an initial.
 
 ### Basic
 
@@ -211,7 +211,7 @@ The starter weapons and stat modifiers belong to no style.
 | Steady Fire | Payoff | Uncommon. Each shot is 5% more accurate than the last, up to 20%. |
 | Ionic Surge | Payoff | The weapon is Overloading. |
 | Weapon Overcharge | Payoff | Uncommon, cost 4. All the weapon's shots as one, 25% harder, for a point of damage to tactical. A bridge to Alpha Strike. |
-| Pulse Array | Payoff weapon | Uncommon. Medium range, wide arc, Suppressing: 8 charge for 4 shots of 12. |
+| Pulse Array | Payoff weapon | Uncommon. Medium range, wide arc, Jolting: 8 charge for 4 shots of 12. |
 | Photonic Cannon | Payoff weapon | Rare, cost 5. Long range and Rechargeable: 8 charge for 4 shots of 25, for as long as it's fed. |
 
 ### Alpha Strike
@@ -237,8 +237,8 @@ Helm's Lock On and Whip Round are what make the style work.
 
 | Card | Kind | Effect |
 |---|---|---|
-| Tractor Beam | Builder weapon | Uncommon. *Energised* and *Rechargeable*: loads fully charged, and once fired holds the target while its charge runs down (about 8s from full). The target's manoeuvre is cut short and its manoeuvres heavily slowed, and yours a little, and you gain a Lock on it. Tactical can keep it up by dropping cards on its meter. The held ship breaks free if it starts a manoeuvre while its helm's power plus its Momentum is more than the holder's tactical power; Sapping its helm keeps it held. Helm can't see whether it would break free, but science can. Wants `weaponCharge`. |
-| Ion Projector | Builder weapon | Uncommon. Medium range, Sapping: 6 charge for 3 shots of 8. |
+| Tractor Beam | Builder weapon | Uncommon. *Energised* and *Rechargeable*: loads fully charged, and once fired holds the target while its charge runs down (about 8s from full). The target's manoeuvre is cut short and its manoeuvres heavily slowed, and yours a little, and you gain a Lock on it. Tactical can keep it up by dropping cards on its meter. The held ship breaks free if it starts a manoeuvre while its helm's power plus its Momentum is more than the holder's tactical power; Draining its helm keeps it held. Helm can't see whether it would break free, but science can. Wants `weaponCharge`. |
+| Ion Projector | Builder weapon | Uncommon. Medium range, Draining: 6 charge for 3 shots of 8. |
 | Scrambler | Builder weapon | Uncommon. Medium range, Scrambling: 4 charge for 2 shots of 10. Mostly for enemies. |
 | Logic Bomb | Builder weapon | Uncommon. Long range torpedo, Corrupting and Glitching: 4 charge for 1 shot of 20. Mostly for enemies. |
 | Plasma Warhead | Builder | The weapon is Irradiating, and does half damage. |

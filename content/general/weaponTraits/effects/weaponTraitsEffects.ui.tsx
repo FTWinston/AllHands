@@ -1,4 +1,4 @@
-import { suppressingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
+import { joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
 import { EffectLevel } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
@@ -16,10 +16,10 @@ export const effects = defineUiEffects(sharedEffects, {
         </>,
         image: ExampleIcon,
     },
-    sapped: {
-        name: 'Sapped',
+    drained: {
+        name: 'Drained',
         description: <>
-            A weapon hit is sapping this system's power, reducing it by
+            A weapon hit is draining this system's power, reducing it by
             {' '}
             <EffectLevel />
             {' '}
@@ -32,12 +32,12 @@ export const effects = defineUiEffects(sharedEffects, {
         description: <>A weapon hit has hacked this system. None of its cards can be played for a while.</>,
         image: ExampleIcon,
     },
-    suppressed: {
-        name: 'Suppressed',
+    jolted: {
+        name: 'Jolted',
         description: <>
-            Weapon fire is putting this ship off its aim: its weapons are
+            A weapon hit has jolted this ship off its aim: its weapons are
             {' '}
-            {suppressingAccuracyLoss}
+            {joltingAccuracyLoss}
             % less accurate for a moment.
         </>,
         image: ExampleIcon,

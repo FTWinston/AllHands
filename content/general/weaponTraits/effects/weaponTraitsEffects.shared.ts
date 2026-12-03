@@ -7,14 +7,14 @@ export const irradiatedDuration = 8_000;
 /** How often a hit from an irradiating weapon damages the system it landed on. */
 export const irradiatedInterval = 2_000;
 
-/** How long a hit from a sapping weapon takes power from the system it landed on. */
-export const sappedDuration = 8_000;
+/** How long a hit from a draining weapon takes power from the system it landed on. */
+export const drainedDuration = 8_000;
 
 /** How long a hit from a hacking weapon stops the system it landed on from playing cards. */
 export const hackedDuration = 4_000;
 
-/** How long a hit from a suppressing weapon makes the ship it hit less accurate. */
-export const suppressedDuration = 3_000;
+/** How long a hit from a jolting weapon makes the ship it hit less accurate. */
+export const joltedDuration = 3_000;
 
 // The effects that weapon traits leave on the system a shot lands on (see `applyWeaponTrait`). Another hit with the same trait starts the time over.
 export const effects = defineEffects({
@@ -25,11 +25,11 @@ export const effects = defineEffects({
         duration: irradiatedDuration,
         tickInterval: irradiatedInterval,
     },
-    /** Left by a sapping weapon. Its level is the power taken from the system. */
-    sapped: {
+    /** Left by a draining weapon. Its level is the power taken from the system. */
+    drained: {
         category: SystemEffectCategory.Negative,
         usesLevels: true,
-        duration: sappedDuration,
+        duration: drainedDuration,
     },
     /** Left by a hacking weapon: every card in the system's hand is unplayable while it lasts. */
     hacked: {
@@ -37,10 +37,10 @@ export const effects = defineEffects({
         usesLevels: false,
         duration: hackedDuration,
     },
-    /** Left on the tactical system of a ship hit by a suppressing weapon, wherever the hit landed: its weapons are less accurate while it lasts. */
-    suppressed: {
+    /** Left on the tactical system of a ship hit by a jolting weapon, wherever the hit landed: its weapons are less accurate while it lasts. */
+    jolted: {
         category: SystemEffectCategory.Negative,
         usesLevels: false,
-        duration: suppressedDuration,
+        duration: joltedDuration,
     },
 });

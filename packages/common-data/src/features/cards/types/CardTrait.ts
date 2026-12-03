@@ -2,12 +2,12 @@
  * A sub-group of @see CardTrait that applies to weapons, affecting how they behave when fired.
  * - blast: other ships near the target take some of the damage.
  * - cumbersome: needs to hold aim for 2 seconds.
- * - sapping: the system hit loses power for a while.
+ * - draining: the system hit loses power for a while.
  * - overloading: drains the target's shields more than usual.
  * - irradiating: the system hit takes damage every few seconds for a while.
  * - hacking: the crew system hit can't play cards for a while.
  * - phasing: partly bypasses shields.
- * - suppressing: the ship hit is less accurate for a short while.
+ * - jolting: the ship hit is less accurate for a short while.
  * - telemetry: the system hit is shown to the firing ship's science, as a scan would.
  * - scrambling: the system hit has its deck shuffled.
  * - corrupting: the next cards the system hit would draw become unstable, so they shuffle back into its deck once played.
@@ -20,12 +20,12 @@ export type WeaponTrait
         | 'torpedoWeapon'
         | 'blast'
         | 'cumbersome'
-        | 'sapping'
+        | 'draining'
         | 'overloading'
         | 'irradiating'
         | 'hacking'
         | 'phasing'
-        | 'suppressing'
+        | 'jolting'
         | 'telemetry'
         | 'scrambling'
         | 'corrupting'
