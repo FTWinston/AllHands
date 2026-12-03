@@ -7,10 +7,11 @@ import { offerAnswers, offerAtMs } from 'content/sectors/sector1/slowBoat/slowBo
 import { playerFactionId } from 'src/campaign/factions';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { DEV_TOOLS_ENABLED } from 'src/devTools';
+import { CardState } from 'src/state/CardState';
 import { CrewState } from 'src/state/CrewState';
 import { SensorGhost } from 'src/state/SensorGhost';
-import { setupGameRoom, startCampaign } from 'src/testUtils';
-import { getHostileShips } from 'src/utils/shipQueries';
+import { settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
+import { getHostileShips, getPlayerShips } from 'src/utils/shipQueries';
 import { describe, expect, it, vi } from 'vitest';
 import { startCountdownDuration, type GameRoom } from './GameRoom';
 import type { IArray } from '@colyseus/react';
@@ -60,6 +61,17 @@ async function claimAllRoles(shipOptions: object = {}) {
     }
 
     return { room, crewId, shipClient, clients };
+}
+
+/** Tactical dismisses the sector intro, then the crew settles their outfitting choices and the ship warps away from the start station, onto the map. */
+async function leaveStart(room: GameRoom, state: GameRoom['state'], clients: Record<RoleName, TestClient>) {
+    await send(room, clients.tactical, 'dismissMessage');
+    expect(state.encounterKind).toBe('outfitting');
+    settleRewards(state);
+
+    // Directly, rather than by playing the card: with no scene change delay, the played card would land in the deck after it's been reset for the map.
+    expect(state.campaign!.warpAway(getPlayerShips(state)[0])).toBe(true);
+    expect(state.phase).toBe('map');
 }
 
 /** A ship client plus one crew client per role, so the campaign has started. */
@@ -134,19 +146,21 @@ describe('GameRoom campaign messages', () => {
             expect(state.phase).toBe('sectorIntro');
         }
 
+        // The ship docks at the sector's outfitting station.
         await send(room, clients.tactical, 'dismissMessage');
-        expect(state.phase).toBe('map');
+        expect(state.phase).toBe('encounter');
+        expect(state.encounterKind).toBe('outfitting');
 
         // Outside an intro or outro, even tactical is ignored.
         await send(room, clients.tactical, 'dismissMessage');
-        expect(state.phase).toBe('map');
+        expect(state.phase).toBe('encounter');
     });
 
     it('only helm can play a route card, and only on the map', async () => {
         const { room, state, ship, clients } = await startGame();
         const playRoute = (role: RoleName, cardId: number) => send(room, clients[role], 'playNonEncounterCard', { cardId });
 
-        await send(room, clients.tactical, 'dismissMessage');
+        await leaveStart(room, state, clients);
         const target = ship.helmState.nonEncounterCards[0];
         const targetNodeId = target.route!.nodeId;
 
@@ -166,7 +180,7 @@ describe('GameRoom campaign messages', () => {
 
     it('helm can play Warp Away only once the card exists', async () => {
         const { room, state, ship, clients } = await startGame();
-        await send(room, clients.tactical, 'dismissMessage');
+        await leaveStart(room, state, clients);
         await send(room, clients.helm, 'playNonEncounterCard', { cardId: ship.helmState.nonEncounterCards[0].id });
         expect(state.phase).toBe('encounter');
 
@@ -193,7 +207,7 @@ describe('GameRoom campaign messages', () => {
 
     it('each crew member can re-order and sell from only their own deck at a station', async () => {
         const { room, state, ship, clients } = await startGame();
-        await send(room, clients.tactical, 'dismissMessage');
+        await leaveStart(room, state, clients);
 
         // Not at a station yet, so ignored.
         const helmOrder = ship.helmState.deck.map(card => card.id);
@@ -308,6 +322,7 @@ describe('GameRoom encounter factions', () => {
         for (const hostile of getHostileShips(state)) {
             hostile.destroy();
         }
+        settleRewards(state);
         expect(state.campaign!.warpAway(ship)).toBe(true);
 
         await vi.waitFor(() => {
@@ -347,6 +362,7 @@ describe('GameRoom viewscreen readouts', () => {
             expect(getState().hail).toMatchObject({ speaker: 'Hauler Local 12' });
         });
 
+        settleRewards(state);
         expect(state.campaign!.warpAway(ship)).toBe(true);
 
         await vi.waitFor(() => {
@@ -410,7 +426,7 @@ describe('GameRoom engineer system cards', () => {
     /** Start the game and enter the first encounter, where hands are dealt. */
     async function startEncounter() {
         const game = await startGame();
-        await send(game.room, game.clients.tactical, 'dismissMessage');
+        await leaveStart(game.room, game.state, game.clients);
         await send(game.room, game.clients.helm, 'playNonEncounterCard', { cardId: game.ship.helmState.nonEncounterCards[0].id });
         expect(game.state.phase).toBe('encounter');
         // Tile copies of each system's cards are updated as the ship ticks.
@@ -678,7 +694,7 @@ describe('GameRoom player ship destruction', () => {
 describe('GameRoom sensor ghosts', () => {
     async function startEncounter() {
         const game = await startGame();
-        await send(game.room, game.clients.tactical, 'dismissMessage');
+        await leaveStart(game.room, game.state, game.clients);
         await send(game.room, game.clients.helm, 'playNonEncounterCard', { cardId: game.ship.helmState.nonEncounterCards[0].id });
         expect(game.state.phase).toBe('encounter');
         game.ship.tick(0, game.state.currentTime);
@@ -729,5 +745,112 @@ describe('GameRoom sensor ghosts', () => {
         expect(sent(clients.tactical, ghost.id)).toBeUndefined();
         expect(sent(clients.science, ghost.id)).toBeUndefined();
         expect(sent(clients.engineer, ghost.id)).toBeUndefined();
+    });
+});
+
+describe('GameRoom card rewards', () => {
+    const shipFor = (client: TestClient, ship: PlayerShip) => (client.state as GameRoom['state']).objects.get(ship.id) as PlayerShip | undefined;
+
+    it('shows every outfitting card to every screen, and lets each crew member take one of their own, then gives helm Warp Away', async () => {
+        const { room, state, ship, shipClient, clients } = await startGame();
+        await send(room, clients.tactical, 'dismissMessage');
+        expect(state.encounterKind).toBe('outfitting');
+
+        for (const client of [shipClient, ...roles.map(role => clients[role])]) {
+            await vi.waitFor(() => {
+                expect(shipFor(client, ship)?.outfitPicks.length).toBe(3 * roles.length);
+            });
+        }
+
+        const picksFor = (role: RoleName) => ship.outfitPicks.filter(offer => offer.role === role).map(offer => offer.card);
+
+        // Nobody can take another crew member's card.
+        await send(room, clients.science, 'takeOutfitCard', { cardId: picksFor('helm')[0].id });
+        expect(picksFor('helm').length).toBe(3);
+
+        for (const role of roles) {
+            const [card] = picksFor(role);
+            await send(room, clients[role], 'takeOutfitCard', { cardId: card.id });
+            expect(ship.getCrewSystem(role).deck.at(-1)!.type).toBe(card.type);
+            await vi.waitFor(() => {
+                expect(shipFor(shipClient, ship)?.outfitPicks.some(offer => offer.role === role)).toBe(false);
+            });
+        }
+
+        expect(ship.helmState.hand.some(card => card.type === 'warpAway')).toBe(true);
+    });
+
+    it('shows salvage to the viewscreen and every crew member, and only the chooser can take or scrap it', async () => {
+        const { room, state, ship, shipClient, clients } = await startGame();
+        await leaveStart(room, state, clients);
+        expect(state.campaign!.devLoadEncounter('skirmish')).toBe(true);
+        for (const hostile of getHostileShips(state)) {
+            hostile.destroy();
+        }
+
+        // Salvage comes once the ship has warped away, to the map.
+        expect(ship.salvage.length).toBe(0);
+        const warpCard = ship.helmState.hand.find(hand => hand.type === 'warpAway')!;
+        await send(room, clients.helm, 'playCard', { cardId: warpCard.id, cardType: 'warpAway', targetType: 'no-target', targetId: '' });
+        expect(state.phase).toBe('map');
+
+        const chooser = ship.salvageChooser as RoleName;
+        expect(chooser).not.toBe('');
+        for (const client of [shipClient, ...roles.map(role => clients[role])]) {
+            await vi.waitFor(() => {
+                expect(shipFor(client, ship)?.salvage.length).toBe(3);
+                expect(shipFor(client, ship)?.salvageChooser).toBe(chooser);
+            });
+        }
+
+        const other = roles.find(role => role !== chooser)!;
+        const { role: recipient, card } = ship.salvage[0];
+        const deckSize = ship.getCrewSystem(recipient).deck.length;
+        const antimatter = ship.antimatter;
+
+        await send(room, clients[other], 'scrapSalvage');
+        await send(room, clients[other], 'takeSalvage', { cardId: card.id });
+        await send(room, clients[other], 'hideSalvage', { hidden: true });
+        expect(ship.salvage.length).toBe(3);
+        expect(ship.antimatter).toBe(antimatter);
+        expect(ship.salvageHidden).toBe(false);
+
+        // Only the viewscreen needs to know the chooser is holding the salvage out of the way.
+        await send(room, clients[chooser], 'hideSalvage', { hidden: true });
+        expect(ship.salvageHidden).toBe(true);
+        await vi.waitFor(() => {
+            expect(shipFor(shipClient, ship)?.salvageHidden).toBe(true);
+        });
+        for (const role of roles) {
+            expect(shipFor(clients[role], ship)?.salvageHidden ?? false).toBe(false);
+        }
+
+        await send(room, clients[chooser], 'takeSalvage', { cardId: card.id });
+        expect(ship.salvage.length).toBe(0);
+        expect(ship.salvageHidden).toBe(false);
+        expect(ship.getCrewSystem(recipient).deck.length).toBe(deckSize + 1);
+        expect(ship.helmState.nonEncounterCards.length).toBe(state.map!.availableNodeIds.length);
+    });
+
+    it('lets a crew member whose deck is over its cap sell a card on the map, but not anyone else', async () => {
+        const { room, state, ship, clients } = await startGame();
+        await leaveStart(room, state, clients);
+        expect(state.phase).toBe('map');
+
+        const tactical = ship.tacticalState;
+        while (tactical.maxHealth <= tactical.maxDeckSize) {
+            tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserStrip'));
+        }
+        expect(tactical.excessDeckCards).toBe(1);
+
+        const antimatter = ship.antimatter;
+        await send(room, clients.science, 'sellDeckCard', { cardId: ship.scienceState.deck[0].id });
+        await send(room, clients.helm, 'sellDeckCard', { cardId: tactical.deck[0].id });
+        expect(tactical.excessDeckCards).toBe(1);
+        expect(ship.antimatter).toBe(antimatter);
+
+        await send(room, clients.tactical, 'sellDeckCard', { cardId: tactical.deck[0].id });
+        expect(tactical.excessDeckCards).toBe(0);
+        expect(ship.antimatter).toBe(antimatter + cardSellPrice);
     });
 });
