@@ -43,8 +43,8 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Blast';
         case 'cumbersome':
             return 'Cumbersome';
-        case 'sapping':
-            return 'Sapping';
+        case 'draining':
+            return 'Draining';
         case 'overloading':
             return 'Overloading';
         case 'irradiating':
@@ -53,8 +53,8 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Hacking';
         case 'phasing':
             return 'Phasing';
-        case 'suppressing':
-            return 'Suppressing';
+        case 'jolting':
+            return 'Jolting';
         case 'telemetry':
             return 'Telemetry';
         case 'scrambling':

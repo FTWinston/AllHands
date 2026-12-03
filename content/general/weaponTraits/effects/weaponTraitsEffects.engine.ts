@@ -1,5 +1,5 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
-import { suppressingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
+import { joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { defineEngineEffects } from 'engine/content/EngineContent';
 import { effects as sharedEffects } from './weaponTraitsEffects.shared';
@@ -15,7 +15,7 @@ export const effects = defineEngineEffects(sharedEffects, {
             system.systemState.applyDamage.invoke(level);
         },
     },
-    sapped: {
+    drained: {
         apply: (system, level) => {
             system.adjustSystemPowerLevel(-level);
             return true;
@@ -63,18 +63,18 @@ export const effects = defineEngineEffects(sharedEffects, {
             disabledCards.delete(system);
         },
     },
-    suppressed: {
+    jolted: {
         // It goes on the tactical system, as it's that system's weapons it puts off their aim.
         apply: (system) => {
             if (system.system !== 'tactical') {
                 return false;
             }
 
-            system.systemState.getShip().helmState.weaponAccuracyModifier -= suppressingAccuracyLoss;
+            system.systemState.getShip().helmState.weaponAccuracyModifier -= joltingAccuracyLoss;
             return true;
         },
         remove: (system) => {
-            system.systemState.getShip().helmState.weaponAccuracyModifier += suppressingAccuracyLoss;
+            system.systemState.getShip().helmState.weaponAccuracyModifier += joltingAccuracyLoss;
         },
     },
 });

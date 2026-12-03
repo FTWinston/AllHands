@@ -1,7 +1,7 @@
 import { CardTrait, WeaponTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { blastDamagePercent, blastRadius, corruptingCardCount, irradiationDamagePerTick, sappingPowerLoss } from 'common-data/features/cards/utils/weaponTraitStats';
+import { blastDamagePercent, blastRadius, corruptingCardCount, drainingPowerLoss, irradiationDamagePerTick } from 'common-data/features/cards/utils/weaponTraitStats';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem, isCrewSystem } from 'common-data/features/ships/types/ShipSystem';
 import { weaponTraitTunings } from 'common-data/features/ships/utils/shieldStats';
@@ -67,8 +67,8 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
     },
     // This changes when the weapon can fire, not what a hit does: it's checked as the weapon is fired (see `TacticalState.getAimedFor`).
     cumbersome: () => { },
-    sapping: (targetSystem) => {
-        addOrRenewEffect(targetSystem, 'sapped', sappingPowerLoss);
+    draining: (targetSystem) => {
+        addOrRenewEffect(targetSystem, 'drained', drainingPowerLoss);
     },
     irradiating: (targetSystem) => {
         addOrRenewEffect(targetSystem, 'irradiated', irradiationDamagePerTick);
@@ -77,9 +77,9 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
         // Only crew systems can be hacked: the effect refuses any other.
         getTile(targetSystem.getShip(), targetSystem.system)?.addEffect('hacked');
     },
-    suppressing: (targetSystem) => {
+    jolting: (targetSystem) => {
         // Wherever the hit landed, it's the ship's weapons that are put off their aim.
-        getTile(targetSystem.getShip(), 'tactical')?.addEffect('suppressed');
+        getTile(targetSystem.getShip(), 'tactical')?.addEffect('jolted');
     },
     telemetry: (targetSystem, damage) => {
         // The firing ship's science sees the system hit, as scanning it would. Only systems with a crew can be scanned,

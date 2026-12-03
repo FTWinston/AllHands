@@ -222,10 +222,10 @@ describe('the Saboteur cards', () => {
 
 describe('the style weapons', () => {
     it.each([
-        ['pulseArray', 'suppressing'],
+        ['pulseArray', 'jolting'],
         ['quantumTorpedo', 'phasing'],
         ['siegeLance', 'phasing'],
-        ['ionProjector', 'sapping'],
+        ['ionProjector', 'draining'],
         ['scrambler', 'scrambling'],
         ['logicBomb', 'corrupting'],
         ['logicBomb', 'glitching'],
@@ -251,7 +251,7 @@ describe('the style weapons', () => {
         const { load, fire } = createFight();
         load('pulseArray');
 
-        expect(fire()?.traits).toEqual(expect.arrayContaining(['energyWeapon', 'suppressing']));
+        expect(fire()?.traits).toEqual(expect.arrayContaining(['energyWeapon', 'jolting']));
     });
 });
 

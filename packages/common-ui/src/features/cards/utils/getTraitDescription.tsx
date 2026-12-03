@@ -1,4 +1,4 @@
-import { blastDamagePercent, blastRadius, corruptingCardCount, irradiationDamagePerTick, sappingPowerLoss, suppressingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
+import { blastDamagePercent, blastRadius, corruptingCardCount, drainingPowerLoss, irradiationDamagePerTick, joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
 import { overloadingDrainPercent, phasingAbsorptionPercent } from 'common-data/features/ships/utils/shieldStats';
 import { DisplayableTrait } from './getTraitDisplayName';
 
@@ -36,8 +36,8 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
             return `Other ships within ${blastRadius} of the target, apart from the one firing, take ${blastDamagePercent}% of the damage.`;
         case 'cumbersome':
             return 'Needs to hold aim for 2 seconds';
-        case 'sapping':
-            return `The system hit loses ${sappingPowerLoss} power for a while.`;
+        case 'draining':
+            return `The system hit loses ${drainingPowerLoss} power for a while.`;
         case 'overloading':
             return `Drains the target's shields by ${overloadingDrainPercent - 100}% more than usual.`;
         case 'irradiating':
@@ -46,8 +46,8 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
             return 'The crew system hit can\'t play cards for a while.';
         case 'phasing':
             return `The target's shields absorb only ${phasingAbsorptionPercent}% of their usual share of the damage.`;
-        case 'suppressing':
-            return `The ship hit is ${suppressingAccuracyLoss}% less accurate for a moment.`;
+        case 'jolting':
+            return `The ship hit is ${joltingAccuracyLoss}% less accurate for a moment.`;
         case 'telemetry':
             return 'Science sees the system hit, as a scan would show it.';
         case 'scrambling':

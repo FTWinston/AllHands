@@ -250,7 +250,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="suppressing" />
+            <Trait trait="jolting" />
             .
             {' '}
             <Parameter name="totalCharge" />
@@ -505,7 +505,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="sapping" />
+            <Trait trait="draining" />
             .
             {' '}
             <Parameter name="totalCharge" />
