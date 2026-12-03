@@ -4,7 +4,7 @@ import { distance } from 'common-data/features/space/utils/vectors';
 import { flareDuration } from 'content/systems/tactical/tactical.shared';
 import { playerFactionId } from 'engine/campaign/factions';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { listenToHails, seededRandom, setupGameRoom, startCampaign, TestRandom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
 import {
     alertMs, allowance, arrivalRadius, defectorSensor, elitePicketCount, facingArc, flaresGiven, inStepMs, picketCount, relayDistance, relayScenarioId, ringRadius,
@@ -13,6 +13,7 @@ import {
 } from './QuietRunningEncounter.engine';
 import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
+import type { IRandom } from 'common-data/types/IRandom';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
 import type { Ship } from 'engine/state/Ship';
@@ -22,8 +23,8 @@ const rooms = setupGameRoom();
 const keeper = 'Ketch Relay';
 const briefing = 'They add up all your power. Their sensors breathe: low, middle, high, middle. High sees anything. Middle lets you show ten, low fourteen. Find two breathing together, and go between them as they drop. I can hold the door three minutes.';
 
-function createRun({ elite = false, seed = 3 } = {}) {
-    const state = rooms.createState(seededRandom(seed));
+function createRun({ elite = false, seed = 3, random = seededRandom(seed) }: { elite?: boolean; seed?: number; random?: IRandom } = {}) {
+    const state = rooms.createState(random);
     const { campaign, ships } = startCampaign(state);
     campaign.devLoadEncounter('quietRunning', elite);
     const encounter = campaign.activeEncounter as QuietRunningEncounter;
@@ -108,8 +109,9 @@ describe('QuietRunningEncounter', () => {
         });
 
         it('turns the ring by a different angle each time', () => {
-            const angles = [3, 7].map((seed) => {
-                const { state, encounter, relay } = createRun({ seed });
+            // Drawing a different fraction of every range, so the ring is turned by a different angle.
+            const angles = [0.25, 0.75].map((fraction) => {
+                const { state, encounter, relay } = createRun({ random: new TestRandom().floats((min, max) => min + fraction * (max - min)) });
                 const first = at(state, encounter.pickets[0]);
                 const centre = at(state, relay);
                 return Math.atan2(first.y - centre.y, first.x - centre.x);
@@ -228,7 +230,10 @@ describe('QuietRunningEncounter', () => {
             const { state, ship, encounter } = run;
             const [one, two] = encounter.pickets;
             setSensors(encounter, [[one, 5]]);
-            place(state, ship, gapMiddle(run, one, two));
+            // Just on the first picket's side of the middle, so it's the nearest and the one that sees, not tied with the second.
+            const middle = gapMiddle(run, one, two);
+            const first = at(state, one);
+            place(state, ship, { x: middle.x + (first.x - middle.x) * 0.05, y: middle.y + (first.y - middle.y) * 0.05 });
             // The briefing is cut short, as being seen is urgent.
             const heard = listenToHails(state, watchIntervalMs * 2);
 
@@ -379,13 +384,13 @@ describe('QuietRunningEncounter', () => {
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
             tile(picket, 'science').addEffect('auxPower');
-            tile(picket, 'science').addEffect('overcharge');
+            tile(picket, 'science').addEffect('divertAllPowerGain', 3);
             wait(run, 100);
             expect(picket.scienceState.powerLevel).toBe(3);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
             // Pushed down below nothing, it still reads true, and comes back right when what pushed it goes.
-            tile(picket, 'science').removeEffect('overcharge', 'expired');
+            tile(picket, 'science').removeEffect('divertAllPowerGain', 'expired');
             tile(picket, 'science').removeEffect('auxPower', 'expired');
             tile(picket, 'science').addEffect('reducedPower', 5);
             wait(run, 100);

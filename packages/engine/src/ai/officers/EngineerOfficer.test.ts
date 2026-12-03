@@ -1,26 +1,14 @@
-import { IRandom } from 'common-data/types/IRandom';
 import { AiShip } from 'src/state/AiShip';
-import { shipSetup, setupGameRoom } from 'src/testUtils';
+import { EngineerState } from 'src/state/systems/engineer/EngineerState';
+import { shipSetup, setupGameRoom, TestRandom } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
 import { createBlackboard, resolveAiConfig } from '../types';
 import { EngineerOfficer } from './EngineerOfficer';
 
-function fixedRandom(): IRandom {
-    return {
-        getFloat: () => 0, getBoolean: () => false, getInt: () => 0,
-        pick: values => values[0],
-        insert: (array, value) => {
-            (array as unknown as unknown[]).push(value);
-        },
-        delete: values => (values as unknown as unknown[]).pop() as never,
-        shuffle: () => {},
-    };
-}
-
 const rooms = setupGameRoom();
 
 function createWorld(engineerCards: string[]) {
-    const state = rooms.createState(fixedRandom());
+    const state = rooms.createState(new TestRandom());
     state.initFactions([{ id: 'raiders' }], 'raiders');
     const setup = { ...shipSetup('raiders'), goal: { type: 'search-and-destroy' as const }, skill: 1 };
     setup.engineer = { ...setup.engineer, cards: engineerCards as never, initialHandSize: engineerCards.length };
@@ -119,10 +107,10 @@ describe('EngineerOfficer', () => {
         // and is not expendable, so it is the cyclable "worst" card. auxPower is expendable —
         // both the evaluator-side filter and the engine (EngineerState repair-target play) exclude it.
         const { ship, officer, bb } = createWorld(['sustain', 'sustain', 'sustain', 'sustain', 'auxPower']);
-        ship.engineerState.repairCapacity = 20; // drained: cycling has somewhere to put value
+        ship.engineerState.repairCapacity = 4; // drained: cycling has somewhere to put value
         const before = ship.engineerState.repairCapacity;
         officer.think(bb, 0);
-        expect(ship.engineerState.repairCapacity).toBe(before + 10);
+        expect(ship.engineerState.repairCapacity).toBe(before + EngineerState.repairCapacityPerCard);
         expect(ship.engineerState.hand.length).toBe(4);
     });
 });

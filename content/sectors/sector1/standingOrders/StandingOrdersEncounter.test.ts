@@ -256,13 +256,15 @@ describe('StandingOrdersEncounter', () => {
         // Keying the platform to something else that needs it keeps it there, but something that doesn't takes it away.
         encounter.keyTo({ modifier: 'Coherent', substance: 'Antiproton', delivery: 'Beam' });
         expect(kitInHand()).toHaveLength(1);
-        expect(science.hand.filter(card => card.type === 'antiprotonScan')).toHaveLength(1);
 
+        // The starting deck has no inverted or pulse cards, so this needs two others.
+        const otherKitInHand = () => science.hand.filter(card => card.type === 'invertedAntiprotonScan' || card.type === 'invertedPulseScan');
         encounter.keyTo({ modifier: 'Inverted', substance: 'Tetryon', delivery: 'Pulse' });
         expect(kitInHand()).toHaveLength(0);
-        expect(science.hand.filter(card => card.type === 'antiprotonScan')).toHaveLength(0);
+        expect(otherKitInHand()).toHaveLength(2);
 
         encounter.keyTo({ modifier: 'Coherent', substance: 'Tetryon', delivery: 'Beam' });
+        expect(otherKitInHand()).toHaveLength(0);
         campaign.devLoadEncounter('skirmish');
         expect(kitInHand()).toHaveLength(0);
         expect(science.deck.some(card => card.type === 'coherentTetryonScan')).toBe(false);
@@ -321,13 +323,12 @@ describe('StandingOrdersEncounter', () => {
 
     describe('played out with the real AI', () => {
         it('the platform stays exactly where it is, turns to face the player ship, and fires on it', () => {
-            // A seed that arms it with something other than a strip, whose arc is so wide it never has to turn.
-            const { state, ship, platform } = createStandingOrders({ seed: 6 });
+            const { state, ship, platform } = createStandingOrders();
             const start = platform.getPosition(state.currentTime);
             const ownShield = ship.hullState.shield;
 
-            // Off to one side, so it has to turn. The room's timers aren't otherwise running, so those are moved on as well.
-            ship.setMotion(new MotionKeyframe(state.currentTime, 6, 8, 0));
+            // Off to one side, far enough round that whatever it's armed with, it has to turn. The room's timers aren't otherwise running, so those are moved on as well.
+            ship.setMotion(new MotionKeyframe(state.currentTime, 12, 8, 0));
 
             for (let elapsed = 0; elapsed < 90_000; elapsed += 100) {
                 state.tick(100);

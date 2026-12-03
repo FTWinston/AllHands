@@ -1,4 +1,6 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { expect, within } from 'storybook/test';
+import { getCardDefinition } from '../utils/getUiCardDefinition';
 import { Card as Component } from './Card';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -24,7 +26,7 @@ export const Tactical: Story = {
 
 export const Science: Story = {
     args: {
-        type: 'exampleNoTarget',
+        type: 'eureka',
     },
 };
 
@@ -59,5 +61,112 @@ export const CriticalTactical: Story = {
         extraTraits: {
             critical: ExtraTraitType.Normal,
         },
+    },
+};
+
+/** An uncommon card is marked with one diamond. */
+export const UncommonTactical: Story = {
+    args: {
+        type: 'tractorBeam',
+    },
+    play: async ({ canvasElement }) => {
+        const marker = within(canvasElement).getByRole('img', { name: 'Uncommon' });
+        await expect(marker).toHaveTextContent('◆');
+    },
+};
+
+/** A rare card is marked with two diamonds. */
+export const RareTactical: Story = {
+    args: {
+        type: 'alphaStrike',
+    },
+    play: async ({ canvasElement }) => {
+        const marker = within(canvasElement).getByRole('img', { name: 'Rare' });
+        await expect(marker).toHaveTextContent('◆◆');
+    },
+};
+
+/** A card that also costs Insight to play, as well as power. */
+export const InsightCostScience: Story = {
+    args: {
+        type: 'eureka',
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('img', { name: 'Costs 3 Insight' })).toHaveTextContent('3');
+        await expect(canvas.getByText(/Insight/)).toBeInTheDocument();
+    },
+};
+
+/** The same card when science hasn't enough Insight to play it, as the science display shows it. */
+export const InsightCostScienceUnplayable: Story = {
+    args: {
+        type: 'eureka',
+        disabled: true,
+    },
+};
+
+/** A maneuver shows its evasion on the frame, a zig-zag arrow beside the number. */
+export const EvasionHelm: Story = {
+    args: {
+        type: 'sharpTurn',
+    },
+    play: async ({ canvasElement }) => {
+        const stat = within(canvasElement).getByRole('img', { name: /^Evasion \d+$/ });
+        const evasion = stat.getAttribute('aria-label')!.replace('Evasion ', '');
+        await expect(stat).toHaveTextContent(evasion);
+        await expect(stat).toHaveAttribute('title', `Evasion ${evasion}`);
+    },
+};
+
+/** A maneuver with no evasion still says so, which is what sets it apart from one that dodges. */
+export const NoEvasionHelm: Story = {
+    args: {
+        type: 'slowAndSteady',
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByRole('img', { name: 'Evasion 0' })).toHaveTextContent('0');
+    },
+};
+
+/** Evasion with a modifier on it shows the modified number, as other parameters do. */
+export const EvasionModifiedHelm: Story = {
+    args: {
+        type: 'sharpTurn',
+        modifiers: { evasion: 10 },
+    },
+    play: async ({ canvasElement }) => {
+        // Sharp Turn's own evasion, with the modifier's 10 on top.
+        const base = Number(getCardDefinition('sharpTurn').parameters['evasion']);
+        await expect(within(canvasElement).getByRole('img', { name: `Evasion ${base + 10}` })).toHaveTextContent(`${base + 10}`);
+    },
+};
+
+/** Science's Flank Run is flown by the helm, so it has evasion on its frame too, and not in its text as well. */
+export const EvasionScience: Story = {
+    args: {
+        type: 'plottedCourseManoeuvre',
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('img', { name: /^Evasion \d+$/ })).toBeInTheDocument();
+        await expect(canvas.queryByText(/Evasion/)).toBeNull();
+    },
+};
+
+/** A card that can't be played just now, other than for its cost (a helm card needing Momentum the ship hasn't got), keeps its look but is outlined in glowing red. */
+export const BlockedHelm: Story = {
+    args: {
+        type: 'drift',
+        blocked: true,
+    },
+};
+
+/** The 'unplayable' trait still greys a card out, which wins over the blocked outline. */
+export const DisabledHelm: Story = {
+    args: {
+        type: 'drift',
+        disabled: true,
+        blocked: true,
     },
 };
