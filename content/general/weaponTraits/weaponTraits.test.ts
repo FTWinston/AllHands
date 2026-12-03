@@ -1,5 +1,5 @@
 import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
-import { blastDamagePercent, blastRadius, corruptingCardCount, irradiationDamagePerTick, sappingPowerLoss, suppressingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
+import { blastDamagePercent, blastRadius, corruptingCardCount, drainingPowerLoss, irradiationDamagePerTick, joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { Damage } from 'common-data/features/space/types/Damage';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
@@ -11,7 +11,7 @@ import { PlayerShip } from 'engine/state/PlayerShip';
 import { Ship } from 'engine/state/Ship';
 import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
-import { glitchDamage, irradiatedDuration, irradiatedInterval, sappedDuration, hackedDuration, suppressedDuration } from './weaponTraits.shared';
+import { glitchDamage, irradiatedDuration, irradiatedInterval, drainedDuration, hackedDuration, joltedDuration } from './weaponTraits.shared';
 
 const rooms = setupGameRoom();
 
@@ -44,26 +44,26 @@ function createWorld() {
     return { state, target, addShip, tile, hit, wait };
 }
 
-describe('the sapping weapon trait', () => {
+describe('the draining weapon trait', () => {
     it('takes power from the system hit for a while, and another hit starts that time over without taking more', () => {
         const { target, tile, hit, wait } = createWorld();
-        expect(sappingPowerLoss).toBe(1);
-        expect(sappedDuration).toBe(8_000);
+        expect(drainingPowerLoss).toBe(1);
+        expect(drainedDuration).toBe(8_000);
         const power = target.helmState.powerLevel;
 
-        hit('helm', 'sapping');
-        expect(tile('helm').getEffectLevel('sapped')).toBe(sappingPowerLoss);
-        expect(target.helmState.powerLevel).toBe(power - sappingPowerLoss);
+        hit('helm', 'draining');
+        expect(tile('helm').getEffectLevel('drained')).toBe(drainingPowerLoss);
+        expect(target.helmState.powerLevel).toBe(power - drainingPowerLoss);
 
-        wait(sappedDuration - 1);
-        hit('helm', 'sapping');
-        expect(target.helmState.powerLevel).toBe(power - sappingPowerLoss);
+        wait(drainedDuration - 1);
+        hit('helm', 'draining');
+        expect(target.helmState.powerLevel).toBe(power - drainingPowerLoss);
 
-        wait(sappedDuration - 1);
-        expect(target.helmState.powerLevel).toBe(power - sappingPowerLoss);
+        wait(drainedDuration - 1);
+        expect(target.helmState.powerLevel).toBe(power - drainingPowerLoss);
 
         wait(1);
-        expect(tile('helm').hasEffect('sapped')).toBe(false);
+        expect(tile('helm').hasEffect('drained')).toBe(false);
         expect(target.helmState.powerLevel).toBe(power);
     });
 });
@@ -214,23 +214,23 @@ describe('the phasing and overloading weapon traits', () => {
     });
 });
 
-describe('the suppressing weapon trait', () => {
+describe('the jolting weapon trait', () => {
     it('makes the ship hit less accurate for a moment, wherever the hit lands, and another hit starts that time over', () => {
         const { target, tile, hit, wait } = createWorld();
-        expect(suppressingAccuracyLoss).toBe(15);
-        expect(suppressedDuration).toBe(3_000);
+        expect(joltingAccuracyLoss).toBe(15);
+        expect(joltedDuration).toBe(3_000);
         const accuracy = target.helmState.weaponAccuracyModifier;
 
-        hit('hull', 'suppressing');
-        expect(tile('tactical').hasEffect('suppressed')).toBe(true);
-        expect(target.helmState.weaponAccuracyModifier).toBe(accuracy - suppressingAccuracyLoss);
+        hit('hull', 'jolting');
+        expect(tile('tactical').hasEffect('jolted')).toBe(true);
+        expect(target.helmState.weaponAccuracyModifier).toBe(accuracy - joltingAccuracyLoss);
 
-        wait(suppressedDuration - 1);
-        hit('engineer', 'suppressing');
-        expect(target.helmState.weaponAccuracyModifier).toBe(accuracy - suppressingAccuracyLoss);
+        wait(joltedDuration - 1);
+        hit('engineer', 'jolting');
+        expect(target.helmState.weaponAccuracyModifier).toBe(accuracy - joltingAccuracyLoss);
 
-        wait(suppressedDuration);
-        expect(tile('tactical').hasEffect('suppressed')).toBe(false);
+        wait(joltedDuration);
+        expect(tile('tactical').hasEffect('jolted')).toBe(false);
         expect(target.helmState.weaponAccuracyModifier).toBe(accuracy);
     });
 });

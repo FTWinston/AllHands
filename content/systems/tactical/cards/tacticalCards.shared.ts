@@ -120,7 +120,7 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
-        traits: ['energyWeapon', 'suppressing'],
+        traits: ['energyWeapon', 'jolting'],
         parameters: { cost: 3, totalCharge: 8, shots: 4, maxRange: 8, firingArc: 2, damage: 12 },
     },
     photonicCannon: {
@@ -220,7 +220,7 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
-        traits: ['energyWeapon', 'sapping'],
+        traits: ['energyWeapon', 'draining'],
         parameters: { cost: 3, totalCharge: 6, shots: 3, maxRange: 10, firingArc: 1, damage: 8 },
     },
     scrambler: {
