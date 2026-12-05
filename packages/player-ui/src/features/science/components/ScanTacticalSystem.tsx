@@ -26,9 +26,9 @@ const SlotDisplay = (props: SlotDisplayProps) => {
         : undefined;
 
     const charge = props.charge ?? 0;
-    const maxCharge = props.card
-        ? resolveParameter('totalCharge', getCardDefinition(props.card.type).parameters, props.card.modifiers, props.modifiers)
-        : 0;
+    const parameters = props.card ? getCardDefinition(props.card.type).parameters : null;
+    const maxCharge = props.card && parameters ? resolveParameter('totalCharge', parameters, props.card.modifiers, props.modifiers) : 0;
+    const chargePerShot = props.card && parameters ? resolveParameter('chargePerShot', parameters, props.card.modifiers, props.modifiers) : 0;
 
     return (
         <ScanCardSlot
@@ -46,6 +46,7 @@ const SlotDisplay = (props: SlotDisplayProps) => {
                 title="Charge progress"
                 value={charge}
                 maxValue={maxCharge}
+                groupSize={chargePerShot}
                 outlineInactiveBlocks
             />
         </ScanCardSlot>

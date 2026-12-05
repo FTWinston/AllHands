@@ -187,14 +187,15 @@ export const cards = defineCards({
             insightCost: 2,
         },
     },
-    // A science card that firingSolution puts in tactical's hand, and is played from there.
+    // A science card that firingSolution puts in tactical's hand, and is spent from there on a weapon's charge meter, making its next shot more accurate.
     firingSolutionShot: {
         targetType: 'weapon',
         system: 'science',
-        instant: true,
+        chargeOnly: true,
         traits: ['expendable'],
         parameters: {
             cost: 0,
+            chargeValue: 1,
             accuracyIncrease: 40,
         },
     },

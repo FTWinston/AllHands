@@ -4,7 +4,7 @@ import { FiringSolution } from '../types/FiringSolution';
 import { FiringState } from '../types/FiringState';
 import { SubTargetInfo } from '../types/GameObjectInfo';
 import { isFacingSubTarget } from './isFacingSubTarget.js';
-import { chargeTolerance, getChargePerShot } from './weaponShots.js';
+import { getChargePerShot } from './weaponShots.js';
 
 export function getFiringState(
     firingSolution: FiringSolution | null,
@@ -16,7 +16,7 @@ export function getFiringState(
     aimedFor?: number
 ): FiringState {
     // It needs a whole shot's worth of charge to fire.
-    if (!hasBeenFullyCharged || charge <= 0 || charge + chargeTolerance < getChargePerShot(parameters)) {
+    if (!hasBeenFullyCharged || charge < getChargePerShot(parameters)) {
         return FiringState.NotCharged;
     }
 

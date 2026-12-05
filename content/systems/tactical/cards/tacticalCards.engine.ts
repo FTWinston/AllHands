@@ -6,7 +6,7 @@ import { FiringState } from 'common-data/features/space/types/FiringState';
 import { projectileFlightTime } from 'common-data/features/space/types/WeaponEffect';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
-import { getChargePerShot } from 'common-data/features/space/utils/weaponShots';
+import { getChargePerShot, getShotsPerLoad } from 'common-data/features/space/utils/weaponShots';
 import { getInterceptingShip } from 'content/systems/helm/effects/helmEffects.engine';
 import { engageTractorBeam, isHoldingInTractorBeam, releaseTractorBeam } from 'content/systems/tactical/effects/tacticalEffects.engine';
 import { effects as sharedEffects } from 'content/systems/tactical/effects/tacticalEffects.shared';
@@ -28,22 +28,23 @@ function isShip(object: GameObject): object is Ship {
     return 'helmState' in object;
 }
 
-/** Change how many shots a full load gives the weapon (at least one), keeping the charge it takes to load the same. */
-function adjustShots(slot: WeaponSlotState, adjustment: number) {
-    const current = slot.getParameter('shots');
-    slot.adjustParameter('shots', Math.max(1, current + adjustment) - current);
+/** Change how much charge each of the weapon's shots uses (at least 1), keeping the charge it takes to load the same. */
+function adjustChargePerShot(slot: WeaponSlotState, adjustment: number) {
+    const current = slot.getParameter('chargePerShot');
+    slot.adjustParameter('chargePerShot', Math.max(1, current + adjustment) - current);
 }
 
-/** Change how much charge the weapon takes to load (at least 1), keeping its number of shots the same. */
+/** Change how much charge the weapon takes to load (at least 1), keeping the charge each shot uses the same. */
 function adjustLoad(slot: WeaponSlotState, adjustment: number) {
     const current = slot.getParameter('totalCharge');
     slot.adjustParameter('totalCharge', Math.max(1, current + adjustment) - current);
 }
 
-/** Make the weapon fire a single shot, which loads with the given charge (at least 1). */
+/** Make the weapon fire a single shot, which loads with the given charge (at least 1), and uses all of it. */
 function makeSingleShot(slot: WeaponSlotState, load: number) {
-    slot.adjustParameter('shots', 1 - slot.getParameter('shots'));
-    slot.adjustParameter('totalCharge', Math.max(1, Math.round(load)) - slot.getParameter('totalCharge'));
+    const total = Math.max(1, Math.round(load));
+    slot.adjustParameter('totalCharge', total - slot.getParameter('totalCharge'));
+    slot.adjustParameter('chargePerShot', total - slot.getParameter('chargePerShot'));
 }
 
 /** Scale a parameter by the given percentage, to a whole number of at least 1. */
@@ -178,7 +179,7 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: weaponModifierEvaluator('highYield'),
         prime: (_gameState, _ship, slot, parameters) => {
             slot.adjustParameter('damage', parameters.damageIncrease ?? 12);
-            adjustShots(slot, -(parameters.shotsReduction ?? 1));
+            adjustChargePerShot(slot, parameters.chargePerShotIncrease ?? 1);
             adjustLoad(slot, parameters.loadIncrease ?? 2);
             return true;
         },
@@ -218,7 +219,7 @@ export const cards = defineEngineCards(sharedCards, {
         synergy: { provides: ['weaponCharge'] },
         aiEvaluator: weaponModifierEvaluator('efficiency'),
         prime: (_gameState, _ship, slot, parameters) => {
-            adjustShots(slot, parameters.shotsIncrease ?? 1);
+            adjustChargePerShot(slot, -(parameters.chargePerShotReduction ?? 1));
             return true;
         },
     },
@@ -226,8 +227,9 @@ export const cards = defineEngineCards(sharedCards, {
         synergy: { provides: ['weaponCharge'] },
         aiEvaluator: weaponModifierEvaluator('subCritical', -10),
         prime: (_gameState, _ship, slot, parameters) => {
-            // The same damage in all, spread over more shots.
-            scaleParameter(slot, 'shots', parameters.shotsMultiplier ?? 200);
+            // About the same damage in all, spread over more shots. Rounding the charge a shot up keeps it from more than doubling them.
+            const chargePerShot = slot.getParameter('chargePerShot');
+            slot.adjustParameter('chargePerShot', Math.max(1, Math.ceil(chargePerShot * (parameters.chargePerShotMultiplier ?? 50) / 100)) - chargePerShot);
             scaleParameter(slot, 'damage', parameters.damageMultiplier ?? 50);
             return true;
         },
@@ -237,29 +239,25 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: weaponModifierEvaluator('lowYield'),
         prime: (_gameState, _ship, slot, parameters) => {
             slot.adjustParameter('damage', -(parameters.damageReduction ?? 6));
-            makeSingleShot(slot, getChargePerShot(slot.getParameters()) - (parameters.loadReduction ?? 2));
+            makeSingleShot(slot, Math.ceil(getChargePerShot(slot.getParameters()) * (parameters.loadMultiplier ?? 50) / 100));
             return true;
         },
     },
-    // No evaluators for these two: the AI doesn't play them, but still spends them as charge.
+    // These two can only be spent as charge, which is all the AI does with any card it doesn't play, so they need no evaluators.
     powerCell: {
         synergy: { provides: ['weaponCharge'] },
-        prime: (gameState, _ship, slot, parameters) => {
-            if (!slot.canBeCharged()) {
-                return false;
-            }
-
-            slot.addCharge(parameters.charge ?? 1, gameState.currentTime);
-            return true;
-        },
     },
     hotSwap: {
         synergy: { provides: ['weaponCharge'] },
-        // The weapon it's played on takes all the other weapon's charge.
-        prime: (_gameState, ship, slot) => {
+        // As well as its own charge, the weapon it's spent on takes all the other weapon's charge, as far as it can hold it.
+        charged: (_gameState, ship, slot) => {
             const source = ship.tacticalState.getOtherLoadedSlot(slot.id);
-            return !!source && ship.tacticalState.moveCharge(source.id, slot.id);
+            if (source) {
+                ship.tacticalState.moveCharge(source.id, slot.id);
+            }
         },
+        // The AI won't empty a weapon that's loaded, as it couldn't tell whether this one would be the better to fire.
+        worthSpendingOn: (ship, slot) => !ship.tacticalState.getOtherLoadedSlot(slot.id)?.hasBeenFullyCharged,
     },
     rechargeable: {
         synergy: { provides: ['weaponCharge'] },
@@ -292,7 +290,7 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: weaponModifierEvaluator('weaponOvercharge'),
         prime: (_gameState, ship, slot, parameters) => {
             // Every shot it was loaded for, as one, and harder still.
-            const allShots = slot.getParameter('damage') * slot.getParameter('shots');
+            const allShots = slot.getParameter('damage') * getShotsPerLoad(slot.getParameters());
             slot.adjustParameter('damage', Math.round(allShots * (parameters.damageMultiplier ?? 125) / 100) - slot.getParameter('damage'));
             makeSingleShot(slot, slot.getParameter('totalCharge'));
             ship.tacticalState.adjustHealth(-(parameters.selfDamage ?? 1));
@@ -337,17 +335,12 @@ export const cards = defineEngineCards(sharedCards, {
         synergy: { wants: ['lock'], provides: ['sabotage'] },
         play: (_gameState, ship, parameters) => ship.tacticalState.callShot(parameters.lockCost ?? 3),
     },
+    // No evaluator: the AI doesn't build Lock for anything but accuracy.
     focusFire: {
         synergy: { wants: ['lock'] },
-        // All the Lock held goes into this weapon's next shot.
-        prime: (_gameState, ship, slot, parameters) => {
-            const tactical = ship.tacticalState;
-            if (tactical.lockLevel <= 0) {
-                return false;
-            }
-
-            slot.adjustParameterForNextShot('damage', tactical.lockLevel * (parameters.damagePerLock ?? 8));
-            tactical.dropLock();
+        prime: (_gameState, _ship, slot, parameters) => {
+            // The tactical system spends all the Lock held on each shot at the locked ship, adding this to its damage per level.
+            slot.adjustParameter('damagePerLockSpent', parameters.damagePerLock ?? 8);
             return true;
         },
     },
@@ -395,7 +388,7 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: weaponModifierEvaluator('phaseShift'),
         prime: (_gameState, _ship, slot, parameters) => {
             addTrait(slot, 'phasing');
-            adjustLoad(slot, parameters.loadIncrease ?? 2);
+            adjustChargePerShot(slot, parameters.chargePerShotIncrease ?? 1);
             return true;
         },
     },
@@ -484,4 +477,13 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
+
+    // Enemy weapons.
+    disruptorCannon: { ...weapon('disruptorCannon'), synergy: { provides: ['sabotage'] } },
+    resonanceCannon: { ...weapon('resonanceCannon'), synergy: { provides: ['sabotage'] } },
+    antiprotonBeam: { ...weapon('antiprotonBeam'), synergy: { provides: ['sabotage'] } },
+    tetryonPulse: { ...weapon('tetryonPulse'), synergy: { provides: ['sabotage'] } },
+    gravitonLance: { ...weapon('gravitonLance'), synergy: { provides: ['sabotage'] } },
+    plasmaTorpedo: { ...weapon('plasmaTorpedo', projectileFlightTime), synergy: { provides: ['sabotage'] } },
+    viralTorpedo: { ...weapon('viralTorpedo', projectileFlightTime), synergy: { provides: ['sabotage'] } },
 });

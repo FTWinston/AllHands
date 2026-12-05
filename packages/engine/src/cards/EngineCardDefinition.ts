@@ -46,7 +46,12 @@ export type WeaponSlotTargetCardFunctionality = SharedEngineCardDefinition & {
 };
 
 export type WeaponTargetCardFunctionality = SharedEngineCardDefinition & {
-    prime: (world: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => boolean;
+    /** Play the card on a weapon, as its modifier. Left out of a card that can only be spent as charge (see `chargeOnly`). */
+    prime?: (world: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => boolean;
+    /** What the card does as it's spent on a weapon's charge meter, once its charge has been added, beyond adding it. */
+    charged?: (world: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => void;
+    /** For the AI, with a card that does more as it's spent as charge: whether that's worth doing on the given weapon. Taken to be, if left out. */
+    worthSpendingOn?: (ship: Ship, slot: WeaponSlotState) => boolean;
 };
 
 export type EnemyTargetCardFunctionality = SharedEngineCardDefinition & {

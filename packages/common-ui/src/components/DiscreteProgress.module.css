@@ -37,3 +37,12 @@
 .decayProgress {
     color: var(--danger-mid)
 }
+/* The last block of a group (see `groupSize`) is spaced further from the next one: above it, in a vertical meter, which fills upwards. */
+.groupEnd {
+    margin-inline-end: 0.333em;
+}
+
+.vertical .groupEnd {
+    margin-inline-end: 0;
+    margin-block-start: 0.333em;
+}

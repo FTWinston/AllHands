@@ -1,5 +1,6 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
+import { ShotCount } from 'common-ui/features/cards/components/ShotCount';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { cards as sharedCards } from './tacticalCards.shared';
@@ -26,9 +27,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -48,9 +53,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -70,9 +79,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -87,15 +100,15 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             <Parameter name="damageIncrease" />
             {' '}
-            more damage a shot, but
+            more damage a shot, but each shot uses
             {' '}
-            <Parameter name="shotsReduction" />
+            <Parameter name="chargePerShotIncrease" />
             {' '}
-            shot fewer (at least one) and
+            more charge, and it takes
             {' '}
             <Parameter name="loadIncrease" />
             {' '}
-            more charge to load.
+            more to load.
         </>,
         image: <ExampleIcon />,
     },
@@ -143,18 +156,18 @@ export const cards = defineUiCards(sharedCards, {
     efficiency: {
         name: 'Efficiency',
         description: <>
-            A weapon fires
+            Each of a weapon's shots uses
             {' '}
-            <Parameter name="shotsIncrease" />
+            <Parameter name="chargePerShotReduction" />
             {' '}
-            more shot from the same charge.
+            less charge (at least 1).
         </>,
         image: <ExampleIcon />,
     },
     subCritical: {
         name: 'Sub-Critical',
         description: <>
-            A weapon fires twice as many shots, each doing half the damage.
+            Each of a weapon's shots uses half the charge (rounded up), and does half the damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -167,30 +180,26 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             less damage, loading with
             {' '}
-            <Parameter name="loadReduction" />
-            {' '}
-            less charge than a usual shot.
+            <Parameter name="loadMultiplier" />
+            % of a usual shot's charge (rounded up).
         </>,
         image: <ExampleIcon />,
     },
     powerCell: {
         name: 'Power Cell',
         description: <>
-            Give a weapon
-            {' '}
-            <Parameter name="charge" />
-            {' '}
-            charge, without modifying it. Spent as charge instead, it's worth
+            Spend on a weapon's charge meter, worth
             {' '}
             <Parameter name="chargeValue" />
-            .
+            {' '}
+            charge.
         </>,
         image: <ExampleIcon />,
     },
     hotSwap: {
         name: 'Hot Swap',
         description: <>
-            Take all the charge from your other weapon, as far as this one can hold it, without modifying it.
+            Spend on a weapon's charge meter: it also takes all the charge from your other weapon, as far as it can hold it.
         </>,
         image: <ExampleIcon />,
     },
@@ -255,9 +264,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -281,9 +294,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -362,7 +379,7 @@ export const cards = defineUiCards(sharedCards, {
     focusFire: {
         name: 'Focus Fire',
         description: <>
-            Spend all Lock: a weapon's next shot does
+            Each shot a weapon fires at the locked ship spends all Lock, doing
             {' '}
             <Parameter name="damagePerLock" />
             {' '}
@@ -404,11 +421,11 @@ export const cards = defineUiCards(sharedCards, {
             A weapon gains
             {' '}
             <Trait trait="phasing" />
-            , but takes
+            , but each of its shots uses
             {' '}
-            <Parameter name="loadIncrease" />
+            <Parameter name="chargePerShotIncrease" />
             {' '}
-            more charge to load.
+            more charge.
         </>,
         image: <ExampleIcon />,
     },
@@ -426,9 +443,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -456,9 +477,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -510,9 +535,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -536,9 +565,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -566,9 +599,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="totalCharge" />
             {' '}
-            charge:
+            charge,
             {' '}
-            <Parameter name="shots" />
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
             {' '}
             ×
             {' '}
@@ -630,6 +667,216 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="hacking" external />
             .
+        </>,
+        image: <ExampleIcon />,
+    },
+    disruptorCannon: {
+        name: 'Disruptor Cannon',
+        description: <>
+            A medium-range
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="disrupting" />
+            .
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            charge,
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
+            {' '}
+            ×
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    resonanceCannon: {
+        name: 'Resonance Cannon',
+        description: <>
+            A medium-range
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="resonating" />
+            .
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            charge,
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
+            {' '}
+            ×
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    antiprotonBeam: {
+        name: 'Antiproton Beam',
+        description: <>
+            A long-range, narrow-arc
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="annihilating" />
+            .
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            charge,
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
+            {' '}
+            ×
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    tetryonPulse: {
+        name: 'Tetryon Pulse',
+        description: <>
+            A medium-range, wide-arc
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="marking" />
+            .
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            charge,
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
+            {' '}
+            ×
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    gravitonLance: {
+        name: 'Graviton Lance',
+        description: <>
+            A long-range, narrow-arc
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="ensnaring" />
+            .
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            charge,
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
+            {' '}
+            ×
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    plasmaTorpedo: {
+        name: 'Plasma Torpedo',
+        description: <>
+            A long-range
+            {' '}
+            <Trait trait="torpedoWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="irradiating" />
+            .
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            charge,
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
+            {' '}
+            ×
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    viralTorpedo: {
+        name: 'Viral Torpedo',
+        description: <>
+            A long-range
+            {' '}
+            <Trait trait="torpedoWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="hacking" />
+            .
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            charge,
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            per shot:
+            {' '}
+            <ShotCount />
+            {' '}
+            ×
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
         image: <ExampleIcon />,
     },

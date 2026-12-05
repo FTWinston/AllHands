@@ -12,6 +12,12 @@
  * - scrambling: the system hit has its deck shuffled.
  * - corrupting: the next cards the system hit would draw become unstable, so they shuffle back into its deck once played.
  * - glitching: puts a Glitch card in the hand of the crew system hit, which damages it when played.
+ * - disrupting: the system hit skips its next few card draws (Disrupted).
+ * - resonating: the system hit takes damage each time it draws a card, for a while (Feedback).
+ * - annihilating: the system hit takes more damage from everything, for a while (Antiproton Residue).
+ * - marking: shots aimed at the system hit are more accurate, for a while (Tetryon Saturation).
+ * - ensnaring: the ship hit's manoeuvres are slower for a while, wherever the hit lands (Graviton Drag).
+ *   These last five are only carried by enemy weapons (see `CardDefinition.enemyOnly`).
  * - energyWeapon: A group of tactical weapon cards. Shields can be tuned against it.
  * - torpedoWeapon: A group of tactical weapon cards. Shields can be tuned against it.
  */
@@ -29,7 +35,12 @@ export type WeaponTrait
         | 'telemetry'
         | 'scrambling'
         | 'corrupting'
-        | 'glitching';
+        | 'glitching'
+        | 'disrupting'
+        | 'resonating'
+        | 'annihilating'
+        | 'marking'
+        | 'ensnaring';
 
 /**
  * Traits that can be assigned to cards, giving them unique behavior.

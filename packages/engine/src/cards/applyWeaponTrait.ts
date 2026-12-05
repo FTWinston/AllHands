@@ -1,7 +1,9 @@
 import { CardTrait, WeaponTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { blastDamagePercent, blastRadius, corruptingCardCount, drainingPowerLoss, irradiationDamagePerTick } from 'common-data/features/cards/utils/weaponTraitStats';
+import {
+    annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, markingAccuracyIncrease, resonatingFeedbackDamage,
+} from 'common-data/features/cards/utils/weaponTraitStats';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem, isCrewSystem } from 'common-data/features/ships/types/ShipSystem';
 import { weaponTraitTunings } from 'common-data/features/ships/utils/shieldStats';
@@ -23,6 +25,19 @@ const glitchCardTypes: Record<CrewRoleName, CardType> = {
 function addOrRenewEffect(targetSystem: SystemState, effect: LeveledSystemEffectType, level: number) {
     const tile = targetSystem.getShip().engineerState.systems.find(candidate => candidate.system === targetSystem.system);
     tile?.addEffect(effect, level);
+}
+
+/** Put an effect on the system, or start its time over if it's already there, raising its level to the given one if it's below that. */
+function addOrTopUpEffect(targetSystem: SystemState, effect: LeveledSystemEffectType, level: number) {
+    const tile = getTile(targetSystem.getShip(), targetSystem.system);
+    if (!tile?.addEffect(effect, level)) {
+        return;
+    }
+
+    const shortfall = level - tile.getEffectLevel(effect);
+    if (shortfall > 0) {
+        tile.adjustEffectLevel(effect, shortfall);
+    }
 }
 
 /**
@@ -119,6 +134,23 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
 
         // Room is made for it in a full hand, by discarding another card.
         targetSystem.addCard(glitchCardTypes[targetSystem.system as CrewRoleName], true);
+    },
+    // The rest leave an effect that's defined elsewhere, and are only carried by enemy weapons.
+    disrupting: (targetSystem) => {
+        addOrTopUpEffect(targetSystem, 'disruptGeneration', disruptingDrawsSkipped);
+    },
+    resonating: (targetSystem) => {
+        addOrTopUpEffect(targetSystem, 'feedback', resonatingFeedbackDamage);
+    },
+    annihilating: (targetSystem) => {
+        addOrTopUpEffect(targetSystem, 'antiprotonResidue', annihilatingDamageIncrease);
+    },
+    marking: (targetSystem) => {
+        addOrTopUpEffect(targetSystem, 'tetryonSaturation', markingAccuracyIncrease);
+    },
+    ensnaring: (targetSystem) => {
+        // Wherever the hit landed, it's the ship's manoeuvres that are dragged on.
+        addOrTopUpEffect(targetSystem.getShip().helmState, 'gravitonDrag', ensnaringSlowdown);
     },
 };
 

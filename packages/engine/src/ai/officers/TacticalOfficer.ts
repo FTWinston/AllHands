@@ -120,27 +120,32 @@ export class TacticalOfficer extends Officer {
 
     /** Charge a weapon that can't yet fire by spending the hand's least useful weapon or weapon slot card on it. */
     private chargeCandidates(ctx: EvaluationContext): CandidatePlay[] {
-        const out: CandidatePlay[] = [];
+        // A weapon that stays active is fired once and let run down, never kept up with charge.
+        const slots = this.ship.tacticalState.slots.filter(slot => slot.canBeCharged() && !slot.hasBeenFullyCharged && !slot.staysActive);
+
+        // A card that does more as it's spent as charge is only spent on a weapon where that's worth doing.
+        const isWorthSpendingOn = (card: CardState, slot: WeaponSlotState) => {
+            const definition = getCardDefinition(card.type);
+            return definition.targetType !== 'weapon' || (definition.worthSpendingOn?.(this.ship, slot) ?? true);
+        };
+
         const spendable = this.findWorstCard(ctx, (card) => {
             const { targetType } = getCardDefinition(card.type);
-            return (targetType === 'weapon' || targetType === 'weapon-slot') && card.getParameter('cost') > 0;
+            return (targetType === 'weapon' || targetType === 'weapon-slot')
+                && (card.getParameter('chargeValue') || card.getParameter('cost')) > 0
+                && slots.some(slot => isWorthSpendingOn(card, slot));
         });
         if (!spendable) {
-            return out;
+            return [];
         }
 
-        for (const slot of this.ship.tacticalState.slots) {
-            // A weapon that stays active is fired once and let run down, never kept up with charge.
-            if (slot.canBeCharged() && !slot.hasBeenFullyCharged && !slot.staysActive) {
-                out.push({
-                    score: chargeScore(slot, ctx),
-                    cost: spendable.getParameter('cost'),
-                    action: { kind: 'chargeWeaponSlot', cardId: spendable.id, slotId: slot.id },
-                });
-            }
-        }
-
-        return out;
+        return slots
+            .filter(slot => isWorthSpendingOn(spendable, slot))
+            .map(slot => ({
+                score: chargeScore(slot, ctx),
+                cost: spendable.getParameter('cost'),
+                action: { kind: 'chargeWeaponSlot', cardId: spendable.id, slotId: slot.id },
+            }));
     }
 
     private firingCandidates(ctx: EvaluationContext): CandidatePlay[] {

@@ -63,6 +63,16 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Glitching';
         case 'corrupting':
             return 'Corrupting';
+        case 'disrupting':
+            return 'Disrupting';
+        case 'resonating':
+            return 'Resonating';
+        case 'annihilating':
+            return 'Annihilating';
+        case 'marking':
+            return 'Marking';
+        case 'ensnaring':
+            return 'Ensnaring';
 
         // Deflector effects
         case 'Phased':

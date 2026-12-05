@@ -12,13 +12,14 @@ const excludedTraits = ['expendable', 'priority', 'unplayable'] as const;
 
 /**
  * The cards a shop station can offer the given crew member: those that go in that crew member's deck (their card's system is the crew member's own),
- * other than expendable, campaign, encounter-only or choice option cards. Reactor and hull cards have their own (automatic) decks, so are never sold.
+ * other than expendable, campaign, encounter-only, enemy-only or choice option cards. Reactor and hull cards have their own (automatic) decks, so are never sold.
  */
 export function getShopCardTypes(role: CrewRoleName): CardType[] {
     return (Object.entries(cardDefinitions) as [CardType, CardDefinition][])
         .filter(([type, definition]) => definition.system === role
             && !choiceOptionCardTypes.has(type)
             && !definition.encounterOnly
+            && !definition.enemyOnly
             && !excludedTraits.some(trait => definition.traits?.includes(trait)))
         .map(([type]) => type);
 }

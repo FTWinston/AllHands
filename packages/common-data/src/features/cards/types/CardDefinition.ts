@@ -14,6 +14,8 @@ interface CommonCardDefinition {
     rarity?: CardRarity;
     /** Whether only an encounter ever deals this card (see `Encounter.keepInHand`), as it's only any use there, so shops never offer it. */
     encounterOnly?: boolean;
+    /** Whether only enemy ships ever carry this card (in their ship designs' decks), so the crew is never given it, and shops never offer it. */
+    enemyOnly?: boolean;
 }
 
 export type NoTargetCardDefinition = CommonCardDefinition & {
@@ -30,8 +32,8 @@ export type WeaponSlotTargetCardDefinition = CommonCardDefinition & {
     parameters: CardParameters & {
         /** How much charge it takes to load it. */
         totalCharge: number;
-        /** How many shots a full load gives it: each shot uses an even share of its charge (see `getChargePerShot`). */
-        shots: number;
+        /** How much of its charge each shot uses: a full load gives it as many shots as that fits into its total charge, and any left over is spare (see `getShotsLeft`). */
+        chargePerShot: number;
         maxRange: number;
         firingArc: number;
         damage: number;
@@ -41,8 +43,11 @@ export type WeaponSlotTargetCardDefinition = CommonCardDefinition & {
 export type WeaponTargetCardDefinition = CommonCardDefinition & {
     targetType: 'weapon';
     requiredWeaponTrait?: CardTrait;
-    /** Whether the card acts on a weapon once, rather than staying on it as its modifier. Such a card can be played on a weapon that already has a modifier, and doesn't stop it taking one. */
-    instant?: boolean;
+    /**
+     * Whether the card can only be spent on a weapon's charge meter, rather than played on the weapon as its modifier.
+     * Such a card can do more than add its charge as it's spent (see its engine definition's `charged`).
+     */
+    chargeOnly?: boolean;
 };
 
 export type EnemyTargetCardDefinition = CommonCardDefinition & {

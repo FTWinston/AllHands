@@ -6,13 +6,6 @@ import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.
 import { getChargeValue } from '../utils/weaponCards';
 import { TacticalDisplay as Component } from './TacticalDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-
-/** Whether a card acts on a weapon once, without taking its modifier slot. */
-const isInstant = (cardType: CardType) => {
-    const definition = getCardDefinition(cardType);
-    return definition.targetType === 'weapon' && !!definition.instant;
-};
 
 const meta: Meta<typeof Component> = {
     title: 'player-ui/Tactical/UI',
@@ -56,7 +49,7 @@ const meta: Meta<typeof Component> = {
                 {...args}
                 cardGeneration={cardGeneration}
                 cards={cards}
-                playCard={(cardId, cardType, targetType, targetId) => {
+                playCard={(cardId, _cardType, targetType, targetId) => {
                     console.log(`dropped card ${cardId} on ${targetType} ${targetId}`);
                     expendCard(cardId);
 
@@ -79,8 +72,7 @@ const meta: Meta<typeof Component> = {
                             const charge = definition.traits?.includes('energised') ? definition.parameters.totalCharge ?? 0 : 0;
                             setSlots(prevSlots => prevSlots.map(slot => slot.id === targetId ? { ...slot, card, modified: false, hasBeenFullyCharged: charge > 0, charge, activeTargetId: '' } : slot));
                         }
-                    } else if (targetType === 'weapon' && !isInstant(cardType)) {
-                        // An instant card does what it does without taking the weapon's modifier slot.
+                    } else if (targetType === 'weapon') {
                         setSlots(prevSlots => prevSlots.map(slot => slot.id === targetId ? { ...slot, modified: true } : slot));
                     }
                 }}
@@ -218,8 +210,11 @@ export const UI: Story = {
     },
 };
 
-/** Lock held on the first target, and instant cards in hand, which can still be played on the modified weapon. Power Cell adds 5 charge when dropped on a meter. */
-export const LockAndInstantCards: Story = {
+/**
+ * Lock held on the first target, and cards in hand that can only be spent as charge (Power Cell adds 5), alongside modifiers that can go on the untouched Photonic Cannon.
+ * The Phaser Cannon is modified, so it's charging: any card dropped anywhere on its slot charges it.
+ */
+export const LockAndChargeCards: Story = {
     args: {
         ...UI.args,
         cards: [

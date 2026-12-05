@@ -74,7 +74,7 @@ function createFight() {
 describe('Siege Lance', () => {
     it('is a rare, cumbersome, phasing energy weapon with a heavy hit, for Alpha Strike', () => {
         expect(cardDefinitions.siegeLance).toMatchObject({
-            targetType: 'weapon-slot', rarity: 'rare', system: 'tactical', traits: ['energyWeapon', 'cumbersome', 'phasing'], parameters: { cost: 5, damage: 70, totalCharge: 10, shots: 1 },
+            targetType: 'weapon-slot', rarity: 'rare', system: 'tactical', traits: ['energyWeapon', 'cumbersome', 'phasing'], parameters: { cost: 5, damage: 70, totalCharge: 10, chargePerShot: 9 },
         });
         expect(getCardSynergy('siegeLance')).toEqual({ provides: [], wants: ['lock'] });
         expect(getCardEvaluator('siegeLance')).toBeDefined();

@@ -234,10 +234,13 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             <Trait trait="expendable" />
             {' '}
-            The weapon's next shot is
+            Spend as charge, worth
+            {' '}
+            <Parameter name="chargeValue" />
+            : the weapon's next shot is
             {' '}
             <Parameter name="accuracyIncrease" />
-            % more accurate. It doesn't count as a modifier.
+            % more accurate.
         </>,
         image: <ExampleIcon />,
     },

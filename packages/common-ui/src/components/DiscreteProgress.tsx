@@ -12,6 +12,8 @@ export type Props = {
     maxValue: number;
     title: string;
     decay?: Cooldown | null;
+    /** Set off every this many blocks from the next ones with a wider gap, e.g. to show how much each of a weapon's shots uses. */
+    groupSize?: number;
 };
 
 export const DiscreteProgress: FC<Props> = (props) => {
@@ -30,6 +32,7 @@ export const DiscreteProgress: FC<Props> = (props) => {
             {Array.from({ length: blockCount }, (_, index) => {
                 const isActive = index < activeCount;
                 const isLastActive = index === activeCount - 1;
+                const endsGroup = !!props.groupSize && props.groupSize > 1 && (index + 1) % props.groupSize === 0 && index < blockCount - 1;
 
                 return (
                     <div
@@ -37,7 +40,8 @@ export const DiscreteProgress: FC<Props> = (props) => {
                         className={classNames(
                             styles.block,
                             isActive ? styles.blockActive : undefined,
-                            props.outlineInactiveBlocks ? styles.blockOutline : undefined
+                            props.outlineInactiveBlocks ? styles.blockOutline : undefined,
+                            endsGroup ? styles.groupEnd : undefined
                         )}
                     >
                         {isLastActive && (
