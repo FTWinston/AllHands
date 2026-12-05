@@ -15,7 +15,7 @@ const rooms = setupGameRoom();
 /** Vitest hides what passing tests print, so each run's numbers go to a file, for writing down. Set ENCOUNTER_LOG to choose where. */
 const log = (line: string) => appendFileSync(process.env.ENCOUNTER_LOG ?? join(tmpdir(), 'quarantineGate.balance.txt'), `${line}\n`);
 
-const seeds = [3, 7, 11, 13, 17];
+const seeds = [3, 7, 13, 17, 21];
 
 function createRun(seed: number) {
     const state = rooms.createState(seededRandom(seed));
@@ -299,7 +299,8 @@ describe('QuarantineGateEncounter balance', () => {
     });
 
     // Not on every seed. Working the master at 9 units, the crew takes three or four of its torpedoes before the door, and four can kill through shields that are up
-    // when they land on the hull or the reactor. Where the master is a far corner, the longest way round, about one crew in eight is destroyed (3 seeds of 24).
+    // when they land on the hull or the reactor. Where the master is a far corner, the longest way round, about one crew in five is destroyed (5 seeds of 24),
+    // and these seeds include one of those (21), as the sample was otherwise kinder than that.
     it.each(seeds)('a careful crew, which goes round the square and works the master from outside it, gets the boat in (seed %i)', (seed) => {
         const { result, shieldAt } = measure('careful', seed, 500_000, fly(carefulCourse(9, 6)), shoot(masterThenDrones, { chooseType: true }), turnKeys(10_000));
 
