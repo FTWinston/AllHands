@@ -57,7 +57,7 @@ export const PartlyCharged: Story = {
     args: {
         id: 'slot2',
         hasBeenFullyCharged: false,
-        charge: 6,
+        charge: 3,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -70,7 +70,7 @@ export const Modified: Story = {
         id: 'slot2',
         modified: true,
         hasBeenFullyCharged: false,
-        charge: 6,
+        charge: 3,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -82,7 +82,7 @@ export const ModifiedWithExtraTraits: Story = {
     args: {
         id: 'slot2',
         modified: true,
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -98,7 +98,7 @@ export const ModifiedWithExtraTraits: Story = {
 export const Charged: Story = {
     args: {
         id: 'slot2',
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -122,10 +122,23 @@ export const Rechargeable: Story = {
     },
 };
 
+/** A Phaser Cannon (2 charge per shot) that has lost a point of charge since it was loaded: its meter shows 3 shots, and a point to spare. */
+export const SpareCharge: Story = {
+    args: {
+        id: 'slot2',
+        charge: 7,
+        card: {
+            id: 5,
+            type: 'phaserCannon',
+        },
+        decay,
+    },
+};
+
 export const CantFire: Story = {
     args: {
         id: 'slot2',
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -193,7 +206,7 @@ export const Aiming: Story = {
 export const HoldingFire: Story = {
     args: {
         id: 'slot2',
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',

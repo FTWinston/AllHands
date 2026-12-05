@@ -6,7 +6,7 @@ import { CardType, cardDefinitions } from 'common-data/features/cards/utils/card
 type WeaponTargetRules = {
     targetType: 'weapon';
     requiredWeaponTrait?: CardTrait;
-    instant?: boolean;
+    chargeOnly?: boolean;
 };
 
 /** A weapon card in a slot: its type, and any traits it has gained. */
@@ -35,15 +35,15 @@ export function hasCardTrait(card: SlotCard, trait: CardTrait): boolean {
 }
 
 /**
- * Whether a weapon-target card can be played on a weapon slot: it needs a weapon loaded, with the trait the card requires,
- * that doesn't yet have a modifier and isn't energised, unless the card is instant. Mirrors the server's `TacticalState.playWeaponCard`.
+ * Whether a weapon-target card can be played on a weapon slot, as its modifier: it needs a weapon loaded, with the trait the card requires,
+ * that doesn't yet have a modifier and isn't energised. A card that can only be spent as charge never can. Mirrors the server's `TacticalState.playWeaponCard`.
  */
 export function canPlayOnWeapon(rules: WeaponTargetRules, slot: SlotState): boolean {
-    if (!slot.card) {
+    if (!slot.card || rules.chargeOnly) {
         return false;
     }
 
-    if (!rules.instant && (slot.modified || hasCardTrait(slot.card, 'energised'))) {
+    if (slot.modified || hasCardTrait(slot.card, 'energised')) {
         return false;
     }
 

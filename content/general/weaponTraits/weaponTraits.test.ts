@@ -1,5 +1,8 @@
 import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
-import { blastDamagePercent, blastRadius, corruptingCardCount, drainingPowerLoss, irradiationDamagePerTick, joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
+import {
+    annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
+    resonatingFeedbackDamage,
+} from 'common-data/features/cards/utils/weaponTraitStats';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { Damage } from 'common-data/features/space/types/Damage';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
@@ -277,5 +280,114 @@ describe('the corrupting weapon trait', () => {
         hit('helm', 'corrupting');
 
         expect(deck.map(card => card.hasTrait('unstable'))).toEqual(deck.map((_card, index) => index < corruptingCardCount));
+    });
+});
+
+describe('the disrupting weapon trait', () => {
+    it('makes the system hit skip its next two scheduled draws, and another hit tops that back up', () => {
+        const { target, tile, hit } = createWorld();
+        expect(disruptingDrawsSkipped).toBe(2);
+        const helm = target.helmState;
+        const handSize = () => helm.hand.length;
+        helm.discard();
+        const before = handSize();
+
+        hit('helm', 'disrupting');
+        expect(tile('helm').getEffectLevel('disruptGeneration')).toBe(disruptingDrawsSkipped);
+
+        helm.scheduledDraw.invoke();
+        expect(handSize()).toBe(before);
+        expect(tile('helm').getEffectLevel('disruptGeneration')).toBe(1);
+
+        hit('helm', 'disrupting');
+        expect(tile('helm').getEffectLevel('disruptGeneration')).toBe(disruptingDrawsSkipped);
+
+        helm.scheduledDraw.invoke();
+        helm.scheduledDraw.invoke();
+        expect(handSize()).toBe(before);
+        expect(tile('helm').hasEffect('disruptGeneration')).toBe(false);
+
+        helm.scheduledDraw.invoke();
+        expect(handSize()).toBe(before + 1);
+    });
+});
+
+describe('the resonating weapon trait', () => {
+    it('leaves Feedback on the system hit, which damages it each time it draws, until it runs out', () => {
+        const { target, tile, hit, wait } = createWorld();
+        expect(resonatingFeedbackDamage).toBe(1);
+        const science = target.scienceState;
+        science.discard();
+        const health = science.health;
+
+        hit('science', 'resonating');
+        expect(tile('science').getEffectLevel('feedback')).toBe(resonatingFeedbackDamage);
+        expect(science.health).toBe(health);
+
+        science.scheduledDraw.invoke();
+        expect(science.health).toBe(health - resonatingFeedbackDamage);
+
+        // Another hit starts its time over, without making it worse.
+        hit('science', 'resonating');
+        expect(tile('science').getEffectLevel('feedback')).toBe(resonatingFeedbackDamage);
+
+        wait(20_000);
+        expect(tile('science').hasEffect('feedback')).toBe(false);
+        science.scheduledDraw.invoke();
+        expect(science.health).toBe(health - resonatingFeedbackDamage);
+    });
+});
+
+describe('the annihilating weapon trait', () => {
+    it('leaves Antiproton Residue on the system hit, so it takes more damage from everything', () => {
+        const { target, tile, hit } = createWorld();
+        expect(annihilatingDamageIncrease).toBe(25);
+        const engineer = target.engineerState;
+
+        hit('engineer', 'annihilating');
+        expect(tile('engineer').getEffectLevel('antiprotonResidue')).toBe(annihilatingDamageIncrease);
+
+        const health = engineer.health;
+        engineer.applyDamage.invoke(4);
+        expect(engineer.health).toBe(health - 5);
+    });
+
+    it('tops a weaker residue up to its own level', () => {
+        const { tile, hit } = createWorld();
+        tile('helm').addEffect('antiprotonResidue', 10);
+
+        hit('helm', 'annihilating');
+        expect(tile('helm').getEffectLevel('antiprotonResidue')).toBe(annihilatingDamageIncrease);
+    });
+});
+
+describe('the marking weapon trait', () => {
+    it('leaves Tetryon Saturation on the system hit, so shots aimed at it are more accurate', () => {
+        const { target, tile, hit } = createWorld();
+        expect(markingAccuracyIncrease).toBe(20);
+
+        hit('tactical', 'marking');
+        expect(tile('tactical').getEffectLevel('tetryonSaturation')).toBe(markingAccuracyIncrease);
+        expect(target.tacticalState.chanceToHitPercentageModifier).toBe(markingAccuracyIncrease);
+
+        // Another hit doesn't stack.
+        hit('tactical', 'marking');
+        expect(target.tacticalState.chanceToHitPercentageModifier).toBe(markingAccuracyIncrease);
+    });
+});
+
+describe('the ensnaring weapon trait', () => {
+    it('leaves Graviton Drag on the helm, wherever the hit lands, slowing the ship\'s manoeuvres', () => {
+        const { target, tile, hit } = createWorld();
+        expect(ensnaringSlowdown).toBe(30);
+        const speed = target.helmState.maneuverSpeedModifier;
+
+        hit('reactor', 'ensnaring');
+        expect(tile('helm').getEffectLevel('gravitonDrag')).toBe(ensnaringSlowdown);
+        expect(tile('reactor').hasEffect('gravitonDrag')).toBe(false);
+        expect(target.helmState.maneuverSpeedModifier).toBe(speed - ensnaringSlowdown);
+
+        hit('engineer', 'ensnaring');
+        expect(target.helmState.maneuverSpeedModifier).toBe(speed - ensnaringSlowdown);
     });
 });

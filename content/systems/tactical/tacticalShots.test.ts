@@ -1,11 +1,12 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
-import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils/weaponShots';
+import { getShotsLeft, getShotsPerLoad } from 'common-data/features/space/utils/weaponShots';
 import { getCardSynergy } from 'engine/cards/cardSynergies';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
+import { chargeDecayInterval } from 'engine/state/systems/tactical/WeaponSlotState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { paintTargetDuration, paintTargetInterval } from './effects/tacticalEffects.shared';
@@ -78,15 +79,17 @@ function createFight() {
 
 describe('shots', () => {
     it.each([
-        ['phaserStrip', 6, 2, 10],
-        ['phaserCannon', 8, 4, 20],
-        ['photonTorpedo', 4, 1, 40],
-    ] as const)('%s loads with %i charge for %i shots of %i damage', (type, totalCharge, shots, damage) => {
-        expect(cardDefinitions[type].parameters).toMatchObject({ totalCharge, shots, damage });
-        expect(cardDefinitions[type].parameters).not.toHaveProperty('chargePerUse');
+        ['phaserStrip', 6, 3, 2, 10],
+        ['phaserCannon', 8, 2, 4, 20],
+        ['photonTorpedo', 4, 3, 1, 40],
+    ] as const)('%s loads with %i charge, using %i a shot, for %i shots of %i damage', (type, totalCharge, chargePerShot, shots, damage) => {
+        const { parameters } = cardDefinitions[type];
+        expect(parameters).toMatchObject({ totalCharge, chargePerShot, damage });
+        expect(parameters).not.toHaveProperty('shots');
+        expect(getShotsPerLoad(parameters)).toBe(shots);
     });
 
-    it('lets a full load fire exactly its shots, then the weapon is used up', () => {
+    it('lets a full load fire all its shots, then the weapon is used up', () => {
         const { load, fire, tactical } = createFight();
         const slot = load('phaserCannon');
 
@@ -96,40 +99,98 @@ describe('shots', () => {
         }
         expect(tactical.slots[0].card).toBeNull();
     });
+
+    it('uses a weapon up once it\'s short of a shot, losing what charge it has spare', () => {
+        const { load, fire, tactical } = createFight();
+        // High Yield makes it 10 charge, at 3 a shot: 3 shots, and 1 spare.
+        const slot = load('phaserCannon', 0, 'highYield');
+
+        expect(fire()).not.toBeNull();
+        expect(fire()).not.toBeNull();
+        expect(slot.charge).toBe(4);
+        expect(fire()).not.toBeNull();
+        expect(tactical.slots[0].card).toBeNull();
+    });
+
+    it('loses a point of charge for each interval a loaded weapon isn\'t fired, so a torpedo can wait for its shot until its spare charge has gone', () => {
+        const { load, wait } = createFight();
+        expect(chargeDecayInterval).toBe(30000);
+        const slot = load('photonTorpedo');
+
+        wait(chargeDecayInterval);
+        expect(slot.charge).toBe(3);
+        expect(slot.card).not.toBeNull();
+        expect(getShotsLeft(slot.charge, slot.getParameters())).toBe(1);
+
+        wait(chargeDecayInterval);
+        expect(slot.card).toBeNull();
+    });
+
+    it('starts decay over with each shot', () => {
+        const { load, fire, wait } = createFight();
+        const slot = load('phaserCannon');
+
+        wait(chargeDecayInterval - 1000);
+        expect(fire()).not.toBeNull();
+        wait(chargeDecayInterval - 1000);
+        expect(slot.charge).toBe(6);
+        wait(1000);
+        expect(slot.charge).toBe(5);
+    });
 });
 
 describe('the basic modifiers, on any weapon', () => {
-    it('High Yield: more damage a shot, one shot fewer (at least one), and more charge to load', () => {
+    it('High Yield: more damage a shot, a point more charge a shot, and 2 more to load', () => {
         const cannon = createFight().load('phaserCannon', 0, 'highYield');
-        expect(cannon.getParameters()).toMatchObject({ damage: 32, shots: 3, totalCharge: 10 });
+        expect(cannon.getParameters()).toMatchObject({ damage: 32, chargePerShot: 3, totalCharge: 10 });
+        expect(getShotsPerLoad(cannon.getParameters())).toBe(3);
 
+        // A torpedo still has one shot, with more to spare.
         const torpedo = createFight().load('photonTorpedo', 0, 'highYield');
-        expect(torpedo.getParameters()).toMatchObject({ damage: 52, shots: 1, totalCharge: 6 });
+        expect(torpedo.getParameters()).toMatchObject({ damage: 52, chargePerShot: 4, totalCharge: 6 });
+        expect(getShotsPerLoad(torpedo.getParameters())).toBe(1);
+
+        // A Phaser Strip gets two harder shots, for 2 more to load.
+        const strip = createFight().load('phaserStrip', 0, 'highYield');
+        expect(strip.getParameters()).toMatchObject({ damage: 22, chargePerShot: 4, totalCharge: 8 });
+        expect(getShotsPerLoad(strip.getParameters())).toBe(2);
     });
 
     it('Precision Focus, Lensing Enhancement and Extended Range change only what they say', () => {
-        expect(createFight().load('photonTorpedo', 0, 'precisionFocus').getParameters()).toMatchObject({ accuracy: 20, shots: 1, totalCharge: 4, damage: 40 });
-        expect(createFight().load('photonTorpedo', 0, 'lensingEnhancement').getParameters()).toMatchObject({ firingArc: 1, shots: 1, totalCharge: 4 });
-        expect(createFight().load('phaserCannon', 0, 'extendedRange').getParameters()).toMatchObject({ maxRange: 15, damage: 20, shots: 4 });
+        expect(createFight().load('photonTorpedo', 0, 'precisionFocus').getParameters()).toMatchObject({ accuracy: 20, chargePerShot: 3, totalCharge: 4, damage: 40 });
+        expect(createFight().load('photonTorpedo', 0, 'lensingEnhancement').getParameters()).toMatchObject({ firingArc: 1, chargePerShot: 3, totalCharge: 4 });
+        expect(createFight().load('phaserCannon', 0, 'extendedRange').getParameters()).toMatchObject({ maxRange: 15, damage: 20, chargePerShot: 2 });
     });
 });
 
 describe('the Gun Line modifiers', () => {
-    it('Efficiency: one more shot from the same charge', () => {
+    it('Efficiency: each shot uses a point less charge, which does more for some weapons than others', () => {
         const cannon = createFight().load('phaserCannon', 0, 'efficiency');
-        expect(cannon.getParameters()).toMatchObject({ shots: 5, totalCharge: 8 });
-        expect(getChargePerShot(cannon.getParameters())).toBeCloseTo(8 / 5);
+        expect(cannon.getParameters()).toMatchObject({ chargePerShot: 1, totalCharge: 8 });
+        expect(getShotsPerLoad(cannon.getParameters())).toBe(8);
 
-        expect(createFight().load('photonTorpedo', 0, 'efficiency').getParameters()).toMatchObject({ shots: 2, totalCharge: 4 });
+        const torpedo = createFight().load('photonTorpedo', 0, 'efficiency');
+        expect(torpedo.getParameters()).toMatchObject({ chargePerShot: 2, totalCharge: 4 });
+        expect(getShotsPerLoad(torpedo.getParameters())).toBe(2);
+
+        const strip = createFight().load('phaserStrip', 0, 'efficiency');
+        expect(getShotsPerLoad(strip.getParameters())).toBe(3);
     });
 
-    it('Sub-Critical: twice the shots, each doing half the damage', () => {
-        expect(createFight().load('phaserCannon', 0, 'subCritical').getParameters()).toMatchObject({ shots: 8, damage: 10, totalCharge: 8 });
+    it('Sub-Critical: each shot uses half the charge, rounded up, and does half the damage', () => {
+        const cannon = createFight().load('phaserCannon', 0, 'subCritical');
+        expect(cannon.getParameters()).toMatchObject({ chargePerShot: 1, damage: 10, totalCharge: 8 });
+        expect(getShotsPerLoad(cannon.getParameters())).toBe(8);
+
+        const torpedo = createFight().load('photonTorpedo', 0, 'subCritical');
+        expect(torpedo.getParameters()).toMatchObject({ chargePerShot: 2, damage: 20, totalCharge: 4 });
+        expect(getShotsPerLoad(torpedo.getParameters())).toBe(2);
     });
 
-    it('Low Yield: a single quick shot, loading with 2 less charge than one of the weapon\'s shots, and doing 6 less damage', () => {
-        expect(createFight().load('photonTorpedo', 0, 'lowYield').getParameters()).toMatchObject({ shots: 1, totalCharge: 2, damage: 34 });
-        expect(createFight().load('phaserCannon', 0, 'lowYield').getParameters()).toMatchObject({ shots: 1, totalCharge: 1, damage: 14 });
+    it('Low Yield: a single quick shot, loading with half (rounded up) the charge of one of the weapon\'s shots, and doing 6 less damage', () => {
+        expect(createFight().load('quantumTorpedo', 0, 'lowYield').getParameters()).toMatchObject({ chargePerShot: 4, totalCharge: 4, damage: 54 });
+        expect(createFight().load('photonTorpedo', 0, 'lowYield').getParameters()).toMatchObject({ chargePerShot: 2, totalCharge: 2, damage: 34 });
+        expect(createFight().load('phaserCannon', 0, 'lowYield').getParameters()).toMatchObject({ chargePerShot: 1, totalCharge: 1, damage: 14 });
     });
 
     it('Weapon Overcharge: all its shots as one, 25% harder, for a point of damage to tactical as it\'s played', () => {
@@ -137,7 +198,7 @@ describe('the Gun Line modifiers', () => {
         const health = tactical.health;
         const cannon = load('phaserCannon', 0, 'weaponOvercharge');
 
-        expect(cannon.getParameters()).toMatchObject({ shots: 1, totalCharge: 8, damage: 100 });
+        expect(cannon.getParameters()).toMatchObject({ chargePerShot: 8, totalCharge: 8, damage: 100 });
         expect(tactical.health).toBe(health - 1);
     });
 
@@ -151,22 +212,36 @@ describe('the Gun Line modifiers', () => {
 
 describe('the Alpha Strike modifiers', () => {
     it('Full Spread: one volley of three shots, each weaker and less accurate, loading with two and a half shots\' worth of charge', () => {
-        expect(createFight().load('photonTorpedo', 0, 'fullSpread').getParameters()).toMatchObject({ shots: 1, totalCharge: 10, damage: 36, accuracy: -15, extraShots: 2 });
+        // Two and a half of a torpedo's 3-charge shots, rounded.
+        expect(createFight().load('photonTorpedo', 0, 'fullSpread').getParameters()).toMatchObject({ chargePerShot: 8, totalCharge: 8, damage: 36, accuracy: -15, extraShots: 2 });
     });
 
-    it('Focus Fire: spends all Lock on the weapon\'s next shot, 8 more damage a level, and needs some Lock', () => {
-        const { enemy, tactical, play, load, fire } = createFight();
-        const slot = load('phaserCannon');
-        expect(play('focusFire', slot.id)).toBe(false);
+    it('Focus Fire: each shot at the locked ship spends all Lock, for 8 more damage a level', () => {
+        const { state, ship, enemy, tactical, load, fire } = createFight();
+        const slot = load('phaserCannon', 0, 'focusFire');
+        expect(slot.modifierCard).toBe('focusFire');
+
+        // With no Lock, it's a plain shot.
+        expect(fire()?.damage).toBe(20);
 
         tactical.addLock(enemy, 3);
-        expect(play('focusFire', slot.id)).toBe(true);
-        expect(tactical.lockLevel).toBe(0);
-        // It's instant, so the weapon can still take a modifier.
-        expect(slot.modified).toBe(false);
-
         expect(fire()?.damage).toBe(20 + 3 * 8);
+        expect(tactical.lockLevel).toBe(0);
         expect(fire()?.damage).toBe(20);
+
+        // Lock built up again is spent on the next shot too.
+        tactical.addLock(enemy, 1);
+        expect(fire()?.damage).toBe(20 + 8);
+
+        // Lock on another ship isn't spent on a shot at this one.
+        const other = new AiShip(state, { ...shipSetup('player', 5, 1), goal: { type: 'search-and-destroy' }, skill: 1 });
+        state.add(other);
+        ship.updateKnownObjects(0);
+        const reloaded = load('phaserCannon', 1, 'focusFire');
+        tactical.addLock(other, 2);
+        expect(fire(1)?.damage).toBe(20);
+        expect(tactical.lockLevel).toBe(2);
+        expect(reloaded.card).not.toBeNull();
     });
 
     it('Paint Target: Lock on the ship every few seconds that helm holds steady, for a while', () => {
@@ -220,6 +295,36 @@ describe('the Saboteur cards', () => {
     });
 });
 
+describe('modifiers', () => {
+    it('can only be played on a weapon once', () => {
+        const { state, tactical, play } = createFight();
+        const slot = tactical.slots[0];
+        expect(play('phaserCannon', slot.id)).toBe(true);
+
+        expect(play('highYield', slot.id)).toBe(true);
+        expect(play('precisionFocus', slot.id)).toBe(false);
+        expect(slot.modifierCard).toBe('highYield');
+
+        slot.addCharge(1, state.currentTime);
+        expect(play('extendedRange', slot.id)).toBe(false);
+
+        slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
+        expect(play('lensingEnhancement', slot.id)).toBe(false);
+    });
+
+    it('never include a card that can only be spent as charge, which can\'t be played on a weapon at all', () => {
+        const { tactical, play } = createFight();
+        const slot = tactical.slots[0];
+        expect(play('phaserCannon', slot.id)).toBe(true);
+
+        for (const type of ['powerCell', 'hotSwap'] as const) {
+            expect(cardDefinitions[type]).toMatchObject({ targetType: 'weapon', chargeOnly: true });
+            expect(play(type, slot.id)).toBe(false);
+        }
+        expect(slot.modified).toBe(false);
+    });
+});
+
 describe('the style weapons', () => {
     it.each([
         ['pulseArray', 'jolting'],
@@ -230,6 +335,13 @@ describe('the style weapons', () => {
         ['logicBomb', 'corrupting'],
         ['logicBomb', 'glitching'],
         ['photonicCannon', 'rechargeable'],
+        ['disruptorCannon', 'disrupting'],
+        ['resonanceCannon', 'resonating'],
+        ['antiprotonBeam', 'annihilating'],
+        ['tetryonPulse', 'marking'],
+        ['gravitonLance', 'ensnaring'],
+        ['plasmaTorpedo', 'irradiating'],
+        ['viralTorpedo', 'hacking'],
     ] as const)('%s always has %s', (type, trait) => {
         expect(cardDefinitions[type].traits).toContain(trait);
     });
@@ -238,12 +350,12 @@ describe('the style weapons', () => {
         const { state, load, wait } = createFight();
         const slot = load('photonicCannon');
         // Two charge a shot.
-        slot.charge = 2.5;
+        slot.charge = 2;
 
         wait(slot.decay!.endTime - state.currentTime);
 
         expect(slot.card).not.toBeNull();
-        expect(slot.charge).toBeCloseTo(1.5);
+        expect(slot.charge).toBe(1);
         expect(slot.canBeCharged()).toBe(true);
     });
 
@@ -282,6 +394,17 @@ describe('the tactical styles', () => {
     it('make no modifier need a particular kind of weapon', () => {
         for (const type of getShopCardTypes('tactical')) {
             expect(cardDefinitions[type]).not.toHaveProperty('requiredWeaponTrait');
+        }
+    });
+
+    it('keep the enemy weapons out of the shop, as only enemy ships carry them', () => {
+        const enemyWeapons = ['disruptorCannon', 'resonanceCannon', 'antiprotonBeam', 'tetryonPulse', 'gravitonLance', 'plasmaTorpedo', 'viralTorpedo'] as const;
+        const shop = getShopCardTypes('tactical');
+
+        for (const type of enemyWeapons) {
+            expect(cardDefinitions[type]).toMatchObject({ targetType: 'weapon-slot', enemyOnly: true });
+            expect(style(type)).toEqual(['sabotage']);
+            expect(shop).not.toContain(type);
         }
     });
 

@@ -1,4 +1,7 @@
-import { blastDamagePercent, blastRadius, corruptingCardCount, drainingPowerLoss, irradiationDamagePerTick, joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
+import {
+    annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
+    resonatingFeedbackDamage,
+} from 'common-data/features/cards/utils/weaponTraitStats';
 import { overloadingDrainPercent, phasingAbsorptionPercent } from 'common-data/features/ships/utils/shieldStats';
 import { DisplayableTrait } from './getTraitDisplayName';
 
@@ -56,6 +59,16 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
             return 'Puts a Glitch card in the hand of the crew system hit. It can only be got rid of by playing it, which damages that system.';
         case 'corrupting':
             return `The next ${corruptingCardCount} cards the system hit would draw become unstable.`;
+        case 'disrupting':
+            return `The system hit skips its next ${disruptingDrawsSkipped} card draws.`;
+        case 'resonating':
+            return `The system hit takes ${resonatingFeedbackDamage} damage each time it draws a card, for a while.`;
+        case 'annihilating':
+            return `The system hit takes ${annihilatingDamageIncrease}% more damage from everything, for a while.`;
+        case 'marking':
+            return `Shots aimed at the system hit are ${markingAccuracyIncrease}% more accurate, for a while.`;
+        case 'ensnaring':
+            return `The ship hit's manoeuvres are ${ensnaringSlowdown}% slower for a while, wherever the hit lands.`;
 
         // Deflector effects
         case 'Phased':

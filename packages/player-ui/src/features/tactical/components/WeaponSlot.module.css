@@ -85,6 +85,10 @@
 .actualCard:focus {
     /* Shift by the slot's border and padding (0.594em of the slot, i.e. 0.89em at this card's 0.667em font size), so the zoomed card lines up with the slot's outer edge. */
     transform: translate(-0.89em, -0.89em) scale(1.5);
+}
+
+/* The zoomed card goes over the rest of the slot, and the slot beside it: its wrapper is what's positioned, so that's what's raised, above the eject button (which is positioned too). */
+.cardWrapper:focus-within {
     z-index: 10;
 }
 
@@ -122,6 +126,19 @@
     corner-shape: bevel;
     border-radius: 0 0.625em 0 0.625em;
     --drop-outline-width: 0.167em;
+}
+
+/* While a weapon is charging, the whole slot takes cards as charge (see `WeaponSlot`), but it's the meter that's outlined, as that's where they go. */
+.chargeArea.chargeArea.chargeArea {
+    outline: none;
+}
+
+.couldCharge .chargeTarget {
+    outline: solid var(--primary-mid) var(--drop-outline-width);
+}
+
+.willCharge .chargeTarget {
+    outline: solid var(--grey-lightest) var(--drop-outline-width);
 }
 
 .progress {

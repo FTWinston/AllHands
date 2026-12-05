@@ -16,22 +16,20 @@ describe('canPlayOnWeapon', () => {
         expect(canPlayOnWeapon(modifier, { card: null, modified: false })).toBe(false);
     });
 
-    it('lets an instant card be played on any loaded weapon, modified or not', () => {
-        const instant = cardDefinitions.powerCell;
-        expect(instant.instant).toBe(true);
+    it('never lets a card that can only be spent as charge be played on a weapon', () => {
+        const chargeOnly = cardDefinitions.powerCell;
+        expect(chargeOnly.chargeOnly).toBe(true);
 
-        expect(canPlayOnWeapon(instant, { card: cannon, modified: false })).toBe(true);
-        expect(canPlayOnWeapon(instant, { card: cannon, modified: true })).toBe(true);
-        expect(canPlayOnWeapon(instant, { card: null, modified: false })).toBe(false);
+        expect(canPlayOnWeapon(chargeOnly, { card: cannon, modified: false })).toBe(false);
+        expect(canPlayOnWeapon(chargeOnly, { card: cannon, modified: true })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.hotSwap, { card: cannon, modified: false })).toBe(false);
     });
 
-    it('still needs the weapon to have the trait the card requires, instant or not', () => {
+    it('still needs the weapon to have the trait the card requires', () => {
         // Tactical's modifiers all work on any weapon now, but the rule is there for a card that needs one kind.
         expect(canPlayOnWeapon(cardDefinitions.precisionFocus, { card: torpedo, modified: false })).toBe(true);
         expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: torpedo, modified: false })).toBe(false);
         expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: cannon, modified: false })).toBe(true);
-        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon', instant: true }, { card: torpedo, modified: true })).toBe(false);
-        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon', instant: true }, { card: cannon, modified: true })).toBe(true);
     });
 });
 
@@ -42,10 +40,8 @@ describe('an energised weapon', () => {
         expect(hasCardTrait(cannon, 'energised')).toBe(false);
     });
 
-    it('can\'t take a modifier, but can still have an instant card played on it', () => {
+    it('can\'t take a modifier', () => {
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: tractorBeam, modified: false })).toBe(false);
-        expect(canPlayOnWeapon(cardDefinitions.powerCell, { card: tractorBeam, modified: false })).toBe(true);
-        expect(canPlayOnWeapon(cardDefinitions.hotSwap, { card: tractorBeam, modified: false })).toBe(true);
     });
 
     it('counts a gained trait as well as its definition\'s', () => {

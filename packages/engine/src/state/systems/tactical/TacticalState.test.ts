@@ -175,17 +175,15 @@ describe('TacticalState weapon slot charging', () => {
         expect(slot.card).toBeNull();
     });
 
-    it("gives each shot a fraction of the charge when the shots don't divide it evenly, and leaves none stranded", () => {
+    it('leaves any charge short of another shot spare, and is used up once it can\'t fire another', () => {
         const { tactical } = createTactical(['phaserCannon']);
         const slot = loadWeapon(tactical);
-        // Five shots from eight charge.
-        slot.adjustParameter('shots', 1);
+        // Two shots from eight charge, at three a shot, with two to spare.
+        slot.adjustParameter('chargePerShot', 1);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
 
-        for (let shot = 1; shot < 5; shot++) {
-            expect(slot.afterFiring(0)).toBe(false);
-        }
-        expect(slot.charge).toBeCloseTo(8 / 5);
+        expect(slot.afterFiring(0)).toBe(false);
+        expect(slot.charge).toBe(5);
         expect(slot.afterFiring(0)).toBe(true);
         expect(slot.card).toBeNull();
     });
@@ -449,7 +447,7 @@ describe('TacticalState energised weapons', () => {
         expect(slot.canBeCharged()).toBe(false);
     });
 
-    it('won\'t take a modifier, but still takes an instant card', () => {
+    it('won\'t take a modifier, but can still be charged if it\'s rechargeable', () => {
         const { tactical } = createTactical(['phaserCannon', 'precisionFocus', 'powerCell']);
         handCard(tactical, 'phaserCannon').addTrait('energised', ExtraTraitType.Normal);
         const slot = loadWeapon(tactical);
@@ -458,11 +456,12 @@ describe('TacticalState energised weapons', () => {
         expect(tactical.playCard(handCard(tactical, 'precisionFocus').id, 'precisionFocus', 'weapon', slot.id)).toBeNull();
         expect(slot.modified).toBe(false);
 
-        // Power Cell is instant, so it's only refused here for having no room to charge.
-        expect(tactical.playCard(handCard(tactical, 'powerCell').id, 'powerCell', 'weapon', slot.id)).toBeNull();
+        // It came in full, so there's no room to charge it.
+        expect(tactical.chargeWeaponSlot(handCard(tactical, 'powerCell').id, slot.id)).toBe(false);
         slot.charge -= 2;
         slot.card!.addTrait('rechargeable', ExtraTraitType.Normal);
-        expect(tactical.playCard(handCard(tactical, 'powerCell').id, 'powerCell', 'weapon', slot.id)).not.toBeNull();
+        expect(tactical.chargeWeaponSlot(handCard(tactical, 'powerCell').id, slot.id)).toBe(true);
+        expect(slot.charge).toBe(slot.getParameter('totalCharge'));
         expect(slot.modified).toBe(false);
     });
 });

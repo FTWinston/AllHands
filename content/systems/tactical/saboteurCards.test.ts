@@ -1,6 +1,7 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { getCardEvaluator } from 'engine/ai/evaluators';
 import { getCardSynergy } from 'engine/cards/cardSynergies';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
@@ -124,30 +125,30 @@ describe('Proximity Fuse', () => {
 describe('Phase Shift', () => {
     it('costs 2, and works on any weapon', () => {
         expect(cardDefinitions.phaseShift).toMatchObject({
-            targetType: 'weapon', system: 'tactical', traits: ['phasing'], parameters: { cost: 2, loadIncrease: 2 },
+            targetType: 'weapon', system: 'tactical', traits: ['phasing'], parameters: { cost: 2, chargePerShotIncrease: 1 },
         });
         expect(cardDefinitions.phaseShift).not.toHaveProperty('requiredWeaponTrait');
         expect(cardDefinitions.phaseShift).not.toHaveProperty('rarity');
     });
 
-    it('makes a weapon take 2 more charge to load, for the same shots, and fire with the phasing trait', () => {
+    it('makes each of a weapon\'s shots use a point more charge, from the same load, and fire with the phasing trait', () => {
         const { play, load, fire } = createFight();
         const slot = load('phaserCannon', 0);
 
         expect(play('phaseShift', slot.id)).toBe(true);
-        expect(slot.getParameter('totalCharge')).toBe(8 + 2);
-        expect(slot.getParameter('shots')).toBe(4);
+        expect(slot.getParameter('totalCharge')).toBe(8);
+        expect(slot.getParameter('chargePerShot')).toBe(2 + 1);
+        expect(getShotsLeft(slot.charge, slot.getParameters())).toBe(2);
         expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'phasing']));
     });
 
-    it("works on a torpedo too, which, played once it's loaded, needs topping up before it can fire", () => {
-        const { state, play, load, fire } = createFight();
+    it('works on a torpedo too, using up its spare charge', () => {
+        const { play, load, fire } = createFight();
         const slot = load('photonTorpedo', 0);
 
         expect(play('phaseShift', slot.id)).toBe(true);
-        expect(slot.hasBeenFullyCharged).toBe(false);
-        expect(slot.canBeCharged()).toBe(true);
-        slot.addCharge(2, state.currentTime);
+        expect(slot.getParameter('chargePerShot')).toBe(slot.getParameter('totalCharge'));
+        expect(slot.hasBeenFullyCharged).toBe(true);
         expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'phasing']));
     });
 });

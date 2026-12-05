@@ -4,8 +4,8 @@ import { calledShotDuration, holdFireDuration, holdFireLockGain, paintTargetDura
 /** How long a flare burns, once the Flare card is played. */
 export const flareDuration = 8000;
 
-// Every weapon loads with its totalCharge, and a full load fires its number of shots, each using an even share of the charge.
-// Modifiers work on any weapon, and say what they cost in shots or in charge to load, rather than in charge per shot.
+// Every weapon loads with its totalCharge, and each shot uses its chargePerShot, so a full load fires as many shots as that fits, with any charge left over spare.
+// A weapon that only fires one shot has a point of charge to spare, so it can wait for a shot a little longer before it loses enough charge to be used up.
 export const cards = defineCards({
     flare: {
         targetType: 'no-target',
@@ -20,26 +20,26 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['energyWeapon'],
-        parameters: { cost: 2, totalCharge: 6, shots: 2, maxRange: 6, firingArc: 3, damage: 10 },
+        parameters: { cost: 2, totalCharge: 6, chargePerShot: 3, maxRange: 6, firingArc: 3, damage: 10 },
     },
     phaserCannon: {
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['energyWeapon'],
-        parameters: { cost: 3, totalCharge: 8, shots: 4, maxRange: 10, firingArc: 1, damage: 20 },
+        parameters: { cost: 3, totalCharge: 8, chargePerShot: 2, maxRange: 10, firingArc: 1, damage: 20 },
     },
     photonTorpedo: {
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['torpedoWeapon'],
-        parameters: { cost: 3, totalCharge: 4, shots: 1, maxRange: 20, firingArc: 0.5, damage: 40 },
+        parameters: { cost: 3, totalCharge: 4, chargePerShot: 3, maxRange: 20, firingArc: 0.5, damage: 40 },
     },
 
     // Basic modifiers: stat changes that suit any style.
     highYield: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 3, damageIncrease: 12, shotsReduction: 1, loadIncrease: 2 },
+        parameters: { cost: 3, damageIncrease: 12, chargePerShotIncrease: 1, loadIncrease: 2 },
     },
     precisionFocus: {
         targetType: 'weapon',
@@ -67,29 +67,32 @@ export const cards = defineCards({
     efficiency: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 2, shotsIncrease: 1 },
+        parameters: { cost: 2, chargePerShotReduction: 1 },
     },
     subCritical: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 2, shotsMultiplier: 200, damageMultiplier: 50 },
+        // Half the charge a shot (rounded up) and half the damage.
+        parameters: { cost: 2, chargePerShotMultiplier: 50, damageMultiplier: 50 },
     },
     lowYield: {
         targetType: 'weapon',
         system: 'tactical',
-        // One quick shot, which loads with this much less charge than one of the weapon's shots usually takes.
-        parameters: { cost: 1, damageReduction: 6, loadReduction: 2 },
+        // One quick shot, which loads with this much (in percent) of the charge one of the weapon's shots usually takes, rounded up.
+        parameters: { cost: 1, damageReduction: 6, loadMultiplier: 50 },
     },
+    // Only spent as charge, worth much more than its cost.
     powerCell: {
         targetType: 'weapon',
         system: 'tactical',
-        instant: true,
-        parameters: { cost: 1, charge: 1, chargeValue: 5 },
+        chargeOnly: true,
+        parameters: { cost: 1, chargeValue: 5 },
     },
+    // Only spent as charge: as well as its own, the weapon takes all the other weapon's charge.
     hotSwap: {
         targetType: 'weapon',
         system: 'tactical',
-        instant: true,
+        chargeOnly: true,
         parameters: { cost: 1 },
     },
     rechargeable: {
@@ -121,14 +124,14 @@ export const cards = defineCards({
         rarity: 'uncommon',
         system: 'tactical',
         traits: ['energyWeapon', 'jolting'],
-        parameters: { cost: 3, totalCharge: 8, shots: 4, maxRange: 8, firingArc: 2, damage: 12 },
+        parameters: { cost: 3, totalCharge: 8, chargePerShot: 2, maxRange: 8, firingArc: 2, damage: 12 },
     },
     photonicCannon: {
         targetType: 'weapon-slot',
         rarity: 'rare',
         system: 'tactical',
         traits: ['energyWeapon', 'rechargeable'],
-        parameters: { cost: 5, totalCharge: 8, shots: 4, maxRange: 15, firingArc: 0.5, damage: 25 },
+        parameters: { cost: 5, totalCharge: 8, chargePerShot: 2, maxRange: 15, firingArc: 0.5, damage: 25 },
     },
 
     // Alpha Strike: build Lock on one ship, towards one volley.
@@ -157,7 +160,7 @@ export const cards = defineCards({
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
-        instant: true,
+        // Each shot at the locked ship spends all the Lock held, for this much more damage per level.
         parameters: { cost: 2, damagePerLock: 8 },
     },
     alphaStrike: {
@@ -177,14 +180,14 @@ export const cards = defineCards({
         targetType: 'weapon',
         system: 'tactical',
         traits: ['phasing'],
-        parameters: { cost: 2, loadIncrease: 2 },
+        parameters: { cost: 2, chargePerShotIncrease: 1 },
     },
     quantumTorpedo: {
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
         traits: ['torpedoWeapon', 'phasing'],
-        parameters: { cost: 4, totalCharge: 8, shots: 1, maxRange: 15, firingArc: 0.5, damage: 60 },
+        parameters: { cost: 4, totalCharge: 8, chargePerShot: 7, maxRange: 15, firingArc: 0.5, damage: 60 },
     },
     siegeLance: {
         targetType: 'weapon-slot',
@@ -192,7 +195,7 @@ export const cards = defineCards({
         system: 'tactical',
         // Cumbersome: its target has to be held in its arc for 2s before it can fire.
         traits: ['energyWeapon', 'cumbersome', 'phasing'],
-        parameters: { cost: 5, totalCharge: 10, shots: 1, maxRange: 18, firingArc: 0.4, damage: 70 },
+        parameters: { cost: 5, totalCharge: 10, chargePerShot: 9, maxRange: 18, firingArc: 0.4, damage: 70 },
     },
 
     // Saboteur: shots that leave something behind on the target, for others to exploit.
@@ -205,7 +208,7 @@ export const cards = defineCards({
             cost: 3,
             // Loaded fully charged, and once fired, held for as long as it has charge, losing a point a second: about 8s from full, longer for every card fed onto its meter.
             totalCharge: 8,
-            shots: 8,
+            chargePerShot: 1,
             drainPerSecond: 1,
             maxRange: 8,
             firingArc: 1.5,
@@ -221,21 +224,21 @@ export const cards = defineCards({
         rarity: 'uncommon',
         system: 'tactical',
         traits: ['energyWeapon', 'draining'],
-        parameters: { cost: 3, totalCharge: 6, shots: 3, maxRange: 10, firingArc: 1, damage: 8 },
+        parameters: { cost: 3, totalCharge: 6, chargePerShot: 2, maxRange: 10, firingArc: 1, damage: 8 },
     },
     scrambler: {
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
         traits: ['energyWeapon', 'scrambling'],
-        parameters: { cost: 3, totalCharge: 4, shots: 2, maxRange: 10, firingArc: 1, damage: 10 },
+        parameters: { cost: 3, totalCharge: 4, chargePerShot: 2, maxRange: 10, firingArc: 1, damage: 10 },
     },
     logicBomb: {
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
         traits: ['torpedoWeapon', 'corrupting', 'glitching'],
-        parameters: { cost: 3, totalCharge: 4, shots: 1, maxRange: 15, firingArc: 0.5, damage: 20 },
+        parameters: { cost: 3, totalCharge: 4, chargePerShot: 3, maxRange: 15, firingArc: 0.5, damage: 20 },
     },
     plasmaWarhead: {
         targetType: 'weapon',
@@ -268,5 +271,56 @@ export const cards = defineCards({
         system: 'tactical',
         // An aimed hit on a system with at least this many negative effects on it hacks it.
         parameters: { cost: 2, negativeEffectsToHack: 2 },
+    },
+
+    // Enemy weapons: each leaves a particular effect on the system it hits. Only enemy ships carry them, so shops never offer them.
+    disruptorCannon: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        enemyOnly: true,
+        traits: ['energyWeapon', 'disrupting'],
+        parameters: { cost: 3, totalCharge: 8, chargePerShot: 2, maxRange: 10, firingArc: 1, damage: 12 },
+    },
+    resonanceCannon: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        enemyOnly: true,
+        traits: ['energyWeapon', 'resonating'],
+        parameters: { cost: 3, totalCharge: 6, chargePerShot: 3, maxRange: 8, firingArc: 1.5, damage: 12 },
+    },
+    antiprotonBeam: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        enemyOnly: true,
+        traits: ['energyWeapon', 'annihilating'],
+        parameters: { cost: 3, totalCharge: 6, chargePerShot: 2, maxRange: 12, firingArc: 0.75, damage: 12 },
+    },
+    tetryonPulse: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        enemyOnly: true,
+        traits: ['energyWeapon', 'marking'],
+        parameters: { cost: 2, totalCharge: 6, chargePerShot: 2, maxRange: 8, firingArc: 2, damage: 8 },
+    },
+    gravitonLance: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        enemyOnly: true,
+        traits: ['energyWeapon', 'ensnaring'],
+        parameters: { cost: 3, totalCharge: 6, chargePerShot: 3, maxRange: 12, firingArc: 0.75, damage: 14 },
+    },
+    plasmaTorpedo: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        enemyOnly: true,
+        traits: ['torpedoWeapon', 'irradiating'],
+        parameters: { cost: 3, totalCharge: 4, chargePerShot: 3, maxRange: 18, firingArc: 0.5, damage: 30 },
+    },
+    viralTorpedo: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        enemyOnly: true,
+        traits: ['torpedoWeapon', 'hacking'],
+        parameters: { cost: 3, totalCharge: 4, chargePerShot: 3, maxRange: 15, firingArc: 0.5, damage: 20 },
     },
 });

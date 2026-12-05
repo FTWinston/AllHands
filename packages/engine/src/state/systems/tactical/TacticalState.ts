@@ -431,9 +431,15 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return false;
         }
 
-        const { requiredWeaponTrait, instant } = cardDefinition;
-        // An instant card can be played on any weapon. Anything else becomes its modifier, which it can only take one of, and an energised weapon none.
-        if (!instant && !slot.canBeModified()) {
+        // A card that can only be spent as charge can't be played on a weapon.
+        const { requiredWeaponTrait, prime } = cardDefinition;
+        if (cardDefinition.chargeOnly || !prime) {
+            console.warn('card can only be spent as charge');
+            return false;
+        }
+
+        // The card becomes the weapon's modifier, which it can only take one of, and an energised weapon none.
+        if (!slot.canBeModified()) {
             console.log('weapon is already modified, or is energised');
             return false;
         }
@@ -446,17 +452,14 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             }
         }
 
-        if (!cardDefinition.prime(this.getWorld(), this.getShip(), slot, parameters)) {
+        if (!prime(this.getWorld(), this.getShip(), slot, parameters)) {
             console.log('card refused to prime');
             return false;
         }
 
-        // An instant card has done all it does, so the weapon is still free to take a modifier.
-        if (!instant) {
-            slot.modified = true;
-            slot.modifierCard = cardType;
-            slot.loadChanged();
-        }
+        slot.modified = true;
+        slot.modifierCard = cardType;
+        slot.loadChanged();
 
         this.scienceScanDataChanged.invoke();
         return true;
@@ -470,7 +473,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /**
      * Spend a hand card to charge a weapon slot by the card's power cost, or by its `chargeValue` parameter if it has one.
-     * Only weapon and weapon slot cards can be spent this way.
+     * Only weapon and weapon slot cards can be spent this way, and a card can then do more besides (see `charged`).
      */
     chargeWeaponSlot(cardId: number, slotId: string): boolean {
         const slot = this.resolveWeaponSlot(slotId);
@@ -479,15 +482,24 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         const found = this.findCardForCapacity(cardId);
-        if (!found || found.cost <= 0) {
+        if (!found) {
             return false;
         }
 
-        if (found.definition.targetType !== 'weapon' && found.definition.targetType !== 'weapon-slot') {
+        const { definition } = found;
+        if (definition.targetType !== 'weapon' && definition.targetType !== 'weapon-slot') {
             return false;
         }
 
-        slot.addCharge(found.card.getParameter('chargeValue') || found.cost, this.getWorld().currentTime);
+        const chargeValue = found.card.getParameter('chargeValue') || found.cost;
+        if (chargeValue <= 0) {
+            return false;
+        }
+
+        slot.addCharge(chargeValue, this.getWorld().currentTime);
+        if (definition.targetType === 'weapon') {
+            definition.charged?.(this.getWorld(), this.getShip(), slot, found.card.getParameters());
+        }
         this.handlePlayedCard(found.card, found.cardIndex, false);
         this.scienceScanDataChanged.invoke();
         return true;
@@ -631,6 +643,13 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         const targetSystem = subTarget?.system ?? null;
         extraDamage += this.getAimedDamageBonus(slot, target, targetSystem);
 
+        // A weapon with a `damagePerLockSpent` parameter spends all the Lock held on each shot at the locked ship, for that much more damage per level.
+        // The Lock still makes the shot more accurate: it's only dropped once it's fired.
+        const spendsLock = slot.getParameter('damagePerLockSpent') > 0 && this.lockLevel > 0 && target.id === this.lockTargetId;
+        if (spendsLock) {
+            extraDamage += this.lockLevel * slot.getParameter('damagePerLockSpent');
+        }
+
         const slotParameters = extraDamage
             ? { ...slot.getParameters(), damage: slot.getParameter('damage') + extraDamage }
             : slot.getParameters();
@@ -660,6 +679,10 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             ghost.expose();
         } else {
             cardDef.fire(world, ship, target, slotParameters, accuracy, weaponTraits, targetSystem);
+        }
+
+        if (spendsLock) {
+            this.dropLock();
         }
 
         // Anything that only lasted until this shot has done its work.

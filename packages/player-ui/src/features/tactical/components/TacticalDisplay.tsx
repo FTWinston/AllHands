@@ -82,7 +82,7 @@ export const TacticalDisplay = (props: Props) => {
     }
     const getTargetName = useCallback((targetId: string) => targetNames.current.get(targetId), []);
 
-    // A card is highlighted if it can be played on at least one loaded weapon: one with no modifier yet, or any at all for an instant card.
+    // A card is highlighted if it can be played on at least one loaded weapon, as its modifier: one with no modifier yet.
     const isCardHighlighted = useCallback(
         (card: Snapshot<CardInstance>) => {
             const definition = getCardDefinition(card.type);
