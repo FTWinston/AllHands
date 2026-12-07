@@ -69,7 +69,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         this.patchRate = 1000 / config.patchRate;
 
         // Convert tick rate (per second) to milliseconds, and have the room update the state that often.
-        this.setSimulationInterval(deltaTime => this.update(deltaTime), 1000 / config.tickRate);
+        this.setTimestep(deltaTime => this.update(deltaTime), 1000 / config.tickRate);
 
         this.registerCommandHandlers();
 

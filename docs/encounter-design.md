@@ -17,47 +17,9 @@ How to design All Hands' encounters, the opposition in them, and the player card
 
 ## 2. Setting
 
-### Premise
+The fiction is in the [setting bible](https://claude.ai/artifact/CFjxCm7JNV75RjEorUyL15): the Empire and the Recall, the Governors, the peoples, the crew and their ship, how an act tells its story, and the tone and writing guidelines. Take every encounter's premise, names and text from it.
 
-The Concordance ran this part of the galaxy for centuries, then stopped: no final war, the centre simply ceased answering. What's left is its infrastructure (gates, relays, defence platforms, debt ledgers) and the people who lived under it, getting on with things.
-
-The crew work for a small mutual-aid outfit (name undecided; see open questions). It has one decent ship, a Concordance cutter that somebody "forgot to hand back", and it goes where it's asked. Its skill is making old imperial technology do something useful for once.
-
-That last point carries the theme. Most of the harm in this setting comes from the empire's machinery still running, and the crew's ship is part of that machinery. They aren't outsiders bringing order. They're cleaning up a mess their own ship belongs to.
-
-### House rules that keep it out of saviour territory
-
-1. **Invited, never self-appointed.** Every encounter starts with someone asking for a specific thing. The briefing names who asked and what for.
-2. **Locals have the plan; the crew have a ship.** The people being helped supply the knowledge and the solution. The crew supply a capability that's missing: speed, shields, a deflector dish. Mechanically, the ally always does something essential on its own (the station's engineers fix the reactor, you buy them four minutes).
-3. **Villains are defined by what they do, not who they are.** Opposition is institutions, interests and machines. No species or culture is an enemy, and no group is hostile in every encounter it appears in.
-4. **Nobody is primitive.** Nobody needs civilising, teaching or uplifting. People lack parts, power, time or safe passage.
-5. **Locals own the ending.** Outro text has the people you helped deciding what happens next. The crew leave.
-6. **Jokes point at the crew and the dead empire.** The ship is held together with tape, the Concordance's bureaucracy outlived it, and the crew are slightly out of their depth. Never at the people being helped.
-
-### The cast
-
-Groups an encounter can draw on. None is a global faction: each encounter says how the groups present relate to each other and to the crew.
-
-| Group | What it is | How it behaves | How it stops being a problem |
-|---|---|---|---|
-| **Standing Orders** | Concordance automation still executing its last instruction: customs gates, quarantine blockades, minefields, debt-collection drones | Rule-bound and predictable. Never malicious. Its rules can be learned | Shut down, satisfied, or redirected. Locals often want the hardware intact |
-| **The Wardens** | Remnant garrison officers who believe they're keeping order in "protectorates" | Disciplined, formations, strong shields, by the book | Withdraw when the cost exceeds their orders. Some defect, and turn up later as allies |
-| **The Receivership** | A firm legally "liquidating" imperial assets, including the water plants and relays that communities depend on | Tugs and cutters with hired escorts. Ignores you until you threaten the invoice | Leaves when the job stops being profitable |
-| **The Stranded** | Unpaid conscripts and haulers stuck out here in patched-up ships, raiding to eat | Hit and run. Flee early | Driven off, or given a better option. Frequent allies |
-| **Locals** | Settlements, hauler unions, clinic ships, relay keepers. Many groups, never one bloc | Busy, competent, sometimes at odds with each other | Not a problem. Usually the client, sometimes a bystander |
-| **The neighbourhood** | Storms, debris cascades, failing reactors, gravity wells | Indifferent | Outlasted or routed around. Some encounters have no hostiles at all |
-
-### Arc across three sectors
-
-- **Sector 1, the Shallows.** The periphery. Problems are mostly Standing Orders: a gate that never reopened, a quarantine nobody lifted. Teaches the game. Thread: someone is sending the machines fresh instructions.
-- **Sector 2, the Works.** The industrial belt. The Receivership is stripping it, and using its legal access to the old command network to do so. Thread: the Wardens are paying them for that access.
-- **Sector 3, the Seat.** The old capital region. The Wardens mean to restart the Concordance's command network, which would wake every dormant platform at once. A coalition of locals has a way to switch it off for good. The crew's job is to hold the door while they do it.
-
-The finale is decided by the coalition, not the crew.
-
-### Tone
-
-Earnest adventure with a wink: Star Trek's competence, Galaxy Quest's affection, the A-Team's plan-that-comes-together. Text is short and readable from across a room, since the briefing is on a shared viewscreen.
+The worked examples in section 6 and the specs in [encounter-specs.md](encounter-specs.md) and [encounter-specs-2.md](encounter-specs-2.md) were written against an earlier draft of the setting, with the Concordance, the Wardens, the Receivership and the Stranded, and sectors called the Shallows, the Works and the Seat. Their mechanics stand. Their names and premises are to be rewritten against the bible.
 
 ## 3. The method: every encounter asks a question
 
@@ -438,7 +400,6 @@ The dev tools' encounter launcher already starts any registered encounter standa
 
 ## 11. Open questions
 
-- **The crew's outfit needs a name.** The Loose Ends and Second Shift didn't land. Other directions, in case one sparks something: a name that sounds like a service you ring (**the Callout**, **Roadside**), one that sounds like a co-op (**Fair Winds Mutual**, **the Common Yard**), or a nickname other people gave them (**the Tinkers**, **the Odd-Jobbers**). The ship could also carry the joke: an old Concordance recovery tender, the empire's tow truck, would explain why its best equipment is a deflector dish and a tractor beam.
-- **The other names** (the Concordance, the Receivership, the Wardens, the Stranded) stay as placeholders.
+- **Names** for the game, the region and the ship are open questions in the setting bible.
 - **Where's the ceiling on the clock?** Section 8 guesses 1.4×. It needs a playtest at 1.2×, 1.4× and 1.6× to find where it turns into a dexterity test.
 - **How much does the viewscreen show during an encounter?** The specs assume one objective line and hails, and nothing else beyond the tactical picture. That's the captain's whole console, so it's worth deciding deliberately.
