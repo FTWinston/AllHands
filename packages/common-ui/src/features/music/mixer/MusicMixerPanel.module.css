@@ -62,7 +62,7 @@
 .transport {
     display: grid;
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
-    gap: 0.875em 1.25em;
+    gap: 0.875em 2.5em;
     align-items: end;
 }
 

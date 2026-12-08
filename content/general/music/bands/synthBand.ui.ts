@@ -23,7 +23,8 @@ export const synthBand = defineBand({
             voice: 'pad',
             reverb: 0.55,
             duck: 0.3,
-            volume: 0.8,
+            volume: 0.68,
+            trim: [0, 0.5, -0.5, 0.5, 0, 0.5, 0.5],
             cards: false,
             rows: [
                 { levels: '1-2', chord: '158', vel: 0.4, grid: '| x--- ---- ---- ---- |' },
@@ -48,7 +49,8 @@ export const synthBand = defineBand({
             reverb: 0.2,
             echo: 0.2,
             duck: 0.3,
-            trim: [1, 0.5, 0, 1, 0, 0.5, 1.5],
+            volume: 0.88,
+            trim: [-2, -0.5, 0, 1, -0.5, -0.5, 1],
             rows: [
                 { levels: '1', vel: 0.55, grid: '| 1-.. .... 5-.. .... |' },
                 { levels: '2', vel: 0.5, grid: '| 1-.. 5-.. 8-.. 5-.. |' },
@@ -73,7 +75,8 @@ export const synthBand = defineBand({
             reverb: 0.3,
             echo: 0.05,
             duck: 0.2,
-            trim: [0, -1, 3, 4, 2, 2.5, 2.5],
+            volume: 0.96,
+            trim: [-1.5, -2.5, -0.5, 0.5, 1, 1.5, 2],
             rows: [
                 { levels: '1', chord: '15', vel: 0.45, grid: '| x--- ---- ---- ---- |' },
                 { levels: '2', chord: '135', vel: 0.5, grid: '| x--- ---- ..x- ---- |' },
@@ -99,8 +102,8 @@ export const synthBand = defineBand({
             pan: 0.35,
             reverb: 0.35,
             echo: 0.35,
-            volume: 1.3,
-            trim: [1.5, 1, 1, 1, 0.5, 2.5, 3],
+            volume: 1.6,
+            trim: [-2, -1, 0, -0.5, -0.5, 1, 1.5],
             rows: [
                 { levels: '1+', vel: 0.45, grid: '| 8--- ---- ---- ---- |' },
                 { levels: '2+', vel: 0.35, grid: '| .... .... .... 5--- |' },
@@ -126,8 +129,8 @@ export const synthBand = defineBand({
             octave: -1,
             reverb: 0.05,
             duck: 0.5,
-            volume: 0.46,
-            trim: [-0.5, -0.5, -2.5, -1.5, -2.5, -1, 0.5],
+            volume: 0.27,
+            trim: [-1.5, -0.5, -1.5, -0.5, -0.5, 1, 2],
             rows: [
                 { levels: '1-2', vel: 0.7, grid: '| 1--- ---- 1--- ---- |' },
                 { levels: '3-4', vel: 0.75, grid: '| 1-1- 1-1- 1-1- 1-1- |' },
@@ -149,7 +152,8 @@ export const synthBand = defineBand({
         hull: {
             voice: 'drums',
             reverb: 0.3,
-            volume: 1.1,
+            volume: 0.49,
+            trim: [-3, 0.5, 1, 2, -0.5, 0, 0],
             cards: false,
             rows: [
                 { levels: '1+', drum: 'kick', grid: '| X... .... .... .... |' },

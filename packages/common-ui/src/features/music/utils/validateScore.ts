@@ -1,4 +1,4 @@
-import { chordOrNoteVoices, chordVoices, drumSounds, layerIds, voiceTypes, type Band, type BuildUp, type LayerId, type LayerScore, type PatternRow, type Section, type Song, type VoiceType } from '../types/Score';
+import { chordOrNoteVoices, chordVoices, drumSounds, layerIds, voiceTypes, type Band, type BuildUp, type DrumSound, type LayerId, type LayerScore, type PatternRow, type Section, type Song, type VoiceType } from '../types/Score';
 import { noteNameToMidi, pitchClassOf, scales } from './theory';
 import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from '../types/ValidScore';
 
@@ -31,6 +31,9 @@ export function validateScore(band: Band, song: Song): ScoreValidation {
     }
 
     const buildUp = validateBuildUp(band.buildUp, song.buildUp, error => errors.push(error), bandLabel, songLabel);
+    if (band.dynamics !== undefined && !(band.dynamics >= 0 && band.dynamics <= 20)) {
+        errors.push(`${bandLabel}: dynamics needs to be from 0 to 20 dB`);
+    }
     const key = parseKey(song.key);
     if (!key) {
         errors.push(`${songLabel}: write the key like "D minor"`);
@@ -60,6 +63,7 @@ export function validateScore(band: Band, song: Song): ScoreValidation {
             tempo: song.tempo,
             key: key!,
             buildUp,
+            dynamics: band.dynamics ?? 7,
             stages,
             outro,
             layers,
@@ -282,15 +286,23 @@ function validateLayer(id: LayerId, layer: LayerScore, report: (error: string) =
     if (layer.voice === 'sampled' && !layer.instrument) {
         report(': name the instrument that plays its samples');
     }
-    if (layer.voice !== 'sampled' && layer.instrument) {
-        report(': only sampled layers play an instrument');
+    if (layer.voice !== 'sampled' && layer.voice !== 'drums' && layer.instrument) {
+        report(': only sampled and drums layers play an instrument');
     }
-    const badNotes = Object.keys(layer.instrument?.samples ?? {}).filter(note => noteNameToMidi(note) === null);
+    const badNotes = [...Object.keys(layer.instrument?.samples ?? {}), ...Object.keys(layer.instrument?.short ?? {})]
+        .filter(note => noteNameToMidi(note) === null);
     if (badNotes.length) {
         report(`: the instrument's recordings need to be named for their notes, like C3 or F#4, not ${badNotes.join(', ')}`);
     }
-    if (layer.instrument && !Object.keys(layer.instrument.samples).length) {
+    if (layer.voice === 'sampled' && layer.instrument && !Object.keys(layer.instrument.samples ?? {}).length) {
         report(': the instrument has no recordings');
+    }
+    const badDrums = Object.keys(layer.instrument?.drums ?? {}).filter(sound => !drumSounds.includes(sound as DrumSound));
+    if (badDrums.length) {
+        report(`: the instrument's drum recordings need to be named for the drums, ${drumSounds.join(', ')}, not ${badDrums.join(', ')}`);
+    }
+    if (layer.voice === 'drums' && layer.instrument && !Object.keys(layer.instrument.drums ?? {}).length) {
+        report(': the instrument has no drum recordings');
     }
 
     const ranges: [keyof LayerScore, number, number][] = [['pan', -1, 1], ['reverb', 0, 1], ['echo', 0, 1], ['duck', 0, 1], ['volume', 0, 4]];

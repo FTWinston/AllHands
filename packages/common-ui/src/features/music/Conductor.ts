@@ -475,8 +475,15 @@ export class Conductor {
             };
         });
 
+        // Ties go to crew layers, which play cards, over the reactor and hull; tied crew layers take turns, changing every `build` bars.
+        const crew = levels.filter(entry => entry.layer.cards).map(entry => entry.layer.id);
+        const turn = Math.floor(position / (stepsPerBar * score.buildUp.build)) * leaders;
+        const order = (id: LayerId) => {
+            const index = crew.indexOf(id);
+            return index < 0 ? crew.length : (index - turn % crew.length + crew.length) % crew.length;
+        };
         const leading = new Set([...levels]
-            .sort((a, b) => (b.level - a.level) || (b.state.power - a.state.power))
+            .sort((a, b) => (b.level - a.level) || (b.state.power - a.state.power) || (order(a.layer.id) - order(b.layer.id)))
             .slice(0, leaders)
             .map(entry => entry.layer.id));
 

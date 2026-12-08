@@ -90,6 +90,8 @@ export interface Score {
     readonly tempo: number;
     readonly key: Key;
     readonly buildUp: BuildUp;
+    /** How many dB louder each layer gets from intensity 1 to 7. */
+    readonly dynamics: number;
     readonly stages: readonly ValidSection[];
     readonly outro: ValidSection;
     /** In `layerIds` order. */

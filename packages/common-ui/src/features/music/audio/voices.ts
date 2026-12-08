@@ -373,7 +373,10 @@ export function timpani(kit: VoiceKit, destination: AudioNode, time: number, pit
  */
 export function sampled(kit: VoiceKit, destination: AudioNode, time: number, pitches: readonly number[], length: number, velocity: number, level: number, loaded: LoadedInstrument) {
     const { context } = kit;
-    const { loopFrom, release = 0.25 } = loaded.instrument;
+    const { release = 0.25, shortUnder = 0.4 } = loaded.instrument;
+    const short = length < shortUnder && loaded.short.length > 0;
+    const samples = short ? loaded.short : loaded.samples;
+    const loopFrom = short ? undefined : loaded.instrument.loopFrom;
     const peak = 0.5 * velocity * Math.min(1, 3 / pitches.length);
     const output = gain(context, 0);
     output.gain.setValueAtTime(0, time);
@@ -391,8 +394,8 @@ export function sampled(kit: VoiceKit, destination: AudioNode, time: number, pit
 
     let first: AudioBufferSourceNode | null = null;
     for (const pitch of pitches) {
-        let nearest = loaded.samples[0];
-        for (const sample of loaded.samples) {
+        let nearest = samples[0];
+        for (const sample of samples) {
             if (Math.abs(sample.pitch - pitch) < Math.abs(nearest.pitch - pitch)) {
                 nearest = sample;
             }
@@ -568,12 +571,24 @@ export function guitar(kit: VoiceKit, amp: GuitarAmp, time: number, pitches: rea
     }
 }
 
-/** A drum hit; `semitones` retunes it. */
-export function drum(kit: VoiceKit, destination: AudioNode, time: number, sound: DrumSound, velocity: number, semitones: number) {
+/** A drum hit, from a recording if one is given; `semitones` retunes it. */
+export function drum(kit: VoiceKit, destination: AudioNode, time: number, sound: DrumSound, velocity: number, semitones: number, recording?: AudioBuffer) {
     const { context } = kit;
     const tune = 2 ** (semitones / 12);
     const output = gain(context, 0);
     output.connect(destination);
+
+    if (recording) {
+        output.gain.value = 0.5 * velocity;
+        const source = context.createBufferSource();
+        source.buffer = recording;
+        source.playbackRate.value = tune;
+        source.connect(output);
+        source.start(time);
+        source.stop(time + recording.duration / tune);
+        cleanUp(source, output);
+        return;
+    }
 
     switch (sound) {
         case 'kick': {

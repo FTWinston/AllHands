@@ -132,6 +132,8 @@ export interface Band {
     readonly kind: 'band';
     readonly name: string;
     readonly buildUp: BuildUp;
+    /** How many dB louder each layer gets from intensity 1 to 7, as the balance check measures it. Defaults to 7. */
+    readonly dynamics?: number;
     readonly layers: { readonly [K in LayerId]: LayerScore };
 }
 

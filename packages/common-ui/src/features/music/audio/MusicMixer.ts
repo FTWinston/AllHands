@@ -169,9 +169,9 @@ export class MusicMixer {
         this.updateFaders();
     }
 
-    /** The fader's output, to measure a channel (as the balance check does). */
-    channelOutput(id: ChannelId): AudioNode {
-        return this.channels.get(id)!.fader;
+    /** Every channel and the reverb and echo, mixed, before the master bus. The balance check measures it with one layer playing at a time. */
+    get mix(): AudioNode {
+        return this.bus;
     }
 
     /** How loud a channel is right now, from 0 to about 1, for a level meter. */
@@ -259,12 +259,18 @@ export class MusicMixer {
 
     private playNote(channel: Channel, voice: VoiceType, note: ConductorNote, time: number, length: number) {
         switch (voice) {
-            case 'drums':
-                drum(this.kit, channel.input, time, note.drum!, note.velocity, note.semitones ?? 0);
+            case 'drums': {
+                const instrument = channel.layer?.instrument;
+                const loaded = instrument && this.instruments.get(instrument);
+                // Until a kit's recordings have loaded, the layer is silent, rather than switching sound partway through.
+                if (!instrument || loaded) {
+                    drum(this.kit, channel.input, time, note.drum!, note.velocity, note.semitones ?? 0, loaded?.drums.get(note.drum!));
+                }
                 if (note.drum === 'kick') {
                     this.duck(time);
                 }
                 break;
+            }
             case 'pad':
                 pad(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
                 break;

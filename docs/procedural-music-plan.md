@@ -47,6 +47,7 @@ Sector 1's encounters (M8) each name a pool song for now. Four would be better w
 - **A band and songs.** The band (its layers, patterns, damage rules and build-up settings) is shared. Each song has its tempo, key, chords, melodies and outro, and can override a setting or replace a whole layer. Changing song waits for the next bar.
 - **The note clock** runs in a Web Worker, with notes queued 150 ms ahead.
 - **Balance is measured, not guessed.** Each layer's A-weighted loudness was measured at every intensity. The crew layers were then tuned to one curve: about −45 dB at level 1, rising to −38 at level 7. That needed `volume`, velocities, and a per-level `trim` in dB for the guitar, whose drive makes it louder as well as grittier.
+  - Since replaced by a better measure (see the balance test below), as the recorded orchestra sounded unbalanced while passing this one.
 
 ## The music must stay in the background
 
@@ -100,7 +101,7 @@ The final band can mix and match voices per layer.
 M3b built three, beside the Bridge band, all with its build-up and damage rules:
 - **Synth score** (`synthBand.ui.ts`): the 80s synth score above, with a new polysynth `brass` voice on Tactical and big drums rather than electronic ones. By ear, it sounds more like a computer game than the Bridge band does.
 - **Orchestral hybrid** (`hybridBand.ui.ts`): synthesised orchestra (new `strings`, `horns` and `timpani` voices) over the synth arpeggio and bass. Strings play chords in rows that give a `chord`, and single notes otherwise. Being synthesised, it sounds like an early-80s synth orchestra rather than a real one.
-- **Recorded orchestra** (`orchestraBand.ui.ts`): the same idea with recorded cellos, harp, horn, violins and timpani, over the synth bass. A `sampled` layer names an `Instrument` (`common-ui/features/music/types/Instrument.ts`), whose recordings are public domain, from VSCO 2 Community Edition, cut down to about 4 MB in `content/general/music/instruments/` (its README says how). They're imported `?inline`, a chunk each, as the Electron app can't fetch files, and load the first time a band that uses them plays; until then, those layers are silent.
+- **Recorded orchestra** (`orchestraBand.ui.ts`): wholly recorded. The reactor is timpani, the ship's heartbeat; Helm a harp; Tactical French horns; Science violins; Engineering trombones; and the hull orchestral percussion (bass drum, snare, tenor drum, cymbals and triangle), which a `drums` layer plays from an instrument's `drums` recordings. Its `dynamics` are 12 dB, and each section gets busier with intensity, from held notes to ostinatos and arpeggios; notes shorter than 0.4 s play the instruments' `short` (staccato or spiccato) recordings. A `sampled` layer names an `Instrument` (`common-ui/features/music/types/Instrument.ts`), whose recordings are public domain, from VSCO 2 Community Edition, cut down to about 6 MB in `content/general/music/instruments/` (its README says how). They're imported `?inline`, a chunk each, as the Electron app can't fetch files, and load the first time a band that uses them plays; until then, those layers are silent.
 
 ### Songs
 
@@ -164,7 +165,7 @@ A port of the prototype page to a story, `common-ui/features/music/Music Mixer`,
 - **A strip per layer:** a meter, intensity and damage sliders, Play card (crew stations only), Take hit, mute and solo, and the wrong-note rules lighting up as damage passes them.
 - **Presets:** Cruise, Battle, Crippled and Last stand.
 - **No text editor.** Scores are edited in the IDE. Vite hot reload swaps the score module while the same player keeps running, so a save takes effect on the next step without stopping. The mixer shows the parsed score (chords per stage, rows per layer), and any validation errors in its status line while the last valid score keeps playing.
-- **Balance check:** plays every layer through intensities 1 to 7, measures A-weighted loudness, and shows it against the target curve, with suggested `trim` values.
+- **Balance check:** plays every layer through intensities 1 to 7, measures its loudness (see the balance test), and shows it against the target curve, with suggested `trim` values.
 
 There are two more stories:
 
@@ -175,8 +176,14 @@ There are two more stories:
 
 A slow test with its own npm script, outside the unit tests, like `test:balance`. It renders each band offline in the Storybook browser runner, and fails if:
 
-- any crew layer is more than about 1.5 dB off the target curve at any intensity;
-- or the reactor or hull isn't at least 2 dB under it.
+- any crew layer is more than 1.5 dB off the target curve at any intensity;
+- or the reactor or hull isn't 2 to 5 dB under it. Their power only goes up to 5, so at 6 and 7 they're held to 5's target.
+
+Each layer is rendered on its own, with its reverb and echo, and measured as ITU-R BS.1770 measures loudness: K-weighted, in 400 ms blocks, gated 10 dB under their average, so a sparse part is measured by how loud it is when it plays. That's done twice, for full-range speakers and for small ones that play next to nothing under 200 Hz, and the two are averaged, so a bass line has to have enough overtones to be heard on a laptop.
+
+The target is −28.5 LUFS at intensity 4, rising by the band's `dynamics` (7 dB by default) from intensity 1 to 7. The report suggests a `trim` for every layer: the background layers' aim for 3.5 dB under the target.
+
+With the build-up, the layers with the most power lead, and the others are held at the background level. Ties go to the crew stations, which take turns every `build` bars, so no one station always leads.
 
 ## Building it
 

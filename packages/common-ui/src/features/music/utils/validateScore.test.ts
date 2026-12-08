@@ -96,7 +96,7 @@ describe('validateScore', () => {
         expect(errors).toEqual([
             'Band "Test band", layer helm: name the instrument that plays its samples',
             'Band "Test band", layer science: the instrument\'s recordings need to be named for their notes, like C3 or F#4, not middle',
-            'Band "Test band", layer engineer: only sampled layers play an instrument',
+            'Band "Test band", layer engineer: only sampled and drums layers play an instrument',
         ]);
     });
 

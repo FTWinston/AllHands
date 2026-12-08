@@ -24,7 +24,8 @@ export const hybridBand = defineBand({
             octave: -1,
             reverb: 0.5,
             duck: 0.25,
-            volume: 1.1,
+            volume: 1.01,
+            trim: [-1.5, 0, 0, 0.5, 0, 0.5, 0],
             cards: false,
             rows: [
                 { levels: '1-2', chord: '158', vel: 0.45, grid: '| x--- ---- ---- ---- |' },
@@ -49,7 +50,8 @@ export const hybridBand = defineBand({
             reverb: 0.25,
             echo: 0.2,
             duck: 0.3,
-            trim: [-2, -1, -2.5, -1.5, 0, 1, 2],
+            volume: 0.84,
+            trim: [-1.5, -1, -2, -1, 1, 1.5, 2.5],
             rows: [
                 { levels: '1', vel: 0.5, grid: '| 1-.. 5-.. 8-.. 5-.. |' },
                 { levels: '2', vel: 0.45, grid: '| 1.5. 8.5. 1.5. 8.5. |' },
@@ -73,8 +75,8 @@ export const hybridBand = defineBand({
             pan: 0.15,
             reverb: 0.35,
             duck: 0.15,
-            volume: 0.69,
-            trim: [0.5, -0.5, -1, 0, 0, 1, 0],
+            volume: 0.53,
+            trim: [0, -1, -1, 0, 0.5, 2, 1.5],
             rows: [
                 { levels: '1', chord: '15', vel: 0.45, grid: '| x--- ---- ---- ---- |' },
                 { levels: '2', chord: '135', vel: 0.5, grid: '| x--- ---- x--- ---- |' },
@@ -100,8 +102,8 @@ export const hybridBand = defineBand({
             pan: 0.35,
             reverb: 0.45,
             echo: 0.1,
-            volume: 1.35,
-            trim: [1, 0.5, -0.5, 0, 1, 0, 1.5],
+            volume: 1.51,
+            trim: [0, 0, -0.5, -0.5, 0.5, 0, 0.5],
             rows: [
                 { levels: '1+', vel: 0.45, grid: '| 5--- ---- ---- ---- |' },
                 { levels: '2+', vel: 0.4, grid: '| .... .... 3--- ---- |' },
@@ -127,8 +129,8 @@ export const hybridBand = defineBand({
             octave: -1,
             reverb: 0.05,
             duck: 0.4,
-            volume: 0.46,
-            trim: [-1, -1, -0.5, 0, 0, 1, 1.5],
+            volume: 0.31,
+            trim: [-2.5, -1.5, -0.5, 1, 0.5, 1.5, 2.5],
             rows: [
                 { levels: '1-2', vel: 0.7, grid: '| 1--- ---- 1--- ---- |' },
                 { levels: '3-4', vel: 0.8, grid: '| 1-.. 1-.. 1-.. 5-.. |' },
@@ -151,7 +153,8 @@ export const hybridBand = defineBand({
             voice: 'timpani',
             octave: -1,
             reverb: 0.35,
-            volume: 0.78,
+            volume: 0.37,
+            trim: [1.5, -0.5, -1, -0.5, 0.5, 0, -0.5],
             cards: false,
             rows: [
                 { levels: '1+', vel: 0.8, grid: '| 1--- ---- ---- ---- |' },

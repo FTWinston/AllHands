@@ -27,7 +27,8 @@ export const bridgeBand = defineBand({
             pan: -0.1,
             reverb: 0.4,
             duck: 0.6,
-            volume: 0.8,
+            volume: 0.63,
+            trim: [-1, 0.5, -0.5, 0.5, 0, 0.5, 0.5],
             cards: false,
             rows: [
                 { levels: '1-2', chord: '135', vel: 0.4, grid: '| x--- ---- ---- ---- |' },
@@ -51,7 +52,8 @@ export const bridgeBand = defineBand({
             reverb: 0.18,
             echo: 0.12,
             duck: 0.3,
-            trim: [0, -1, -1, 0, -1, -0.5, 0],
+            volume: 0.76,
+            trim: [-2, -1, 0, 1, 0, 0.5, 1.5],
             rows: [
                 { levels: '1-2', vel: 0.65, grid: '| 1--- .... 5--- .... |' },
                 { levels: '2', vel: 0.5, grid: '| .... 3--- .... 8--- |' },
@@ -78,7 +80,8 @@ export const bridgeBand = defineBand({
             reverb: 0.15,
             echo: 0.08,
             duck: 0.2,
-            trim: [-1, -7, -7, -6.5, -9, -8, -7],
+            volume: 0.36,
+            trim: [5.5, -0.5, 0, 0.5, -2.5, -2, -0.5],
             rows: [
                 { levels: '1', vel: 0.45, grid: '| P--- ---- ---- ---- |' },
                 { levels: '2', vel: 0.5, grid: '| P--- ---- P--- ---- |' },
@@ -105,8 +108,8 @@ export const bridgeBand = defineBand({
             pan: 0.35,
             reverb: 0.25,
             echo: 0.25,
-            volume: 1.3,
-            trim: [0.5, 0, -1, -2, -1.5, 0, 0],
+            volume: 1.33,
+            trim: [0, 1.5, 0, -1, -0.5, 1, 0.5],
             rows: [
                 { levels: '1+', vel: 0.5, grid: '| 5--- ---- .... .... |' },
                 { levels: '2+', vel: 0.4, grid: '| .... .... 3--- ---- |' },
@@ -133,8 +136,8 @@ export const bridgeBand = defineBand({
             octave: -1,
             reverb: 0.05,
             duck: 0.4,
-            volume: 0.46,
-            trim: [0, 0, -2, -1, 0, 0, 0],
+            volume: 0.28,
+            trim: [-1, 0, -1, 0, 1, 1, 1.5],
             rows: [
                 { levels: '1-2', vel: 0.7, grid: '| 1--- ---- ---- --.. |' },
                 { levels: '2', vel: 0.5, grid: '| .... .... .... ..5- |' },
@@ -159,7 +162,8 @@ export const bridgeBand = defineBand({
         hull: {
             voice: 'drums',
             reverb: 0.08,
-            volume: 1.1,
+            volume: 0.53,
+            trim: [-3, 0.5, 1.5, 1, 0.5, 0.5, 0.5],
             cards: false,
             rows: [
                 { levels: '1+', drum: 'kick', grid: '| X... .... x... .... |' },

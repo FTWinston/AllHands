@@ -80,6 +80,22 @@ describe('Conductor', () => {
             expect(layer(step, 'hull').reason).toBe('background');
         });
 
+        it('lets crew layers lead when powers are level, taking turns every 4 bars', () => {
+            const conductor = new Conductor(score);
+            conductor.shotsFired();
+            conductor.shotsFired();
+            conductor.shotsFired();
+            setAll(conductor, 4);
+            const leaders = (step: ConductorStep) => step.layers.filter(layer => layer.level > score.buildUp.background).map(layer => layer.id);
+            const steps = run(conductor, 4 * stepsPerBar + 1);
+            const first = leaders(steps[0]);
+            expect(first).toHaveLength(2);
+            expect(first).not.toContain('reactor');
+            expect(first).not.toContain('hull');
+            expect(leaders(steps[4 * stepsPerBar - 1])).toEqual(first);
+            expect(leaders(steps[4 * stepsPerBar])).not.toEqual(first);
+        });
+
         it('can be turned off, so every layer plays at its power', () => {
             const conductor = new Conductor(score, { buildUp: false });
             for (const [index, id] of layerIds.entries()) {
