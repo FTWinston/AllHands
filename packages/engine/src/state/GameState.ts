@@ -21,7 +21,7 @@ import type { Campaign } from '../campaign/Campaign';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { SceneChange } from 'common-data/features/sectors/types/SceneChange';
-import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
+import type { EncounterId, SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
 
 export class GameState extends Schema {
     @type('string') gameStatus: GameStatus = 'setup';
@@ -40,6 +40,8 @@ export class GameState extends Schema {
     sceneChangeDelay = 1100;
     /** The kind of node whose encounter is running, e.g. so the viewscreen can tell a repair station apart; null outside the encounter phase. */
     @type('string') encounterKind: SectorNodeKind | null = null;
+    /** Which encounter is running, e.g. so the viewscreen can play its song; null outside the encounter phase. */
+    @type('string') encounterId: EncounterId | null = null;
     /** What the running encounter asks of the crew, for the viewscreen to show; null outside the encounter phase, and for encounters with no objective. */
     @type(ObjectiveState) objective: ObjectiveState | null = null;
     /** How the running encounter ended, for the viewscreen to show; null while it's undecided, and outside the encounter phase. */

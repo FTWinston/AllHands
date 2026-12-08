@@ -3,10 +3,11 @@ import { bridgeBand } from './bands/bridgeBand.ui';
 import { convoyEscort } from './songs/convoyEscort.ui';
 import { ionStorm } from './songs/ionStorm.ui';
 import { shakedown } from './songs/shakedown.ui';
+import { station } from './songs/station.ui';
 
 /**
- * The bands, and the pool of songs that encounters pick from, by id.
- * An encounter that has a song of its own adds it in its own `.ui.tsx` instead.
+ * The bands, the pool of songs that encounters pick from, and the stations' song, by id.
+ * An encounter names its song in its own `.ui.tsx` (`musicChoices.encounters`), and adds it there too if it has one of its own.
  */
 export const musicUi = defineUiMusic({
     bands: {
@@ -16,5 +17,12 @@ export const musicUi = defineUiMusic({
         shakedown,
         ionStorm,
         convoyEscort,
+        station,
+    },
+    musicChoices: {
+        band: 'bridge',
+        // The calmest pool song, ramping up slowly while the crew gathers.
+        menu: 'convoyEscort',
+        station: 'station',
     },
 });

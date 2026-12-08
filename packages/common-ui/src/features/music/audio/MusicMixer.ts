@@ -163,6 +163,18 @@ export class MusicMixer {
         this.fade.gain.setTargetAtTime(1, time + 0.1, 0.05);
     }
 
+    /** Fade the whole mix out over some seconds, e.g. to stop playing. It stays silent until `resetFade`. */
+    fadeOut(seconds: number, time = this.context.currentTime) {
+        const param = this.fade.gain;
+        // Holding the fade where it is, rather than cancelling, so it doesn't jump back up first if it was already fading.
+        if (param.cancelAndHoldAtTime) {
+            param.cancelAndHoldAtTime(time);
+        } else {
+            param.cancelScheduledValues(time);
+        }
+        param.setTargetAtTime(0, time, seconds / 4);
+    }
+
     /** Play a conductor's step, starting at the given time. */
     play(step: ConductorStep, time: number) {
         const stepLength = step.duration;

@@ -1,4 +1,5 @@
 import { BalanceCheck as BalanceCheckComponent } from './balance/BalanceCheck';
+import { GameMusicPanel } from './game/GameMusicPanel';
 import { liveEncounter } from './mixer/liveEncounter';
 import { MusicMixerPanel } from './mixer/MusicMixerPanel';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -33,4 +34,10 @@ export const LiveEncounter: Story = {
 export const BalanceCheck: Story = {
     name: 'Balance Check',
     render: () => <BalanceCheckComponent />,
+};
+
+/** The music as the game plays it: the main menu's ramp, each encounter's song, the stations' song, and the endings. */
+export const GameMusic: Story = {
+    name: 'Game Music',
+    render: () => <GameMusicPanel />,
 };

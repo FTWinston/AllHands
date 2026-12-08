@@ -147,6 +147,8 @@ export interface Song {
     /** Beats per minute. */
     readonly tempo: number;
     readonly key: MusicalKey;
+    /** Whether an encounter that names no song may be given this one. Defaults to true; an encounter's own song, or a station's, sets false. */
+    readonly pool?: boolean;
     /** Changes to the band's build-up, for this song. */
     readonly buildUp?: Partial<Omit<BuildUp, 'heat'>> & { readonly heat?: Partial<BuildUp['heat']> };
     /** Encounter progress moves through these, picking the chords and melody. */

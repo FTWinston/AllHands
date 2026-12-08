@@ -9,4 +9,5 @@ export const quarantineGateUi = defineUiContent({
     cards,
     effects,
     drawings,
+    musicChoices: { encounters: { quarantineGate: 'ionStorm' } },
 });

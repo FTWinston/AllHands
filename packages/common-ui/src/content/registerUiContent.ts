@@ -24,6 +24,6 @@ export function registerUiContent(contents: readonly UiContent[]) {
             registerEffectDescriptions(content.shared.effects, content.effects);
         }
         registerShipDrawings(content.drawings);
-        registerMusic(content.bands, content.songs);
+        registerMusic(content.bands, content.songs, content.musicChoices);
     }
 }

@@ -7,4 +7,5 @@ export const standingOrdersUi = defineUiContent({
     shared: standingOrdersShared,
     effects,
     drawings,
+    musicChoices: { encounters: { standingOrders: 'shakedown' } },
 });

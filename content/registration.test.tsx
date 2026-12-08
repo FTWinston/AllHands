@@ -2,6 +2,7 @@
 import { sharedContent } from 'content/content.shared';
 import { uiContent } from 'content/content.ui';
 import { describe, expect, it } from 'vitest';
+import type { UiContent } from 'common-ui/content/UiContent';
 
 type Modules = Record<string, Record<string, unknown>>;
 
@@ -46,6 +47,32 @@ describe('UI content registration', () => {
     it.each(music)('registers $name as music in content listed in content.ui.ts', ({ value }) => {
         const registered = uiContent.flatMap(content => Object.values(value.kind === 'band' ? content.bands : content.songs));
         expect(registered).toContain(value);
+    });
+
+    const choices = Object.entries(uiModules).flatMap(([file, exports]) => Object.entries(exports)
+        .filter(([, value]) => (value as { side?: string } | null)?.side === 'ui')
+        .map(([name, value]) => ({ name: `${name} (${file})`, file, choices: (value as UiContent).musicChoices })));
+
+    it.each(choices)('only chooses registered music in $name', ({ choices }) => {
+        const bands = uiContent.flatMap(content => Object.keys(content.bands));
+        const songs = uiContent.flatMap(content => Object.keys(content.songs));
+
+        if (choices.band) {
+            expect(bands).toContain(choices.band);
+        }
+        for (const song of [choices.menu, choices.station, ...Object.values(choices.encounters ?? {})]) {
+            if (song) {
+                expect(songs).toContain(song);
+            }
+        }
+    });
+
+    it.each(choices.filter(({ file }) => /\/sectors\/[^/]+\/[^/]+\//.test(file)))('only chooses songs for its own encounter in $name', ({ file, choices }) => {
+        // An encounter's folder is named after its id.
+        const folder = file.replace(/^.*\/sectors\/[^/]+\/([^/]+)\/.*$/, '$1');
+        for (const encounterId of Object.keys(choices.encounters ?? {})) {
+            expect(encounterId).toBe(folder);
+        }
     });
 
     it('lists each piece of content once', () => {

@@ -6,6 +6,20 @@ import type { Score } from './types/ValidScore';
 
 /** Notes are queued this many seconds before they sound, so a short stall on the page doesn't make them late. */
 const lookahead = 0.15;
+/** A step queued less than this many seconds before it sounds was nearly late: the page stalled for most of the lookahead. */
+const lateMargin = 0.02;
+
+/** How well the clock has kept ahead of the music, to spot the page stalling. */
+export interface PlayerTiming {
+    /** Steps queued. */
+    steps: number;
+    /** Steps queued less than 20 ms before they sounded. */
+    late: number;
+    /** Times the page stalled for longer than the lookahead, so the music skipped ahead. */
+    skips: number;
+    /** The least time any step was queued ahead, in seconds. */
+    minLead: number;
+}
 
 /**
  * Plays a conductor's music: a clock asks it for each step a little ahead of time, and the mixer schedules that step's notes.
@@ -21,6 +35,9 @@ export class MusicPlayer {
     private sounding: ConductorStep | null = null;
     private stopTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly listeners = new Set<() => void>();
+
+    /** How well the clock has kept ahead, since the player was made. Each late step is also logged. */
+    readonly timing: PlayerTiming = { steps: 0, late: 0, skips: 0, minLead: Infinity };
 
     /** Called once the outro has finished, and the last notes have rung out. */
     onFinished: (() => void) | null = null;
@@ -91,6 +108,15 @@ export class MusicPlayer {
         this.notify();
     }
 
+    /** Stop asking for notes, and fade out whatever is still sounding over some seconds: a short time cuts it off. */
+    fadeOut(seconds: number) {
+        if (!this.currentConductor) {
+            return;
+        }
+        this.stop();
+        this.mixer.fadeOut(seconds);
+    }
+
     dispose() {
         this.stop();
         this.clock.dispose();
@@ -129,7 +155,9 @@ export class MusicPlayer {
         // If the page stalled for longer than the lookahead, skip ahead rather than playing a burst of late notes.
         const now = this.context.currentTime;
         if (this.nextStepTime < now) {
-            this.nextStepTime = now + 0.02;
+            console.warn(`Music: the page stalled, skipping ${Math.round((now - this.nextStepTime) * 1000)} ms`);
+            this.timing.skips++;
+            this.nextStepTime = now + lateMargin;
         }
 
         while (this.nextStepTime < now + lookahead) {
@@ -145,9 +173,19 @@ export class MusicPlayer {
             }
             if (!step.held) {
                 this.mixer.play(step, this.nextStepTime);
+                this.recordLead(this.nextStepTime - now);
             }
             this.queue.push({ time: this.nextStepTime, step });
             this.nextStepTime += step.duration;
+        }
+    }
+
+    private recordLead(lead: number) {
+        this.timing.steps++;
+        this.timing.minLead = Math.min(this.timing.minLead, lead);
+        if (lead < lateMargin) {
+            this.timing.late++;
+            console.warn(`Music: a step was queued only ${Math.round(lead * 1000)} ms ahead`);
         }
     }
 

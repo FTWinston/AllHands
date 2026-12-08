@@ -1,4 +1,5 @@
 import type { CardDescription } from '../features/cards/types/UICardDefinition';
+import type { MusicChoices } from '../features/music/musicRegistry';
 import type { Band, Song } from '../features/music/types/Score';
 import type { ShipDrawing, SvgComponent } from '../objects/shipDrawings';
 import type { SystemEffectDescription } from '../types/UISystemEffectDefinition';
@@ -23,12 +24,16 @@ export interface UiContent {
     readonly bands: Readonly<Record<string, Band>>;
     /** Songs, by id. An encounter names one of the pool's, or has its own. */
     readonly songs: Readonly<Record<string, Song>>;
+    /** Which band and songs the game plays where, e.g. an encounter's song. */
+    readonly musicChoices: MusicChoices;
 }
 
 /** The music some content adds: bands and songs, by id. Music only exists in the clients. */
 type Music = {
     bands?: Readonly<Record<string, Band>>;
     songs?: Readonly<Record<string, Song>>;
+    /** Which band and songs the game plays where: the menu's and stations' songs, and each encounter's, by encounter id. */
+    musicChoices?: MusicChoices;
 };
 
 /** What each of the given cards is called, and how it's described and drawn, keyed by card type. */
@@ -99,6 +104,7 @@ export function defineUiContent<TShared extends AnySharedContent>(content: { sha
         drawings: content.drawings ?? {},
         bands: content.bands ?? {},
         songs: content.songs ?? {},
+        musicChoices: content.musicChoices ?? {},
     };
 }
 
@@ -111,5 +117,6 @@ export function defineUiMusic(content: Music): UiContent {
         drawings: {},
         bands: content.bands ?? {},
         songs: content.songs ?? {},
+        musicChoices: content.musicChoices ?? {},
     };
 }

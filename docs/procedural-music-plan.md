@@ -2,13 +2,38 @@
 
 Bring the [Bridge music layers](https://claude.ai/artifact/QyCPxJdkKd9EFehQFTmqqK) prototype into the game: layered music that follows the ship during an encounter, with a Storybook mixer like the prototype's for writing and tuning it.
 
-**Status:** M1 to M4 are built: scores and `validateScore`, the `Conductor`, the `MusicPlayer`, and the Music stories (Music Mixer, Live Encounter, Balance Check), with `npm run test:music-balance`. Every decision below was agreed in a design review; see **Decisions** at the end.
+**Status:** M1 to M7 and M9 are built, and M8 picks pool songs for sector 1. M3b (alternative bands) is still to do, by ear. Every decision below was agreed in a design review; see **Decisions** at the end.
+
+- M1 to M4: scores and `validateScore`, the `Conductor`, the `MusicPlayer`, and the Music stories (Music Mixer, Live Encounter, Balance Check), with `npm run test:music-balance`.
+- M5: the engine syncs the system summaries, `musicProgress` and `encounterId`, and sends `cardPlayed` and `shipHit` with its `system`.
+- M6 and M7: `GameMusic` (common-ui `features/music/game/`) decides what plays, and game-ui's `useGameMusic` drives it from the room, with the **Music** setting.
 
 What the build settled, beyond the plan below:
 - The band's crew layers gained small `trim`s (up to 2 dB) so the balance test passes: the prototype had three points about 2 dB over the curve.
 - Pausing plays on for a beat as it fades, then holds; resuming jumps to the next bar line.
 - A failed encounter's outro holds every layer at the background level, card boosts included.
 - Music-only content uses `defineUiMusic`, as it has no shared content; any `.ui.tsx` can also add `bands` and `songs` to `defineUiContent`.
+- Content chooses what the game plays with `musicChoices`: the band, the menu's and the stations' songs (in `general/music/music.ui.ts`), and each encounter's song by its id (in the encounter's own `.ui.tsx`). A song with `pool: false`, like the stations', is never picked for an encounter that names none.
+- The music is played from above every screen (`GameMusicPlayer` in `GameUI`), not from the viewscreen, which unmounts while paused; the main menu needs it too.
+- Silence fades out over 1.2 s, except an outro that's already playing, which finishes. So an encounter's outro carries on over the warp away, and the lobby's over the sector intro.
+- The menu plays Convoy Escort, the calmest pool song. Its script raises the layers' power over two minutes, moving through the stages, with a card flourish now and then; then it wanders between stages 1 to 3, with a flourish every 25 s.
+- The station song is its own (`general/music/songs/station.ui.ts`): a soft kick and hat, the band's reactor pad and sparse bells, at reactor 2, science 1 and hull 1, the other layers silent. It ignores the station's outcome, which is set on arrival.
+- Music volume steps (off, 1 to 4) set the master volume to 0.2, 0.35, 0.55 or 0.8, defaulting to step 2. Turning it on starts the current music afresh.
+
+M9 measured the Electron viewscreen (dev tools build, Windows): the player counts each step queued less than 20 ms ahead, and each time the page stalls past the 150 ms lookahead so the music skips ahead (`allHandsMusic.player.timing`, and a console warning). Over 7¾ minutes of Slow Boat, Quiet Running and Fever Ship in combat, with dev tools open, 3,800 steps had no late steps, no skips and no long tasks (over 50 ms) on the page. The least lead was 40 ms, at the start. Stalling the page on purpose showed the margin: stalls up to 130 ms passed unheard, and 200 ms or more skipped ahead. So nothing needed changing; if a slower machine shows skips, raise the lookahead first.
+
+Sector 1's encounters (M8) each name a pool song for now. Four would be better with a song of their own:
+
+| Encounter | Song | Its own song? |
+| --- | --- | --- |
+| Toll Collectors | Shakedown | No: it is one. |
+| Dead Weight | Shakedown | No: bailiffs taking what's owed. |
+| Standing Orders | Shakedown | No. |
+| Slow Boat | Convoy Escort | No: it's an escort. |
+| Quiet Running | Convoy Escort, the calmest | Yes: stealth wants something sparse and hushed, quieter than any pool song. |
+| Last Shuttle Out | Ion Storm, the fastest | Yes: an evacuation against the clock, three lanes at once. |
+| Fever Ship | Ion Storm | Yes: a sick ship, where wrong notes could be part of the tune. |
+| The Gate That Never Closed (boss) | Ion Storm | Yes: the sector's boss, in two acts (the gate, then the boat), which `setMusicProgress` could mark. |
 
 ## What the prototype settled
 
@@ -89,13 +114,13 @@ The final band can mix and match voices per layer.
 | Card played | Not sent. | A `cardPlayed` message `{ system }`, for successful plays by crew systems during an encounter only. Reactor and hull cards never boost. |
 | Hit taken | The `shipHit` message `{ damage }`. | Add `system`. That layer stutters and takes temporary damage that fades; every hit adds heat. |
 | Shots fired | The `weaponEffect` message, type `shot`. | None. |
-| Encounter progress | None. | A synced music stage, computed on the server (see below). |
+| Encounter progress | None. | A synced music progress, 0 to 1, computed on the server (see below). |
 | Start, end, outcome | `phase`, `encounterOutcome`, `gameStatus`. | None. |
 | Paused | `gameStatus` is `paused`. | None. |
 
 ### Encounter progress
 
-The server computes progress from 0 to 1, and maps it onto the song's stage count as a synced stage number. The stage only moves forwards within an encounter, and the client changes chords only at a bar line.
+The server computes progress from 0 to 1, and syncs it. Songs are only in the clients, so the viewscreen maps it onto the song's stages: stage = min(stages − 1, floor(progress × stages)). Progress only moves forwards within an encounter, and the client changes chords only at a bar line.
 
 | Objective | Progress |
 |---|---|
@@ -106,7 +131,7 @@ The server computes progress from 0 to 1, and maps it onto the song's stage coun
 | `protect`, `recover` | Elapsed time against a soft expected duration in the encounter definition |
 | `reach` | The share of the starting distance covered; moving away doesn't take it back |
 
-An encounter can override this with `setMusicStage(n)` at its own story beats.
+An encounter can override this with `setMusicProgress(p)` at its own story beats.
 
 ### How it starts and ends
 
