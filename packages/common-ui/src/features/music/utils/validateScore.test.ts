@@ -143,6 +143,17 @@ describe('validateScore', () => {
         expect(score!.layers.find(layer => layer.id === 'science')!.rows).toMatchObject([{ firstStage: 0, lastStage: Infinity }]);
     });
 
+    it('leaves out rows meant for other sounds', () => {
+        const { score, errors } = validateScore(testBand(), testSong({
+            rows: { hull: [
+                { levels: '1+', voices: ['drums'], drum: 'kick', grid: '| x... .... .... .... |' },
+                { levels: '1+', voices: ['pluck', 'bass'], grid: '| 1... .... .... .... |' },
+            ] },
+        }));
+        expect(errors).toEqual([]);
+        expect(score!.layers.find(layer => layer.id === 'hull')!.rows).toHaveLength(2);
+    });
+
     it('reports rows a song adds that its band\'s sound can\'t play', () => {
         const result = validateScore(testBand(), testSong({ rows: { hull: [{ levels: '1', stages: '3-1', grid: '| 1--- .... .... .... |' }] } }));
         expect(result.errors).toEqual(['Song "Test song", row 1 added to Test band\'s hull (pluck): can\'t read the stages "3-1": write them like "2", "1-3" or "2+", counting from 0']);
