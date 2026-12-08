@@ -1,9 +1,8 @@
-import { uiContent } from 'content/content.ui';
 import { describe, expect, it } from 'vitest';
-import { registerUiContent } from '../../../content/registerUiContent';
 import { Conductor } from '../Conductor';
 import { MusicPlayer } from '../MusicPlayer';
 import { getBands, getSong } from '../musicRegistry';
+import { registerGameMusic } from '../scores/music';
 import { validateScore } from '../utils/validateScore';
 import { balanceProblems, formatBalance, measureBalance } from './measureBalance';
 
@@ -15,8 +14,8 @@ import { balanceProblems, formatBalance, measureBalance } from './measureBalance
 /** The song every band is measured with. */
 const referenceSong = 'shakedown';
 
-// Registered here rather than in a setup file, as that would bring in the engine's content too. The bands are listed as the tests are collected.
-registerUiContent(uiContent);
+// Registered before the tests are collected, as the bands are listed then.
+registerGameMusic();
 
 describe('music balance', () => {
     it('builds the player\'s audio graph, and plays a step', async () => {

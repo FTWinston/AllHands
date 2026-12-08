@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getEncounterSongId, getMusicChoices, getPoolSongs, getSong } from '../musicRegistry';
+import { registerGameMusic } from '../scores/music';
 import { GameMusic, progressToStage, type GameMusicPlayer } from './GameMusic';
 import type { Conductor } from '../Conductor';
+
+registerGameMusic();
 
 class FakePlayer implements GameMusicPlayer {
     conductor: Conductor | null = null;

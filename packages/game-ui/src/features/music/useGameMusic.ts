@@ -1,9 +1,9 @@
 import { useRoomState } from '@colyseus/react';
 import { isStationKind } from 'common-data/features/sectors/utils/isStationKind';
-import { GameMusic, type MusicCue } from 'common-ui/features/music/game/GameMusic';
-import { MusicPlayer } from 'common-ui/features/music/MusicPlayer';
-import { useMusicVolume } from 'common-ui/features/music/musicSettings';
 import { useEffect, useMemo, useRef } from 'react';
+import { GameMusic, type MusicCue } from './game/GameMusic';
+import { MusicPlayer } from './MusicPlayer';
+import { useMusicVolume } from './musicSettings';
 import type { Room } from '@colyseus/sdk';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';

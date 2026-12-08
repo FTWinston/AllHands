@@ -1,7 +1,7 @@
 import type { Band, Song } from './types/Score';
 
 /*
- * The bands and songs that content registers (see `registerUiContent`), by id, and which of them the game plays where.
+ * The bands and songs that are registered (see `registerGameMusic`), by id, and which of them the game plays where.
  * Registering an id again replaces it, which is how Storybook's hot reload swaps in a score that's just been saved.
  */
 

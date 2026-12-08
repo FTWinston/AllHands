@@ -1,5 +1,5 @@
-import { defineSong } from 'common-ui/features/music/types/Score';
-import { oboe, percussion } from 'content/general/music/instruments/instruments.ui';
+import { defineSong } from '../../types/Score';
+import { oboe, percussion } from '../instruments/instruments';
 
 /** Faster, in E minor, with its own hull percussion. */
 export const ionStorm = defineSong({

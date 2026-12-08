@@ -5,5 +5,4 @@ import { drawings } from './ships/quietRunningShips.ui';
 export const quietRunningUi = defineUiContent({
     shared: quietRunningShared,
     drawings,
-    musicChoices: { encounters: { quietRunning: 'convoyEscort' } },
 });

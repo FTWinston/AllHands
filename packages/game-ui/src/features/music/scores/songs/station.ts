@@ -1,5 +1,5 @@
-import { defineSong } from 'common-ui/features/music/types/Score';
-import { harp, percussion } from 'content/general/music/instruments/instruments.ui';
+import { defineSong } from '../../types/Score';
+import { harp, percussion } from '../instruments/instruments';
 
 /**
  * Docked at a station: soft percussion, the reactor's timpani and a few harp notes, slow and calm. It's not in the pool for encounters.

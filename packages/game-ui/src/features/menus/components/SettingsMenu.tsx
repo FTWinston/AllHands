@@ -1,6 +1,6 @@
-import { cycleMusicVolume, maxMusicVolume, useMusicVolume } from 'common-ui/features/music/musicSettings';
 import { toggleSoundEnabled, useSoundEnabled } from 'common-ui/features/sound/soundSettings';
 import { FC } from 'react';
+import { cycleMusicVolume, maxMusicVolume, useMusicVolume } from '../../music/musicSettings';
 import { toggleCombatLabels, toggleShakeAndFlashes, useCombatLabels, useShakeAndFlashes } from '../../viewscreen/utils/combatEffectSettings';
 import { Menu } from './Menu';
 import { MenuItem } from './MenuItem';

@@ -1,7 +1,7 @@
+import { Button } from 'common-ui/components/Button';
+import { Slider } from 'common-ui/components/Slider';
+import { ToggleButton } from 'common-ui/components/ToggleButton';
 import { FC, useEffect, useMemo, useState } from 'react';
-import { Button } from '../../../components/Button';
-import { Slider } from '../../../components/Slider';
-import { ToggleButton } from '../../../components/ToggleButton';
 import { getMixerPlayer, holdMixerPlayer, releaseMixerPlayer } from '../mixer/mixerPlayer';
 import { getEncounterSongId, getMusicChoices, getSong } from '../musicRegistry';
 import { maxMusicVolume } from '../musicSettings';

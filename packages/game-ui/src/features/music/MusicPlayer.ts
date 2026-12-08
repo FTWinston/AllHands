@@ -1,4 +1,4 @@
-import { getAudioContext } from '../sound/audio';
+import { getAudioContext } from 'common-ui/features/sound/audio';
 import { MusicMixer, type ChannelId } from './audio/MusicMixer';
 import { NoteClock } from './audio/NoteClock';
 import type { Conductor, ConductorStep } from './Conductor';

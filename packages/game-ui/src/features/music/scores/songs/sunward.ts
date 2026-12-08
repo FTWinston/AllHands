@@ -1,5 +1,5 @@
-import { defineSong, type Intensity, type PatternRow, type StageRange } from 'common-ui/features/music/types/Score';
-import { cellos } from 'content/general/music/instruments/instruments.ui';
+import { defineSong, type Intensity, type PatternRow, type StageRange } from '../../types/Score';
+import { cellos } from '../instruments/instruments';
 
 /**
  * Slow and building, in E minor, on one chord progression throughout: Em C G D, the chords of John Murphy's Adagio in D Minor (from Sunshine).

@@ -1,7 +1,7 @@
+import { Button } from 'common-ui/components/Button';
+import { RadioGroup } from 'common-ui/components/RadioGroup';
+import { classNames } from 'common-ui/utils/classNames';
 import { FC, useState, useSyncExternalStore } from 'react';
-import { Button } from '../../../components/Button';
-import { RadioGroup } from '../../../components/RadioGroup';
-import { classNames } from '../../../utils/classNames';
 import { getBand, getGameBandId, getMusicVersion, getSong, getSongs, subscribeToMusic } from '../musicRegistry';
 import { validateScore } from '../utils/validateScore';
 import styles from './BalanceCheck.module.css';

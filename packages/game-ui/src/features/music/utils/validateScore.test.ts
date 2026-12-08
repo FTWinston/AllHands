@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { getBands, getSongs } from '../musicRegistry';
+import { registerGameMusic } from '../scores/music';
 import { defineInstrument } from '../types/Instrument';
 import { defineBand, defineSong, layerIds, type Band, type LayerScore, type Song } from '../types/Score';
 import { validateScore } from './validateScore';
+
+registerGameMusic();
 
 const load = () => Promise.resolve('');
 const notes = defineInstrument({ name: 'Notes', samples: { C4: load } });

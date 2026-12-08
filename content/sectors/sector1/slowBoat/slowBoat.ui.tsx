@@ -5,5 +5,4 @@ import { slowBoatShared } from './slowBoat.shared';
 export const slowBoatUi = defineUiContent({
     shared: slowBoatShared,
     drawings,
-    musicChoices: { encounters: { slowBoat: 'convoyEscort' } },
 });

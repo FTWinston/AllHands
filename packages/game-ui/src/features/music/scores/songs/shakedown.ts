@@ -1,5 +1,5 @@
-import { defineSong } from 'common-ui/features/music/types/Score';
-import { clarinet } from 'content/general/music/instruments/instruments.ui';
+import { defineSong } from '../../types/Score';
+import { clarinet } from '../instruments/instruments';
 
 export const shakedown = defineSong({
     name: 'Shakedown',

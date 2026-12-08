@@ -1,8 +1,8 @@
+import { Button } from 'common-ui/components/Button';
+import { Slider } from 'common-ui/components/Slider';
+import crewStyles from 'common-ui/CrewColors.module.css';
+import { classNames } from 'common-ui/utils/classNames';
 import { FC, RefCallback } from 'react';
-import { Button } from '../../../components/Button';
-import { Slider } from '../../../components/Slider';
-import crewStyles from '../../../CrewColors.module.css';
-import { classNames } from '../../../utils/classNames';
 import { describeRule } from './describeRule';
 import styles from './MusicMixerPanel.module.css';
 import type { LayerStatus } from '../Conductor';

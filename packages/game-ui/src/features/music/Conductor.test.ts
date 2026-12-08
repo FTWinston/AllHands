@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Conductor, stepsPerBar, type ConductorStep } from './Conductor';
 import { getBand, getSong } from './musicRegistry';
+import { registerGameMusic } from './scores/music';
 import { defineSong, layerIds, type LayerId } from './types/Score';
 import { validateScore } from './utils/validateScore';
 import type { Score } from './types/ValidScore';
+
+registerGameMusic();
 
 function scoreFor(songId: string) {
     const { score, errors } = validateScore(getBand('orchestra')!, getSong(songId)!);

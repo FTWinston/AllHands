@@ -1,5 +1,5 @@
-import { defineSong } from 'common-ui/features/music/types/Score';
-import { flute } from 'content/general/music/instruments/instruments.ui';
+import { defineSong } from '../../types/Score';
+import { flute } from '../instruments/instruments';
 
 /** Calmer and brighter, in G major. It also builds more slowly than the band does, a level every 6 bars. */
 export const convoyEscort = defineSong({

@@ -1,9 +1,9 @@
+import { Button } from 'common-ui/components/Button';
+import { RadioGroup } from 'common-ui/components/RadioGroup';
+import { Slider } from 'common-ui/components/Slider';
+import { ToggleButton } from 'common-ui/components/ToggleButton';
+import { classNames } from 'common-ui/utils/classNames';
 import { FC, ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Button } from '../../../components/Button';
-import { RadioGroup } from '../../../components/RadioGroup';
-import { Slider } from '../../../components/Slider';
-import { ToggleButton } from '../../../components/ToggleButton';
-import { classNames } from '../../../utils/classNames';
 import { Conductor, type ConductorStep, type EncounterOutcome } from '../Conductor';
 import { getBand, getGameBandId, getMusicVersion, getSong, getSongs, subscribeToMusic } from '../musicRegistry';
 import { layerIds, type LayerId } from '../types/Score';
@@ -254,7 +254,7 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                     <p>
                         One layer per system, each a section of a recorded orchestra. Intensity follows power, held under a ceiling that builds through the encounter and rises with heat from cards,
                         hits and shots, and only the leading layers get busy (6 and 7 are card boosts). Encounter progress moves the chords and melody, and ending the
-                        encounter plays the outro. Damage swaps in the wrong notes listed on each strip. Scores are in content/general/music: save one and it plays on the next step.
+                        encounter plays the outro. Damage swaps in the wrong notes listed on each strip. Scores are in game-ui/src/features/music/scores: save one and it plays on the next step.
                     </p>
                     {children}
                 </div>

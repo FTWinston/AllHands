@@ -1,4 +1,4 @@
-import { defineInstrument, samplesFromFiles } from 'common-ui/features/music/types/Instrument';
+import { defineInstrument, samplesFromFiles } from '../../types/Instrument';
 
 /*
  * Recorded orchestral instruments, for `sampled` layers and songs' melodies. The recordings are from the Versilian Community Sample Library

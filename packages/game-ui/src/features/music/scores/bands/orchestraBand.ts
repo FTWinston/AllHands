@@ -1,5 +1,5 @@
-import { defineBand } from 'common-ui/features/music/types/Score';
-import { harp, percussion, timpani, trombone, trumpet, violins } from 'content/general/music/instruments/instruments.ui';
+import { defineBand } from '../../types/Score';
+import { harp, percussion, timpani, trombone, trumpet, violins } from '../instruments/instruments';
 
 /**
  * A recorded orchestra: timpani, harp, a solo trumpet, violins, trombones and percussion.

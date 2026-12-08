@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 
 import { GameUI } from './components/GameUI';
+import { registerGameMusic } from './features/music/scores/music';
 
 import type { ClientConfig } from 'common-data/types/ClientConfig';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
@@ -24,6 +25,7 @@ declare global {
 }
 
 registerUiContent(uiContent);
+registerGameMusic();
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <StrictMode>

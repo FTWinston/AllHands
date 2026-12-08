@@ -6,10 +6,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 /**
  * The encounter music, played by the real `MusicPlayer`, with controls standing in for the game.
- * The scores are in content/general/music: edit one while it plays, and it changes on the next step.
+ * The scores are in game-ui/src/features/music/scores: edit one while it plays, and it changes on the next step.
  */
 const meta = {
-    title: 'common-ui/features/music',
+    title: 'game-ui/features/music',
     component: MusicMixerPanel,
     parameters: {
         layout: 'fullscreen',
