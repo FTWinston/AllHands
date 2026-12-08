@@ -146,9 +146,18 @@
 .clock {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto auto;
     gap: 1em;
     align-items: center;
+}
+
+.melody {
+    display: flex;
+    gap: 0.375em;
+    align-items: center;
+    color: var(--label);
+    font-size: 0.875em;
+    white-space: nowrap;
 }
 
 .chords, .steps {

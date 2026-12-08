@@ -130,7 +130,9 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
             player?.setMuted(id, controls.layers[id].muted);
             player?.setSolo(id, controls.layers[id].solo);
         }
-    }, [controls.layers, playing]);
+        player?.setMuted('melody', controls.melody.muted);
+        player?.setSolo('melody', controls.melody.solo);
+    }, [controls.layers, controls.melody, playing]);
 
     useEffect(() => {
         const player = peekMixerPlayer();
@@ -310,6 +312,27 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                     </div>
                     <div className={styles.steps}>
                         {stepsPerBarDisplay.map(index => <i key={index} className={step?.stepInBar === index && !step.held ? styles.on : undefined} />)}
+                    </div>
+                    <div className={styles.melody}>
+                        <span>{score?.melody ? `Melody: ${score.melody.instrument.name.toLowerCase()}` : 'No melody'}</span>
+                        <Button
+                            className={controls.melody.muted ? styles.pressed : undefined}
+                            palette="grey"
+                            aria-pressed={controls.melody.muted}
+                            icon="M"
+                            ariaLabel="Mute the melody"
+                            disabled={!score?.melody}
+                            onClick={() => updateControls(controls => ({ ...controls, melody: { ...controls.melody, muted: !controls.melody.muted } }))}
+                        />
+                        <Button
+                            className={controls.melody.solo ? styles.pressed : undefined}
+                            palette="grey"
+                            aria-pressed={controls.melody.solo}
+                            icon="S"
+                            ariaLabel="Solo the melody"
+                            disabled={!score?.melody}
+                            onClick={() => updateControls(controls => ({ ...controls, melody: { ...controls.melody, solo: !controls.melody.solo } }))}
+                        />
                     </div>
                     <div className={styles.presets}>
                         <span>Presets</span>

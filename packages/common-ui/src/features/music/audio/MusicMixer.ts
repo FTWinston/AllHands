@@ -347,9 +347,8 @@ export class MusicMixer {
     private updateFaders() {
         const anySolo = [...this.channels.values()].some(channel => channel.solo);
         const time = this.context.currentTime;
-        for (const [id, channel] of this.channels) {
-            // Soloing a layer also silences the melody, which has no solo of its own.
-            const silenced = channel.muted || (anySolo && (id === 'melody' || !channel.solo));
+        for (const channel of this.channels.values()) {
+            const silenced = channel.muted || (anySolo && !channel.solo);
             channel.fader.gain.setTargetAtTime(silenced ? 0 : channel.volume, time, 0.03);
         }
     }

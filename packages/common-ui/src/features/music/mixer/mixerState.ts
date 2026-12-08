@@ -15,12 +15,15 @@ export interface MixerControls {
     readonly stage: number;
     readonly paused: boolean;
     readonly layers: { readonly [K in LayerId]: LayerControls };
+    /** The melody's channel, which can be muted and soloed like a layer's. */
+    readonly melody: Pick<LayerControls, 'muted' | 'solo'>;
 }
 
 export const initialControls: MixerControls = {
     stage: 2,
     paused: false,
     layers: Object.fromEntries(layerIds.map(id => [id, { power: 3, damage: 0, muted: false, solo: false }])) as MixerControls['layers'],
+    melody: { muted: false, solo: false },
 };
 
 export interface Preset {
