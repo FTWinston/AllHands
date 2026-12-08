@@ -66,65 +66,67 @@ export const sunward = defineSong({
             ],
         },
         {
-            // The same, then again with two of its notes an octave up.
+            // The same, then again an octave up.
             chords: 'Em C G D',
             melody: [
                 '| B4--- ---- ---- ---- | C5--- ---- ---- ---- |',
                 '| B4--- ---- ---- ---- | A4--- ---- ---- ---- |',
-                '| B5--- ---- ---- ---- | C5--- ---- ---- ---- |',
+                '| B5--- ---- ---- ---- | C6--- ---- ---- ---- |',
+                '| B5--- ---- ---- ---- | A5--- ---- ---- ---- |',
+            ],
+        },
+        {
+            // Stage 0's notes, with the C leaping up an octave on its bar's last beat, and the B over G an octave up.
+            chords: 'Em C G D',
+            melody: [
+                '| B4--- ---- ---- ---- | C5--- ---- ---- C6--- |',
                 '| B5--- ---- ---- ---- | A4--- ---- ---- ---- |',
             ],
         },
         {
-            // After the first bar, each note moves to the other octave on the bar's last beat.
+            // Octaves, and colour on top: the ninths over C and G, and a major seventh, moving on the last beat of some bars, never the first of each round of the chords.
             chords: 'Em C G D',
             melody: [
-                '| B4--- ---- ---- ---- | C5--- ---- ---- C6--- |',
-                '| B5--- ---- ---- B4--- | A4--- ---- ---- A5--- |',
-            ],
-        },
-        {
-            // The octaves, and colour on top: the ninths and a major seventh, on the last beat of each bar but the first of each round of the chords.
-            chords: 'Em C G D',
-            melody: [
-                '| B4--- ---- ---- ---- | C5--- ---- ---- D5--- |',
-                '| B5--- ---- ---- A5--- | A4--- ---- ---- E5--- |',
+                '| B4--- ---- ---- ---- | C5--- ---- ---- D6--- |',
+                '| B5--- ---- ---- A5--- | A5--- ---- ---- ---- |',
                 '| B5--- ---- ---- ---- | C6--- ---- ---- B5--- |',
                 '| B4--- ---- ---- D5--- | A5--- ---- ---- ---- |',
             ],
         },
         {
-            // Higher, and in every bar but the first of each round, two moves on the last two quavers: colour, then a step or leap towards the next bar's note.
+            // Higher, moving on the last beat of every bar but the first of each round: to colour (the ninths, a major seventh), or a leap of an octave or two.
             chords: 'Em C G D',
             melody: [
-                '| B5--- ---- ---- ---- | C6--- ---- ---- E6-D6- |',
-                '| B5--- ---- ---- A5-B4- | A5--- ---- ---- F#5-D6- |',
-                '| E6--- ---- ---- ---- | G5--- ---- ---- D6-B5- |',
-                '| D6--- ---- ---- A5-B5- | F#5--- ---- ---- A5-E6- |',
+                '| B5--- ---- ---- ---- | C6--- ---- ---- D6--- |',
+                '| B6--- ---- ---- B4--- | A5--- ---- ---- F#5--- |',
+                '| E6--- ---- ---- ---- | G5--- ---- ---- B5--- |',
+                '| D6--- ---- ---- B5--- | F#5--- ---- ---- E6--- |',
             ],
         },
     ],
 
-    // The progression once more, coming home to E minor.
+    // Stage 0's notes an octave up, through the progression once more, coming home to E minor.
     outro: {
         chords: 'Em C G D Em',
         melody: [
-            '| B5--- ---- G5--- ---- | G5--- ---- E5--- ---- |',
-            '| D5--- ---- G5--- ---- | F#5--- ---- A5--- ---- | E5--- ---- ---- ---- |',
+            '| B5--- ---- ---- ---- | C6--- ---- ---- ---- |',
+            '| B5--- ---- ---- ---- | A5--- ---- ---- ---- |',
+            '| E5--- ---- ---- ----',
         ],
     },
 
     // Added to the band's own patterns. At the same intensity, each stage hands the rhythm to another section and adds to the excitement:
-    // 0, the harp's figure under held strings; 1, the helm's pulse over the bass's 3+3+2; 2, the violins take the figure, over the reactor's stabs and a kick;
+    // 0, the harp's figure under held strings; 1, the harp's own patterns (with a pulse from intensity 3) over the bass's 3+3+2; 2, the violins take the figure, over the reactor's stabs and a kick;
     // 3, the harp turns the figure around under the trumpet's call on it, over a backbeat; 4, stage 2 again, with the trumpet's call and a fill into every fourth bar.
     replaceRows: { helm: ['0', '3'], science: ['2', '4'], tactical: '3+' },
     rows: {
         helm: [
             ...byIntensity('0', 0.42, alternating(false)),
-            { levels: '1+', stages: '1', vel: 0.42, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
-            { levels: '1+', stages: '2', vel: 0.32, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
+            // The harp's pulse waits for intensity 3, so at low intensity it plays as few notes as the figure does.
+            { levels: '3+', stages: '1', vel: 0.42, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
+            { levels: '3+', stages: '2', vel: 0.32, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
             ...byIntensity('3', 0.42, alternating(true)),
-            { levels: '1+', stages: '4', vel: 0.36, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
+            { levels: '3+', stages: '4', vel: 0.36, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
         ],
         science: [
             { levels: '1+', stages: '0-1', vel: 0.4, grid: '| 5--- ---- ---- ---- | 3--- ---- ---- ---- |' },
