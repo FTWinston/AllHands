@@ -117,6 +117,11 @@ export class MusicPlayer {
         this.mixer.fadeOut(seconds);
     }
 
+    /** Let go of the recorded instruments, so they can be freed, e.g. while the music is turned off. Starting a score loads them again. */
+    releaseRecordings() {
+        this.mixer.releaseInstruments();
+    }
+
     dispose() {
         this.stop();
         this.clock.dispose();

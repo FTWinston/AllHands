@@ -13,14 +13,12 @@ export interface LayerControls {
 
 export interface MixerControls {
     readonly stage: number;
-    readonly buildUp: boolean;
     readonly paused: boolean;
     readonly layers: { readonly [K in LayerId]: LayerControls };
 }
 
 export const initialControls: MixerControls = {
     stage: 2,
-    buildUp: true,
     paused: false,
     layers: Object.fromEntries(layerIds.map(id => [id, { power: 3, damage: 0, muted: false, solo: false }])) as MixerControls['layers'],
 };

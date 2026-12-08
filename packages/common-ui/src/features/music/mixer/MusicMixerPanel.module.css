@@ -97,7 +97,7 @@
 .heat {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
     gap: 0.75em;
     align-items: center;
     color: var(--label);
@@ -107,6 +107,12 @@
         font-family: var(--readout-font-family);
         color: var(--text);
     }
+}
+
+/* Shots fired is the main way to lift the ceiling, so it's the biggest button here. */
+.shotsButton {
+    font-size: 1.375em;
+    padding-inline: 1.25em;
 }
 
 .heatBar {

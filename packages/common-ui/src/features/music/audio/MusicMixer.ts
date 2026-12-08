@@ -52,7 +52,7 @@ export class MusicMixer {
     private readonly echo: DelayNode;
     private readonly channels = new Map<ChannelId, Channel>();
     private currentScore: Score | null = null;
-    /** Recorded instruments the scores use: loaded, or still loading. */
+    /** Recorded instruments the current score uses: loaded, or still loading. */
     private readonly instruments = new Map<Instrument, LoadedInstrument | null>();
     private readonly loading = new Set<Promise<unknown>>();
 
@@ -116,6 +116,14 @@ export class MusicMixer {
         const tempoChanged = score.tempo !== this.currentScore?.tempo;
         this.currentScore = score;
 
+        // Let go of recordings the new score doesn't use, so they can be freed. Notes already playing keep theirs until they end.
+        const used = new Set(score.layers.map(layer => layer.instrument));
+        for (const instrument of this.instruments.keys()) {
+            if (!used.has(instrument)) {
+                this.instruments.delete(instrument);
+            }
+        }
+
         for (const layer of score.layers) {
             const channel = this.channels.get(layer.id)!;
             channel.layer = layer;
@@ -135,16 +143,27 @@ export class MusicMixer {
         }
     }
 
-    /** Resolves once every recorded instrument the scores so far use has loaded (or failed to). */
+    /** Resolves once every recorded instrument the current score uses has loaded (or failed to). */
     async instrumentsLoaded() {
         await Promise.all(this.loading);
+    }
+
+    /**
+     * Let go of every loaded recording, so it can be freed: about 12 MB for the recorded orchestra.
+     * The next score applied loads what it needs again; until then, its recorded layers are silent.
+     */
+    releaseInstruments() {
+        this.instruments.clear();
     }
 
     private loadInstrument(instrument: Instrument) {
         this.instruments.set(instrument, null);
         const loading = loadInstrument(this.context, instrument)
             .then((loaded) => {
-                this.instruments.set(instrument, loaded);
+                // Unless it's been let go of while it was loading.
+                if (this.instruments.has(instrument)) {
+                    this.instruments.set(instrument, loaded);
+                }
             })
             .catch((error: unknown) => {
                 console.warn(`Couldn't load the ${instrument.name} recordings`, error);

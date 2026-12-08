@@ -9,6 +9,7 @@ class FakePlayer implements GameMusicPlayer {
     onFinished: (() => void) | null = null;
     fadedOutOver: number | null = null;
     starts = 0;
+    releases = 0;
 
     get playing() {
         return this.conductor !== null;
@@ -22,6 +23,10 @@ class FakePlayer implements GameMusicPlayer {
 
     stop() {
         this.conductor = null;
+    }
+
+    releaseRecordings() {
+        this.releases++;
     }
 
     fadeOut(seconds: number) {
@@ -141,11 +146,12 @@ describe('GameMusic', () => {
         expect(player.conductor!.ending).toBe(false);
     });
 
-    it('fades out for silence, e.g. on warping away', () => {
+    it('fades out for silence, e.g. on warping away, keeping its recordings for the next encounter', () => {
         music.setCue({ kind: 'encounter', encounterId: 'slowBoat' });
         music.setCue({ kind: 'silence' });
         expect(player.playing).toBe(false);
         expect(player.fadedOutOver).toBeGreaterThan(0.5);
+        expect(player.releases).toBe(0);
     });
 
     it('plays the outro once the encounter is decided, and finishes it even if the crew leaves', () => {
@@ -226,6 +232,7 @@ describe('GameMusic', () => {
         music.setCue({ kind: 'encounter', encounterId: 'slowBoat' });
         music.setVolume(0);
         expect(player.playing).toBe(false);
+        expect(player.releases).toBe(1);
 
         music.setCue({ kind: 'station' });
         expect(player.playing).toBe(false);

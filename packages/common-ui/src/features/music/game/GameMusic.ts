@@ -59,7 +59,7 @@ export function gameScore(songId: string | null | undefined): Score | null {
 }
 
 /** What the game's music needs of a player, so it can be tested without audio. */
-export type GameMusicPlayer = Pick<MusicPlayer, 'start' | 'stop' | 'fadeOut' | 'playing' | 'conductor'> & {
+export type GameMusicPlayer = Pick<MusicPlayer, 'start' | 'stop' | 'fadeOut' | 'releaseRecordings' | 'playing' | 'conductor'> & {
     volume: number;
     onFinished: (() => void) | null;
 };
@@ -86,7 +86,10 @@ export class GameMusic {
         return this.player?.playing ? this.player.conductor : null;
     }
 
-    /** The Music setting: 0 is off, up to 4. Turning it on starts the current cue's music afresh. */
+    /**
+     * The Music setting: 0 is off, up to 4. Turning it off lets go of any recorded instruments, so they can be freed
+     * (music merely stopping, e.g. on the map, keeps them). Turning it on starts the current cue's music afresh.
+     */
     setVolume(step: number) {
         const wasOff = this.volumeStep === 0;
         this.volumeStep = step;
@@ -94,6 +97,7 @@ export class GameMusic {
         if (step === 0) {
             this.stopMenuScript();
             this.player?.stop();
+            this.player?.releaseRecordings();
         } else if (wasOff) {
             this.startCue();
         } else if (this.player) {

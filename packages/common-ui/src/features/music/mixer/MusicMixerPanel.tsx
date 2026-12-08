@@ -32,6 +32,9 @@ interface Settings {
 /** What the mixer was set to, kept for when Storybook remounts it after a hot reload, so the music carries on as it was. */
 let savedSettings: Settings | null = null;
 
+/** How much damage each Take hit adds to its system, in percent. */
+const damagePerHit = 10;
+
 const stepsPerBarDisplay = Array.from({ length: 16 }, (_, index) => index);
 
 /**
@@ -115,7 +118,6 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
         }
         conductor.setStage(controls.stage);
         conductor.setPaused(controls.paused);
-        conductor.setBuildUp(controls.buildUp);
         for (const id of layerIds) {
             conductor.setPower(id, controls.layers[id].power);
             conductor.setDamage(id, controls.layers[id].damage / 100);
@@ -211,7 +213,7 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
             updateControls(() => initialControls);
         }
 
-        const conductor = new Conductor(score, { buildUp: startingControls.buildUp });
+        const conductor = new Conductor(score);
         conductorRef.current = conductor;
         scoreIds.current = { songId, bandId };
         conductor.setStage(startingControls.stage);
@@ -275,9 +277,6 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                     <Slider label="Master" valueText={`${volume}%`} value={volume} min={0} max={100} onValueChange={volume => setSettings(settings => ({ ...settings, volume }))} />
 
                     <div className={styles.toggles}>
-                        <ToggleButton pressed={controls.buildUp} onPressedChanged={buildUp => updateControls(controls => ({ ...controls, buildUp }))}>
-                            Build-up and heat
-                        </ToggleButton>
                         <ToggleButton pressed={controls.paused} onPressedChanged={paused => updateControls(controls => ({ ...controls, paused }))}>
                             Paused
                         </ToggleButton>
@@ -285,11 +284,11 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                     <div className={styles.ending}>
                         <Button palette="good" onClick={() => end('success')} disabled={!playing || ending}>End: success</Button>
                         <Button palette="danger" onClick={() => end('failure')} disabled={!playing || ending}>End: failure</Button>
-                        <Button palette="energy" outlined onClick={() => conductorRef.current?.shotsFired()} disabled={!playing}>Shots fired</Button>
                     </div>
 
                     <div className={styles.heat}>
-                        <span>{`Ceiling ${step ? (controls.buildUp ? step.ceiling : 'off') : '-'}`}</span>
+                        <Button palette="energy" className={styles.shotsButton} onClick={() => conductorRef.current?.shotsFired()} disabled={!playing}>Shots fired</Button>
+                        <span>{`Ceiling ${step ? step.ceiling : '-'}`}</span>
                         <div className={styles.heatBar} title="Encounter heat"><i style={{ width: `${(step?.heat ?? 0) * 100}%` }} /></div>
                         <output>{`heat ${Math.round((step?.heat ?? 0) * 100)}%`}</output>
                     </div>
@@ -356,7 +355,14 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                         }}
                         onChange={changes => updateLayer(layer.id, changes)}
                         onPlayCard={() => conductorRef.current?.playCard(layer.id)}
-                        onHit={() => conductorRef.current?.hit(layer.id)}
+                        onHit={() => {
+                            conductorRef.current?.hit(layer.id);
+                            // A hit also leaves its system more damaged, as in the game.
+                            updateControls(controls => ({
+                                ...controls,
+                                layers: { ...controls.layers, [layer.id]: { ...controls.layers[layer.id], damage: Math.min(100, controls.layers[layer.id].damage + damagePerHit) } },
+                            }));
+                        }}
                     />
                 ))}
             </main>

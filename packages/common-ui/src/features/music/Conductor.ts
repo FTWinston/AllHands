@@ -170,7 +170,7 @@ export class Conductor {
     private pauseState: 'playing' | 'fading' | 'held' = 'playing';
     private fadeUntil = -1;
 
-    private buildUpEnabled: boolean;
+    private readonly buildUpEnabled: boolean;
 
     constructor(score: Score, options: ConductorOptions = {}) {
         this.currentScore = score;
@@ -208,14 +208,6 @@ export class Conductor {
         } else {
             this.pendingScore = score;
         }
-    }
-
-    setBuildUp(enabled: boolean) {
-        this.buildUpEnabled = enabled;
-    }
-
-    get buildUp() {
-        return this.buildUpEnabled;
     }
 
     /** A layer's system's power: 0 to 5 in the game, though the mixer goes up to 7. */
