@@ -226,6 +226,146 @@ export function brass(kit: VoiceKit, destination: AudioNode, time: number, pitch
     }
 }
 
+/**
+ * A string section: three slightly detuned saws per note, each with its own drifting vibrato, through a body EQ, with a little bow noise.
+ * Long notes bow in slowly, and short ones are played spiccato. Higher intensities brighten it.
+ */
+export function strings(kit: VoiceKit, destination: AudioNode, time: number, pitches: readonly number[], length: number, velocity: number, level: number) {
+    const { context, random } = kit;
+    const short = length < 0.3;
+    const attack = short ? 0.015 : Math.min(0.35, Math.max(0.06, length * 0.25));
+    const release = short ? 0.07 : 0.3;
+    const releaseAt = time + Math.max(attack, length * (short ? 0.6 : 0.92));
+    const end = releaseAt + release * 6;
+    const peak = 0.05 * velocity * Math.min(1, 3 / pitches.length);
+
+    const output = gain(context, 0);
+    output.gain.setValueAtTime(0, time);
+    output.gain.linearRampToValueAtTime(peak, time + attack);
+    output.gain.setValueAtTime(peak, releaseAt);
+    output.gain.setTargetAtTime(0, releaseAt, release);
+
+    const highPass = filter(context, 'highpass', 160, 0.6);
+    const lowPass = filter(context, 'lowpass', 100, 0.7);
+    const cutoff = 1100 + level * 300 + velocity * 900;
+    lowPass.frequency.setValueAtTime(cutoff * 0.5, time);
+    lowPass.frequency.linearRampToValueAtTime(cutoff, time + attack * 1.5);
+    const box = filter(context, 'peaking', 450, 1);
+    box.gain.value = -4;
+    const rosin = filter(context, 'peaking', 2800, 1.2);
+    rosin.gain.value = 3;
+    lowPass.connect(highPass).connect(box).connect(rosin).connect(output).connect(destination);
+
+    let first: OscillatorNode | null = null;
+    for (const pitch of pitches) {
+        const frequency = midiToFrequency(pitch);
+        const vibrato = oscillator(context, 'sine', 4.8 + random() * 1.2, time, end);
+        for (const [detune, depth] of [[-13, 7], [0, -9], [12, 8]]) {
+            const saw = oscillator(context, 'sawtooth', frequency, time, end, detune);
+            const vibratoDepth = gain(context, 0);
+            vibratoDepth.gain.setValueAtTime(0, time);
+            vibratoDepth.gain.linearRampToValueAtTime(depth, time + 0.4);
+            vibrato.connect(vibratoDepth).connect(saw.detune);
+            saw.connect(lowPass);
+            first ??= saw;
+        }
+    }
+
+    // The bow catching the strings.
+    const bow = filter(context, 'bandpass', 2200, 0.9);
+    const bowLevel = gain(context, 0);
+    bowLevel.gain.setValueAtTime(0.06 * velocity, time);
+    bowLevel.gain.setTargetAtTime(0, time + 0.01, short ? 0.02 : 0.06);
+    noiseBurst(kit, time, time + 0.3, bow);
+    bow.connect(bowLevel).connect(output);
+
+    if (first) {
+        cleanUp(first, output);
+    }
+}
+
+/**
+ * A horn section: a saw and a triangle per note through a dark, gentle low-pass that opens as it's blown, with a late vibrato.
+ * Rounder than synth brass; harder hits and higher intensities make it brassier.
+ */
+export function horns(kit: VoiceKit, destination: AudioNode, time: number, pitches: readonly number[], length: number, velocity: number, level: number) {
+    const { context } = kit;
+    const attack = Math.min(0.12, 0.03 + length * 0.1);
+    const releaseAt = time + Math.max(attack, length * 0.9);
+    const end = releaseAt + 1;
+    const peak = 0.1 * velocity * Math.min(1, 3 / pitches.length);
+    const cutoff = 420 + level * 90 + velocity * 700;
+
+    const output = gain(context, 0);
+    output.gain.setValueAtTime(0, time);
+    output.gain.linearRampToValueAtTime(peak, time + attack);
+    output.gain.setValueAtTime(peak, releaseAt);
+    output.gain.setTargetAtTime(0, releaseAt, 0.15);
+
+    const lowPass = filter(context, 'lowpass', 100, 0.6);
+    lowPass.frequency.setValueAtTime(cutoff * 0.45, time);
+    lowPass.frequency.linearRampToValueAtTime(cutoff, time + attack + 0.05);
+    lowPass.frequency.setTargetAtTime(cutoff * 0.8, time + attack + 0.05, 0.4);
+    const warmth = filter(context, 'peaking', 380, 0.8);
+    warmth.gain.value = 3;
+    lowPass.connect(warmth).connect(output).connect(destination);
+
+    const vibrato = oscillator(context, 'sine', 5, time, end);
+    const vibratoDepth = gain(context, 0);
+    vibratoDepth.gain.setValueAtTime(0, time + 0.3);
+    vibratoDepth.gain.linearRampToValueAtTime(7, time + 0.8);
+    vibrato.connect(vibratoDepth);
+
+    let first: OscillatorNode | null = null;
+    for (const pitch of pitches) {
+        const frequency = midiToFrequency(pitch);
+        for (const [type, detune] of [['sawtooth', -5], ['triangle', 5]] as const) {
+            const source = oscillator(context, type, frequency, time, end, detune);
+            vibratoDepth.connect(source.detune);
+            source.connect(lowPass);
+            first ??= source;
+        }
+    }
+    if (first) {
+        cleanUp(first, output);
+    }
+}
+
+/** Partials of a timpani's head, relative to its note: their frequency, level and how many seconds they ring. */
+const timpaniPartials = [[1, 1, 1.4], [1.5, 0.45, 0.8], [1.99, 0.3, 0.6], [2.44, 0.16, 0.45], [2.98, 0.1, 0.35]] as const;
+
+/** A timpani: a few inharmonic partials that settle into pitch, and a felt mallet's thud. Higher intensities bring out the upper partials. */
+export function timpani(kit: VoiceKit, destination: AudioNode, time: number, pitch: number, _length: number, velocity: number, level: number) {
+    const { context } = kit;
+    const frequency = midiToFrequency(pitch);
+    const output = gain(context, 0.5 * velocity);
+    output.connect(destination);
+
+    let first: OscillatorNode | null = null;
+    timpaniPartials.forEach(([ratio, amount, ring], index) => {
+        const partial = oscillator(context, 'sine', frequency * ratio, time, time + ring * 4);
+        partial.detune.setValueAtTime(35, time);
+        partial.detune.setTargetAtTime(0, time, 0.04);
+        const partialLevel = gain(context, 0);
+        const brightness = index ? 0.6 + level * 0.1 : 1;
+        partialLevel.gain.setValueAtTime(amount * brightness, time);
+        partialLevel.gain.setTargetAtTime(0, time + 0.01, ring / 3);
+        partial.connect(partialLevel).connect(output);
+        first ??= partial;
+    });
+
+    const mallet = filter(context, 'lowpass', 900, 0.7);
+    const malletLevel = gain(context, 0);
+    malletLevel.gain.setValueAtTime(0.5, time);
+    malletLevel.gain.setTargetAtTime(0, time + 0.005, 0.015);
+    noiseBurst(kit, time, time + 0.1, mallet);
+    mallet.connect(malletLevel).connect(output);
+
+    if (first) {
+        cleanUp(first, output);
+    }
+}
+
 /** A saw with delayed vibrato, and a sub-octave once it's busier: the melody. */
 export function lead(kit: VoiceKit, destination: AudioNode, time: number, pitch: number, length: number, velocity: number, level: number) {
     const { context } = kit;

@@ -1,5 +1,5 @@
 import { layerIds, type LayerId, type VoiceType } from '../types/Score';
-import { bass, bell, brass, createGuitarAmp, createVoiceKit, drum, filter, gain, guitar, lead, pad, pluck, seededRandom, setGuitarAmpLevel, type GuitarAmp, type VoiceKit } from './voices';
+import { bass, bell, brass, horns, strings, timpani, createGuitarAmp, createVoiceKit, drum, filter, gain, guitar, lead, pad, pluck, seededRandom, setGuitarAmpLevel, type GuitarAmp, type VoiceKit } from './voices';
 import type { ConductorNote, ConductorStep, LayerStep } from '../Conductor';
 import type { Score, ValidLayer } from '../types/ValidScore';
 
@@ -115,7 +115,7 @@ export class MusicMixer {
             const channel = this.channels.get(layer.id)!;
             channel.layer = layer;
             channel.lastLevel = -1;
-            if (layer.voice === 'guitar' && !channel.amp) {
+            if ((layer.voice === 'guitar' || layer.rows.some(row => row.voice === 'guitar')) && !channel.amp) {
                 channel.amp = createGuitarAmp(this.kit, channel.input);
             }
             this.setChannelSettings(layer.id, layer);
@@ -225,7 +225,7 @@ export class MusicMixer {
         }
 
         for (const note of step.notes) {
-            this.playNote(channel, voice, note, time + note.offset * stepLength, note.length * stepLength);
+            this.playNote(channel, note.voice ?? voice, note, time + note.offset * stepLength, note.length * stepLength);
         }
     }
 
@@ -242,6 +242,15 @@ export class MusicMixer {
                 break;
             case 'brass':
                 brass(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
+                break;
+            case 'strings':
+                strings(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
+                break;
+            case 'horns':
+                horns(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
+                break;
+            case 'timpani':
+                timpani(this.kit, channel.input, time, note.pitches[0], length, note.velocity, note.level);
                 break;
             case 'guitar':
                 guitar(this.kit, channel.amp!, time, note.pitches, length, note.velocity, note.guitar ?? 'chord');

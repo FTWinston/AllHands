@@ -73,6 +73,36 @@ describe('validateScore', () => {
         expect(reactor.damage.map(rule => rule.step)).toEqual([6, 15]);
     });
 
+    it('plays strings as chords only in rows that give one', () => {
+        const { score, errors } = validateScore(testBand({
+            science: layer({
+                voice: 'strings',
+                rows: [{ levels: '1+', chord: '158', grid: '| x--- ---- ---- ---- |' }, { levels: '2+', grid: '| 5--- ---- 3--- ---- |' }],
+            }),
+        }), testSong());
+        expect(errors).toEqual([]);
+        const science = score!.layers.find(layer => layer.id === 'science')!;
+        expect(science.rows.map(row => row.chord)).toEqual([[1, 5, 8], null]);
+    });
+
+    it('plays a row on its own voice, if it names one', () => {
+        const { score, errors } = validateScore(testBand({
+            hull: layer({
+                voice: 'drums',
+                rows: [{ levels: '1+', voice: 'timpani', grid: '| 1--- ---- 5--- ---- |' }, { levels: '2+', drum: 'kick', grid: '| x... .... .... .... |' }],
+            }),
+        }), testSong());
+        expect(errors).toEqual([]);
+        expect(score!.layers.find(layer => layer.id === 'hull')!.rows.map(row => row.voice)).toEqual(['timpani', 'drums']);
+    });
+
+    it('checks a row against its own voice', () => {
+        const { errors } = validateScore(testBand({
+            tactical: layer({ voice: 'horns', rows: [{ levels: '6+', voice: 'guitar', grid: '| x--- ---- ---- ---- |' }] }),
+        }), testSong());
+        expect(errors).toEqual(['Band "Test band", layer tactical, row 1: use P, m or M for guitar, not "x"']);
+    });
+
     it('gives chords the key\'s third, unless their name says otherwise', () => {
         const { score } = validateScore(testBand(), testSong({ stages: [{ chords: 'Dm D Bb Bbm' }] }));
         expect(score!.stages[0].chords).toEqual([

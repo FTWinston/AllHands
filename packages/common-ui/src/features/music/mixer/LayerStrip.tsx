@@ -16,6 +16,9 @@ const voiceNames: Record<VoiceType, string> = {
     bell: 'FM bells',
     pad: 'Pad chords',
     brass: 'Synth brass',
+    strings: 'Strings',
+    horns: 'Horns',
+    timpani: 'Timpani',
     guitar: 'Guitar',
     drums: 'Drums',
 };
@@ -64,7 +67,7 @@ export const LayerStrip: FC<Props> = ({ layer, controls, status, playing, meterR
         <section className={classNames(styles.strip, colorClasses[layer.id])} aria-label={layer.name}>
             <header className={styles.stripHeader}>
                 <h2>{layer.name}</h2>
-                <span className={styles.voice}>{voiceNames[layer.voice]}</span>
+                <span className={styles.voice}>{[...new Set([layer.voice, ...layer.rows.map(row => row.voice)])].map(voice => voiceNames[voice]).join(' + ')}</span>
             </header>
 
             <div className={styles.meter}><i ref={meterRef} /></div>

@@ -1,4 +1,4 @@
-import { chordVoices, drumSounds, layerIds, voiceTypes, type Band, type BuildUp, type LayerId, type LayerScore, type PatternRow, type Section, type Song } from '../types/Score';
+import { chordOrNoteVoices, chordVoices, drumSounds, layerIds, voiceTypes, type Band, type BuildUp, type LayerId, type LayerScore, type PatternRow, type Section, type Song, type VoiceType } from '../types/Score';
 import { noteNameToMidi, pitchClassOf, scales } from './theory';
 import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from '../types/ValidScore';
 
@@ -205,9 +205,9 @@ function parseIntensities(levels: PatternRow['levels']) {
     return max < min ? null : { min, max, end: false };
 }
 
-const symbolsForRow = (layer: LayerScore) => layer.voice === 'drums' || chordVoices.includes(layer.voice)
+const symbolsForRow = (voice: VoiceType, playsChord: boolean) => voice === 'drums' || playsChord
     ? { pattern: /^[.\-xXo]$/, help: 'use o, x or X for hits' }
-    : layer.voice === 'guitar'
+    : voice === 'guitar'
         ? { pattern: /^[.\-PmM]$/, help: 'use P, m or M for guitar' }
         : { pattern: /^[.\-1-9M]$/, help: 'use digits 1-9 or M for notes' };
 
@@ -218,11 +218,19 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         return null;
     }
 
-    if (layer.voice === 'drums' && (!row.drum || !drumSounds.includes(row.drum))) {
+    const voice = row.voice ?? layer.voice;
+    if (!voiceTypes.includes(voice)) {
+        report(`the sound must be one of ${voiceTypes.join(', ')}`);
+        return null;
+    }
+    // Pads, brass and horns always play chords; strings only in rows that give one.
+    const playsChord = chordVoices.includes(voice) || (row.chord !== undefined && chordOrNoteVoices.includes(voice));
+
+    if (voice === 'drums' && (!row.drum || !drumSounds.includes(row.drum))) {
         report(`name the drum: ${drumSounds.join(', ')}`);
         return null;
     }
-    if (layer.voice !== 'drums' && row.drum) {
+    if (voice !== 'drums' && row.drum) {
         report('only drums play a drum');
         return null;
     }
@@ -230,8 +238,8 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         report('write the chord as its notes, like "1357"');
         return null;
     }
-    if (row.chord !== undefined && !chordVoices.includes(layer.voice)) {
-        report('only pads and brass play chords');
+    if (row.chord !== undefined && !playsChord) {
+        report('only pads, brass, horns and strings play chords');
         return null;
     }
     if (row.vel !== undefined && !(row.vel >= 0 && row.vel <= 2)) {
@@ -252,7 +260,7 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         return null;
     }
 
-    const allowed = symbolsForRow(layer);
+    const allowed = symbolsForRow(voice, playsChord);
     const wrong = steps.find(step => !allowed.pattern.test(step));
     if (wrong) {
         report(`${allowed.help}, not "${wrong}"`);
@@ -264,7 +272,8 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         velocity: row.vel ?? 0.7,
         octave: row.octave ?? 0,
         harmony: row.harmony ?? 0,
-        chord: row.chord !== undefined ? [...row.chord].map(Number) : chordVoices.includes(layer.voice) ? [1, 3, 5] : null,
+        voice,
+        chord: playsChord ? [...row.chord ?? '135'].map(Number) : null,
         drum: row.drum ?? null,
         length: steps.length,
         events: toEvents(steps),
