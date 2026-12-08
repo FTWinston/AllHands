@@ -218,11 +218,7 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         return null;
     }
 
-    const voice = row.voice ?? layer.voice;
-    if (!voiceTypes.includes(voice)) {
-        report(`the sound must be one of ${voiceTypes.join(', ')}`);
-        return null;
-    }
+    const voice = layer.voice;
     // Pads, brass and horns always play chords; strings only in rows that give one.
     const playsChord = chordVoices.includes(voice) || (row.chord !== undefined && chordOrNoteVoices.includes(voice));
 
@@ -272,7 +268,6 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         velocity: row.vel ?? 0.7,
         octave: row.octave ?? 0,
         harmony: row.harmony ?? 0,
-        voice,
         chord: playsChord ? [...row.chord ?? '135'].map(Number) : null,
         drum: row.drum ?? null,
         length: steps.length,
@@ -283,6 +278,19 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
 function validateLayer(id: LayerId, layer: LayerScore, report: (error: string) => void): ValidLayer {
     if (!voiceTypes.includes(layer.voice)) {
         report(`: the sound must be one of ${voiceTypes.join(', ')}`);
+    }
+    if (layer.voice === 'sampled' && !layer.instrument) {
+        report(': name the instrument that plays its samples');
+    }
+    if (layer.voice !== 'sampled' && layer.instrument) {
+        report(': only sampled layers play an instrument');
+    }
+    const badNotes = Object.keys(layer.instrument?.samples ?? {}).filter(note => noteNameToMidi(note) === null);
+    if (badNotes.length) {
+        report(`: the instrument's recordings need to be named for their notes, like C3 or F#4, not ${badNotes.join(', ')}`);
+    }
+    if (layer.instrument && !Object.keys(layer.instrument.samples).length) {
+        report(': the instrument has no recordings');
     }
 
     const ranges: [keyof LayerScore, number, number][] = [['pan', -1, 1], ['reverb', 0, 1], ['echo', 0, 1], ['duck', 0, 1], ['volume', 0, 4]];
@@ -328,6 +336,7 @@ function validateLayer(id: LayerId, layer: LayerScore, report: (error: string) =
     return {
         id,
         voice: layer.voice,
+        instrument: layer.instrument ?? null,
         name: layer.name ?? id[0].toUpperCase() + id.slice(1),
         octave: layer.octave ?? 0,
         pan: layer.pan ?? 0,

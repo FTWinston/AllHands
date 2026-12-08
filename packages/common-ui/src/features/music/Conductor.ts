@@ -1,4 +1,4 @@
-import { layerIds, type DrumSound, type LayerId, type VoiceType } from './types/Score';
+import { layerIds, type DrumSound, type LayerId } from './types/Score';
 import { chordNote, shiftInKey } from './utils/theory';
 import type { Chord, GridEvent, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from './types/ValidScore';
 
@@ -39,8 +39,6 @@ export interface ConductorNote {
     /** Retunes a drum hit. */
     readonly semitones?: number;
     readonly guitar?: GuitarStyle;
-    /** Plays on this voice rather than the layer's own, for a row that has one of its own. */
-    readonly voice?: VoiceType;
 }
 
 /** Silence a layer for part of a step: for a `cut` damage rule, or the stutter after a hit. */
@@ -403,10 +401,8 @@ export class Conductor {
                 : activeRules.some(rule => rule.change === 'cut') ? { close: 0, open: 0.85 } : null;
 
             const notes: ConductorNote[] = [];
-            const play = (row: ValidRow, event: GridEvent, modifiers: Modifiers) => {
-                const rowNotes = this.rowNotes(layer, row, event, chord, level, modifiers, melodyNote);
-                notes.push(...row.voice === layer.voice ? rowNotes : rowNotes.map(note => ({ ...note, voice: row.voice })));
-            };
+            const play = (row: ValidRow, event: GridEvent, modifiers: Modifiers) =>
+                notes.push(...this.rowNotes(layer, row, event, chord, level, modifiers, melodyNote));
 
             if (endBar) {
                 // End notes hold half a bar longer, so they're still ringing as the quiet bar fades them out.
@@ -529,9 +525,8 @@ export class Conductor {
         const symbol = event.symbol;
         const octaveShift = 12 * (layer.octave + row.octave);
         const root = chordNote(key, chord, 0) + octaveShift;
-        const voice = row.voice;
 
-        if (voice === 'drums') {
+        if (layer.voice === 'drums') {
             const velocity = row.velocity * drumVelocities[symbol];
             // Stuttered drum hits don't get quieter.
             return repeat(modifiers.stutter, event.length, (offset, length) =>
@@ -549,7 +544,7 @@ export class Conductor {
         // Each note, with which note of the chord it is (counted from 1), so a damage rule can move just one of them.
         const chordNotes: [number, number][] = melodyPitch !== null
             ? [[1, melodyPitch]]
-            : voice === 'guitar'
+            : layer.voice === 'guitar'
                 ? symbol === 'm' ? [[1, root], [5, root + 7]] : [[1, root], [5, root + 7], [8, root + 12]]
                 : row.chord
                     ? row.chord.map(note => [note, chordNote(key, chord, note - 1) + octaveShift])
@@ -568,12 +563,12 @@ export class Conductor {
 
         const pitches = chordNotes.map(note => note[1]);
         const velocity = row.velocity * (row.chord ? chordVelocities[symbol] : 1);
-        const guitar: GuitarStyle | undefined = voice === 'guitar' ? symbol === 'm' ? 'mute' : symbol === 'M' ? 'lead' : 'chord' : undefined;
+        const guitar: GuitarStyle | undefined = layer.voice === 'guitar' ? symbol === 'm' ? 'mute' : symbol === 'M' ? 'lead' : 'chord' : undefined;
 
         return repeat(modifiers.stutter, event.length, (offset, length, scale) => {
             const noteVelocity = velocity * scale;
             // Chords and guitars play every note as one; other rows play each note on its own, the added ones quieter.
-            if (row.chord || voice === 'guitar') {
+            if (row.chord || layer.voice === 'guitar') {
                 return [{ offset, length, velocity: noteVelocity, pitches, level, guitar }];
             }
             return pitches.map((pitch, index) => ({ offset, length, velocity: index ? noteVelocity * 0.6 : noteVelocity, pitches: [pitch], level }));

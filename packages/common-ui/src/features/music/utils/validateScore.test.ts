@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getBands, getSongs } from '../musicRegistry';
+import { defineInstrument } from '../types/Instrument';
 import { defineBand, defineSong, layerIds, type Band, type LayerScore, type Song } from '../types/Score';
 import { validateScore } from './validateScore';
 
@@ -85,22 +86,18 @@ describe('validateScore', () => {
         expect(science.rows.map(row => row.chord)).toEqual([[1, 5, 8], null]);
     });
 
-    it('plays a row on its own voice, if it names one', () => {
-        const { score, errors } = validateScore(testBand({
-            hull: layer({
-                voice: 'drums',
-                rows: [{ levels: '1+', voice: 'timpani', grid: '| 1--- ---- 5--- ---- |' }, { levels: '2+', drum: 'kick', grid: '| x... .... .... .... |' }],
-            }),
-        }), testSong());
-        expect(errors).toEqual([]);
-        expect(score!.layers.find(layer => layer.id === 'hull')!.rows.map(row => row.voice)).toEqual(['timpani', 'drums']);
-    });
-
-    it('checks a row against its own voice', () => {
+    it('needs a sampled layer\'s instrument, with recordings named for their notes', () => {
+        const load = () => Promise.resolve('');
         const { errors } = validateScore(testBand({
-            tactical: layer({ voice: 'horns', rows: [{ levels: '6+', voice: 'guitar', grid: '| x--- ---- ---- ---- |' }] }),
+            helm: layer({ voice: 'sampled' }),
+            science: layer({ voice: 'sampled', instrument: defineInstrument({ name: 'Test', samples: { C4: load, middle: load } }) }),
+            engineer: layer({ voice: 'bass', instrument: defineInstrument({ name: 'Test', samples: { C4: load } }) }),
         }), testSong());
-        expect(errors).toEqual(['Band "Test band", layer tactical, row 1: use P, m or M for guitar, not "x"']);
+        expect(errors).toEqual([
+            'Band "Test band", layer helm: name the instrument that plays its samples',
+            'Band "Test band", layer science: the instrument\'s recordings need to be named for their notes, like C3 or F#4, not middle',
+            'Band "Test band", layer engineer: only sampled layers play an instrument',
+        ]);
     });
 
     it('gives chords the key\'s third, unless their name says otherwise', () => {

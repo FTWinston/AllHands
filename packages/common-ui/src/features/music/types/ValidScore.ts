@@ -1,3 +1,4 @@
+import type { Instrument } from './Instrument';
 import type { BuildUp, DamageRule, DrumSound, LayerId, VoiceType } from './Score';
 
 /*
@@ -51,8 +52,6 @@ export interface ValidRow {
     readonly velocity: number;
     readonly octave: number;
     readonly harmony: number;
-    /** The voice this row plays on: its own, or its layer's. */
-    readonly voice: VoiceType;
     /** For rows that play chords: the chord notes that a hit plays. */
     readonly chord: readonly number[] | null;
     readonly drum: DrumSound | null;
@@ -69,6 +68,8 @@ export type ValidDamageRule = DamageRule & {
 export interface ValidLayer {
     readonly id: LayerId;
     readonly voice: VoiceType;
+    /** For `sampled` layers: the recorded instrument that plays. */
+    readonly instrument: Instrument | null;
     readonly name: string;
     readonly octave: number;
     readonly pan: number;

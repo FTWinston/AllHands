@@ -2,7 +2,7 @@ import { defineBand } from 'common-ui/features/music/types/Score';
 
 /**
  * A film score of orchestra and synth: strings, horns and timpani, over a synth arpeggio and bass.
- * An electric guitar joins the horns only when tactical is boosted. Same build-up and damage as the other bands.
+ * Same build-up and damage as the other bands.
  */
 export const hybridBand = defineBand({
     name: 'Orchestral hybrid',
@@ -67,22 +67,21 @@ export const hybridBand = defineBand({
             ],
         },
 
-        // Tactical: the horns, swelling and then calling out. Boosted, an electric guitar comes in under them.
+        // Tactical: the horns, swelling and then calling out.
         tactical: {
             voice: 'horns',
             pan: 0.15,
             reverb: 0.35,
             duck: 0.15,
-            volume: 0.45,
-            // The guitar coming in at 6 and 7 is louder still.
-            trim: [0.5, -0.5, -1.5, 0, 0, -3.5, -2.5],
+            volume: 0.69,
+            trim: [0.5, -0.5, -1, 0, 0, 1, 0],
             rows: [
                 { levels: '1', chord: '15', vel: 0.45, grid: '| x--- ---- ---- ---- |' },
                 { levels: '2', chord: '135', vel: 0.5, grid: '| x--- ---- x--- ---- |' },
                 { levels: '3-4', chord: '135', vel: 0.6, grid: '| x--- ---- ..x- x--- |' },
                 { levels: '5+', chord: '1358', vel: 0.7, grid: '| X--- ..x- x--- x-x- |' },
-                { levels: '6+', voice: 'guitar', octave: -1, vel: 0.55, grid: '| P--- ---- P--- ---- |' },
-                { levels: '7', voice: 'guitar', octave: -1, vel: 0.45, grid: '| .... ..m. .... ..mm |' },
+                { levels: '6+', chord: '58', octave: 1, vel: 0.5, grid: '| .... .... .... x-x- |' },
+                { levels: '7', chord: '135', octave: 1, vel: 0.45, grid: '| .... ..x. .... ..xx |' },
                 { levels: 'end', chord: '1358', vel: 0.8, grid: '| X--- ---- ---- ---- |' },
             ],
             damage: [
@@ -147,24 +146,21 @@ export const hybridBand = defineBand({
             ],
         },
 
-        // Hull: timpani on the chord's root and fifth, with a light kit coming in as its power rises.
+        // Hull: timpani on the chord's root and fifth, rolling as its power rises.
         hull: {
-            voice: 'drums',
+            voice: 'timpani',
+            octave: -1,
             reverb: 0.35,
             volume: 0.78,
             cards: false,
             rows: [
-                { levels: '1+', voice: 'timpani', octave: -1, vel: 0.8, grid: '| 1--- ---- ---- ---- |' },
-                { levels: '2+', voice: 'timpani', octave: -1, vel: 0.6, grid: '| .... .... 5--- ---- |' },
-                { levels: '3+', drum: 'kick', vel: 0.6, grid: '| x... .... .... .... |' },
-                { levels: '3+', drum: 'snare', vel: 0.5, grid: '| .... x... .... x... |' },
-                { levels: '4+', drum: 'hat', vel: 0.35, grid: '| x.x. x.x. x.x. x.x. |' },
-                { levels: '5+', voice: 'timpani', octave: -1, vel: 0.5, grid: '| .... .... .... 1111 |' },
-                { levels: '5+', drum: 'snare', vel: 0.3, grid: '| .... ...o .... ..o. |' },
-                { levels: '6+', drum: 'kick', grid: '| .... .... x... .... |' },
-                { levels: '7', drum: 'crash', grid: '| x... .... .... .... |' },
-                { levels: 'end', voice: 'timpani', octave: -1, vel: 0.9, grid: '| 1111 1111 1--- ---- |' },
-                { levels: 'end', drum: 'crash', grid: '| .... .... X... .... |' },
+                { levels: '1+', vel: 0.8, grid: '| 1--- ---- ---- ---- |' },
+                { levels: '2+', vel: 0.6, grid: '| .... .... 5--- ---- |' },
+                { levels: '3+', vel: 0.5, grid: '| .... ..1. .... .... |' },
+                { levels: '4', vel: 0.45, grid: '| .... .... .... ..55 |' },
+                { levels: '5+', vel: 0.5, grid: '| .... .... .... 1111 |' },
+                { levels: '6+', vel: 0.4, grid: '| ..1. ..1. ..1. .... |' },
+                { levels: 'end', vel: 0.9, grid: '| 1111 1111 1--- ---- |' },
             ],
             damage: [
                 { above: 20, beat: '2', change: 'shift', semitones: 5 },

@@ -2,7 +2,7 @@
 
 Bring the [Bridge music layers](https://claude.ai/artifact/QyCPxJdkKd9EFehQFTmqqK) prototype into the game: layered music that follows the ship during an encounter, with a Storybook mixer like the prototype's for writing and tuning it.
 
-**Status:** M1 to M7 and M9 are built, and M8 picks pool songs for sector 1. M3b (alternative bands) is still to do, by ear. Every decision below was agreed in a design review; see **Decisions** at the end.
+**Status:** M1 to M7 and M9 are built, and M8 picks pool songs for sector 1. M3b has three alternative bands to compare by ear (see **Bands are swappable**); the game still plays the Bridge band. Every decision below was agreed in a design review; see **Decisions** at the end.
 
 - M1 to M4: scores and `validateScore`, the `Conductor`, the `MusicPlayer`, and the Music stories (Music Mixer, Live Encounter, Balance Check), with `npm run test:music-balance`.
 - M5: the engine syncs the system summaries, `musicProgress` and `encounterId`, and sends `cardPlayed` and `shipHit` with its `system`.
@@ -75,7 +75,7 @@ It's split into three layers of code, so most of it can be tested without audio:
 2. **`Conductor`.** Pure state, advanced one 16th step at a time. Given the score and the current inputs (power, damage, card boosts, hits, heat, progress, paused, ending), it returns the notes for that step. It handles the ceiling and heat, the leaders and background, the stage and chord, the melody, the damage rules and the outro. Unit tested, e.g. "with tactical at power 5 and 70% damage, beat 3 is dropped" or "the ceiling reaches 3 after 8 bars".
 3. **`MusicPlayer`.** The Web Audio side:
    - the Worker clock and lookahead queue, asking the conductor for each step;
-   - the voices: bass, pluck, bell, pad, guitar, drums and lead;
+   - the voices: bass, pluck, bell, pad, brass, strings, horns, timpani, guitar, drums and lead, and `sampled`, which plays an instrument's recordings;
    - the per-layer channels (gate, duck, trim, pan, fader, sends) into the master bus (fade, voice-room dip, compressor, limiter).
 
    It plays no impact or hit sound of its own; the sound effects already do. It's checked by ear and in the story, plus a smoke test that it builds its graph.
@@ -96,6 +96,11 @@ A band is a set of voices and patterns for the six layer ids. The mixer has a ba
 - **Possibly a hybrid:** the band's rhythm section with synth leads.
 
 The final band can mix and match voices per layer.
+
+M3b built three, beside the Bridge band, all with its build-up and damage rules:
+- **Synth score** (`synthBand.ui.ts`): the 80s synth score above, with a new polysynth `brass` voice on Tactical and big drums rather than electronic ones. By ear, it sounds more like a computer game than the Bridge band does.
+- **Orchestral hybrid** (`hybridBand.ui.ts`): synthesised orchestra (new `strings`, `horns` and `timpani` voices) over the synth arpeggio and bass. Strings play chords in rows that give a `chord`, and single notes otherwise. Being synthesised, it sounds like an early-80s synth orchestra rather than a real one.
+- **Recorded orchestra** (`orchestraBand.ui.ts`): the same idea with recorded cellos, harp, horn, violins and timpani, over the synth bass. A `sampled` layer names an `Instrument` (`common-ui/features/music/types/Instrument.ts`), whose recordings are public domain, from VSCO 2 Community Edition, cut down to about 4 MB in `content/general/music/instruments/` (its README says how). They're imported `?inline`, a chunk each, as the Electron app can't fetch files, and load the first time a band that uses them plays; until then, those layers are silent.
 
 ### Songs
 

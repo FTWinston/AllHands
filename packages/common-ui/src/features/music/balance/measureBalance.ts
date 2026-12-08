@@ -61,6 +61,7 @@ export async function measureBalance(score: Score, { stage = 2, sampleRate = 441
     context.destination.channelInterpretation = 'discrete';
     const mixer = new MusicMixer(context, context.createGain(), { volume: 0.7 });
     mixer.applyScore(score);
+    await mixer.instrumentsLoaded();
 
     // Each channel's fader goes to its own channel of the render, mixed down to mono as an analyser would.
     const merger = context.createChannelMerger(measuredChannels.length);

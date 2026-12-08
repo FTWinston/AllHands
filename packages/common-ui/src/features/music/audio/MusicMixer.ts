@@ -1,6 +1,8 @@
 import { layerIds, type LayerId, type VoiceType } from '../types/Score';
-import { bass, bell, brass, horns, strings, timpani, createGuitarAmp, createVoiceKit, drum, filter, gain, guitar, lead, pad, pluck, seededRandom, setGuitarAmpLevel, type GuitarAmp, type VoiceKit } from './voices';
+import { loadInstrument, type LoadedInstrument } from './samples';
+import { bass, bell, brass, horns, sampled, strings, timpani, createGuitarAmp, createVoiceKit, drum, filter, gain, guitar, lead, pad, pluck, seededRandom, setGuitarAmpLevel, type GuitarAmp, type VoiceKit } from './voices';
 import type { ConductorNote, ConductorStep, LayerStep } from '../Conductor';
+import type { Instrument } from '../types/Instrument';
 import type { Score, ValidLayer } from '../types/ValidScore';
 
 /** The melody's own channel, which isn't a layer: it follows encounter progress rather than a system. */
@@ -50,6 +52,9 @@ export class MusicMixer {
     private readonly echo: DelayNode;
     private readonly channels = new Map<ChannelId, Channel>();
     private currentScore: Score | null = null;
+    /** Recorded instruments the scores use: loaded, or still loading. */
+    private readonly instruments = new Map<Instrument, LoadedInstrument | null>();
+    private readonly loading = new Set<Promise<unknown>>();
 
     constructor(readonly context: BaseAudioContext, destination: AudioNode, { volume = 0.7, seed = 1 } = {}) {
         this.kit = createVoiceKit(context, seed);
@@ -114,8 +119,11 @@ export class MusicMixer {
         for (const layer of score.layers) {
             const channel = this.channels.get(layer.id)!;
             channel.layer = layer;
+            if (layer.instrument && !this.instruments.has(layer.instrument)) {
+                this.loadInstrument(layer.instrument);
+            }
             channel.lastLevel = -1;
-            if ((layer.voice === 'guitar' || layer.rows.some(row => row.voice === 'guitar')) && !channel.amp) {
+            if (layer.voice === 'guitar' && !channel.amp) {
                 channel.amp = createGuitarAmp(this.kit, channel.input);
             }
             this.setChannelSettings(layer.id, layer);
@@ -125,6 +133,26 @@ export class MusicMixer {
             // The echo repeats every three steps.
             this.echo.delayTime.setTargetAtTime(60 / score.tempo / 4 * 3, this.context.currentTime, 0.1);
         }
+    }
+
+    /** Resolves once every recorded instrument the scores so far use has loaded (or failed to). */
+    async instrumentsLoaded() {
+        await Promise.all(this.loading);
+    }
+
+    private loadInstrument(instrument: Instrument) {
+        this.instruments.set(instrument, null);
+        const loading = loadInstrument(this.context, instrument)
+            .then((loaded) => {
+                this.instruments.set(instrument, loaded);
+            })
+            .catch((error: unknown) => {
+                console.warn(`Couldn't load the ${instrument.name} recordings`, error);
+            })
+            .finally(() => {
+                this.loading.delete(loading);
+            });
+        this.loading.add(loading);
     }
 
     set volume(volume: number) {
@@ -225,7 +253,7 @@ export class MusicMixer {
         }
 
         for (const note of step.notes) {
-            this.playNote(channel, note.voice ?? voice, note, time + note.offset * stepLength, note.length * stepLength);
+            this.playNote(channel, voice, note, time + note.offset * stepLength, note.length * stepLength);
         }
     }
 
@@ -261,6 +289,15 @@ export class MusicMixer {
             case 'pluck':
                 pluck(this.kit, channel.input, time, note.pitches[0], length, note.velocity, note.level);
                 break;
+            case 'sampled': {
+                const instrument = channel.layer?.instrument;
+                const loaded = instrument && this.instruments.get(instrument);
+                // Until its recordings have loaded, the layer is silent.
+                if (loaded) {
+                    sampled(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level, loaded);
+                }
+                break;
+            }
             case 'bell':
                 bell(this.kit, channel.input, time, note.pitches[0], length, note.velocity);
                 break;

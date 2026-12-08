@@ -1,3 +1,5 @@
+import type { Instrument } from './Instrument';
+
 /*
  * The music scores, as written in content/: a band, which every encounter shares, and a song for each encounter.
  * The types check their structure. Pattern grids and chords are compact strings, which `validateScore` reads and checks.
@@ -11,8 +13,8 @@ export type LayerId = typeof layerIds[number];
 /** The crew stations' layers, which card plays boost. */
 export const crewLayerIds: readonly LayerId[] = ['helm', 'tactical', 'science', 'engineer'];
 
-/** The sounds a layer can play, each synthesised in the browser. */
-export const voiceTypes = ['bass', 'pluck', 'bell', 'pad', 'brass', 'strings', 'horns', 'timpani', 'guitar', 'drums'] as const;
+/** The sounds a layer can play: each synthesised in the browser, apart from `sampled`, which plays an instrument's recordings. */
+export const voiceTypes = ['bass', 'pluck', 'bell', 'pad', 'brass', 'strings', 'horns', 'timpani', 'sampled', 'guitar', 'drums'] as const;
 
 export type VoiceType = typeof voiceTypes[number];
 
@@ -20,7 +22,7 @@ export type VoiceType = typeof voiceTypes[number];
 export const chordVoices: readonly VoiceType[] = ['pad', 'brass', 'horns'];
 
 /** The voices that play a whole chord at each hit in rows that give a `chord`, and single notes in rows that don't. */
-export const chordOrNoteVoices: readonly VoiceType[] = ['strings'];
+export const chordOrNoteVoices: readonly VoiceType[] = ['strings', 'sampled'];
 
 export const drumSounds = ['kick', 'snare', 'hat', 'open', 'tom', 'crash'] as const;
 
@@ -59,11 +61,6 @@ export interface PatternRow {
     readonly chord?: string;
     /** For drums: which drum this row plays. */
     readonly drum?: DrumSound;
-    /**
-     * Plays this row on another voice than the layer's: say, a guitar that only joins a horn layer when it's boosted,
-     * or timpani in a drum layer, which play the chord's notes.
-     */
-    readonly voice?: VoiceType;
     readonly grid: string;
 }
 
@@ -85,6 +82,8 @@ export type DamageRule = {
 
 export interface LayerScore {
     readonly voice: VoiceType;
+    /** For `sampled` layers: the recorded instrument that plays. */
+    readonly instrument?: Instrument;
     /** Shown in the mixer. Defaults to the layer's id, capitalised. */
     readonly name?: string;
     /** Octaves up or down. */

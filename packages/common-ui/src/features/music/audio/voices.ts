@@ -1,4 +1,5 @@
 import { midiToFrequency } from '../utils/theory';
+import type { LoadedInstrument } from './samples';
 import type { DrumSound } from '../types/Score';
 
 /*
@@ -361,6 +362,55 @@ export function timpani(kit: VoiceKit, destination: AudioNode, time: number, pit
     noiseBurst(kit, time, time + 0.1, mallet);
     mallet.connect(malletLevel).connect(output);
 
+    if (first) {
+        cleanUp(first, output);
+    }
+}
+
+/**
+ * Recorded notes: each pitch plays the nearest recording, sped up or slowed down to it.
+ * Sustained instruments loop for as long as the note is held, then fade; others ring out. Higher intensities and harder hits are brighter.
+ */
+export function sampled(kit: VoiceKit, destination: AudioNode, time: number, pitches: readonly number[], length: number, velocity: number, level: number, loaded: LoadedInstrument) {
+    const { context } = kit;
+    const { loopFrom, release = 0.25 } = loaded.instrument;
+    const peak = 0.5 * velocity * Math.min(1, 3 / pitches.length);
+    const output = gain(context, 0);
+    output.gain.setValueAtTime(0, time);
+    output.gain.linearRampToValueAtTime(peak, time + 0.005);
+    const lowPass = filter(context, 'lowpass', 1800 + level * 900 + velocity * 3000, 0.5);
+    lowPass.connect(output).connect(destination);
+
+    let end = time;
+    if (loopFrom !== undefined) {
+        const releaseAt = time + Math.max(0.05, length * 0.95);
+        output.gain.setValueAtTime(peak, releaseAt);
+        output.gain.setTargetAtTime(0, releaseAt, release / 3);
+        end = releaseAt + release * 2;
+    }
+
+    let first: AudioBufferSourceNode | null = null;
+    for (const pitch of pitches) {
+        let nearest = loaded.samples[0];
+        for (const sample of loaded.samples) {
+            if (Math.abs(sample.pitch - pitch) < Math.abs(nearest.pitch - pitch)) {
+                nearest = sample;
+            }
+        }
+
+        const source = context.createBufferSource();
+        source.buffer = nearest.buffer;
+        source.playbackRate.value = 2 ** ((pitch - nearest.pitch) / 12);
+        if (loopFrom !== undefined) {
+            source.loop = true;
+            source.loopStart = loopFrom;
+            source.loopEnd = nearest.buffer.duration;
+        }
+        source.connect(lowPass);
+        source.start(time);
+        source.stop(loopFrom !== undefined ? end : time + nearest.buffer.duration / source.playbackRate.value);
+        first ??= source;
+    }
     if (first) {
         cleanUp(first, output);
     }
