@@ -1,4 +1,4 @@
-import { layerIds, type DrumSound, type LayerId } from './types/Score';
+import { chordVoices, layerIds, type DrumSound, type LayerId } from './types/Score';
 import { chordNote, shiftInKey } from './utils/theory';
 import type { Chord, GridEvent, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from './types/ValidScore';
 
@@ -567,8 +567,8 @@ export class Conductor {
 
         return repeat(modifiers.stutter, event.length, (offset, length, scale) => {
             const noteVelocity = velocity * scale;
-            // Pads and guitars play every note as one; other voices play each note on its own, the added ones quieter.
-            if (layer.voice === 'pad' || layer.voice === 'guitar') {
+            // Chord voices and guitars play every note as one; other voices play each note on its own, the added ones quieter.
+            if (chordVoices.includes(layer.voice) || layer.voice === 'guitar') {
                 return [{ offset, length, velocity: noteVelocity, pitches, level, guitar }];
             }
             return pitches.map((pitch, index) => ({ offset, length, velocity: index ? noteVelocity * 0.6 : noteVelocity, pitches: [pitch], level }));

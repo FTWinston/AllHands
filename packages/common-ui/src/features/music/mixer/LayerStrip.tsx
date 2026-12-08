@@ -15,6 +15,7 @@ const voiceNames: Record<VoiceType, string> = {
     pluck: 'Pluck arpeggio',
     bell: 'FM bells',
     pad: 'Pad chords',
+    brass: 'Synth brass',
     guitar: 'Guitar',
     drums: 'Drums',
 };

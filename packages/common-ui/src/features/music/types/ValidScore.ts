@@ -51,7 +51,7 @@ export interface ValidRow {
     readonly velocity: number;
     readonly octave: number;
     readonly harmony: number;
-    /** For pads: the chord notes that a hit plays. */
+    /** For pads and brass: the chord notes that a hit plays. */
     readonly chord: readonly number[] | null;
     readonly drum: DrumSound | null;
     /** In steps: the pattern loops after this. */

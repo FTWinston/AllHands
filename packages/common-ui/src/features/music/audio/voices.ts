@@ -188,6 +188,44 @@ export function pad(kit: VoiceKit, destination: AudioNode, time: number, pitches
     }
 }
 
+/**
+ * Detuned saws for each chord note through a resonant low-pass that blares open and settles back: polysynth brass.
+ * Harder hits and higher intensities open it further.
+ */
+export function brass(kit: VoiceKit, destination: AudioNode, time: number, pitches: readonly number[], length: number, velocity: number, level: number) {
+    const { context } = kit;
+    const end = time + length + 0.6;
+    const output = gain(context, 0);
+    const lowPass = filter(context, 'lowpass', 100, 2.5);
+    const base = 320 + level * 110;
+    const peak = 0.085 * velocity * Math.min(1, 3 / pitches.length);
+    const releaseAt = time + Math.max(0.08, length * 0.9);
+
+    lowPass.frequency.setValueAtTime(base, time);
+    lowPass.frequency.linearRampToValueAtTime(base * (3 + velocity * 2.5), time + 0.07);
+    lowPass.frequency.setTargetAtTime(base * 1.7, time + 0.07, 0.25);
+    output.gain.setValueAtTime(0, time);
+    output.gain.linearRampToValueAtTime(peak, time + 0.025);
+    output.gain.setValueAtTime(peak, releaseAt);
+    output.gain.setTargetAtTime(0, releaseAt, 0.12);
+
+    let first: OscillatorNode | null = null;
+    for (const pitch of pitches) {
+        for (const detune of [-6, 6]) {
+            const saw = oscillator(context, 'sawtooth', midiToFrequency(pitch), time, end, detune);
+            // Each note scoops up into pitch, like a brass player's attack.
+            saw.detune.setValueAtTime(detune - 25, time);
+            saw.detune.linearRampToValueAtTime(detune, time + 0.05);
+            saw.connect(lowPass);
+            first ??= saw;
+        }
+    }
+    lowPass.connect(output).connect(destination);
+    if (first) {
+        cleanUp(first, output);
+    }
+}
+
 /** A saw with delayed vibrato, and a sub-octave once it's busier: the melody. */
 export function lead(kit: VoiceKit, destination: AudioNode, time: number, pitch: number, length: number, velocity: number, level: number) {
     const { context } = kit;

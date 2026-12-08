@@ -1,5 +1,5 @@
 import { layerIds, type LayerId, type VoiceType } from '../types/Score';
-import { bass, bell, createGuitarAmp, createVoiceKit, drum, filter, gain, guitar, lead, pad, pluck, seededRandom, setGuitarAmpLevel, type GuitarAmp, type VoiceKit } from './voices';
+import { bass, bell, brass, createGuitarAmp, createVoiceKit, drum, filter, gain, guitar, lead, pad, pluck, seededRandom, setGuitarAmpLevel, type GuitarAmp, type VoiceKit } from './voices';
 import type { ConductorNote, ConductorStep, LayerStep } from '../Conductor';
 import type { Score, ValidLayer } from '../types/ValidScore';
 
@@ -239,6 +239,9 @@ export class MusicMixer {
                 break;
             case 'pad':
                 pad(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
+                break;
+            case 'brass':
+                brass(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
                 break;
             case 'guitar':
                 guitar(this.kit, channel.amp!, time, note.pitches, length, note.velocity, note.guitar ?? 'chord');

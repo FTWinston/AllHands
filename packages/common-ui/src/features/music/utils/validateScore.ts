@@ -1,4 +1,4 @@
-import { drumSounds, layerIds, voiceTypes, type Band, type BuildUp, type LayerId, type LayerScore, type PatternRow, type Section, type Song } from '../types/Score';
+import { chordVoices, drumSounds, layerIds, voiceTypes, type Band, type BuildUp, type LayerId, type LayerScore, type PatternRow, type Section, type Song } from '../types/Score';
 import { noteNameToMidi, pitchClassOf, scales } from './theory';
 import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from '../types/ValidScore';
 
@@ -205,7 +205,7 @@ function parseIntensities(levels: PatternRow['levels']) {
     return max < min ? null : { min, max, end: false };
 }
 
-const symbolsForRow = (layer: LayerScore) => layer.voice === 'drums' || layer.voice === 'pad'
+const symbolsForRow = (layer: LayerScore) => layer.voice === 'drums' || chordVoices.includes(layer.voice)
     ? { pattern: /^[.\-xXo]$/, help: 'use o, x or X for hits' }
     : layer.voice === 'guitar'
         ? { pattern: /^[.\-PmM]$/, help: 'use P, m or M for guitar' }
@@ -230,8 +230,8 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         report('write the chord as its notes, like "1357"');
         return null;
     }
-    if (row.chord !== undefined && layer.voice !== 'pad') {
-        report('only pads play chords');
+    if (row.chord !== undefined && !chordVoices.includes(layer.voice)) {
+        report('only pads and brass play chords');
         return null;
     }
     if (row.vel !== undefined && !(row.vel >= 0 && row.vel <= 2)) {
@@ -264,7 +264,7 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         velocity: row.vel ?? 0.7,
         octave: row.octave ?? 0,
         harmony: row.harmony ?? 0,
-        chord: row.chord !== undefined ? [...row.chord].map(Number) : layer.voice === 'pad' ? [1, 3, 5] : null,
+        chord: row.chord !== undefined ? [...row.chord].map(Number) : chordVoices.includes(layer.voice) ? [1, 3, 5] : null,
         drum: row.drum ?? null,
         length: steps.length,
         events: toEvents(steps),

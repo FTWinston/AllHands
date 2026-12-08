@@ -1,5 +1,6 @@
 import { defineUiMusic } from 'common-ui/content/UiContent';
 import { bridgeBand } from './bands/bridgeBand.ui';
+import { synthBand } from './bands/synthBand.ui';
 import { convoyEscort } from './songs/convoyEscort.ui';
 import { ionStorm } from './songs/ionStorm.ui';
 import { shakedown } from './songs/shakedown.ui';
@@ -12,6 +13,7 @@ import { station } from './songs/station.ui';
 export const musicUi = defineUiMusic({
     bands: {
         bridge: bridgeBand,
+        synth: synthBand,
     },
     songs: {
         shakedown,
