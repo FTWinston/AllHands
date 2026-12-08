@@ -35,6 +35,8 @@ export function describeRule(rule: ValidDamageRule, voice: VoiceType) {
             return prefix + (drums ? 'hit dropped' : 'note dropped');
         case 'stutter':
             return `${prefix}stutters`;
+        case 'late':
+            return prefix + (drums ? 'hit a 16th late' : 'note a 16th late');
         case 'cut':
             return `${prefix}cuts out`;
     }

@@ -170,10 +170,11 @@ describe('Conductor', () => {
             expect(damagedStep('reactor', 3, 0.4, 6).gate).toEqual({ close: 0, open: 0.85 });
         });
 
-        it('breaks up the hull\'s rhythm, even at power 1: its downbeat stutters, then goes', () => {
-            expect(damagedStep('hull', 1, 0.1, 0).notes).toHaveLength(1);
+        it('breaks up the hull\'s rhythm, even at power 1, without losing its beat: its downbeat stutters, then stumbles', () => {
+            expect(damagedStep('hull', 1, 0.1, 0).notes.map(note => note.offset)).toEqual([0]);
             expect(damagedStep('hull', 1, 0.25, 0).notes.map(note => note.offset)).toEqual([0, 0.5, 1]);
-            expect(damagedStep('hull', 1, 0.85, 0).notes).toEqual([]);
+            // Above 80%, it's a sixteenth late too.
+            expect(damagedStep('hull', 1, 0.85, 0).notes.map(note => note.offset)).toEqual([1, 1.5, 2]);
         });
 
         it('says which rules are active, and which have a note to change', () => {

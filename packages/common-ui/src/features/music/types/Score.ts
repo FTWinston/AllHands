@@ -68,7 +68,7 @@ export interface PatternRow {
  * Above some damage, a layer plays a wrong note on one beat of every bar. Damage only ever changes notes: there are no damage audio effects.
  * - `shift` moves the note (or just one chord note, with `only`) by some semitones; on drums, it retunes the hit.
  * - `add` adds a clashing note, some semitones from the root.
- * - `drop` leaves the note out, `stutter` repeats it quickly, and `cut` silences the layer for that step.
+ * - `drop` leaves the note out, `stutter` repeats it quickly, `late` plays it a sixteenth late (a stumble), and `cut` silences the layer for that step.
  */
 export type DamageRule = {
     /** The damage, in percent, above which this applies. */
@@ -77,7 +77,7 @@ export type DamageRule = {
 } & (
     | { readonly change: 'shift'; readonly semitones: number; readonly only?: number }
     | { readonly change: 'add'; readonly semitones: number }
-    | { readonly change: 'drop' | 'stutter' | 'cut' }
+    | { readonly change: 'drop' | 'stutter' | 'late' | 'cut' }
 );
 
 export interface LayerScore {

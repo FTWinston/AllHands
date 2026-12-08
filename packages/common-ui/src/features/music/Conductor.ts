@@ -127,10 +127,12 @@ interface Modifiers {
     adds: number[];
     stutter: boolean;
     drop: boolean;
+    /** Steps late. */
+    late: number;
     semitones: number;
 }
 
-const noModifiers: Modifiers = { shifts: [], adds: [], stutter: false, drop: false, semitones: 0 };
+const noModifiers: Modifiers = { shifts: [], adds: [], stutter: false, drop: false, late: 0, semitones: 0 };
 
 const newLayerState = (): LayerState => ({
     power: 3,
@@ -394,7 +396,8 @@ export class Conductor {
 
             const notes: ConductorNote[] = [];
             const play = (row: ValidRow, event: GridEvent, modifiers: Modifiers) =>
-                notes.push(...this.rowNotes(layer, row, event, chord, level, modifiers, melodyNote));
+                notes.push(...this.rowNotes(layer, row, event, chord, level, modifiers, melodyNote)
+                    .map(note => modifiers.late ? { ...note, offset: note.offset + modifiers.late } : note));
 
             if (endBar) {
                 // End notes hold half a bar longer, so they're still ringing as the quiet bar fades them out.
@@ -645,7 +648,7 @@ export class Conductor {
 }
 
 function toModifiers(rules: readonly ValidDamageRule[]): Modifiers {
-    const modifiers: Modifiers = { shifts: [], adds: [], stutter: false, drop: false, semitones: 0 };
+    const modifiers: Modifiers = { shifts: [], adds: [], stutter: false, drop: false, late: 0, semitones: 0 };
     for (const rule of rules) {
         switch (rule.change) {
             case 'shift':
@@ -660,6 +663,9 @@ function toModifiers(rules: readonly ValidDamageRule[]): Modifiers {
                 break;
             case 'drop':
                 modifiers.drop = true;
+                break;
+            case 'late':
+                modifiers.late = 1;
                 break;
         }
     }

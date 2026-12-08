@@ -38,11 +38,13 @@ export const orchestraBand = defineBand({
                 { levels: 'end', vel: 0.9, grid: '| 1111 1111 1--- ---- |' },
             ],
             damage: [
-                { above: 20, beat: '2', change: 'shift', semitones: 5 },
-                { above: 35, beat: '3', change: 'drop' },
-                { above: 50, beat: '4', change: 'stutter' },
-                { above: 65, beat: '2+', change: 'stutter' },
-                { above: 80, beat: '3+', change: 'shift', semitones: -7 },
+                // Damage splits each lub-dub pair: its second hit goes a semitone flat, then (with the next rule on its beat) a tritone sharp.
+                // At the worst, the heartbeat flutters.
+                { above: 20, beat: '1+', change: 'shift', semitones: -1 },
+                { above: 35, beat: '3+', change: 'shift', semitones: -1 },
+                { above: 50, beat: '1+', change: 'shift', semitones: 7 },
+                { above: 65, beat: '3+', change: 'shift', semitones: 7 },
+                { above: 80, beat: '1', change: 'stutter' },
             ],
         },
 
@@ -75,7 +77,8 @@ export const orchestraBand = defineBand({
             ],
         },
 
-        // Tactical: a solo trumpet, which cuts through the rest: a held call at first, then a quicker fanfare.
+        // Tactical: a solo trumpet, which cuts through the rest: a held call at first, then a quicker fanfare,
+        // whose every other bar ends on a pair of notes with the second held.
         // It plays one note at a time, so it sounds like one trumpet rather than a section, and its damage shifts notes rather than adding them.
         // It's drier than the other sections, to sit in front of them.
         tactical: {
@@ -91,10 +94,10 @@ export const orchestraBand = defineBand({
                 { levels: '1', vel: 0.4, grid: '| 5--- ---- ---- ---- |' },
                 { levels: '2', vel: 0.5, grid: '| 5--- ---- 8--- ---- |' },
                 { levels: '3', vel: 0.55, grid: '| 5--- ---- ..5- 8--- |' },
-                { levels: '4', vel: 0.6, grid: '| 8--- ..5- 8--- 5-.. |' },
-                { levels: '5', vel: 0.65, grid: '| 8--- ..5- 8--- 9-8- |' },
-                { levels: '6', vel: 0.7, grid: '| 8--- ..5- 8--- 5.58 |' },
-                { levels: '7', vel: 0.75, grid: '| 8.88 8-5- 8.88 9-8- |' },
+                { levels: '4', vel: 0.6, grid: '| 8--- ..5- 8--- 5-.. | 8--- ..5- 8-.5 8--- |' },
+                { levels: '5', vel: 0.65, grid: '| 8--- ..5- 8--- 9-8- | 8--- ..5- 9.8- ---- |' },
+                { levels: '6', vel: 0.7, grid: '| 8--- ..5- 8--- 5.58 | 8--- ..5- 8.58 ---- |' },
+                { levels: '7', vel: 0.75, grid: '| 8.88 8-5- 8.88 9-8- | 8.88 8-5- 9.8- ---- |' },
                 { levels: 'end', vel: 0.8, grid: '| 8--- ---- ---- ---- |' },
             ],
             damage: [
@@ -134,7 +137,8 @@ export const orchestraBand = defineBand({
             ],
         },
 
-        // Engineering: the trombones, holding the bass line, then marching and galloping once it's powered up.
+        // Engineering: the trombones, holding the bass line, then marching and galloping once it's powered up,
+        // holding the last note of every other bar.
         engineer: {
             voice: 'sampled',
             instrument: trombone,
@@ -148,10 +152,10 @@ export const orchestraBand = defineBand({
             rows: [
                 { levels: '1-2', vel: 0.5, grid: '| 1--- ---- 1--- ---- |' },
                 { levels: '3', vel: 0.55, grid: '| 1--- --.. 5--- --.. |' },
-                { levels: '4', vel: 0.6, grid: '| 1-.. 1-.. 1-.. 5-.. |' },
-                { levels: '5', vel: 0.65, grid: '| 1-.1 1-.1 1-.1 5-.3 |' },
-                { levels: '6', vel: 0.7, grid: '| 1.11 1.11 1.11 5.53 |' },
-                { levels: '7', vel: 0.75, grid: '| 1.11 8.11 1.11 5353 |' },
+                { levels: '4', vel: 0.6, grid: '| 1-.. 1-.. 1-.. 5-.. | 1-.. 1-.. 1-.. 5--- |' },
+                { levels: '5', vel: 0.65, grid: '| 1-.1 1-.1 1-.1 5-.3 | 1-.1 1-.1 1-.1 5--- |' },
+                { levels: '6', vel: 0.7, grid: '| 1.11 1.11 1.11 5.53 | 1.11 1.11 5.53 1--- |' },
+                { levels: '7', vel: 0.75, grid: '| 1.11 8.11 1.11 5353 | 1.11 8.11 5353 1--- |' },
                 { levels: 'end', vel: 0.8, grid: '| 1--- ---- ---- ---- |' },
             ],
             damage: [
@@ -185,12 +189,12 @@ export const orchestraBand = defineBand({
                 { levels: 'end', drum: 'crash', grid: '| X... .... .... .... |' },
             ],
             damage: [
-                // Percussion's damage is all rhythm, on hits it plays even at low power: it stutters, then loses beats, then its pulse.
+                // Percussion's damage is all rhythm, on hits it plays even at low power: it stutters, then stumbles, but never loses its beat.
                 { above: 20, beat: '1', change: 'stutter' },
-                { above: 35, beat: '3', change: 'drop' },
+                { above: 35, beat: '3', change: 'late' },
                 { above: 50, beat: '2', change: 'stutter' },
-                { above: 65, beat: '4', change: 'drop' },
-                { above: 80, beat: '1', change: 'drop' },
+                { above: 65, beat: '4', change: 'late' },
+                { above: 80, beat: '1', change: 'late' },
             ],
         },
     },

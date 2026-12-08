@@ -169,12 +169,12 @@ export const synthBand = defineBand({
                 { levels: 'end', drum: 'crash', grid: '| X... .... .... .... |' },
             ],
             damage: [
-                // Percussion's damage is all rhythm, on hits it plays even at low power: it stutters, then loses beats, then its pulse.
+                // Percussion's damage is all rhythm, on hits it plays even at low power: it stutters, then stumbles, but never loses its beat.
                 { above: 20, beat: '1', change: 'stutter' },
-                { above: 35, beat: '3', change: 'drop' },
+                { above: 35, beat: '3', change: 'late' },
                 { above: 50, beat: '2', change: 'stutter' },
-                { above: 65, beat: '4', change: 'drop' },
-                { above: 80, beat: '1', change: 'drop' },
+                { above: 65, beat: '4', change: 'late' },
+                { above: 80, beat: '1', change: 'late' },
             ],
         },
     },
