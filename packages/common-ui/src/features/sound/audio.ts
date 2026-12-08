@@ -89,6 +89,18 @@ export function isAudioRunning() {
     return context?.state === 'running';
 }
 
+/**
+ * The audio context, whether or not sound effects are enabled, creating it if need be: for music, which has its own output and volume.
+ * It only runs once the browser lets audio start, on a tap or key press. Null where there's no Web Audio.
+ */
+export function getAudioContext(): AudioContext | null {
+    if (typeof AudioContext === 'undefined') {
+        return null;
+    }
+    unlock();
+    return context;
+}
+
 /** The audio context and its output, if sound is enabled and the browser has let audio start. */
 export function getAudioOutput(): { context: AudioContext; output: GainNode } | null {
     if (!context || !output || context.state !== 'running' || !isSoundEnabled()) {

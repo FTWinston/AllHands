@@ -4,7 +4,7 @@ Everything the game is played with, as opposed to how it's played: cards, status
 Each content folder holds one piece of the game, and everything that piece needs, for every part of the game.
 
 - `systems/<system>/` – one ship system's module (`engineer`, `helm`, `hull`, `reactor`, `science`, `tactical`): its cards, and the status effects they cause. Science's deflector cards have a module of their own, `systems/science/deflectors/`.
-- `general/` – status effects that the engine itself causes, ship designs used by more than one encounter (`general/ships/`, with their drawings), ship drawings that no design uses yet (`general/appearances/`), and the placeholder encounters. `general.<part>.ts` lists its pieces.
+- `general/` – status effects that the engine itself causes, ship designs used by more than one encounter (`general/ships/`, with their drawings), ship drawings that no design uses yet (`general/appearances/`), the placeholder encounters, and the music: its bands and the pool of songs that encounters pick from (`general/music/`, UI only, put together by `defineUiMusic`; an encounter's own song goes in its `.ui.tsx`'s `songs`). `general.<part>.ts` lists its pieces.
 - `sectors/sector<n>/` – one sector: `sector.engine.ts` has its theme, and `sector.<part>.ts` lists its content. Each encounter has a module of its own inside it, with anything that only it uses.
 
 Something a second encounter needs moves out of the first one's folder, to `general/` or `systems/`: no encounter's folder imports from another's.

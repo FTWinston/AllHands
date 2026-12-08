@@ -1,0 +1,321 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { Conductor, stepsPerBar, type ConductorStep } from './Conductor';
+import { getBand, getSong } from './musicRegistry';
+import { layerIds, type LayerId } from './types/Score';
+import { validateScore } from './utils/validateScore';
+import type { Score } from './types/ValidScore';
+
+function scoreFor(songId: string) {
+    const { score, errors } = validateScore(getBand('bridge')!, getSong(songId)!);
+    expect(errors).toEqual([]);
+    return score!;
+}
+
+function run(conductor: Conductor, steps: number) {
+    const results: ConductorStep[] = [];
+    for (let i = 0; i < steps; i++) {
+        results.push(conductor.step());
+    }
+    return results;
+}
+
+const layer = (step: ConductorStep, id: LayerId) => step.layers.find(layer => layer.id === id)!;
+const levels = (step: ConductorStep) => Object.fromEntries(step.layers.map(layer => [layer.id, layer.level]));
+
+function setAll(conductor: Conductor, power: number) {
+    for (const id of layerIds) {
+        conductor.setPower(id, power);
+    }
+}
+
+describe('Conductor', () => {
+    let score: Score;
+
+    beforeEach(() => {
+        score = scoreFor('shakedown');
+    });
+
+    describe('build-up', () => {
+        it('raises the ceiling a level every 4 bars, up to 3', () => {
+            const conductor = new Conductor(score);
+            setAll(conductor, 5);
+            const steps = run(conductor, 12 * stepsPerBar);
+            const ceilingAtBar = (bar: number) => steps[bar * stepsPerBar].ceiling;
+            expect([0, 3, 4, 7, 8, 11].map(ceilingAtBar)).toEqual([1, 1, 2, 2, 3, 3]);
+        });
+
+        it('holds each layer under the ceiling', () => {
+            const conductor = new Conductor(score);
+            setAll(conductor, 5);
+            expect(Object.values(levels(conductor.step()))).toEqual([1, 1, 1, 1, 1, 1]);
+            expect(layer(conductor.step(), 'helm').reason).toBe('ceiling');
+        });
+
+        it('lifts the ceiling with heat, which fades', () => {
+            const conductor = new Conductor(score);
+            setAll(conductor, 5);
+            conductor.shotsFired();
+            conductor.shotsFired();
+            const [first] = run(conductor, 1);
+            expect(first.heat).toBeCloseTo(0.7);
+            expect(first.ceiling).toBe(5);
+
+            // 15 seconds of steps later, the heat has faded to about a third.
+            const later = run(conductor, Math.round(15 / conductor.stepDuration)).at(-1)!;
+            expect(later.heat).toBeCloseTo(0.7 / Math.E, 1);
+            expect(later.ceiling).toBe(2);
+        });
+
+        it('lets only the two highest layers above the background level', () => {
+            const conductor = new Conductor(score);
+            conductor.shotsFired();
+            conductor.shotsFired();
+            conductor.shotsFired();
+            setAll(conductor, 2);
+            conductor.setPower('tactical', 5);
+            conductor.setPower('science', 4);
+            conductor.setPower('hull', 3);
+            const step = conductor.step();
+            expect(levels(step)).toEqual({ reactor: 2, helm: 2, tactical: 5, science: 4, engineer: 2, hull: 2 });
+            expect(layer(step, 'hull').reason).toBe('background');
+        });
+
+        it('can be turned off, so every layer plays at its power', () => {
+            const conductor = new Conductor(score, { buildUp: false });
+            for (const [index, id] of layerIds.entries()) {
+                conductor.setPower(id, index + 1);
+            }
+            expect(levels(conductor.step())).toEqual({ reactor: 1, helm: 2, tactical: 3, science: 4, engineer: 5, hull: 6 });
+        });
+    });
+
+    describe('cards', () => {
+        it('boost a crew layer two levels for a bar from the next beat, past the ceiling and background, with a flourish', () => {
+            const conductor = new Conductor(score);
+            setAll(conductor, 3);
+            run(conductor, 2);
+            expect(conductor.playCard('science')).toBe(true);
+
+            const steps = run(conductor, 20);
+            // The card's heat lifts the ceiling to 2. Steps 2 and 3 aren't boosted yet; the next beat is step 4.
+            expect(layer(steps[1], 'science').level).toBe(2);
+            expect(layer(steps[2], 'science')).toMatchObject({ level: 4, reason: 'card' });
+            expect(layer(steps[17], 'science').level).toBe(4);
+            expect(layer(steps[18], 'science').level).toBe(2);
+
+            const flourish = layer(steps[2], 'science').notes;
+            expect(flourish.map(note => note.offset)).toEqual(expect.arrayContaining([0, 0.5, 1, 1.5]));
+            expect(steps[2].heat).toBeCloseTo(0.15, 1);
+        });
+
+        it('don\'t boost the reactor or hull', () => {
+            const conductor = new Conductor(score);
+            expect(conductor.playCard('reactor')).toBe(false);
+            expect(conductor.playCard('hull')).toBe(false);
+            expect(conductor.heat).toBe(0);
+        });
+    });
+
+    describe('damage', () => {
+        function damagedStep(id: LayerId, power: number, damage: number, stepInBar: number) {
+            const conductor = new Conductor(score, { buildUp: false });
+            setAll(conductor, 0);
+            conductor.setPower(id, power);
+            conductor.setDamage(id, damage);
+            return layer(run(conductor, stepInBar + 1)[stepInBar], id);
+        }
+
+        it('drops beat 3 of tactical at power 5 and 70% damage', () => {
+            expect(damagedStep('tactical', 5, 0.6, 8).notes).not.toEqual([]);
+            expect(damagedStep('tactical', 5, 0.7, 8).notes).toEqual([]);
+        });
+
+        it('shifts helm\'s note on beat 1+ up a semitone above 35% damage', () => {
+            const clean = damagedStep('helm', 3, 0.3, 2).notes[0].pitches[0];
+            expect(damagedStep('helm', 3, 0.4, 2).notes[0].pitches[0]).toBe(clean + 1);
+        });
+
+        it('shifts only the fifth of the reactor\'s chord, with "only 5"', () => {
+            const clean = damagedStep('reactor', 1, 0, 0).notes[0].pitches;
+            const damaged = damagedStep('reactor', 1, 0.85, 0).notes[0].pitches;
+            // Above 80% the fifth goes down a semitone; above 20% and 50% two clashing notes are added over the root.
+            expect(damaged.slice(0, 3)).toEqual([clean[0], clean[1], clean[2] - 1]);
+            expect(damaged.slice(3)).toEqual([clean[0] + 1, clean[0] + 6]);
+        });
+
+        it('stutters helm\'s beat 4 above 50% damage', () => {
+            const notes = damagedStep('helm', 3, 0.55, 12).notes;
+            expect(notes.map(note => note.offset)).toEqual([0, 0.5, 1]);
+            expect(notes[0].velocity).toBeCloseTo(0.45 * 0.85);
+        });
+
+        it('cuts the reactor out on beat 2+ above 35% damage', () => {
+            expect(damagedStep('reactor', 3, 0.3, 6).gate).toBeNull();
+            expect(damagedStep('reactor', 3, 0.4, 6).gate).toEqual({ close: 0, open: 0.85 });
+        });
+
+        it('retunes a drum hit', () => {
+            expect(damagedStep('hull', 1, 0.25, 4).notes).toEqual([]);
+            const conductor = new Conductor(score, { buildUp: false });
+            setAll(conductor, 0);
+            conductor.setPower('hull', 3);
+            conductor.setDamage('hull', 0.25);
+            const snare = layer(run(conductor, 5)[4], 'hull').notes;
+            expect(snare).toMatchObject([{ drum: 'snare', semitones: 5 }]);
+        });
+
+        it('says which rules are active, and which have a note to change', () => {
+            const status = damagedStep('helm', 1, 0.6, 0);
+            expect(status.activeRules).toEqual([true, true, true, false, false]);
+            // At intensity 1, helm only plays on beats 1 and 3.
+            expect(status.rulesWithNotes).toEqual([true, false, false, false, true]);
+        });
+    });
+
+    describe('hits', () => {
+        it('stutter the hit layer for a beat from the next one, with temporary damage that fades, and add heat', () => {
+            const conductor = new Conductor(score, { buildUp: true });
+            setAll(conductor, 3);
+            run(conductor, 1);
+            conductor.hit('engineer');
+
+            const steps = run(conductor, 40);
+            expect(layer(steps[2], 'engineer').gate).toBeNull();
+            expect(steps.slice(3, 7).map(step => layer(step, 'engineer').gate)).toEqual(Array(4).fill({ close: 0.5, open: 1 }));
+            expect(layer(steps[7], 'engineer').gate).toBeNull();
+
+            expect(layer(steps[0], 'engineer').damage).toBeCloseTo(60);
+            expect(layer(steps[39], 'engineer').damage).toBeLessThan(5);
+            expect(steps[0].heat).toBeCloseTo(0.3);
+        });
+
+        it('play no impact of their own: only the hit layer changes, through its damage rules', () => {
+            const conductor = new Conductor(score, { buildUp: false });
+            const unhit = new Conductor(score, { buildUp: false });
+            run(conductor, 1);
+            run(unhit, 1);
+            conductor.hit('helm');
+            const notes = (steps: ConductorStep[]) => steps.flatMap(step => [...step.melody, ...step.layers.filter(layer => layer.id !== 'helm').flatMap(layer => layer.notes)]);
+            expect(notes(run(conductor, 8))).toEqual(notes(run(unhit, 8)));
+        });
+    });
+
+    describe('progress', () => {
+        it('changes chords and melody only at a bar line', () => {
+            const conductor = new Conductor(score);
+            const [first] = run(conductor, 4);
+            expect(first.chords).toEqual(['Dm', 'Dm', 'Dm', 'Dm']);
+            expect(first.melody).toEqual([]);
+
+            conductor.setStage(2);
+            const steps = run(conductor, 16);
+            expect(steps[11].stage).toBe(0);
+            expect(steps[12]).toMatchObject({ stage: 2, chords: ['Dm', 'Bb', 'F', 'C'], chordIndex: 1, stepInBar: 0 });
+        });
+
+        it('plays the stage\'s melody, adding a harmony at the later stages', () => {
+            const conductor = new Conductor(score);
+            conductor.setStage(4);
+            const [first] = run(conductor, 1);
+            expect(first.melody.map(note => note.pitches[0])).toEqual([74, 70]);
+        });
+
+        it('holds at the last stage', () => {
+            const conductor = new Conductor(score);
+            conductor.setStage(20);
+            expect(conductor.step().stage).toBe(4);
+        });
+    });
+
+    describe('the outro', () => {
+        function endedAt(conductor: Conductor, steps: number) {
+            run(conductor, steps);
+            conductor.end('success');
+            return run(conductor, 6 * stepsPerBar);
+        }
+
+        it('starts at the next bar, with its own chords, then plays only end rows in its last bar', () => {
+            const conductor = new Conductor(score, { buildUp: false });
+            setAll(conductor, 5);
+            const steps = endedAt(conductor, 5);
+            expect(steps[10].inOutro).toBe(false);
+            expect(steps[11]).toMatchObject({ inOutro: true, chords: ['Bb', 'C', 'D'], chordIndex: 0 });
+
+            const lastBar = steps.slice(11 + 2 * stepsPerBar, 11 + 3 * stepsPerBar);
+            const notes = lastBar.flatMap((step, offset) => step.layers.flatMap(layer => layer.notes.map(note => ({ id: layer.id, offset, note }))));
+            // Each layer's end row: e.g. engineering's held root, half a bar longer than written.
+            expect(notes.filter(note => note.id === 'engineer')).toMatchObject([{ offset: 0, note: { length: 24 } }]);
+            expect(notes.filter(note => note.id === 'helm').map(note => note.offset)).toEqual([0, 2, 4, 6]);
+        });
+
+        it('then fades out over a quiet bar, and finishes', () => {
+            const conductor = new Conductor(score);
+            const steps = endedAt(conductor, 16);
+            const quietBar = steps.slice(3 * stepsPerBar, 4 * stepsPerBar);
+            expect(quietBar[0].fade).toBe('end');
+            expect(quietBar.every(step => step.layers.every(layer => !layer.notes.length) && !step.finished)).toBe(true);
+            expect(steps[4 * stepsPerBar].finished).toBe(true);
+            expect(conductor.finished).toBe(true);
+        });
+
+        it('holds every layer at the background level after a failure', () => {
+            const conductor = new Conductor(score, { buildUp: false });
+            setAll(conductor, 5);
+            run(conductor, 16);
+            conductor.end('failure');
+            const [step] = run(conductor, 1);
+            expect(Object.values(levels(step))).toEqual([2, 2, 2, 2, 2, 2]);
+            expect(layer(step, 'tactical').reason).toBe('outro');
+        });
+
+        it('ignores cards once it has started', () => {
+            const conductor = new Conductor(score);
+            conductor.end('success');
+            expect(conductor.playCard('helm')).toBe(false);
+        });
+    });
+
+    describe('pausing', () => {
+        it('fades out over a beat, holds its place and the heat, then resumes at the next bar', () => {
+            const conductor = new Conductor(score);
+            setAll(conductor, 3);
+            run(conductor, 5);
+            conductor.shotsFired();
+            conductor.setPaused(true);
+
+            const fading = run(conductor, 4);
+            expect(fading[0]).toMatchObject({ fade: 'pause', position: 5, held: false });
+            expect(fading[3].position).toBe(8);
+
+            const held = run(conductor, 50);
+            expect(held.every(step => step.held && step.position === 9 && !step.layers.some(layer => layer.notes.length))).toBe(true);
+            const heat = conductor.heat;
+            expect(heat).toBeGreaterThan(0.3);
+
+            conductor.setPaused(false);
+            const [resumed] = run(conductor, 1);
+            expect(resumed).toMatchObject({ fade: 'resume', position: 16, held: false, stepInBar: 0 });
+            expect(resumed.heat).toBe(heat);
+        });
+    });
+
+    describe('changing song', () => {
+        it('waits for the next bar, then starts the build-up over', () => {
+            const conductor = new Conductor(score);
+            setAll(conductor, 5);
+            run(conductor, 8 * stepsPerBar + 3);
+            conductor.changeSong(scoreFor('ionStorm'));
+            const steps = run(conductor, 14);
+            expect(steps[12]).toMatchObject({ ceiling: 3, chords: ['Dm', 'Dm', 'Dm', 'Dm'] });
+            expect(steps[13]).toMatchObject({ ceiling: 1, chords: ['Em', 'Em', 'Em', 'Em'], chordIndex: 0 });
+            expect(conductor.stepDuration).toBeCloseTo(60 / 118 / 4);
+        });
+
+        it('swaps a hot-reloaded score in straight away', () => {
+            const conductor = new Conductor(score);
+            run(conductor, 3);
+            conductor.setScore({ ...score, tempo: 120 });
+            expect(conductor.step().duration).toBeCloseTo(60 / 120 / 4);
+        });
+    });
+});

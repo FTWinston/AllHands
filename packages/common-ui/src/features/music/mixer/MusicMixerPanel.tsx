@@ -1,0 +1,420 @@
+import { FC, ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Button } from '../../../components/Button';
+import { RadioGroup } from '../../../components/RadioGroup';
+import { Slider } from '../../../components/Slider';
+import { ToggleButton } from '../../../components/ToggleButton';
+import { classNames } from '../../../utils/classNames';
+import { Conductor, type ConductorStep, type EncounterOutcome } from '../Conductor';
+import { getBand, getBands, getMusicVersion, getSong, getSongs, subscribeToMusic } from '../musicRegistry';
+import { layerIds, type LayerId } from '../types/Score';
+import { validateScore } from '../utils/validateScore';
+import { LayerStrip } from './LayerStrip';
+import { getMixerPlayer, holdMixerPlayer, peekMixerPlayer, releaseMixerPlayer } from './mixerPlayer';
+import { applyEvent, applyPreset, initialControls, presets, type LayerControls, type MixerControls, type TimelineEvent } from './mixerState';
+import styles from './MusicMixerPanel.module.css';
+import type { MusicPlayer } from '../MusicPlayer';
+import type { Score } from '../types/ValidScore';
+
+type Props = {
+    /** Plays these events as it goes, rather than waiting for the sliders, to hear a whole encounter hands-free. */
+    timeline?: readonly TimelineEvent[];
+    initialSong?: string;
+    children?: ReactNode;
+};
+
+interface Settings {
+    songId: string;
+    bandId: string;
+    volume: number;
+    controls: MixerControls;
+}
+
+/** What the mixer was set to, kept for when Storybook remounts it after a hot reload, so the music carries on as it was. */
+let savedSettings: Settings | null = null;
+
+const stepsPerBarDisplay = Array.from({ length: 16 }, (_, index) => index);
+
+/**
+ * The music mixer: the real `MusicPlayer`, with sliders and buttons standing in for the game.
+ * Scores are edited in content/; saving one swaps it in on the next step, without stopping.
+ */
+export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown', children }) => {
+    // A hot reload registers the changed band or song again, which re-renders this, and validation picks the new one up.
+    useSyncExternalStore(subscribeToMusic, getMusicVersion);
+    const [settings, setSettings] = useState<Settings>(() => savedSettings ?? {
+        songId: initialSong,
+        bandId: getBands()[0]?.[0] ?? '',
+        volume: 70,
+        controls: initialControls,
+    });
+    const { songId, bandId, volume, controls } = settings;
+
+    const band = getBand(bandId);
+    const song = getSong(songId);
+    const validation = useMemo(() => band && song ? validateScore(band, song) : null, [band, song]);
+    const [score, setScore] = useState<Score | null>(() => peekMixerPlayer()?.conductor?.score ?? validation?.score ?? null);
+
+    const [playing, setPlaying] = useState(() => peekMixerPlayer()?.playing ?? false);
+    const [ending, setEnding] = useState(() => peekMixerPlayer()?.conductor?.ending ?? false);
+    const [step, setStep] = useState<ConductorStep | null>(null);
+    const conductorRef = useRef<Conductor | null>(peekMixerPlayer()?.conductor ?? null);
+    const scoreIds = useRef({ songId, bandId });
+    const meters = useRef(new Map<string, HTMLElement>());
+    const timelineStart = useRef(0);
+    const firedEvents = useRef(0);
+    const [lastEvent, setLastEvent] = useState<TimelineEvent | null>(null);
+    const unsubscribe = useRef<(() => void) | null>(null);
+
+    const watchPlayer = useCallback((player: MusicPlayer) => {
+        unsubscribe.current ??= player.subscribe(() => setPlaying(player.playing));
+    }, []);
+
+    useEffect(() => {
+        savedSettings = settings;
+    }, [settings]);
+
+    // Keep playing through a remount, and stop shortly after the mixer goes away.
+    useEffect(() => {
+        holdMixerPlayer();
+        const player = peekMixerPlayer();
+        if (player) {
+            watchPlayer(player);
+        }
+        return () => {
+            unsubscribe.current?.();
+            unsubscribe.current = null;
+            releaseMixerPlayer();
+        };
+    }, [watchPlayer]);
+
+    // A changed score: swap it in straight away if it's a hot reload of what's playing, or at the next bar for another song or band.
+    // A score with errors leaves the last good one playing.
+    useEffect(() => {
+        const next = validation?.score;
+        if (!next) {
+            return;
+        }
+        setScore(next);
+        const conductor = conductorRef.current;
+        if (conductor) {
+            const sameMusic = scoreIds.current.songId === songId && scoreIds.current.bandId === bandId;
+            if (sameMusic) {
+                peekMixerPlayer()?.setScore(next);
+            } else {
+                conductor.changeSong(next);
+            }
+        }
+        scoreIds.current = { songId, bandId };
+    }, [validation, songId, bandId]);
+
+    // The sliders stand in for the game's inputs.
+    useEffect(() => {
+        const conductor = conductorRef.current;
+        if (!conductor) {
+            return;
+        }
+        conductor.setStage(controls.stage);
+        conductor.setPaused(controls.paused);
+        conductor.setBuildUp(controls.buildUp);
+        for (const id of layerIds) {
+            conductor.setPower(id, controls.layers[id].power);
+            conductor.setDamage(id, controls.layers[id].damage / 100);
+        }
+    }, [controls, playing]);
+
+    useEffect(() => {
+        const player = peekMixerPlayer();
+        for (const id of layerIds) {
+            player?.setMuted(id, controls.layers[id].muted);
+            player?.setSolo(id, controls.layers[id].solo);
+        }
+    }, [controls.layers, playing]);
+
+    useEffect(() => {
+        const player = peekMixerPlayer();
+        if (player) {
+            player.volume = volume / 100;
+        }
+    }, [volume, playing]);
+
+    const updateControls = useCallback((update: (controls: MixerControls) => MixerControls) =>
+        setSettings(settings => ({ ...settings, controls: update(settings.controls) })), []);
+
+    const updateLayer = (id: LayerId, changes: Partial<LayerControls>) => updateControls(controls => ({
+        ...controls,
+        layers: { ...controls.layers, [id]: { ...controls.layers[id], ...changes } },
+    }));
+
+    const end = useCallback((outcome: EncounterOutcome) => {
+        conductorRef.current?.end(outcome);
+        setEnding(true);
+    }, []);
+
+    const playEvent = useCallback((event: TimelineEvent) => {
+        updateControls(controls => applyEvent(controls, event));
+        const conductor = conductorRef.current;
+        for (const id of event.cards ?? []) {
+            conductor?.playCard(id);
+        }
+        for (const id of event.hits ?? []) {
+            conductor?.hit(id);
+        }
+        if (event.shots) {
+            conductor?.shotsFired();
+        }
+        if (event.end) {
+            end(event.end);
+        }
+        setLastEvent(event);
+    }, [updateControls, end]);
+
+    // Follow what's sounding: the step display, the meters, and the timeline.
+    useEffect(() => {
+        if (!playing) {
+            setStep(null);
+            for (const meter of meters.current.values()) {
+                meter.style.width = '0';
+            }
+            return;
+        }
+
+        let frame = requestAnimationFrame(function update() {
+            const player = peekMixerPlayer();
+            if (player) {
+                const current = player.currentStep;
+                setStep(previous => previous === current ? previous : current);
+                for (const [id, meter] of meters.current) {
+                    meter.style.width = `${player.meter(id as LayerId) * 100}%`;
+                }
+
+                const elapsed = player.context.currentTime - timelineStart.current;
+                while (timeline && firedEvents.current < timeline.length && timeline[firedEvents.current].at <= elapsed) {
+                    playEvent(timeline[firedEvents.current++]);
+                }
+            }
+            frame = requestAnimationFrame(update);
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [playing, timeline, playEvent]);
+
+    const start = () => {
+        const player = getMixerPlayer();
+        if (!player || !score) {
+            return;
+        }
+
+        let startingControls = controls;
+        if (timeline) {
+            startingControls = initialControls;
+            firedEvents.current = 0;
+            setLastEvent(null);
+            updateControls(() => initialControls);
+        }
+
+        const conductor = new Conductor(score, { buildUp: startingControls.buildUp });
+        conductorRef.current = conductor;
+        scoreIds.current = { songId, bandId };
+        conductor.setStage(startingControls.stage);
+        for (const id of layerIds) {
+            conductor.setPower(id, startingControls.layers[id].power);
+            conductor.setDamage(id, startingControls.layers[id].damage / 100);
+        }
+
+        player.onFinished = () => {
+            conductorRef.current = null;
+            setEnding(false);
+        };
+        watchPlayer(player);
+        player.start(conductor);
+        timelineStart.current = player.context.currentTime;
+        setEnding(false);
+        setPlaying(true);
+    };
+
+    const stop = () => {
+        conductorRef.current = null;
+        peekMixerPlayer()?.stop();
+        setEnding(false);
+        setPlaying(false);
+    };
+
+    const errors = validation?.errors ?? (band && song ? [] : ['That band or song isn\'t registered']);
+    const stageCount = score?.stages.length ?? 1;
+    const chords = step?.chords ?? score?.stages[Math.min(controls.stage, stageCount - 1)].chords.map(chord => chord.name) ?? [];
+
+    return (
+        <div className={styles.mixer}>
+            <header className={styles.top}>
+                <div className={styles.intro}>
+                    <h1>Music mixer</h1>
+                    <p>
+                        One synthesised layer per system. Intensity follows power, held under a ceiling that builds through the encounter and rises with heat from cards,
+                        hits and shots, and only the leading layers get busy (6 and 7 are card boosts). Encounter progress moves the chords and melody, and ending the
+                        encounter plays the outro. Damage swaps in the wrong notes listed on each strip. Scores are in content/general/music: save one and it plays on the next step.
+                    </p>
+                    {children}
+                </div>
+
+                <div className={styles.transport}>
+                    <Button className={styles.startButton} palette={playing ? 'danger' : 'energy'} onClick={playing ? stop : start} disabled={!score}>
+                        {playing ? 'Stop' : 'Start'}
+                    </Button>
+                    <div className={styles.readout}>
+                        <span>Tempo</span>
+                        <output>{score ? `${score.tempo} bpm` : '-'}</output>
+                        <small>set by the song</small>
+                    </div>
+                    <Slider
+                        label="Encounter progress"
+                        valueText={step?.inOutro ? 'outro' : `stage ${Math.min(controls.stage, stageCount - 1)} of ${stageCount - 1}`}
+                        value={Math.min(controls.stage, stageCount - 1)}
+                        min={0}
+                        max={stageCount - 1}
+                        onValueChange={stage => updateControls(controls => ({ ...controls, stage }))}
+                    />
+                    <Slider label="Master" valueText={`${volume}%`} value={volume} min={0} max={100} onValueChange={volume => setSettings(settings => ({ ...settings, volume }))} />
+
+                    <div className={styles.toggles}>
+                        <ToggleButton pressed={controls.buildUp} onPressedChanged={buildUp => updateControls(controls => ({ ...controls, buildUp }))}>
+                            Build-up and heat
+                        </ToggleButton>
+                        <ToggleButton pressed={controls.paused} onPressedChanged={paused => updateControls(controls => ({ ...controls, paused }))}>
+                            Paused
+                        </ToggleButton>
+                    </div>
+                    <div className={styles.ending}>
+                        <Button palette="good" onClick={() => end('success')} disabled={!playing || ending}>End: success</Button>
+                        <Button palette="danger" onClick={() => end('failure')} disabled={!playing || ending}>End: failure</Button>
+                        <Button palette="energy" outlined onClick={() => conductorRef.current?.shotsFired()} disabled={!playing}>Shots fired</Button>
+                    </div>
+
+                    <div className={styles.heat}>
+                        <span>{`Ceiling ${step ? (controls.buildUp ? step.ceiling : 'off') : '-'}`}</span>
+                        <div className={styles.heatBar} title="Encounter heat"><i style={{ width: `${(step?.heat ?? 0) * 100}%` }} /></div>
+                        <output>{`heat ${Math.round((step?.heat ?? 0) * 100)}%`}</output>
+                    </div>
+                </div>
+
+                <div className={styles.pickers}>
+                    <span>Song</span>
+                    <RadioGroup
+                        value={songId}
+                        setValue={songId => setSettings(settings => ({ ...settings, songId }))}
+                        options={getSongs().map(([id, song]) => ({ id, label: song.name, disabled: ending }))}
+                    />
+                    <span>Band</span>
+                    <RadioGroup
+                        value={bandId}
+                        setValue={bandId => setSettings(settings => ({ ...settings, bandId }))}
+                        options={getBands().map(([id, band]) => ({ id, label: band.name, disabled: ending }))}
+                    />
+                    <span className={styles.hint}>While playing, a new song or band starts at the next bar.</span>
+                </div>
+
+                <div className={styles.clock}>
+                    <div className={styles.chords}>
+                        {chords.map((chord, index) => <b key={index} className={step?.chordIndex === index ? styles.on : undefined}>{chord}</b>)}
+                    </div>
+                    <div className={styles.steps}>
+                        {stepsPerBarDisplay.map(index => <i key={index} className={step?.stepInBar === index && !step.held ? styles.on : undefined} />)}
+                    </div>
+                    <div className={styles.presets}>
+                        <span>Presets</span>
+                        {presets.map(preset => (
+                            <Button key={preset.name} palette="grey" onClick={() => updateControls(controls => applyPreset(controls, preset))}>{preset.name}</Button>
+                        ))}
+                    </div>
+                </div>
+
+                <div className={classNames(styles.status, errors.length ? styles.bad : null)} role="status">
+                    {errors.length
+                        ? (
+                            <>
+                                <b>{score ? 'Still playing the last version that worked.' : 'This score has errors.'}</b>
+                                <ul>{errors.slice(0, 8).map(error => <li key={error}>{error}</li>)}</ul>
+                            </>
+                        )
+                        : score && `${score.songName}, with the ${score.bandName}: ${score.layers.length} layers, ${score.stages.length} progress stages.`}
+                    {lastEvent && <p className={styles.event}>{lastEvent.says}</p>}
+                </div>
+            </header>
+
+            <main className={styles.strips}>
+                {score?.layers.map(layer => (
+                    <LayerStrip
+                        key={layer.id}
+                        layer={layer}
+                        controls={controls.layers[layer.id]}
+                        status={step?.layers.find(status => status.id === layer.id) ?? null}
+                        playing={playing}
+                        meterRef={(element) => {
+                            if (element) {
+                                meters.current.set(layer.id, element);
+                            } else {
+                                meters.current.delete(layer.id);
+                            }
+                        }}
+                        onChange={changes => updateLayer(layer.id, changes)}
+                        onPlayCard={() => conductorRef.current?.playCard(layer.id)}
+                        onHit={() => conductorRef.current?.hit(layer.id)}
+                    />
+                ))}
+            </main>
+
+            {score && <ScoreSummary score={score} />}
+            {timeline && <Timeline timeline={timeline} current={lastEvent} />}
+        </div>
+    );
+};
+
+/** The score as the conductor reads it: each stage's chords, and each layer's rows. */
+const ScoreSummary: FC<{ score: Score }> = ({ score }) => (
+    <section className={styles.score} aria-label="Score">
+        <h2>Score</h2>
+        <div>
+            <h3>Chords</h3>
+            <ol className={styles.sections}>
+                {score.stages.map((stage, index) => (
+                    <li key={index}>
+                        <b>{`Stage ${index}`}</b>
+                        <span>{stage.chords.map(chord => chord.name).join(' ')}</span>
+                        <small>{stage.melodyLength ? `${stage.melodyLength / 16} bar melody` : 'no melody'}</small>
+                    </li>
+                ))}
+                <li>
+                    <b>Outro</b>
+                    <span>{score.outro.chords.map(chord => chord.name).join(' ')}</span>
+                    <small>{score.outro.melodyLength ? `${score.outro.melodyLength / 16} bar melody` : 'no melody'}</small>
+                </li>
+            </ol>
+        </div>
+        {score.layers.map(layer => (
+            <div key={layer.id}>
+                <h3>{layer.name}</h3>
+                <ol className={styles.rows}>
+                    {layer.rows.map((row, index) => (
+                        <li key={index}>
+                            <b>{row.end ? 'end' : row.min === row.max ? row.min : row.max === 7 ? `${row.min}+` : `${row.min}-${row.max}`}</b>
+                            <span>{[row.drum, row.chord && `chord ${row.chord.join('')}`, `vel ${row.velocity}`, row.octave && `octave ${row.octave > 0 ? '+' : ''}${row.octave}`, row.harmony && `harmony ${row.harmony}`].filter(Boolean).join(' · ')}</span>
+                            <small>{`${row.events.length} ${row.events.length === 1 ? 'note' : 'notes'}`}</small>
+                        </li>
+                    ))}
+                </ol>
+            </div>
+        ))}
+    </section>
+);
+
+const Timeline: FC<{ timeline: readonly TimelineEvent[]; current: TimelineEvent | null }> = ({ timeline, current }) => (
+    <section className={styles.score} aria-label="Timeline">
+        <h2>Timeline</h2>
+        <ol className={styles.timeline}>
+            {timeline.map((event, index) => (
+                <li key={index} className={event === current ? styles.on : undefined}>
+                    <b>{`${Math.floor(event.at / 60)}:${String(event.at % 60).padStart(2, '0')}`}</b>
+                    <span>{event.says}</span>
+                </li>
+            ))}
+        </ol>
+    </section>
+);

@@ -39,6 +39,15 @@ describe('UI content registration', () => {
         }
     });
 
+    const music = Object.entries(uiModules).flatMap(([file, exports]) => Object.entries(exports)
+        .filter(([, value]) => ['band', 'song'].includes((value as { kind?: string } | null)?.kind ?? ''))
+        .map(([name, value]) => ({ name: `${name} (${file})`, value: value as { kind: 'band' | 'song' } })));
+
+    it.each(music)('registers $name as music in content listed in content.ui.ts', ({ value }) => {
+        const registered = uiContent.flatMap(content => Object.values(value.kind === 'band' ? content.bands : content.songs));
+        expect(registered).toContain(value);
+    });
+
     it('lists each piece of content once', () => {
         expect(new Set(uiContent).size).toBe(uiContent.length);
     });

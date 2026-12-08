@@ -19,6 +19,7 @@ Cards, status effects, ship designs, encounters and sectors live in `content/`, 
 - Typecheck: `npx tsc -b`. Apart from compiling `game-app`, it only emits declarations, so doesn't touch the engine bundle.
 - Unit tests: `npm run test:unit -- --run`; story tests: `npx vitest run --project storybook` (slow). Tests run with dev tools off unless `DEV_TOOLS=true` is set in the environment.
 - Balance simulations (`*.balance.test.ts`, encounters played out with the real AI to check their tuning): `npm run test:balance -- --run`. Not part of the unit tests, as they're slow and fail whenever tuning changes.
+- Music balance (`*.audio.test.ts`, each music band rendered offline in a headless browser to check every layer's loudness): `npm run test:music-balance -- --run`. Also outside the unit tests, for the same reasons. The Music stories in common-ui (`features/music`) are the mixer, a scripted Live Encounter and the Balance Check.
 - Lint: `npx eslint <files>` (`npm run lint` runs with --fix over everything)
 - End-to-end: `npm run dev` serves the game at http://localhost:23552/ (dev mode). Pressing **Start Single-Player Game** in the main menu also opens 4 mobile-sized Playwright windows (`launch-players.ts`), one per crew role, which auto-join and start the game. Those windows aren't controllable via Claude in Chrome; open the URL there yourself to drive the main screen.
 

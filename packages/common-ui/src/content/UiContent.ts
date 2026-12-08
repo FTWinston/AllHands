@@ -1,4 +1,5 @@
 import type { CardDescription } from '../features/cards/types/UICardDefinition';
+import type { Band, Song } from '../features/music/types/Score';
 import type { ShipDrawing, SvgComponent } from '../objects/shipDrawings';
 import type { SystemEffectDescription } from '../types/UISystemEffectDefinition';
 import type { AnySharedContent } from 'common-data/content/SharedContent';
@@ -7,17 +8,28 @@ import type { SystemEffectDefinition } from 'common-data/features/ships/types/Sy
 import type { AppearanceDefinition } from 'common-data/features/space/types/AppearanceDefinition';
 
 /**
- * What a content folder adds to the clients: what its shared cards and status effects are called, how they're described and drawn, and its ship drawings.
+ * What a content folder adds to the clients: what its shared cards and status effects are called, how they're described and drawn, its ship drawings,
+ * and its music.
  * Every one is listed in `content/content.ui.ts`, which each client registers when it starts (see `registerUiContent`).
  */
 export interface UiContent {
     readonly side: 'ui';
-    /** The folder's shared content, whose cards and effects this describes. */
-    readonly shared: AnySharedContent;
+    /** The folder's shared content, whose cards and effects this describes. Content that only adds music has none. */
+    readonly shared?: AnySharedContent;
     readonly cards: Readonly<Record<string, CardDescription>>;
     readonly effects: Readonly<Record<string, SystemEffectDescription>>;
     readonly drawings: Readonly<Record<string, ShipDrawing>>;
+    /** Music bands, by id. */
+    readonly bands: Readonly<Record<string, Band>>;
+    /** Songs, by id. An encounter names one of the pool's, or has its own. */
+    readonly songs: Readonly<Record<string, Song>>;
 }
+
+/** The music some content adds: bands and songs, by id. Music only exists in the clients. */
+type Music = {
+    bands?: Readonly<Record<string, Band>>;
+    songs?: Readonly<Record<string, Song>>;
+};
 
 /** What each of the given cards is called, and how it's described and drawn, keyed by card type. */
 export type UiCards<TCards> = { [K in keyof TCards]: CardDescription };
@@ -78,12 +90,26 @@ type Descriptions<TShared extends AnySharedContent>
         & (keyof TShared['effects'] extends never ? { effects?: UiEffects<TShared['effects']> } : { effects: UiEffects<TShared['effects']> })
         & (keyof TShared['appearances'] extends never ? { drawings?: UiDrawings<TShared['appearances']> } : { drawings: UiDrawings<TShared['appearances']> });
 
-export function defineUiContent<TShared extends AnySharedContent>(content: { shared: TShared } & Descriptions<TShared>): UiContent {
+export function defineUiContent<TShared extends AnySharedContent>(content: { shared: TShared } & Descriptions<TShared> & Music): UiContent {
     return {
         side: 'ui',
         shared: content.shared,
         cards: content.cards ?? {},
         effects: content.effects ?? {},
         drawings: content.drawings ?? {},
+        bands: content.bands ?? {},
+        songs: content.songs ?? {},
+    };
+}
+
+/** Content that only adds music, so has no shared content to describe. */
+export function defineUiMusic(content: Music): UiContent {
+    return {
+        side: 'ui',
+        cards: {},
+        effects: {},
+        drawings: {},
+        bands: content.bands ?? {},
+        songs: content.songs ?? {},
     };
 }

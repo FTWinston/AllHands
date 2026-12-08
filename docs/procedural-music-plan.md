@@ -1,0 +1,200 @@
+# Plan: procedural encounter music
+
+Bring the [Bridge music layers](https://claude.ai/artifact/QyCPxJdkKd9EFehQFTmqqK) prototype into the game: layered music that follows the ship during an encounter, with a Storybook mixer like the prototype's for writing and tuning it.
+
+**Status:** M1 to M4 are built: scores and `validateScore`, the `Conductor`, the `MusicPlayer`, and the Music stories (Music Mixer, Live Encounter, Balance Check), with `npm run test:music-balance`. Every decision below was agreed in a design review; see **Decisions** at the end.
+
+What the build settled, beyond the plan below:
+- The band's crew layers gained small `trim`s (up to 2 dB) so the balance test passes: the prototype had three points about 2 dB over the curve.
+- Pausing plays on for a beat as it fades, then holds; resuming jumps to the next bar line.
+- A failed encounter's outro holds every layer at the background level, card boosts included.
+- Music-only content uses `defineUiMusic`, as it has no shared content; any `.ui.tsx` can also add `bands` and `songs` to `defineUiContent`.
+
+## What the prototype settled
+
+- **One layer per system**, all synthesised with Web Audio in the browser, with no audio files.
+  - The four crew stations lead: Helm plays a pluck arpeggio, Tactical a guitar, Science bells, Engineering the bassline.
+  - The reactor (a pad, its hum) and the hull (drums) don't play cards, and sit about 3 dB further back.
+- **Intensity 0 to 7** for each layer: its system's power (1 to 5), plus 2 for a bar when the system plays a card.
+- **The build-up.** A ceiling starts at 1 and rises a level every few bars, up to a calm limit. Heat from cards, hits and shots pushes it higher, then fades. Only the two highest layers may go above the background level, unless a card boosts them.
+- **Damage only ever changes notes.** Each layer has authored wrong-note rules: "above X% damage, on beat Y, shift the note, add a note, drop it, stutter or cut out". There are no damage audio effects; they sounded broken rather than damaged.
+- **Encounter progress** picks the chords and melody, through numbered stages. Ending the encounter plays an outro, then a quiet bar that fades out.
+- **A band and songs.** The band (its layers, patterns, damage rules and build-up settings) is shared. Each song has its tempo, key, chords, melodies and outro, and can override a setting or replace a whole layer. Changing song waits for the next bar.
+- **The note clock** runs in a Web Worker, with notes queued 150 ms ahead.
+- **Balance is measured, not guessed.** Each layer's A-weighted loudness was measured at every intensity. The crew layers were then tuned to one curve: about −45 dB at level 1, rising to −38 at level 7. That needed `volume`, velocities, and a per-level `trim` in dB for the guitar, whose drive makes it louder as well as grittier.
+
+## The music must stay in the background
+
+The only voices that matter are the players', talking to each other across the room. The music is pitched so they can always hear each other; if it gets in the way, they'll mute it.
+
+- The 2 kHz voice-room dip is always on.
+- The build-up stays strict: calm 3, two leaders, background 2.
+- Music volume defaults low.
+- There's no ducking under hails or explosions. Not ducking, rather than ducking well, is what keeps it background: it never gets loud enough to need it.
+
+## Architecture
+
+```
+engine ── synced state + messages ──▶ game-ui viewscreen ── useEncounterMusic(room) ──▶ MusicPlayer
+                                                                                          │
+content (bands + songs, TypeScript) ──▶ validateScore ──▶ Score ──▶ Conductor (pure) ──▶ Voices / Mixer (Web Audio)
+                                                                     ▲
+Storybook mixer (common-ui) ── sliders stand in for the game ───────┘
+```
+
+Music plays **only on the viewscreen**: one shared speaker, one mix. The phones keep their hum and sound effects.
+
+It's split into three layers of code, so most of it can be tested without audio:
+
+1. **Scores and `validateScore`.** Scores are TypeScript objects. Pattern grids stay compact strings inside them, e.g. `{ levels: '3-4', vel: 0.45, grid: '| 1-3- 5-8- 5-3- 5-8- |' }`. The types check the structure. `validateScore` checks the grids and chords, and turns them into events, reporting errors with the layer and row. Pure; unit tested.
+2. **`Conductor`.** Pure state, advanced one 16th step at a time. Given the score and the current inputs (power, damage, card boosts, hits, heat, progress, paused, ending), it returns the notes for that step. It handles the ceiling and heat, the leaders and background, the stage and chord, the melody, the damage rules and the outro. Unit tested, e.g. "with tactical at power 5 and 70% damage, beat 3 is dropped" or "the ceiling reaches 3 after 8 bars".
+3. **`MusicPlayer`.** The Web Audio side:
+   - the Worker clock and lookahead queue, asking the conductor for each step;
+   - the voices: bass, pluck, bell, pad, guitar, drums and lead;
+   - the per-layer channels (gate, duck, trim, pan, fader, sends) into the master bus (fade, voice-room dip, compressor, limiter).
+
+   It plays no impact or hit sound of its own; the sound effects already do. It's checked by ear and in the story, plus a smoke test that it builds its graph.
+
+Everything lives in `common-ui/features/music/`, next to `features/sound/`. It shares the `AudioContext` and unlock from `audio.ts`, with its own output gain.
+
+### Bands are swappable
+
+A band is a set of voices and patterns for the six layer ids. The mixer has a band picker, so the same song can be compared across bands. M3 ports the prototype's band; M3b tries up to two alternatives:
+
+- **An 80s synth score**, the project's sound-effect style:
+  - polysynth brass stabs (Tactical)
+  - sequenced arpeggio (Helm)
+  - glassy FM lead or chimes (Science)
+  - analog bass (Engineering)
+  - string-machine pad (Reactor)
+  - electronic toms and claps (Hull)
+- **Possibly a hybrid:** the band's rhythm section with synth leads.
+
+The final band can mix and match voices per layer.
+
+### Songs
+
+- **A shared pool**, in `content/general/music/` with the bands. It starts with the prototype's Shakedown, Ion Storm and Convoy Escort.
+- **Each encounter picks one by name** in its `.ui.tsx`, or has its own song file in its folder (e.g. `slowBoat.music.ts`).
+- **An encounter that names neither** gets a pool song picked stably from its encounter id.
+- **Station songs** are separate and minimal (see below).
+- Songs and bands are client-only content, registered through the UI content manifest. A unit test validates every score.
+
+### What the game provides
+
+| Input | Now | Change |
+|---|---|---|
+| Power of all six systems | Each system's `powerLevel`. The viewscreen sees only hull, science and tactical; helm and engineer are role-only; the reactor isn't synced. | A synced summary for the ship's own clients: power, health and max health per system. |
+| Damage per system | `health` / `maxHealth`, with the same gaps. | The same summary. A layer's damage is its own system's `1 − health / maxHealth`. |
+| Card played | Not sent. | A `cardPlayed` message `{ system }`, for successful plays by crew systems during an encounter only. Reactor and hull cards never boost. |
+| Hit taken | The `shipHit` message `{ damage }`. | Add `system`. That layer stutters and takes temporary damage that fades; every hit adds heat. |
+| Shots fired | The `weaponEffect` message, type `shot`. | None. |
+| Encounter progress | None. | A synced music stage, computed on the server (see below). |
+| Start, end, outcome | `phase`, `encounterOutcome`, `gameStatus`. | None. |
+| Paused | `gameStatus` is `paused`. | None. |
+
+### Encounter progress
+
+The server computes progress from 0 to 1, and maps it onto the song's stage count as a synced stage number. The stage only moves forwards within an encounter, and the client changes chords only at a bar line.
+
+| Objective | Progress |
+|---|---|
+| `survive` | Elapsed time ÷ duration |
+| `clear` | The share of the encounter's hostile ships gone |
+| `boss` | The boss's lost health |
+| `disable` | The subject's systems disabled |
+| `protect`, `recover` | Elapsed time against a soft expected duration in the encounter definition |
+| `reach` | The share of the starting distance covered; moving away doesn't take it back |
+
+An encounter can override this with `setMusicStage(n)` at its own story beats.
+
+### How it starts and ends
+
+| Moment | Music |
+|---|---|
+| Main menu and lobby | A pool song, driven by a script rather than a ship. It ramps up over a minute or two, then holds, with occasional scripted card flourishes. It plays its outro when the start countdown ends. |
+| Map, sector intro and outro | Silence |
+| Combat encounter | The encounter's song, building up from intensity 1 |
+| Success | The outro, then the quiet fading bar |
+| Failure (objective lost, ship survives) | The same outro, with the leaders capped at background, so it sounds deflated |
+| Ship destroyed | Cut hard on the explosion, then silence |
+| Station | Its own minimal song: a soft hull beat and the reactor pad, maybe sparse bells. It ignores power, damage and cards, loops until warp away, then fades over the jump. |
+| Paused | Fades out over a beat, holds its place, and resumes at the next bar. The build-up and heat are frozen too. |
+
+### Settings
+
+The settings menu gains **Music**: off plus 4 volume steps, default 2, remembered like the sound toggle. It's independent of **Sound effects**; neither turns off the other.
+
+## The Storybook mixer
+
+A port of the prototype page to a story, `common-ui/features/music/Music Mixer`, using the real `MusicPlayer` and the project's own components:
+
+- **Transport:** Start/Stop, encounter progress, master volume, End encounter (success or failure), Shots fired, Pause, the heat bar and ceiling, and a read-only tempo.
+- **Pickers:** every song in the pool and every encounter's own song, by name, plus a band picker.
+- **A strip per layer:** a meter, intensity and damage sliders, Play card (crew stations only), Take hit, mute and solo, and the wrong-note rules lighting up as damage passes them.
+- **Presets:** Cruise, Battle, Crippled and Last stand.
+- **No text editor.** Scores are edited in the IDE. Vite hot reload swaps the score module while the same player keeps running, so a save takes effect on the next step without stopping. The mixer shows the parsed score (chords per stage, rows per layer), and any validation errors in its status line while the last valid score keeps playing.
+- **Balance check:** plays every layer through intensities 1 to 7, measures A-weighted loudness, and shows it against the target curve, with suggested `trim` values.
+
+There are two more stories:
+
+- **Live encounter** runs the mixer from a scripted timeline of game inputs (power changes, cards, hits, progress, ending), to hear a whole encounter hands-free.
+- **Main menu** and **Station** play those scripts and songs.
+
+### Balance test
+
+A slow test with its own npm script, outside the unit tests, like `test:balance`. It renders each band offline in the Storybook browser runner, and fails if:
+
+- any crew layer is more than about 1.5 dB off the target curve at any intensity;
+- or the reactor or hull isn't at least 2 dB under it.
+
+## Building it
+
+| Step | What | Done when |
+|---|---|---|
+| M1 | Score types and `validateScore`, with the prototype's band and songs converted to TypeScript, and tests | Every score validates; errors name the layer and row |
+| M2 | `Conductor`, with tests for the build-up, leaders and background, damage rules, hits, stages, outro, failure, pause | The tests pass with no audio |
+| M3 | `MusicPlayer`: voices, mixer, Worker clock | The story sounds the same as the prototype |
+| M3b | One or two alternative bands (80s synth score, maybe a hybrid) | You've picked, or mixed, a final band |
+| M4 | The Storybook mixer with hot reload, balance check, and the Live encounter story; the balance test | Parity with the prototype page, and the balance test passes |
+| M5 | Engine inputs: the system summary, `cardPlayed`, `system` on `shipHit`, the derived and overridable music stage | Engine tests cover each input and every objective's progress |
+| M6 | `useEncounterMusic` in the viewscreen, with endings, pause and the Music setting | Music plays through a real encounter and ends correctly |
+| M7 | Station and main-menu music | Both play in the game |
+| M8 | Songs for showcase encounters, picked or written | Sector 1's encounters each name a song |
+| M9 | Performance pass on the Electron viewscreen | No audible glitches over a long game |
+
+M1 to M4 need nothing from the engine, and M5 needs nothing from M1 to M4, so the two can go in parallel.
+
+### Performance
+
+Web Audio itself runs off the main thread. What can glitch is the scheduler missing its 150 ms window during a main-thread stall, such as a big React render or garbage collection. So:
+
+1. Measure in the real viewscreen: log any step scheduled less than ~20 ms ahead.
+2. If that happens, raise the lookahead, or move the conductor into the Worker, which posts note events back.
+3. Only then consider a hidden Electron window for music, or an AudioWorklet.
+
+## Decisions
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Which client plays music | The viewscreen only |
+| 2 | Style | Port the band sound first, then try an 80s synth score (and maybe a hybrid) as swappable bands |
+| 3 | Score format | TypeScript, hot reloading in Storybook |
+| 4 | Encounter progress | Derived from the objective on the server, forwards only; encounters can override |
+| 5 | Outside encounters | Main menu and lobby: a ramping pool song. Stations: a minimal beat. Map and sector intro/outro: silence |
+| 6 | Layer damage | Each system's own card health |
+| 7 | Grid notation | Compact strings inside typed objects |
+| 8 | In-story text editor | Dropped; edit in the IDE |
+| 9 | Songs for encounters | A shared pool picked per encounter, or the encounter's own song |
+| 10 | Main menu music | Ramp, hold, occasional flourishes; outro when the countdown ends |
+| 11 | Station music | Its own 2 or 3 layer song; fades over the warp |
+| 12 | Hits | No music impact; the hit system's layer stutters and takes temporary damage |
+| 13 | Sharing the speaker | No ducking; the music always stays background |
+| 14 | Card boosts | Successful crew-system plays during an encounter only |
+| 15 | Endings | Failure: a deflated outro. Destroyed: hard cut |
+| 16 | Trying styles | Swappable bands; at most two alternatives before picking |
+| 17 | Encounters with no song named | A pool song picked stably from the encounter id |
+| 18 | Settings | Separate Music volume (off + 4 steps, default 2); the voice dip is always on |
+| 19 | Progress per objective | As in the table above |
+| 20 | Pause | Fade out, hold, resume at the next bar; the build-up frozen |
+| 21 | Balance guard | A slow offline-render test with its own script |
