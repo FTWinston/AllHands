@@ -75,6 +75,8 @@ export abstract class Encounter {
     expectedDurationMs = defaultExpectedDurationMs;
 
     private readonly progress: ObjectiveProgress;
+    /** Whether the encounter has set `musicProgress` itself (see `setMusicProgress`), so it no longer follows progress towards the objective. */
+    private musicProgressSet = false;
 
     constructor(protected readonly state: GameState, public readonly node: SectorNodeInfo) {
         this.hails = new HailQueue(state);
@@ -110,7 +112,6 @@ export abstract class Encounter {
     /** Declares the encounter's factions and spawns its objects. Subclasses override this to also evaluate their objective. */
     start(): void {
         this.state.musicProgress = 0;
-        this.state.musicStage = null;
         this.state.factionRegistry.setEncounterFactions(this.factions);
         this.populate();
     }
@@ -136,14 +137,16 @@ export abstract class Encounter {
         this.updateMusicProgress();
     }
 
-    /** Moves `musicProgress` on, if the encounter has got further towards its objective, while it's undecided. It never goes back. */
+    /**
+     * Moves `musicProgress` on, if the encounter has got further towards its objective, while it's undecided. It never goes back.
+     * Once the encounter has set it itself, it's left alone.
+     */
     private updateMusicProgress(): void {
-        if (this.isComplete) {
+        if (this.isComplete || this.musicProgressSet) {
             return;
         }
 
-        // In hundredths, rounded down, but not on account of floating point error: 1 - 0.8 is still 0.2.
-        const progress = Math.floor(this.progress.measure(this.state.objective, this.expectedDurationMs) * 100 + 1e-6) / 100;
+        const progress = toHundredths(this.progress.measure(this.state.objective, this.expectedDurationMs));
         if (progress > this.state.musicProgress) {
             this.state.musicProgress = progress;
         }
@@ -158,11 +161,13 @@ export abstract class Encounter {
     }
 
     /**
-     * Has the music play this stage of the encounter's song, at one of its own story beats, from now until it's called again.
-     * The music then no longer follows progress towards the objective. The stage can go back as well as forwards: it's up to the encounter.
+     * Sets how far through its song the music is, from 0 to 1, at one of the encounter's own story beats. It stays there until this is called again:
+     * from now on, the music no longer follows progress towards the objective. It can go back as well as forwards: that's up to the encounter.
+     * The music maps it onto whatever stages its song has, so this can't pick an exact stage.
      */
-    protected setMusicStage(stage: number): void {
-        this.state.musicStage = Math.max(0, Math.floor(stage));
+    protected setMusicProgress(progress: number): void {
+        this.musicProgressSet = true;
+        this.state.musicProgress = toHundredths(Math.max(0, Math.min(1, progress)));
     }
 
     /** Called by the campaign whenever an object leaves the game: it's dropped from every group made by `track`, then `onObjectRemoved` is called. */
@@ -389,4 +394,9 @@ export abstract class Encounter {
             system.removeCard(card.id);
         }
     }
+}
+
+/** In hundredths, rounded down, but not on account of floating point error: 1 - 0.8 is still 0.2. */
+function toHundredths(value: number): number {
+    return Math.floor(value * 100 + 1e-6) / 100;
 }

@@ -46,14 +46,10 @@ export class GameState extends Schema {
     @type('string') encounterOutcome: EncounterOutcome | null = null;
     /**
      * How far the running encounter has got towards its objective, from 0 to 1, in hundredths, for the music to follow (see `ObjectiveProgress`).
-     * It only goes up during an encounter, and stops once the encounter is decided. It's 0 outside the encounter phase.
+     * The music picks its song's stage from this. It only goes up during an encounter, and stops once the encounter is decided,
+     * unless the encounter sets it itself (see `Encounter.setMusicProgress`). It's 0 outside the encounter phase.
      */
     @type('number') musicProgress = 0;
-    /**
-     * The stage of its song that the running encounter has asked the music to play, which the music follows in place of `musicProgress`
-     * (see `Encounter.setMusicStage`); null when it hasn't asked, and outside the encounter phase.
-     */
-    @type('number') musicStage: number | null = null;
     /** What's being said over comms, for the viewscreen to show; null when nobody is speaking. See `Encounter.hail`. */
     @type(HailState) hail: HailState | null = null;
     /** Server-only. What's being asked over comms; null when nothing is. See `Encounter.prompt`. */

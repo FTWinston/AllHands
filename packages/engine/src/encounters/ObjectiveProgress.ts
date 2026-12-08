@@ -10,7 +10,7 @@ import type { ObjectiveState } from 'src/state/ObjectiveState';
 export const defaultExpectedDurationMs = 180_000;
 
 /**
- * Measures how far an encounter has got towards its objective, from 0 to 1, for the music to follow (see `Encounter.setMusicStage`).
+ * Measures how far an encounter has got towards its objective, from 0 to 1, for the music to follow (see `GameState.musicProgress`).
  * It's only ever a rough guide. Each measure can go down as well as up, e.g. when reinforcements arrive, so whoever follows it should only move forwards.
  * - survive: the time held out, out of the time to hold out for.
  * - clear: the share of the hostile ships seen during the encounter that are gone, whether destroyed, departed or no longer hostile.

@@ -14,7 +14,7 @@ import type { GameObject } from 'src/state/GameObject';
 
 const rooms = setupGameRoom();
 
-/** An encounter that starts empty, and lets each test spawn what it needs, name the objective's subject and pick a music stage. */
+/** An encounter that starts empty, and lets each test spawn what it needs, name the objective's subject and set the music's progress. */
 class MusicalEncounter extends Encounter {
     protected override readonly factions = [hostileToPlayer('them')];
 
@@ -32,8 +32,8 @@ class MusicalEncounter extends Encounter {
         this.setObjectiveSubject(subject);
     }
 
-    stage(stage: number) {
-        this.setMusicStage(stage);
+    setProgress(progress: number) {
+        this.setMusicProgress(progress);
     }
 
     changeObjective(objective: ObjectiveInfo) {
@@ -74,12 +74,11 @@ function createEncounter(objective: ObjectiveInfo, expectedDurationMs?: number) 
 }
 
 describe('Encounter music progress', () => {
-    it('starts at 0, with no stage chosen', () => {
+    it('starts at 0', () => {
         const { state, wait } = createEncounter({ type: 'clear' });
         wait();
 
         expect(state.musicProgress).toBe(0);
-        expect(state.musicStage).toBeNull();
     });
 
     it('goes by the time held out, for survive', () => {
@@ -278,46 +277,52 @@ describe('Encounter music progress', () => {
     });
 });
 
-describe('Encounter music stage', () => {
-    it('is whatever stage the encounter asks for, back as well as forwards, and it keeps measuring progress', () => {
+describe('Encounter setting its own music progress', () => {
+    it('takes over from progress towards the objective, back as well as forwards', () => {
         const { state, encounter, wait } = createEncounter({ type: 'survive', durationMs: 60_000 });
-
-        encounter.stage(2);
         wait(30_000);
-        expect(state.musicStage).toBe(2);
-        expect(state.musicProgress).toBe(0.5);
 
-        encounter.stage(1);
-        expect(state.musicStage).toBe(1);
+        encounter.setProgress(0.8);
+        expect(state.musicProgress).toBe(0.8);
+
+        encounter.setProgress(0.25);
+        wait(20_000);
+        expect(state.musicProgress).toBe(0.25);
     });
 
-    it('is a whole number, and never below 0', () => {
+    it('is between 0 and 1, in hundredths', () => {
         const { state, encounter } = createEncounter({ type: 'clear' });
 
-        encounter.stage(2.7);
-        expect(state.musicStage).toBe(2);
+        encounter.setProgress(0.456);
+        expect(state.musicProgress).toBe(0.45);
 
-        encounter.stage(-1);
-        expect(state.musicStage).toBe(0);
+        encounter.setProgress(-1);
+        expect(state.musicProgress).toBe(0);
+
+        encounter.setProgress(2);
+        expect(state.musicProgress).toBe(1);
     });
 
-    it('and progress are reset when the encounter ends, and when the next one starts', () => {
+    it('is reset when the encounter ends, and the next one follows its own objective again', () => {
         const { state, campaign, encounter, wait } = createEncounter({ type: 'survive', durationMs: 60_000 });
-        encounter.stage(3);
+        encounter.setProgress(0.75);
         wait(30_000);
 
         // Loading another encounter tears this one down first.
         campaign.devLoadEncounter('skirmish');
-
         expect(state.musicProgress).toBe(0);
-        expect(state.musicStage).toBeNull();
 
         state.musicProgress = 0.5;
-        state.musicStage = 1;
-        new MusicalEncounter(state, getDefaultNode('skirmish')).start();
-
+        const next = new MusicalEncounter(state, getDefaultNode('skirmish'));
+        Object.assign(campaign, { encounter: next });
+        next.start();
         expect(state.musicProgress).toBe(0);
-        expect(state.musicStage).toBeNull();
+
+        const [first] = next.spawn(2);
+        campaign.tick(0);
+        first.destroy();
+        campaign.tick(0);
+        expect(state.musicProgress).toBe(0.5);
     });
 });
 

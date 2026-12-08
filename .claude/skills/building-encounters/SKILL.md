@@ -102,7 +102,7 @@ One file, one class, and its definition exported beside it:
 - Ending has an order: tell the ships what to do, `complete()`, then speak. `complete()` cancels every timer and drops any question, so anything that happens after the outcome has its own due time and is done in `tick`, above the `isComplete` return. A failure calls `silence()` first.
 - The elite form is `this.node.elite` in the same class. It twists the question, and never just adds ships.
 - Everything is in game time, through `after` and `every`. Loop over `getPlayerShips(this.state)`: there can be more than one.
-- The music builds with progress towards the objective (`ObjectiveProgress`). A boss, disable or reach objective names its subject in `populate()` with `setObjectiveSubject`, unless damage or distance doesn't measure it, as with a key puzzle. Then, and for protect and recover, the definition gives a rough `expectedDurationMs`. `setMusicStage` takes over at the encounter's own story beats.
+- The music builds with progress towards the objective (`ObjectiveProgress`). A boss, disable or reach objective names its subject in `populate()` with `setObjectiveSubject`, unless damage or distance doesn't measure it, as with a key puzzle. Then, and for protect and recover, the definition gives a rough `expectedDurationMs`. `setMusicProgress` takes over at the encounter's own story beats.
 
 Comments say what happens in the game, as the crew would meet it, not what the code does.
 
