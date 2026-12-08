@@ -29,6 +29,7 @@ const testSong = (overrides: Partial<Omit<Song, 'kind'>> = {}) => defineSong({
     name: 'Test song',
     tempo: 100,
     key: 'D minor',
+    melodyPart: { instrument: notes },
     stages: [{ chords: 'Dm Bb F C', melody: ['| A4--- --G4- F4--- ---- |'] }],
     outro: { chords: 'Bb C D' },
     ...overrides,
@@ -112,6 +113,12 @@ describe('validateScore', () => {
             { name: 'Bb', degree: 5, thirdShift: 0 },
             { name: 'Bbm', degree: 5, thirdShift: -1 },
         ]);
+    });
+
+    it('needs an instrument for a melody', () => {
+        expect(validateScore(testBand(), testSong({ melodyPart: undefined })).errors).toEqual(['Song "Test song", melody part: name the instrument that plays the melody']);
+        expect(validateScore(testBand(), testSong({ melodyPart: undefined, stages: [{ chords: 'Dm' }] })).errors).toEqual([]);
+        expect(validateScore(testBand(), testSong({ melodyPart: { instrument: notes, chordNotes: 5 } })).errors).toEqual(['Song "Test song", melody part: chordNotes needs to be a whole number from 0 to 3']);
     });
 
     it('reads melodies as MIDI notes, over every line', () => {

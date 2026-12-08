@@ -1,7 +1,7 @@
 import { defineInstrument, samplesFromFiles } from 'common-ui/features/music/types/Instrument';
 
 /*
- * Recorded orchestral instruments, for `sampled` layers. The recordings are from the Versilian Community Sample Library
+ * Recorded orchestral instruments, for `sampled` layers and songs' melodies. The recordings are from the Versilian Community Sample Library
  * (VSCO 2 Community Edition, https://github.com/sgossner/VSCO-2-CE), which is public domain (CC0), so free to use commercially.
  * Each is cut down to a couple of seconds of mono at 24 kHz, the sustained ones crossfaded to loop from
  * 1 second in, each evened out to the same loudness, and compressed to Opus at 64 kbps. Short notes (staccato or spiccato) are in each one's `short` folder. See README.md.
@@ -47,4 +47,38 @@ export const percussion = defineInstrument({
     name: 'Orchestral percussion',
     // Bass drum, snare drum, tenor drum, clash cymbals, suspended cymbal and triangle.
     drums: samplesFromFiles(import.meta.glob<string>('./percussion/*.ogg', { query: '?inline', import: 'default' })),
+});
+
+// The songs' melody instruments.
+
+export const cellos = defineInstrument({
+    name: 'Cello section',
+    samples: samplesFromFiles(import.meta.glob<string>('./cellos/*.ogg', { query: '?inline', import: 'default' })),
+    short: samplesFromFiles(import.meta.glob<string>('./cellos/short/*.ogg', { query: '?inline', import: 'default' })),
+    loopFrom: 1,
+    release: 0.35,
+});
+
+export const clarinet = defineInstrument({
+    name: 'Clarinet',
+    samples: samplesFromFiles(import.meta.glob<string>('./clarinet/*.ogg', { query: '?inline', import: 'default' })),
+    short: samplesFromFiles(import.meta.glob<string>('./clarinet/short/*.ogg', { query: '?inline', import: 'default' })),
+    loopFrom: 1,
+    release: 0.2,
+});
+
+export const flute = defineInstrument({
+    name: 'Flute',
+    samples: samplesFromFiles(import.meta.glob<string>('./flute/*.ogg', { query: '?inline', import: 'default' })),
+    short: samplesFromFiles(import.meta.glob<string>('./flute/short/*.ogg', { query: '?inline', import: 'default' })),
+    loopFrom: 1,
+    release: 0.2,
+});
+
+export const oboe = defineInstrument({
+    name: 'Oboe',
+    samples: samplesFromFiles(import.meta.glob<string>('./oboe/*.ogg', { query: '?inline', import: 'default' })),
+    short: samplesFromFiles(import.meta.glob<string>('./oboe/short/*.ogg', { query: '?inline', import: 'default' })),
+    loopFrom: 1,
+    release: 0.2,
 });

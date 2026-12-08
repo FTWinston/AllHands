@@ -1,11 +1,13 @@
 import { defineSong } from 'common-ui/features/music/types/Score';
-import { percussion } from 'content/general/music/instruments/instruments.ui';
+import { oboe, percussion } from 'content/general/music/instruments/instruments.ui';
 
 /** Faster, in E minor, with its own hull percussion. */
 export const ionStorm = defineSong({
     name: 'Ion Storm',
     tempo: 118,
     key: 'E minor',
+    // An oboe, which cuts through the busiest of the songs.
+    melodyPart: { instrument: oboe, volume: 0.85 },
 
     stages: [
         { chords: 'Em Em Em Em' },

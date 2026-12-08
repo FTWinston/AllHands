@@ -1,9 +1,12 @@
 import { defineSong } from 'common-ui/features/music/types/Score';
+import { clarinet } from 'content/general/music/instruments/instruments.ui';
 
 export const shakedown = defineSong({
     name: 'Shakedown',
     tempo: 100,
     key: 'D minor',
+    // A clarinet, dark and wary in D minor.
+    melodyPart: { instrument: clarinet, volume: 1 },
 
     // Encounter progress: each stage's chords (one per bar), then its melody.
     stages: [

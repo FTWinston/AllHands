@@ -244,6 +244,13 @@ describe('Conductor', () => {
             expect(first.melody.map(note => note.pitches[0])).toEqual([74, 70]);
         });
 
+        it('plays a melody part as chords, the chord notes nearest below each melody note', () => {
+            // Sunward's cellos, an octave down, with two chord notes under each: its first note, B4, over E minor.
+            const conductor = new Conductor(scoreFor('sunward'));
+            const [first] = run(conductor, 1);
+            expect(first.melody.map(note => note.pitches)).toEqual([[59, 55, 52]]);
+        });
+
         it('plays rows only in their stages, including those a song adds to the band\'s layers', () => {
             const song = defineSong({
                 name: 'Stage rows',

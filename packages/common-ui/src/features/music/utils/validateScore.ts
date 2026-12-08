@@ -1,6 +1,6 @@
 import { drumSounds, layerIds, voiceTypes, type Band, type BuildUp, type DrumSound, type LayerId, type LayerScore, type PatternRow, type Section, type Song, type VoiceType } from '../types/Score';
 import { noteNameToMidi, pitchClassOf, scales } from './theory';
-import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from '../types/ValidScore';
+import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidMelodyPart, ValidRow, ValidSection } from '../types/ValidScore';
 
 export type ScoreValidation
     = | { readonly score: Score; readonly errors: readonly [] }
@@ -60,6 +60,8 @@ export function validateScore(band: Band, song: Song): ScoreValidation {
         return added.length ? { ...valid, rows: [...valid.rows, ...added] } : valid;
     });
 
+    const melody = validateMelodyPart(song, [...stages, outro].some(section => section.melody.length > 0), error => errors.push(`${songLabel}, melody part${error}`));
+
     if (errors.length) {
         return { score: null, errors };
     }
@@ -74,6 +76,7 @@ export function validateScore(band: Band, song: Song): ScoreValidation {
             dynamics: band.dynamics ?? 7,
             stages,
             outro,
+            melody,
             layers,
         },
         errors: [],
@@ -202,6 +205,29 @@ function validateSection(section: Section, key: Key, report: (error: string) => 
         melody: toEvents(steps).map(event => ({ step: event.step, pitch: noteNameToMidi(event.symbol)!, length: event.length })),
         melodyLength: steps.length,
     };
+}
+
+function validateMelodyPart(song: Song, hasMelody: boolean, report: (error: string) => void): ValidMelodyPart | null {
+    const part = song.melodyPart;
+    if (!part) {
+        if (hasMelody) {
+            report(': name the instrument that plays the melody');
+        }
+        return null;
+    }
+    if (!Object.keys(part.instrument.samples ?? {}).length) {
+        report(': the instrument has no recordings');
+    }
+    if (part.octave !== undefined && !Number.isInteger(part.octave)) {
+        report(': octave needs to be a whole number');
+    }
+    if (part.chordNotes !== undefined && !(Number.isInteger(part.chordNotes) && part.chordNotes >= 0 && part.chordNotes <= 3)) {
+        report(': chordNotes needs to be a whole number from 0 to 3');
+    }
+    if (part.volume !== undefined && !(part.volume >= 0 && part.volume <= 4)) {
+        report(': volume needs to be from 0 to 4');
+    }
+    return { instrument: part.instrument, octave: part.octave ?? 0, chordNotes: part.chordNotes ?? 0, volume: part.volume ?? 0.6 };
 }
 
 function parseIntensities(levels: PatternRow['levels']) {

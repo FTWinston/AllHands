@@ -1,6 +1,6 @@
 import { layerIds, type LayerId, type VoiceType } from '../types/Score';
 import { loadInstrument, type LoadedInstrument } from './samples';
-import { createVoiceKit, drum, filter, gain, lead, sampled, seededRandom, type VoiceKit } from './voices';
+import { createVoiceKit, drum, filter, gain, sampled, seededRandom, type VoiceKit } from './voices';
 import type { ConductorNote, ConductorStep, LayerStep } from '../Conductor';
 import type { Instrument } from '../types/Instrument';
 import type { Score, ValidLayer } from '../types/ValidScore';
@@ -115,7 +115,7 @@ export class MusicMixer {
         this.currentScore = score;
 
         // Let go of recordings the new score doesn't use, so they can be freed. Notes already playing keep theirs until they end.
-        const used = new Set(score.layers.map(layer => layer.instrument));
+        const used = new Set([...score.layers.map(layer => layer.instrument), score.melody?.instrument]);
         for (const instrument of this.instruments.keys()) {
             if (!used.has(instrument)) {
                 this.instruments.delete(instrument);
@@ -131,6 +131,10 @@ export class MusicMixer {
             channel.lastLevel = -1;
             this.setChannelSettings(layer.id, layer);
         }
+        if (score.melody && !this.instruments.has(score.melody.instrument)) {
+            this.loadInstrument(score.melody.instrument);
+        }
+        this.setChannelSettings('melody', { ...melodyChannel, volume: score.melody?.volume ?? melodyChannel.volume });
 
         if (tempoChanged) {
             // The echo repeats every three steps.
@@ -237,8 +241,13 @@ export class MusicMixer {
         }
 
         const melody = this.channels.get('melody')!;
-        for (const note of step.melody) {
-            lead(this.kit, melody.input, time + note.offset * stepLength, note.pitches[0], note.length * stepLength, note.velocity, note.level);
+        const melodyInstrument = this.currentScore?.melody?.instrument;
+        const loadedMelody = melodyInstrument && this.instruments.get(melodyInstrument);
+        // Until its recordings have loaded, the melody is silent.
+        if (loadedMelody) {
+            for (const note of step.melody) {
+                sampled(this.kit, melody.input, time + note.offset * stepLength, note.pitches, note.length * stepLength, note.velocity, note.level, loadedMelody);
+            }
         }
 
         for (const layer of step.layers) {

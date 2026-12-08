@@ -88,6 +88,13 @@ export interface ValidLayer {
     readonly damage: readonly ValidDamageRule[];
 }
 
+export interface ValidMelodyPart {
+    readonly instrument: Instrument;
+    readonly octave: number;
+    readonly chordNotes: number;
+    readonly volume: number;
+}
+
 export interface Score {
     readonly bandName: string;
     readonly songName: string;
@@ -98,6 +105,8 @@ export interface Score {
     readonly dynamics: number;
     readonly stages: readonly ValidSection[];
     readonly outro: ValidSection;
+    /** What plays the melody, if the song has one. */
+    readonly melody: ValidMelodyPart | null;
     /** In `layerIds` order. */
     readonly layers: readonly ValidLayer[];
 }

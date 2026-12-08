@@ -1,6 +1,6 @@
 import { layerIds, type DrumSound, type LayerId } from './types/Score';
 import { chordNote, shiftInKey } from './utils/theory';
-import type { Chord, GridEvent, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from './types/ValidScore';
+import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from './types/ValidScore';
 
 /*
  * The conductor decides what the music plays, one 16th-note step at a time, from the score and what's happening in the game.
@@ -370,10 +370,17 @@ export class Conductor {
                 if (note.step !== melodyAt) {
                     continue;
                 }
-                melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: [note.pitch], level: melodyLevel });
+                const part = score.melody;
+                const pitch = note.pitch + 12 * (part?.octave ?? 0);
+                if (part?.chordNotes) {
+                    // Played as a chord: the melody note on top, with the chord's nearest notes under it.
+                    melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: [pitch, ...chordNotesBelow(score.key, chord, pitch, part.chordNotes)], level: melodyLevel });
+                    continue;
+                }
+                melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: [pitch], level: melodyLevel });
                 // Busier encounters add a harmony a third below.
                 if (melodyLevel >= 5) {
-                    melody.push({ offset: 0, length: note.length, velocity: 0.45, pitches: [shiftInKey(score.key, note.pitch, -2)], level: melodyLevel });
+                    melody.push({ offset: 0, length: note.length, velocity: 0.45, pitches: [shiftInKey(score.key, pitch, -2)], level: melodyLevel });
                 }
             }
         }
@@ -671,6 +678,19 @@ function repeat<T>(stutter: boolean, length: number, make: (offset: number, leng
 
 function playsInStage(row: ValidRow, stage: number) {
     return stage >= row.firstStage && stage <= row.lastStage;
+}
+
+/** The nearest `count` notes of a chord below a pitch, highest first, leaving out the pitch's own note. */
+function chordNotesBelow(key: Key, chord: Chord, pitch: number, count: number) {
+    const pitchClasses = new Set([0, 2, 4].map(note => ((chordNote(key, chord, note) % 12) + 12) % 12));
+    const notes: number[] = [];
+    for (let below = pitch - 1; notes.length < count && below > pitch - 24; below--) {
+        const pitchClass = ((below % 12) + 12) % 12;
+        if (pitchClasses.has(pitchClass) && pitchClass !== ((pitch % 12) + 12) % 12) {
+            notes.push(below);
+        }
+    }
+    return notes;
 }
 
 function hasNoteAt(layer: ValidLayer, rule: ValidDamageRule, level: number, stage: number) {

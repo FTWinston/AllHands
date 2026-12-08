@@ -150,6 +150,17 @@ export interface Section {
     readonly melody?: readonly string[];
 }
 
+/** What plays a song's melody: a recorded instrument, which can play each note as a chord for a broader sound. */
+export interface MelodyPart {
+    readonly instrument: Instrument;
+    /** Octaves up or down from the melody as written. */
+    readonly octave?: number;
+    /** How many of the current chord's notes play under each melody note, the nearest ones below it: 0 (single notes, the default) to 3. */
+    readonly chordNotes?: number;
+    /** The melody's fader. Defaults to 0.6. */
+    readonly volume?: number;
+}
+
 /** An encounter's music: its tempo, key, chords, melodies and outro. It can change the band's build-up, or replace any of its layers. */
 export interface Song {
     readonly kind: 'song';
@@ -161,6 +172,8 @@ export interface Song {
     readonly pool?: boolean;
     /** Changes to the band's build-up, for this song. */
     readonly buildUp?: Partial<Omit<BuildUp, 'heat'>> & { readonly heat?: Partial<BuildUp['heat']> };
+    /** What plays the melody. Needed if any stage, or the outro, has one. */
+    readonly melodyPart?: MelodyPart;
     /** Encounter progress moves through these, picking the chords and melody. */
     readonly stages: readonly Section[];
     /**

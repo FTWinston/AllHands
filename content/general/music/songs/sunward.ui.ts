@@ -1,4 +1,5 @@
 import { defineSong } from 'common-ui/features/music/types/Score';
+import { cellos } from 'content/general/music/instruments/instruments.ui';
 
 /**
  * Slow and building, in E minor, on one chord progression throughout: Em C G D, the chords of John Murphy's Adagio in D Minor (from Sunshine).
@@ -9,6 +10,8 @@ export const sunward = defineSong({
     name: 'Sunward',
     tempo: 90,
     key: 'E minor',
+    // Cellos, an octave down, playing each melody note as a chord with the two chord notes under it.
+    melodyPart: { instrument: cellos, octave: -1, chordNotes: 2, volume: 0.73 },
 
     stages: [
         {

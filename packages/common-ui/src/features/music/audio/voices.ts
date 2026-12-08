@@ -1,8 +1,7 @@
-import { midiToFrequency } from '../utils/theory';
 import type { LoadedInstrument, Recording } from './samples';
 
 /*
- * The music's sounds, with Web Audio: each call schedules one note. The layers play recordings; only the melody's lead is synthesised.
+ * The music's sounds, with Web Audio: each call schedules one note. Everything plays recordings: an instrument's notes, or its drums.
  * Times and lengths are in seconds; velocities from 0 to about 1. `level` is the layer's intensity, which brightens them.
  */
 
@@ -40,16 +39,6 @@ export function filter(context: BaseAudioContext, type: BiquadFilterNode['type']
     if (q !== undefined) {
         node.Q.value = q;
     }
-    return node;
-}
-
-function oscillator(context: BaseAudioContext, type: OscillatorNode['type'], frequency: number, start: number, end: number, detune = 0) {
-    const node = context.createOscillator();
-    node.type = type;
-    node.frequency.value = frequency;
-    node.detune.value = detune;
-    node.start(start);
-    node.stop(end);
     return node;
 }
 
@@ -121,38 +110,6 @@ function startOnTheBeat(source: AudioBufferSourceNode, recording: Recording, tim
     const startAt = Math.max(from, source.context.currentTime);
     source.start(startAt, (startAt - from) * rate);
     return startAt;
-}
-
-/** A saw with delayed vibrato, and a sub-octave once it's busier: the melody. */
-export function lead(kit: VoiceKit, destination: AudioNode, time: number, pitch: number, length: number, velocity: number, level: number) {
-    const { context } = kit;
-    const frequency = midiToFrequency(pitch);
-    const end = time + length + 0.6;
-    const output = gain(context, 0);
-    const lowPass = filter(context, 'lowpass', 1500 + level * 350, 2);
-    const peak = 0.11 * velocity;
-
-    output.gain.setValueAtTime(0, time);
-    output.gain.linearRampToValueAtTime(peak, time + 0.02);
-    output.gain.setValueAtTime(peak, time + length * 0.95);
-    output.gain.setTargetAtTime(0, time + length * 0.95, 0.08);
-
-    const vibrato = oscillator(context, 'sine', 5.2, time, end);
-    const vibratoDepth = gain(context, 0);
-    vibratoDepth.gain.setValueAtTime(0, time);
-    vibratoDepth.gain.linearRampToValueAtTime(12, time + 0.35);
-    vibrato.connect(vibratoDepth);
-
-    const sources = [oscillator(context, 'sawtooth', frequency, time, end)];
-    if (level >= 3) {
-        sources.push(oscillator(context, 'triangle', frequency / 2, time, end));
-    }
-    for (const source of sources) {
-        vibratoDepth.connect(source.detune);
-        source.connect(lowPass);
-    }
-    lowPass.connect(output).connect(destination);
-    cleanUp(sources[0], output);
 }
 
 /** A drum hit, from its recording; `semitones` retunes it. */
