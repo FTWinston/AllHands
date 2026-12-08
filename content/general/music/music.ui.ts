@@ -7,6 +7,7 @@ import { convoyEscort } from './songs/convoyEscort.ui';
 import { ionStorm } from './songs/ionStorm.ui';
 import { shakedown } from './songs/shakedown.ui';
 import { station } from './songs/station.ui';
+import { sunward } from './songs/sunward.ui';
 
 /**
  * The bands, the pool of songs that encounters pick from, and the stations' song, by id.
@@ -23,6 +24,7 @@ export const musicUi = defineUiMusic({
         shakedown,
         ionStorm,
         convoyEscort,
+        sunward,
         station,
     },
     musicChoices: {

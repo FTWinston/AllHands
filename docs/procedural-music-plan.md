@@ -105,7 +105,7 @@ M3b built three, beside the Bridge band, all with its build-up and damage rules:
 
 ### Songs
 
-- **A shared pool**, in `content/general/music/` with the bands. It starts with the prototype's Shakedown, Ion Storm and Convoy Escort.
+- **A shared pool**, in `content/general/music/` with the bands. It starts with the prototype's Shakedown, Ion Storm and Convoy Escort, and Sunward, which keeps one chord progression (Dm Bb F C) through every stage, its melody gaining rhythm from stage to stage instead.
 - **Each encounter picks one by name** in its `.ui.tsx`, or has its own song file in its folder (e.g. `slowBoat.music.ts`).
 - **An encounter that names neither** gets a pool song picked stably from its encounter id.
 - **Station songs** are separate and minimal (see below).
