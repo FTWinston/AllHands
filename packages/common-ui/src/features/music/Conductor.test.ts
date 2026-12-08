@@ -300,6 +300,24 @@ describe('Conductor', () => {
             expect(helmNotes(run(conductor, 16))).toEqual([[0, 71], [8, 67]]);
         });
 
+        it.each([
+            ['helm', 0], ['helm', 3], ['science', 2], ['science', 4], ['tactical', 3], ['tactical', 4],
+        ] as const)('plays only notes of each bar\'s chord in Sunward\'s figure, on the %s in stage %i', (id, stage) => {
+            const chordTones: Record<string, number[]> = { Em: [4, 7, 11], C: [0, 4, 7], G: [7, 11, 2], D: [2, 6, 9] };
+            for (let power = 1; power <= 5; power++) {
+                const conductor = new Conductor(scoreFor('sunward'), { buildUp: false });
+                conductor.setStage(stage);
+                conductor.setPower(id, power);
+                const steps = run(conductor, 16 * 8).slice(16 * 4);
+                expect(steps.every(step => step.stage === stage)).toBe(true);
+                const wrong = steps.flatMap(step => layer(step, id).notes.flatMap(note => note.pitches)
+                    .filter(pitch => !chordTones[step.chords[step.chordIndex]].includes(pitch % 12))
+                    .map(pitch => `${step.chords[step.chordIndex]} ${pitch}`));
+                expect(layer(steps[0], id).level).toBe(power);
+                expect(wrong).toEqual([]);
+            }
+        });
+
         it('holds at the last stage', () => {
             const conductor = new Conductor(score);
             conductor.setStage(20);
