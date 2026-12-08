@@ -13,7 +13,7 @@ import { getMixerPlayer, holdMixerPlayer, peekMixerPlayer, releaseMixerPlayer } 
 import { applyEvent, applyPreset, initialControls, presets, type LayerControls, type MixerControls, type TimelineEvent } from './mixerState';
 import styles from './MusicMixerPanel.module.css';
 import type { MusicPlayer } from '../MusicPlayer';
-import type { Score } from '../types/ValidScore';
+import type { Score, ValidRow } from '../types/ValidScore';
 
 type Props = {
     /** Plays these events as it goes, rather than waiting for the sliders, to hear a whole encounter hands-free. */
@@ -401,7 +401,7 @@ const ScoreSummary: FC<{ score: Score }> = ({ score }) => (
                     {layer.rows.map((row, index) => (
                         <li key={index}>
                             <b>{row.end ? 'end' : row.min === row.max ? row.min : row.max === 7 ? `${row.min}+` : `${row.min}-${row.max}`}</b>
-                            <span>{[row.drum, row.chord && `chord ${row.chord.join('')}`, `vel ${row.velocity}`, row.octave && `octave ${row.octave > 0 ? '+' : ''}${row.octave}`, row.harmony && `harmony ${row.harmony}`].filter(Boolean).join(' · ')}</span>
+                            <span>{[stagesLabel(row), row.drum, row.chord && `chord ${row.chord.join('')}`, `vel ${row.velocity}`, row.octave && `octave ${row.octave > 0 ? '+' : ''}${row.octave}`, row.harmony && `harmony ${row.harmony}`].filter(Boolean).join(' · ')}</span>
                             <small>{`${row.events.length} ${row.events.length === 1 ? 'note' : 'notes'}`}</small>
                         </li>
                     ))}
@@ -424,3 +424,11 @@ const Timeline: FC<{ timeline: readonly TimelineEvent[]; current: TimelineEvent 
         </ol>
     </section>
 );
+
+/** Which stages a row plays in, if not all of them. */
+function stagesLabel(row: ValidRow) {
+    if (row.firstStage === 0 && row.lastStage === Infinity) {
+        return null;
+    }
+    return row.lastStage === Infinity ? `stage ${row.firstStage}+` : row.firstStage === row.lastStage ? `stage ${row.firstStage}` : `stages ${row.firstStage}-${row.lastStage}`;
+}

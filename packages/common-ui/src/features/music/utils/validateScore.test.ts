@@ -130,6 +130,24 @@ describe('validateScore', () => {
         expect(score!.layers[5].voice).toBe('drums');
     });
 
+    it('reads which stages a row plays in, and adds a song\'s rows to the band\'s layers', () => {
+        const { score } = validateScore(
+            testBand({ helm: layer({ rows: [{ levels: '1+', stages: '1-2', grid: '| 1--- .... 5--- .... |' }] }) }),
+            testSong({
+                stages: [{ chords: 'Dm' }, { chords: 'Bb' }, { chords: 'F' }],
+                rows: { helm: [{ levels: '3+', stages: '2+', grid: '| 1.1. 1.1. 1.1. 1.1. |' }] },
+            })
+        );
+        const rows = score!.layers.find(layer => layer.id === 'helm')!.rows;
+        expect(rows).toMatchObject([{ firstStage: 1, lastStage: 2 }, { min: 3, firstStage: 2, lastStage: Infinity }]);
+        expect(score!.layers.find(layer => layer.id === 'science')!.rows).toMatchObject([{ firstStage: 0, lastStage: Infinity }]);
+    });
+
+    it('reports rows a song adds that its band\'s sound can\'t play', () => {
+        const result = validateScore(testBand(), testSong({ rows: { hull: [{ levels: '1', stages: '3-1', grid: '| 1--- .... .... .... |' }] } }));
+        expect(result.errors).toEqual(['Song "Test song", row 1 added to Test band\'s hull (pluck): can\'t read the stages "3-1": write them like "2", "1-3" or "2+", counting from 0']);
+    });
+
     describe('reports errors that name the layer and row', () => {
         it.each([
             ['a bar that is too short', layer({ rows: [{ levels: '1', grid: '| 1--- .... 5--- ... |' }] }), 'Band "Test band", layer helm, row 1: bar 1 has 15 steps; it needs 16'],

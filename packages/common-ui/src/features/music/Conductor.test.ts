@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Conductor, stepsPerBar, type ConductorStep } from './Conductor';
 import { getBand, getSong } from './musicRegistry';
-import { layerIds, type LayerId } from './types/Score';
+import { defineSong, layerIds, type LayerId } from './types/Score';
 import { validateScore } from './utils/validateScore';
 import type { Score } from './types/ValidScore';
 
@@ -231,6 +231,32 @@ describe('Conductor', () => {
             conductor.setStage(4);
             const [first] = run(conductor, 1);
             expect(first.melody.map(note => note.pitches[0])).toEqual([74, 70]);
+        });
+
+        it('plays rows only in their stages, including those a song adds to the band\'s layers', () => {
+            const song = defineSong({
+                name: 'Stage rows',
+                tempo: 100,
+                key: 'D minor',
+                stages: [{ chords: 'Dm' }, { chords: 'Dm' }, { chords: 'Dm' }],
+                outro: { chords: 'Dm' },
+                layers: { helm: { voice: 'pluck', rows: [{ levels: '1+', stages: '0', grid: '| 1... .... .... .... |' }], damage: [] } },
+                rows: { science: [{ levels: '1+', stages: '1+', grid: '| .... 5... .... .... |' }] },
+            });
+            const { score: staged } = validateScore(getBand('bridge')!, song);
+            const conductor = new Conductor(staged!, { buildUp: false });
+            setAll(conductor, 1);
+            const notesAt = (steps: ConductorStep[], id: LayerId) => steps.flatMap((step, index) => layer(step, id).notes.length ? [index] : []);
+            const science = (steps: ConductorStep[]) => notesAt(steps, 'science').filter(step => step === 4);
+
+            const first = run(conductor, 16);
+            expect(notesAt(first, 'helm')).toEqual([0]);
+            expect(science(first)).toEqual([]);
+
+            conductor.setStage(2);
+            const later = run(conductor, 16);
+            expect(notesAt(later, 'helm')).toEqual([]);
+            expect(science(later)).toEqual([4]);
         });
 
         it('holds at the last stage', () => {

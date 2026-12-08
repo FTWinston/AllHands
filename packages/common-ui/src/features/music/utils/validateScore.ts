@@ -49,7 +49,15 @@ export function validateScore(band: Band, song: Song): ScoreValidation {
     const layers = layerIds.map((id) => {
         const replaced = song.layers?.[id];
         const label = replaced ? songLabel : bandLabel;
-        return validateLayer(id, replaced ?? band.layers[id], error => errors.push(`${label}, layer ${id}${error}`));
+        const layer = replaced ?? band.layers[id];
+        const valid = validateLayer(id, layer, error => errors.push(`${label}, layer ${id}${error}`));
+        const added = (song.rows?.[id] ?? [])
+            .map((row, index) => validateRow(layer, row, error => errors.push(`${songLabel}, row ${index + 1} added to ${band.name}'s ${id} (${layer.voice})${error.startsWith(':') ? '' : ': '}${error}`)))
+            .filter(row => row !== null);
+        if (added.some(row => row.firstStage >= song.stages.length)) {
+            errors.push(`${songLabel}, rows added to layer ${id}: a row's stages start after the last stage, ${song.stages.length - 1}`);
+        }
+        return added.length ? { ...valid, rows: [...valid.rows, ...added] } : valid;
     });
 
     if (errors.length) {
@@ -209,6 +217,19 @@ function parseIntensities(levels: PatternRow['levels']) {
     return max < min ? null : { min, max, end: false };
 }
 
+function parseStages(stages: PatternRow['stages']) {
+    if (stages === undefined) {
+        return { firstStage: 0, lastStage: Infinity };
+    }
+    const match = /^(\d+)(?:-(\d+)|(\+))?$/.exec(stages);
+    if (!match) {
+        return null;
+    }
+    const firstStage = Number(match[1]);
+    const lastStage = match[2] ? Number(match[2]) : match[3] ? Infinity : firstStage;
+    return lastStage < firstStage ? null : { firstStage, lastStage };
+}
+
 const symbolsForRow = (voice: VoiceType, playsChord: boolean) => voice === 'drums' || playsChord
     ? { pattern: /^[.\-xXo]$/, help: 'use o, x or X for hits' }
     : voice === 'guitar'
@@ -219,6 +240,11 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
     const intensities = parseIntensities(row.levels);
     if (!intensities) {
         report(`can't read the intensities "${row.levels}"`);
+        return null;
+    }
+    const stages = parseStages(row.stages);
+    if (!stages) {
+        report(`can't read the stages "${row.stages}": write them like "2", "1-3" or "2+", counting from 0`);
         return null;
     }
 
@@ -269,6 +295,7 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
 
     return {
         ...intensities,
+        ...stages,
         velocity: row.vel ?? 0.7,
         octave: row.octave ?? 0,
         harmony: row.harmony ?? 0,

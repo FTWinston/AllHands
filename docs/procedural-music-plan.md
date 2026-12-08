@@ -72,7 +72,7 @@ Music plays **only on the viewscreen**: one shared speaker, one mix. The phones 
 
 It's split into three layers of code, so most of it can be tested without audio:
 
-1. **Scores and `validateScore`.** Scores are TypeScript objects. Pattern grids stay compact strings inside them, e.g. `{ levels: '3-4', vel: 0.45, grid: '| 1-3- 5-8- 5-3- 5-8- |' }`. The types check the structure. `validateScore` checks the grids and chords, and turns them into events, reporting errors with the layer and row. Pure; unit tested.
+1. **Scores and `validateScore`.** Scores are TypeScript objects. Pattern grids stay compact strings inside them, e.g. `{ levels: '3-4', vel: 0.45, grid: '| 1-3- 5-8- 5-3- 5-8- |' }`. A row can also play only in some progress stages (`stages: '2+'`, counted from 0 as the mixer counts them), and a song can add rows to the band's layers (`rows`), which play in each band's own sounds. The types check the structure. `validateScore` checks the grids and chords, and turns them into events, reporting errors with the layer and row. Pure; unit tested.
 2. **`Conductor`.** Pure state, advanced one 16th step at a time. Given the score and the current inputs (power, damage, card boosts, hits, heat, progress, paused, ending), it returns the notes for that step. It handles the ceiling and heat, the leaders and background, the stage and chord, the melody, the damage rules and the outro. Unit tested, e.g. "with tactical at power 5 and 70% damage, beat 3 is dropped" or "the ceiling reaches 3 after 8 bars".
 3. **`MusicPlayer`.** The Web Audio side:
    - the Worker clock and lookahead queue, asking the conductor for each step;
@@ -105,7 +105,7 @@ M3b built three, beside the Bridge band, all with its build-up and damage rules:
 
 ### Songs
 
-- **A shared pool**, in `content/general/music/` with the bands. It starts with the prototype's Shakedown, Ion Storm and Convoy Escort, and Sunward, which keeps one chord progression (Dm Bb F C) through every stage, its melody gaining rhythm from stage to stage instead.
+- **A shared pool**, in `content/general/music/` with the bands. It starts with the prototype's Shakedown, Ion Storm and Convoy Escort, and Sunward, which keeps one chord progression (Em C G D) through every stage, gaining rhythm from stage to stage instead: its melody, and the rows it adds to the band's helm, science and engineer layers.
 - **Each encounter picks one by name** in its `.ui.tsx`, or has its own song file in its folder (e.g. `slowBoat.music.ts`).
 - **An encounter that names neither** gets a pool song picked stably from its encounter id.
 - **Station songs** are separate and minimal (see below).

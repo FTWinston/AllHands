@@ -402,7 +402,7 @@ export class Conductor {
             if (endBar) {
                 // End notes hold half a bar longer, so they're still ringing as the quiet bar fades them out.
                 for (const row of layer.rows) {
-                    if (row.end) {
+                    if (row.end && playsInStage(row, this.currentStage)) {
                         for (const event of row.events) {
                             if (event.step === stepInBar) {
                                 play(row, { ...event, length: event.length + stepsPerBar / 2 }, noModifiers);
@@ -420,7 +420,7 @@ export class Conductor {
             const modifiers = toModifiers(activeRules);
             if (level > 0 && !modifiers.drop) {
                 for (const row of layer.rows) {
-                    if (level >= row.min && level <= row.max) {
+                    if (level >= row.min && level <= row.max && playsInStage(row, this.currentStage)) {
                         const rowStep = (position - this.songStart) % row.length;
                         for (const event of row.events) {
                             if (event.step === rowStep) {
@@ -502,7 +502,7 @@ export class Conductor {
                 damage,
                 hitDamage: state.hit * hitDamage,
                 activeRules: layer.damage.map(rule => rule.above < damage),
-                rulesWithNotes: layer.damage.map(rule => rule.change === 'cut' || hasNoteAt(layer, rule, level)),
+                rulesWithNotes: layer.damage.map(rule => rule.change === 'cut' || hasNoteAt(layer, rule, level, this.currentStage)),
             };
         });
     }
@@ -680,6 +680,10 @@ function repeat<T>(stutter: boolean, length: number, make: (offset: number, leng
     return [0, 0.5, 1].flatMap(offset => [make(offset, 0.5, 0.85)].flat() as T[]);
 }
 
-function hasNoteAt(layer: ValidLayer, rule: ValidDamageRule, level: number) {
-    return layer.rows.some(row => level >= row.min && level <= row.max && row.events.some(event => event.step % stepsPerBar === rule.step));
+function playsInStage(row: ValidRow, stage: number) {
+    return stage >= row.firstStage && stage <= row.lastStage;
+}
+
+function hasNoteAt(layer: ValidLayer, rule: ValidDamageRule, level: number, stage: number) {
+    return layer.rows.some(row => level >= row.min && level <= row.max && playsInStage(row, stage) && row.events.some(event => event.step % stepsPerBar === rule.step));
 }

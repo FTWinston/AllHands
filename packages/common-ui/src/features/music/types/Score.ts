@@ -37,6 +37,9 @@ export type Intensity = 1 | 2 | 3 | 4 | 5 | 6 | 7;
  */
 export type IntensityRange = `${Intensity}` | `${Intensity}-${Intensity}` | `${Intensity}+` | 'end';
 
+/** Which of a song's progress stages a row plays in, counted from 0 as the mixer counts them: one (`'2'`), a range (`'1-3'`), or that and after (`'2+'`). */
+export type StageRange = `${number}` | `${number}-${number}` | `${number}+`;
+
 /** A beat of the bar, counted `1 1e 1+ 1a 2` … `4a`: one of its 16 steps. */
 export type Beat = `${1 | 2 | 3 | 4}${'' | 'e' | '+' | 'a'}`;
 
@@ -51,6 +54,8 @@ export type Beat = `${1 | 2 | 3 | 4}${'' | 'e' | '+' | 'a'}`;
  */
 export interface PatternRow {
     readonly levels: IntensityRange;
+    /** Only plays in these progress stages, and in the outro if the last stage it reached is one. Defaults to every stage. */
+    readonly stages?: StageRange;
     /** Velocity, 0 to 1. Defaults to 0.7. */
     readonly vel?: number;
     /** Octaves up or down from the layer's own. */
@@ -172,6 +177,11 @@ export interface Song {
     readonly outro: Section;
     /** Layers that replace the band's own, for this song. */
     readonly layers?: { readonly [K in LayerId]?: LayerScore };
+    /**
+     * Rows that this song adds to the band's layers (or its own replacements), playing in their sounds: e.g. a rhythm for some of its stages.
+     * Every band's sound for that layer must be able to play them, so digit rows suit helm, science and engineer, whose sounds all play notes.
+     */
+    readonly rows?: { readonly [K in LayerId]?: readonly PatternRow[] };
 }
 
 /** Define a band, in content/. */

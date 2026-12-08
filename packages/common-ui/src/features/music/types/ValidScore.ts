@@ -49,6 +49,10 @@ export interface ValidRow {
     readonly max: number;
     /** Plays in the outro's last bar, instead of the patterns. */
     readonly end: boolean;
+    /** Plays from this progress stage… */
+    readonly firstStage: number;
+    /** …to this one: Infinity for every stage after the first. */
+    readonly lastStage: number;
     readonly velocity: number;
     readonly octave: number;
     readonly harmony: number;
