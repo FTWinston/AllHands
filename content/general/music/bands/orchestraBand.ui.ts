@@ -2,7 +2,7 @@ import { defineBand } from 'common-ui/features/music/types/Score';
 import { harp, percussion, timpani, trombone, trumpet, violins } from 'content/general/music/instruments/instruments.ui';
 
 /**
- * A recorded orchestra: timpani, harp, trumpets, violins, trombones and percussion.
+ * A recorded orchestra: timpani, harp, a solo trumpet, violins, trombones and percussion.
  * Same build-up and damage as the other bands. Each section plays louder and busier as its power rises,
  * from long held notes to short ostinatos and arpeggios, which play the instruments' short-note recordings.
  */
@@ -28,7 +28,7 @@ export const orchestraBand = defineBand({
             octave: -1,
             reverb: 0.35,
             volume: 2.13,
-            trim: [0, 0.5, 0.5, 0.5, -1.5, -1.5, -2.5],
+            trim: [0, 0.5, 0.5, 0.5, -1.5, -1.5, -3],
             cards: false,
             rows: [
                 { levels: '1-2', vel: 0.5, grid: '| 1-1- .... .... .... |' },
@@ -54,8 +54,8 @@ export const orchestraBand = defineBand({
             pan: -0.35,
             reverb: 0.3,
             duck: 0.2,
-            volume: 1.64,
-            trim: [1, 0, -1.5, -2, -1, 1, 2.5],
+            volume: 1.65,
+            trim: [1, 0, -1.5, -2, -0.5, 1, 2.5],
             rows: [
                 { levels: '1', vel: 0.4, grid: '| 1-.. .... 5-.. .... |' },
                 { levels: '2', vel: 0.45, grid: '| 1-.. 5-.. 8-.. 5-.. |' },
@@ -75,8 +75,9 @@ export const orchestraBand = defineBand({
             ],
         },
 
-        // Tactical: the trumpets, which cut through the rest: a held call at first, then short, quicker stabs.
-        // They're drier than the other sections, to sit in front of them.
+        // Tactical: a solo trumpet, which cuts through the rest: a held call at first, then a quicker fanfare.
+        // It plays one note at a time, so it sounds like one trumpet rather than a section, and its damage shifts notes rather than adding them.
+        // It's drier than the other sections, to sit in front of them.
         tactical: {
             voice: 'sampled',
             instrument: trumpet,
@@ -84,24 +85,24 @@ export const orchestraBand = defineBand({
             pan: 0.15,
             reverb: 0.2,
             duck: 0.15,
-            volume: 0.76,
-            trim: [-2, -3, -1.5, 0.5, 1, 2, 2.5],
+            volume: 1.26,
+            trim: [-3.5, -3, -1.5, 0, 1.5, 2.5, 3],
             rows: [
-                { levels: '1', chord: '15', vel: 0.4, grid: '| x--- ---- ---- ---- |' },
-                { levels: '2', chord: '135', vel: 0.5, grid: '| x--- ---- x--- ---- |' },
-                { levels: '3', chord: '135', vel: 0.55, grid: '| x--- ---- ..x- x--- |' },
-                { levels: '4', chord: '135', vel: 0.6, grid: '| x--- ..x- x--- x-.. |' },
-                { levels: '5+', chord: '1358', vel: 0.7, grid: '| X--- ..x- x--- x-x- |' },
-                { levels: '6+', chord: '58', vel: 0.55, grid: '| .... .... .... x.xx |' },
-                { levels: '7', chord: '358', vel: 0.55, grid: '| ..x. ..x. .xx. .... |' },
-                { levels: 'end', chord: '1358', vel: 0.8, grid: '| X--- ---- ---- ---- |' },
+                { levels: '1', vel: 0.4, grid: '| 5--- ---- ---- ---- |' },
+                { levels: '2', vel: 0.5, grid: '| 5--- ---- 8--- ---- |' },
+                { levels: '3', vel: 0.55, grid: '| 5--- ---- ..5- 8--- |' },
+                { levels: '4', vel: 0.6, grid: '| 8--- ..5- 8--- 5-.. |' },
+                { levels: '5', vel: 0.65, grid: '| 8--- ..5- 8--- 9-8- |' },
+                { levels: '6', vel: 0.7, grid: '| 8--- ..5- 8--- 5.58 |' },
+                { levels: '7', vel: 0.75, grid: '| 8.88 8-5- 8.88 9-8- |' },
+                { levels: 'end', vel: 0.8, grid: '| 8--- ---- ---- ---- |' },
             ],
             damage: [
-                { above: 20, beat: '1', change: 'shift', semitones: -1, only: 5 },
-                { above: 35, beat: '2+', change: 'add', semitones: 1 },
+                { above: 20, beat: '1', change: 'shift', semitones: -1 },
+                { above: 35, beat: '2+', change: 'shift', semitones: 1 },
                 { above: 50, beat: '3', change: 'stutter' },
                 { above: 65, beat: '4', change: 'drop' },
-                { above: 80, beat: '1', change: 'add', semitones: 6 },
+                { above: 80, beat: '1', change: 'shift', semitones: 6 },
             ],
         },
 
@@ -112,8 +113,8 @@ export const orchestraBand = defineBand({
             octave: 1,
             pan: 0.35,
             reverb: 0.45,
-            volume: 1.26,
-            trim: [-3, -2, -1, 0, 1.5, 2, 3],
+            volume: 1.22,
+            trim: [-3, -2, -0.5, 0.5, 1.5, 2, 3],
             rows: [
                 { levels: '1+', vel: 0.4, grid: '| 5--- ---- ---- ---- |' },
                 { levels: '2+', vel: 0.4, grid: '| .... .... 3--- ---- |' },
@@ -169,7 +170,7 @@ export const orchestraBand = defineBand({
             reverb: 0.35,
             cards: false,
             volume: 1.57,
-            trim: [4.5, 0, -2.5, -1, -0.5, -0.5, -0.5],
+            trim: [4.5, 0, -2.5, -1.5, -0.5, -0.5, -0.5],
             rows: [
                 { levels: '1+', drum: 'kick', vel: 0.7, grid: '| x... .... .... .... |' },
                 { levels: '2+', drum: 'kick', vel: 0.6, grid: '| .... .... x... .... |' },

@@ -16,7 +16,7 @@ export const violins = defineInstrument({
 });
 
 export const trumpet = defineInstrument({
-    name: 'Trumpets',
+    name: 'Trumpet',
     samples: samplesFromFiles(import.meta.glob<string>('./trumpet/*.wav', { query: '?inline', import: 'default' })),
     short: samplesFromFiles(import.meta.glob<string>('./trumpet/short/*.wav', { query: '?inline', import: 'default' })),
     loopFrom: 1,

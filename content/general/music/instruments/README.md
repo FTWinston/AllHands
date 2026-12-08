@@ -24,3 +24,5 @@ Every recording is mixed to mono, resampled to 24 kHz 16-bit, and trimmed to sta
 - The sustained ones (violins, trumpet, trombone) are 2 seconds long, with their last 0.3 seconds crossfaded into what comes before 1 second in, so they loop seamlessly from 1 second to the end.
 - The short notes are 0.8 seconds, the harp 2, the timpani 2.5, and the percussion 1 to 3 seconds, each faded out at its end.
 - Every one is evened out to the same loudness: the sustained ones over their body, and the rest over their loudest 200 ms. So the bands set how loud each instrument is, by velocity, `volume` and `trim`, rather than the recordings.
+
+The files keep each note's natural attack. The player measures how far in each note is heard to start, and starts the recording that much early, so it's on the beat.

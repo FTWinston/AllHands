@@ -1,5 +1,5 @@
 import { midiToFrequency } from '../utils/theory';
-import type { LoadedInstrument } from './samples';
+import type { LoadedInstrument, Recording } from './samples';
 import type { DrumSound } from '../types/Score';
 
 /*
@@ -379,8 +379,6 @@ export function sampled(kit: VoiceKit, destination: AudioNode, time: number, pit
     const loopFrom = short ? undefined : loaded.instrument.loopFrom;
     const peak = 0.5 * velocity * Math.min(1, 3 / pitches.length);
     const output = gain(context, 0);
-    output.gain.setValueAtTime(0, time);
-    output.gain.linearRampToValueAtTime(peak, time + 0.005);
     const lowPass = filter(context, 'lowpass', 1800 + level * 900 + velocity * 3000, 0.5);
     lowPass.connect(output).connect(destination);
 
@@ -393,6 +391,7 @@ export function sampled(kit: VoiceKit, destination: AudioNode, time: number, pit
     }
 
     let first: AudioBufferSourceNode | null = null;
+    let earliest = time;
     for (const pitch of pitches) {
         let nearest = samples[0];
         for (const sample of samples) {
@@ -403,20 +402,34 @@ export function sampled(kit: VoiceKit, destination: AudioNode, time: number, pit
 
         const source = context.createBufferSource();
         source.buffer = nearest.buffer;
-        source.playbackRate.value = 2 ** ((pitch - nearest.pitch) / 12);
+        const rate = 2 ** ((pitch - nearest.pitch) / 12);
+        source.playbackRate.value = rate;
         if (loopFrom !== undefined) {
             source.loop = true;
             source.loopStart = loopFrom;
             source.loopEnd = nearest.buffer.duration;
         }
         source.connect(lowPass);
-        source.start(time);
-        source.stop(loopFrom !== undefined ? end : time + nearest.buffer.duration / source.playbackRate.value);
+        earliest = Math.min(earliest, startOnTheBeat(source, nearest, time, rate));
+        source.stop(loopFrom !== undefined ? end : time - nearest.lead / rate + nearest.buffer.duration / rate);
         first ??= source;
     }
+    output.gain.setValueAtTime(0, earliest);
+    output.gain.linearRampToValueAtTime(peak, earliest + 0.005);
     if (first) {
         cleanUp(first, output);
     }
+}
+
+/**
+ * Start a recording early by its lead, so its note is heard to start at `time`.
+ * If it's too late for that, it starts straight away, partway in. Returns when it starts.
+ */
+function startOnTheBeat(source: AudioBufferSourceNode, recording: Recording, time: number, rate: number) {
+    const from = time - recording.lead / rate;
+    const startAt = Math.max(from, source.context.currentTime);
+    source.start(startAt, (startAt - from) * rate);
+    return startAt;
 }
 
 /** A saw with delayed vibrato, and a sub-octave once it's busier: the melody. */
@@ -572,7 +585,7 @@ export function guitar(kit: VoiceKit, amp: GuitarAmp, time: number, pitches: rea
 }
 
 /** A drum hit, from a recording if one is given; `semitones` retunes it. */
-export function drum(kit: VoiceKit, destination: AudioNode, time: number, sound: DrumSound, velocity: number, semitones: number, recording?: AudioBuffer) {
+export function drum(kit: VoiceKit, destination: AudioNode, time: number, sound: DrumSound, velocity: number, semitones: number, recording?: Recording) {
     const { context } = kit;
     const tune = 2 ** (semitones / 12);
     const output = gain(context, 0);
@@ -581,11 +594,11 @@ export function drum(kit: VoiceKit, destination: AudioNode, time: number, sound:
     if (recording) {
         output.gain.value = 0.5 * velocity;
         const source = context.createBufferSource();
-        source.buffer = recording;
+        source.buffer = recording.buffer;
         source.playbackRate.value = tune;
         source.connect(output);
-        source.start(time);
-        source.stop(time + recording.duration / tune);
+        startOnTheBeat(source, recording, time, tune);
+        source.stop(time + (recording.buffer.duration - recording.lead) / tune);
         cleanUp(source, output);
         return;
     }
