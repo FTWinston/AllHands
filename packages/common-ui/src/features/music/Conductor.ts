@@ -22,8 +22,6 @@ const maxIntensity = 7;
 const drumVelocities: Record<string, number> = { o: 0.35, x: 0.75, X: 1 };
 const chordVelocities: Record<string, number> = { o: 0.6, x: 1, X: 1.25 };
 
-export type GuitarStyle = 'chord' | 'mute' | 'lead';
-
 /** A note (or chord, or drum hit) for a voice to play. */
 export interface ConductorNote {
     /** In steps from the start of the step. */
@@ -31,14 +29,13 @@ export interface ConductorNote {
     /** In steps. */
     readonly length: number;
     readonly velocity: number;
-    /** MIDI notes. Chords and guitars play them all as one; other notes come one at a time. Empty for drums. */
+    /** MIDI notes. Chords play them all as one; other notes come one at a time. Empty for drums. */
     readonly pitches: readonly number[];
     /** The intensity that colours the voice: higher opens its filter. */
     readonly level: number;
     readonly drum?: DrumSound;
     /** Retunes a drum hit. */
     readonly semitones?: number;
-    readonly guitar?: GuitarStyle;
 }
 
 /** Silence a layer for part of a step: for a `cut` damage rule, or the stutter after a hit. */
@@ -546,11 +543,9 @@ export class Conductor {
         // Each note, with which note of the chord it is (counted from 1), so a damage rule can move just one of them.
         const chordNotes: [number, number][] = melodyPitch !== null
             ? [[1, melodyPitch]]
-            : layer.voice === 'guitar'
-                ? symbol === 'm' ? [[1, root], [5, root + 7]] : [[1, root], [5, root + 7], [8, root + 12]]
-                : row.chord
-                    ? row.chord.map(note => [note, chordNote(key, chord, note - 1) + octaveShift])
-                    : [[Number(symbol), chordNote(key, chord, Number(symbol) - 1) + octaveShift]];
+            : row.chord
+                ? row.chord.map(note => [note, chordNote(key, chord, note - 1) + octaveShift])
+                : [[Number(symbol), chordNote(key, chord, Number(symbol) - 1) + octaveShift]];
 
         for (const shift of modifiers.shifts) {
             for (const note of chordNotes) {
@@ -565,23 +560,21 @@ export class Conductor {
 
         const pitches = chordNotes.map(note => note[1]);
         const velocity = row.velocity * (row.chord ? chordVelocities[symbol] : 1);
-        const guitar: GuitarStyle | undefined = layer.voice === 'guitar' ? symbol === 'm' ? 'mute' : symbol === 'M' ? 'lead' : 'chord' : undefined;
 
         return repeat(modifiers.stutter, event.length, (offset, length, scale) => {
             const noteVelocity = velocity * scale;
-            // Chords and guitars play every note as one; other rows play each note on its own, the added ones quieter.
-            if (row.chord || layer.voice === 'guitar') {
-                return [{ offset, length, velocity: noteVelocity, pitches, level, guitar }];
+            // Chords play every note as one; other rows play each note on its own, the added ones quieter.
+            if (row.chord) {
+                return [{ offset, length, velocity: noteVelocity, pitches, level }];
             }
             return pitches.map((pitch, index) => ({ offset, length, velocity: index ? noteVelocity * 0.6 : noteVelocity, pitches: [pitch], level }));
         });
     }
 
-    /** A card play's flourish: a quick run up the chord, a chug on guitar, or a snare roll. */
+    /** A card play's flourish: a quick run up the chord, or a snare roll. */
     private flourish(layer: ValidLayer, chord: Chord, level: number): ConductorNote[] {
         const key = this.currentScore.key;
         const octaveShift = 12 * layer.octave;
-        const root = chordNote(key, chord, 0) + octaveShift;
         const notes: ConductorNote[] = [];
         const count = layer.voice === 'drums' ? 8 : 4;
 
@@ -589,13 +582,9 @@ export class Conductor {
             const offset = i / 2;
             if (layer.voice === 'drums') {
                 notes.push({ offset, length: 0.5, velocity: 0.3 + i * 0.08, pitches: [], level, drum: 'snare', semitones: 0 });
-            } else if (layer.voice === 'guitar') {
-                notes.push({ offset, length: 0.5, velocity: 0.6, pitches: [root, root + 7], level, guitar: 'mute' });
             } else {
                 const pitch = chordNote(key, chord, [0, 2, 4, 7][i]) + octaveShift;
-                notes.push(layer.voice === 'pad'
-                    ? { offset, length: 1, velocity: 0.6, pitches: [pitch], level }
-                    : { offset, length: 0.5, velocity: 0.6, pitches: [pitch], level: Math.max(level, 3) });
+                notes.push({ offset, length: 0.5, velocity: 0.6, pitches: [pitch], level: Math.max(level, 3) });
             }
         }
         return notes;

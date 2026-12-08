@@ -4,8 +4,13 @@ import { defineInstrument } from '../types/Instrument';
 import { defineBand, defineSong, layerIds, type Band, type LayerScore, type Song } from '../types/Score';
 import { validateScore } from './validateScore';
 
+const load = () => Promise.resolve('');
+const notes = defineInstrument({ name: 'Notes', samples: { C4: load } });
+const kit = defineInstrument({ name: 'Kit', drums: { kick: load, snare: load } });
+
 const layer = (overrides: Partial<LayerScore> = {}): LayerScore => ({
-    voice: 'pluck',
+    voice: 'sampled',
+    instrument: notes,
     rows: [{ levels: '1+', grid: '| 1--- .... 5--- .... |' }],
     damage: [],
     ...overrides,
@@ -63,8 +68,7 @@ describe('validateScore', () => {
     it('reads intensities, chords and damage beats', () => {
         const { score } = validateScore(testBand({
             reactor: layer({
-                voice: 'pad',
-                rows: [{ levels: '5+', chord: '1357', grid: '| x--- ---- ---- ---- |' }, { levels: 'end', grid: '| x--- ---- ---- ---- |' }],
+                rows: [{ levels: '5+', chord: '1357', grid: '| x--- ---- ---- ---- |' }, { levels: 'end', chord: '135', grid: '| x--- ---- ---- ---- |' }],
                 damage: [{ above: 35, beat: '2+', change: 'cut' }, { above: 80, beat: '4a', change: 'shift', semitones: -1, only: 5 }],
             }),
         }), testSong());
@@ -74,10 +78,9 @@ describe('validateScore', () => {
         expect(reactor.damage.map(rule => rule.step)).toEqual([6, 15]);
     });
 
-    it('plays strings as chords only in rows that give one', () => {
+    it('plays chords only in rows that give one', () => {
         const { score, errors } = validateScore(testBand({
             science: layer({
-                voice: 'strings',
                 rows: [{ levels: '1+', chord: '158', grid: '| x--- ---- ---- ---- |' }, { levels: '2+', grid: '| 5--- ---- 3--- ---- |' }],
             }),
         }), testSong());
@@ -87,16 +90,17 @@ describe('validateScore', () => {
     });
 
     it('needs a sampled layer\'s instrument, with recordings named for their notes', () => {
-        const load = () => Promise.resolve('');
         const { errors } = validateScore(testBand({
-            helm: layer({ voice: 'sampled' }),
-            science: layer({ voice: 'sampled', instrument: defineInstrument({ name: 'Test', samples: { C4: load, middle: load } }) }),
-            engineer: layer({ voice: 'bass', instrument: defineInstrument({ name: 'Test', samples: { C4: load } }) }),
+            helm: layer({ instrument: undefined }),
+            science: layer({ instrument: defineInstrument({ name: 'Test', samples: { C4: load, middle: load } }) }),
+            engineer: layer({ voice: 'drums', instrument: undefined, rows: [] }),
+            hull: layer({ voice: 'drums', instrument: kit, rows: [{ levels: '1+', drum: 'crash', grid: '| x... .... .... .... |' }] }),
         }), testSong());
         expect(errors).toEqual([
             'Band "Test band", layer helm: name the instrument that plays its samples',
             'Band "Test band", layer science: the instrument\'s recordings need to be named for their notes, like C3 or F#4, not middle',
-            'Band "Test band", layer engineer: only sampled and drums layers play an instrument',
+            'Band "Test band", layer engineer: name the instrument whose drums it plays',
+            'Band "Test band", layer hull, row 1: the instrument has no recording of the crash',
         ]);
     });
 
@@ -124,7 +128,7 @@ describe('validateScore', () => {
     });
 
     it('lets a song change the build-up, and replace layers', () => {
-        const drums = layer({ voice: 'drums', rows: [{ levels: '1+', drum: 'kick', grid: '| X... .... .... .... |' }] });
+        const drums = layer({ voice: 'drums', instrument: kit, rows: [{ levels: '1+', drum: 'kick', grid: '| X... .... .... .... |' }] });
         const { score } = validateScore(testBand(), testSong({ buildUp: { build: 6, heat: { fade: 20 } }, layers: { hull: drums } }));
         expect(score!.buildUp).toMatchObject({ build: 6, calm: 3, heat: { card: 0.15, fade: 20 } });
         expect(score!.layers[5].voice).toBe('drums');
@@ -145,7 +149,7 @@ describe('validateScore', () => {
 
     it('reports rows a song adds that its band\'s sound can\'t play', () => {
         const result = validateScore(testBand(), testSong({ rows: { hull: [{ levels: '1', stages: '3-1', grid: '| 1--- .... .... .... |' }] } }));
-        expect(result.errors).toEqual(['Song "Test song", row 1 added to Test band\'s hull (pluck): can\'t read the stages "3-1": write them like "2", "1-3" or "2+", counting from 0']);
+        expect(result.errors).toEqual(['Song "Test song", row 1 added to Test band\'s hull (sampled): can\'t read the stages "3-1": write them like "2", "1-3" or "2+", counting from 0']);
     });
 
     describe('reports errors that name the layer and row', () => {
@@ -153,10 +157,10 @@ describe('validateScore', () => {
             ['a bar that is too short', layer({ rows: [{ levels: '1', grid: '| 1--- .... 5--- ... |' }] }), 'Band "Test band", layer helm, row 1: bar 1 has 15 steps; it needs 16'],
             ['the wrong second bar', layer({ rows: [{ levels: '1', grid: '| 1--- .... 5--- .... | 5--- |' }] }), 'Band "Test band", layer helm, row 1: bar 2 has 4 steps; it needs 16'],
             ['a symbol it cannot read', layer({ rows: [{ levels: '1', grid: '| 1--- .... ?--- .... |' }] }), 'Band "Test band", layer helm, row 1: can\'t read "1---....?---...."'],
-            ['a drum on a pluck', layer({ rows: [{ levels: '1', grid: '| 1--- .... x--- .... |' }] }), 'Band "Test band", layer helm, row 1: use digits 1-9 or M for notes, not "x"'],
+            ['a drum hit on a sampled layer', layer({ rows: [{ levels: '1', grid: '| 1--- .... x--- .... |' }] }), 'Band "Test band", layer helm, row 1: use digits 1-9 or M for notes, not "x"'],
             ['a backwards range', layer({ rows: [{ levels: '4-2', grid: '| 1--- .... 5--- .... |' }] }), 'Band "Test band", layer helm, row 1: can\'t read the intensities "4-2"'],
             ['a damage rule over 100%', layer({ damage: [{ above: 120, beat: '1', change: 'drop' }] }), 'Band "Test band", layer helm, damage rule 1: above needs to be a percentage from 0 to 99'],
-            ['a drum row without a drum', layer({ voice: 'drums', rows: [{ levels: '1', grid: '| x... .... .... .... |' }] }), 'Band "Test band", layer helm, row 1: name the drum: kick, snare, hat, open, tom, crash'],
+            ['a drum row without a drum', layer({ voice: 'drums', instrument: kit, rows: [{ levels: '1', grid: '| x... .... .... .... |' }] }), 'Band "Test band", layer helm, row 1: name the drum: kick, snare, hat, open, tom, crash'],
         ])('%s', (_name, helm, error) => {
             expect(validateScore(testBand({ helm }), testSong())).toEqual({ score: null, errors: [error] });
         });

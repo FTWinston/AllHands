@@ -1,6 +1,6 @@
 import { layerIds, type LayerId, type VoiceType } from '../types/Score';
 import { loadInstrument, type LoadedInstrument } from './samples';
-import { bass, bell, brass, horns, sampled, strings, timpani, createGuitarAmp, createVoiceKit, drum, filter, gain, guitar, lead, pad, pluck, seededRandom, setGuitarAmpLevel, type GuitarAmp, type VoiceKit } from './voices';
+import { createVoiceKit, drum, filter, gain, lead, sampled, seededRandom, type VoiceKit } from './voices';
 import type { ConductorNote, ConductorStep, LayerStep } from '../Conductor';
 import type { Instrument } from '../types/Instrument';
 import type { Score, ValidLayer } from '../types/ValidScore';
@@ -26,13 +26,11 @@ interface Channel {
     readonly echoSend: GainNode;
     readonly analyser: AnalyserNode;
     readonly meterData: Float32Array<ArrayBuffer>;
-    amp: GuitarAmp | null;
     layer: ValidLayer | null;
     volume: number;
     muted: boolean;
     solo: boolean;
     lastLevel: number;
-    lastAmpLevel: number;
 }
 
 /**
@@ -57,7 +55,7 @@ export class MusicMixer {
     private readonly loading = new Set<Promise<unknown>>();
 
     constructor(readonly context: BaseAudioContext, destination: AudioNode, { volume = 0.7, seed = 1 } = {}) {
-        this.kit = createVoiceKit(context, seed);
+        this.kit = createVoiceKit(context);
 
         this.bus = gain(context, 1);
         this.fade = gain(context, 1);
@@ -131,9 +129,6 @@ export class MusicMixer {
                 this.loadInstrument(layer.instrument);
             }
             channel.lastLevel = -1;
-            if (layer.voice === 'guitar' && !channel.amp) {
-                channel.amp = createGuitarAmp(this.kit, channel.input);
-            }
             this.setChannelSettings(layer.id, layer);
         }
 
@@ -262,10 +257,6 @@ export class MusicMixer {
             channel.lastLevel = step.level;
             channel.trim.gain.setTargetAtTime(10 ** (step.trim / 20), time, 0.03);
         }
-        if (channel.amp && step.level !== channel.lastAmpLevel) {
-            channel.lastAmpLevel = step.level;
-            setGuitarAmpLevel(channel.amp, time, step.level);
-        }
         if (step.gate) {
             channel.gate.gain.setTargetAtTime(0, time + step.gate.close * stepLength, 0.004);
             channel.gate.gain.setTargetAtTime(1, time + step.gate.open * stepLength, 0.004);
@@ -277,55 +268,19 @@ export class MusicMixer {
     }
 
     private playNote(channel: Channel, voice: VoiceType, note: ConductorNote, time: number, length: number) {
-        switch (voice) {
-            case 'drums': {
-                const instrument = channel.layer?.instrument;
-                const loaded = instrument && this.instruments.get(instrument);
-                // Until a kit's recordings have loaded, the layer is silent, rather than switching sound partway through.
-                if (!instrument || loaded) {
-                    drum(this.kit, channel.input, time, note.drum!, note.velocity, note.semitones ?? 0, loaded?.drums.get(note.drum!));
-                }
-                if (note.drum === 'kick') {
-                    this.duck(time);
-                }
-                break;
+        const instrument = channel.layer?.instrument;
+        const loaded = instrument && this.instruments.get(instrument);
+        // Until its recordings have loaded, the layer is silent.
+        if (voice === 'drums') {
+            const recording = loaded?.drums.get(note.drum!);
+            if (recording) {
+                drum(this.kit, channel.input, time, recording, note.velocity, note.semitones ?? 0);
             }
-            case 'pad':
-                pad(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
-                break;
-            case 'brass':
-                brass(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
-                break;
-            case 'strings':
-                strings(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
-                break;
-            case 'horns':
-                horns(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level);
-                break;
-            case 'timpani':
-                timpani(this.kit, channel.input, time, note.pitches[0], length, note.velocity, note.level);
-                break;
-            case 'guitar':
-                guitar(this.kit, channel.amp!, time, note.pitches, length, note.velocity, note.guitar ?? 'chord');
-                break;
-            case 'bass':
-                bass(this.kit, channel.input, time, note.pitches[0], length, note.velocity, note.level);
-                break;
-            case 'pluck':
-                pluck(this.kit, channel.input, time, note.pitches[0], length, note.velocity, note.level);
-                break;
-            case 'sampled': {
-                const instrument = channel.layer?.instrument;
-                const loaded = instrument && this.instruments.get(instrument);
-                // Until its recordings have loaded, the layer is silent.
-                if (loaded) {
-                    sampled(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level, loaded);
-                }
-                break;
+            if (note.drum === 'kick') {
+                this.duck(time);
             }
-            case 'bell':
-                bell(this.kit, channel.input, time, note.pitches[0], length, note.velocity);
-                break;
+        } else if (loaded) {
+            sampled(this.kit, channel.input, time, note.pitches, length, note.velocity, note.level, loaded);
         }
     }
 
@@ -362,13 +317,11 @@ export class MusicMixer {
         return {
             input, gate, duck, trim, pan, fader, reverbSend, echoSend, analyser,
             meterData: new Float32Array(analyser.fftSize),
-            amp: null,
             layer: null,
             volume: 0,
             muted: false,
             solo: false,
             lastLevel: -1,
-            lastAmpLevel: -1,
         };
     }
 

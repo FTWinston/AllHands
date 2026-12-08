@@ -2,7 +2,7 @@ import type { DrumSound } from './Score';
 
 /**
  * Recorded notes that a `sampled` layer plays: each note it's asked for is pitched from the nearest recording.
- * Or, for a `drums` layer, recordings of some of its drums, which play in place of the synthesised ones.
+ * Or, for a `drums` layer, recordings of its drums.
  * Recordings are loaded the first time a band that uses them plays.
  */
 export interface Instrument {
@@ -10,7 +10,7 @@ export interface Instrument {
     readonly name: string;
     /** Each recording, by its note (e.g. `C3` or `F#4`): a function that loads it, as a URL. */
     readonly samples?: Readonly<Record<string, () => Promise<string>>>;
-    /** For a `drums` layer: a recording for each drum, by its name (e.g. `kick`). Drums without one are synthesised. */
+    /** For a `drums` layer: a recording for each drum, by its name (e.g. `kick`). A drum row needs its drum's recording. */
     readonly drums?: Readonly<Partial<Record<DrumSound, () => Promise<string>>>>;
     /** Recordings of short notes (e.g. staccato or spiccato), named the same way, played for notes shorter than `shortUnder` seconds. */
     readonly short?: Readonly<Record<string, () => Promise<string>>>;

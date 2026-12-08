@@ -13,16 +13,10 @@ export type LayerId = typeof layerIds[number];
 /** The crew stations' layers, which card plays boost. */
 export const crewLayerIds: readonly LayerId[] = ['helm', 'tactical', 'science', 'engineer'];
 
-/** The sounds a layer can play: each synthesised in the browser, apart from `sampled`, which plays an instrument's recordings. */
-export const voiceTypes = ['bass', 'pluck', 'bell', 'pad', 'brass', 'strings', 'horns', 'timpani', 'sampled', 'guitar', 'drums'] as const;
+/** The sounds a layer can play, both from its instrument's recordings: `sampled` plays its notes, and `drums` its drums. */
+export const voiceTypes = ['sampled', 'drums'] as const;
 
 export type VoiceType = typeof voiceTypes[number];
-
-/** The voices that play a whole chord at each hit, rather than single notes. */
-export const chordVoices: readonly VoiceType[] = ['pad', 'brass', 'horns'];
-
-/** The voices that play a whole chord at each hit in rows that give a `chord`, and single notes in rows that don't. */
-export const chordOrNoteVoices: readonly VoiceType[] = ['strings', 'sampled'];
 
 export const drumSounds = ['kick', 'snare', 'hat', 'open', 'tom', 'crash'] as const;
 
@@ -48,9 +42,8 @@ export type Beat = `${1 | 2 | 3 | 4}${'' | 'e' | '+' | 'a'}`;
  *
  * The grid has 16 steps to a bar, between `|` bars; spaces are only for reading. `-` holds the step before, `.` rests.
  * - Digits are notes of the current chord, counted up the key: `1` root, `3` third, `5` fifth, `8` octave, `9` ninth.
- * - `M` plays whatever note the melody has at that step (in guitar, bass, pluck and bell rows); on guitar it's a lead note.
- * - Chord rows (pads, brass, horns, and strings rows with a `chord`) and drum rows use `o` soft, `x`, and `X` accented hits.
- * - Guitar plays `P` power chords, and `m` palm-muted chugs.
+ * - `M` plays whatever note the melody has at that step.
+ * - Chord rows (rows with a `chord`) and drum rows use `o` soft, `x`, and `X` accented hits.
  */
 export interface PatternRow {
     readonly levels: IntensityRange;
@@ -62,7 +55,7 @@ export interface PatternRow {
     readonly octave?: number;
     /** For `M` notes: play this many notes of the key away from the melody, e.g. -2 for a third below. */
     readonly harmony?: number;
-    /** For pads, brass, horns and strings: the chord notes that an `x` plays, e.g. `'1357'`. Pads, brass and horns default to `'135'`. */
+    /** Makes this a chord row: the chord notes that an `x` plays, e.g. `'1357'`. */
     readonly chord?: string;
     /** For drums: which drum this row plays. */
     readonly drum?: DrumSound;

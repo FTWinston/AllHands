@@ -5,7 +5,7 @@ import { Slider } from '../../../components/Slider';
 import { ToggleButton } from '../../../components/ToggleButton';
 import { classNames } from '../../../utils/classNames';
 import { Conductor, type ConductorStep, type EncounterOutcome } from '../Conductor';
-import { getBand, getBands, getMusicVersion, getSong, getSongs, subscribeToMusic } from '../musicRegistry';
+import { getBand, getGameBandId, getMusicVersion, getSong, getSongs, subscribeToMusic } from '../musicRegistry';
 import { layerIds, type LayerId } from '../types/Score';
 import { validateScore } from '../utils/validateScore';
 import { LayerStrip } from './LayerStrip';
@@ -24,7 +24,6 @@ type Props = {
 
 interface Settings {
     songId: string;
-    bandId: string;
     volume: number;
     controls: MixerControls;
 }
@@ -46,11 +45,12 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
     useSyncExternalStore(subscribeToMusic, getMusicVersion);
     const [settings, setSettings] = useState<Settings>(() => savedSettings ?? {
         songId: initialSong,
-        bandId: getBands()[0]?.[0] ?? '',
         volume: 70,
         controls: initialControls,
     });
-    const { songId, bandId, volume, controls } = settings;
+    const { songId, volume, controls } = settings;
+    // The band the game plays: there's only the one.
+    const bandId = getGameBandId() ?? '';
 
     const band = getBand(bandId);
     const song = getSong(songId);
@@ -240,7 +240,7 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
         setPlaying(false);
     };
 
-    const errors = validation?.errors ?? (band && song ? [] : ['That band or song isn\'t registered']);
+    const errors = validation?.errors ?? (band && song ? [] : ['That song isn\'t registered']);
     const stageCount = score?.stages.length ?? 1;
     const chords = step?.chords ?? score?.stages[Math.min(controls.stage, stageCount - 1)].chords.map(chord => chord.name) ?? [];
 
@@ -301,13 +301,7 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                         setValue={songId => setSettings(settings => ({ ...settings, songId }))}
                         options={getSongs().map(([id, song]) => ({ id, label: song.name, disabled: ending }))}
                     />
-                    <span>Band</span>
-                    <RadioGroup
-                        value={bandId}
-                        setValue={bandId => setSettings(settings => ({ ...settings, bandId }))}
-                        options={getBands().map(([id, band]) => ({ id, label: band.name, disabled: ending }))}
-                    />
-                    <span className={styles.hint}>While playing, a new song or band starts at the next bar.</span>
+                    <span className={styles.hint}>While playing, a new song starts at the next bar.</span>
                 </div>
 
                 <div className={styles.clock}>

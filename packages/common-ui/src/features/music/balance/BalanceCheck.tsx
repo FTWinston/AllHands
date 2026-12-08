@@ -2,7 +2,7 @@ import { FC, useState, useSyncExternalStore } from 'react';
 import { Button } from '../../../components/Button';
 import { RadioGroup } from '../../../components/RadioGroup';
 import { classNames } from '../../../utils/classNames';
-import { getBand, getBands, getMusicVersion, getSong, getSongs, subscribeToMusic } from '../musicRegistry';
+import { getBand, getGameBandId, getMusicVersion, getSong, getSongs, subscribeToMusic } from '../musicRegistry';
 import { validateScore } from '../utils/validateScore';
 import styles from './BalanceCheck.module.css';
 import { backgroundRange, balanceLevels, balanceProblems, crewTolerance, measureBalance, type BalanceReport } from './measureBalance';
@@ -23,18 +23,17 @@ const lineColors: Record<string, string> = {
  */
 export const BalanceCheck: FC = () => {
     useSyncExternalStore(subscribeToMusic, getMusicVersion);
-    const [bandId, setBandId] = useState(() => getBands()[0]?.[0] ?? '');
     const [songId, setSongId] = useState('shakedown');
     const [report, setReport] = useState<BalanceReport | null>(null);
     const [measuring, setMeasuring] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const measure = async () => {
-        const band = getBand(bandId);
+        const band = getBand(getGameBandId() ?? '');
         const song = getSong(songId);
         const validation = band && song ? validateScore(band, song) : null;
         if (!validation?.score) {
-            setError(validation?.errors.join('; ') ?? 'Pick a band and song');
+            setError(validation?.errors.join('; ') ?? 'Pick a song');
             return;
         }
         setError(null);
@@ -61,8 +60,6 @@ export const BalanceCheck: FC = () => {
             </p>
 
             <div className={styles.controls}>
-                <span>Band</span>
-                <RadioGroup value={bandId} setValue={setBandId} options={getBands().map(([id, band]) => ({ id, label: band.name }))} />
                 <span>Song</span>
                 <RadioGroup value={songId} setValue={setSongId} options={getSongs().map(([id, song]) => ({ id, label: song.name }))} />
                 <Button palette="energy" onClick={() => void measure()} disabled={measuring}>{measuring ? 'Measuring…' : 'Measure'}</Button>

@@ -11,16 +11,7 @@ import type { VoiceType } from '../types/Score';
 import type { ValidLayer } from '../types/ValidScore';
 
 const voiceNames: Record<VoiceType, string> = {
-    bass: 'Bass',
-    pluck: 'Pluck arpeggio',
-    bell: 'FM bells',
-    pad: 'Pad chords',
-    brass: 'Synth brass',
-    strings: 'Strings',
-    horns: 'Horns',
-    timpani: 'Timpani',
     sampled: 'Recorded',
-    guitar: 'Guitar',
     drums: 'Drums',
 };
 

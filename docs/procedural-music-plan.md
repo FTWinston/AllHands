@@ -76,7 +76,7 @@ It's split into three layers of code, so most of it can be tested without audio:
 2. **`Conductor`.** Pure state, advanced one 16th step at a time. Given the score and the current inputs (power, damage, card boosts, hits, heat, progress, paused, ending), it returns the notes for that step. It handles the ceiling and heat, the leaders and background, the stage and chord, the melody, the damage rules and the outro. Unit tested, e.g. "with tactical at power 5 and 70% damage, beat 3 is dropped" or "the ceiling reaches 3 after 8 bars".
 3. **`MusicPlayer`.** The Web Audio side:
    - the Worker clock and lookahead queue, asking the conductor for each step;
-   - the voices: bass, pluck, bell, pad, brass, strings, horns, timpani, guitar, drums and lead, and `sampled`, which plays an instrument's recordings;
+   - the voices: `sampled`, which plays an instrument's recorded notes, `drums`, which plays its recorded drums, and the melody's synthesised lead;
    - the per-layer channels (gate, duck, trim, pan, fader, sends) into the master bus (fade, voice-room dip, compressor, limiter).
 
    It plays no impact or hit sound of its own; the sound effects already do. It's checked by ear and in the story, plus a smoke test that it builds its graph.
@@ -85,7 +85,7 @@ Everything lives in `common-ui/features/music/`, next to `features/sound/`. It s
 
 ### The band
 
-A band is a set of voices and patterns for the six layer ids. Bands were swappable, with a band picker in the mixer, so the same song could be compared across them. M3 ported the prototype's band (the Bridge band: pad, pluck arpeggio, guitar, bells, synth bass and electronic drums), and M3b tried an 80s synth score, a synthesised orchestral hybrid and a recorded orchestra. Only the recorded orchestra was kept, and the others were removed. The synthesised voices they used are still there, unused apart from the melody's lead.
+A band is a set of voices and patterns for the six layer ids. Bands were swappable, with a band picker in the mixer, so the same song could be compared across them. M3 ported the prototype's band (the Bridge band: pad, pluck arpeggio, guitar, bells, synth bass and electronic drums), and M3b tried an 80s synth score, a synthesised orchestral hybrid and a recorded orchestra. Only the recorded orchestra was kept. The others were removed, with the band picker and the synthesised voices they used (pad, pluck, bells, guitar, synth brass, strings, horns and timpani, bass, and synthesised drums); every layer now plays an instrument's recordings, and only the melody's lead is synthesised.
 
 The **recorded orchestra** (`orchestraBand.ui.ts`) is wholly recorded. The reactor is timpani, the ship's heartbeat; Helm a harp; Tactical a solo trumpet, playing one note at a time (French horns blended in too much); Science violins; Engineering trombones; and the hull orchestral percussion (bass drum, snare, tenor drum, cymbals and triangle), which a `drums` layer plays from an instrument's `drums` recordings. Its `dynamics` are 12 dB, and each section gets busier with intensity, from held notes to ostinatos and arpeggios; notes shorter than 0.4 s play the instruments' `short` (staccato or spiccato) recordings. Bowed and blown notes take a while to speak (a violin's up to 0.2 s), so each recording's lead-in is measured as it loads (where it first gets within 10 dB of its peak), and it starts that much early to put its note on the beat. A `sampled` layer names an `Instrument` (`common-ui/features/music/types/Instrument.ts`), whose recordings are public domain, from VSCO 2 Community Edition, cut down and compressed to Opus, about 1 MB in all, in `content/general/music/instruments/` (its README says how). They're imported `?inline`, a chunk each, as the Electron app can't fetch files, and load the first time a band that uses them plays; until then, those layers are silent. They're decoded at their own 24 kHz rather than the device's rate, so the whole orchestra takes about 12 MB once loaded (on top of about 1.4 MB of the files themselves, as base64, which stays loaded). The mixer lets go of an instrument when its band stops using it, and of all of them when the Music setting is turned off, though not when music merely stops, e.g. on the map.
 
@@ -135,7 +135,7 @@ An encounter can override this with `setMusicProgress(p)` at its own story beats
 | Success | The outro, then the quiet fading bar |
 | Failure (objective lost, ship survives) | The same outro, with the leaders capped at background, so it sounds deflated |
 | Ship destroyed | Cut hard on the explosion, then silence |
-| Station | Its own minimal song: a soft hull beat and the reactor pad, maybe sparse bells. It ignores power, damage and cards, loops until warp away, then fades over the jump. |
+| Station | Its own minimal song: a soft hull beat, the reactor's timpani and sparse harp notes. It ignores power, damage and cards, loops until warp away, then fades over the jump. |
 | Paused | Fades out over a beat, holds its place, and resumes at the next bar. The build-up and heat are frozen too. |
 
 ### Settings
@@ -147,7 +147,7 @@ The settings menu gains **Music**: off plus 4 volume steps, default 2, remembere
 A port of the prototype page to a story, `common-ui/features/music/Music Mixer`, using the real `MusicPlayer` and the project's own components:
 
 - **Transport:** Start/Stop, encounter progress, master volume, End encounter (success or failure), Shots fired, Pause, the heat bar and ceiling, and a read-only tempo.
-- **Pickers:** every song in the pool and every encounter's own song, by name, plus a band picker (which only has the orchestra now).
+- **Pickers:** every song in the pool and every encounter's own song, by name. There's no band picker, as there's only the one band.
 - **A strip per layer:** a meter, intensity and damage sliders, Play card (crew stations only), Take hit, mute and solo, and the wrong-note rules lighting up as damage passes them.
 - **Presets:** Cruise, Battle, Crippled and Last stand.
 - **No text editor.** Scores are edited in the IDE. Vite hot reload swaps the score module while the same player keeps running, so a save takes effect on the next step without stopping. The mixer shows the parsed score (chords per stage, rows per layer), and any validation errors in its status line while the last valid score keeps playing.

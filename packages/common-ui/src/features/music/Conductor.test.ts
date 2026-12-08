@@ -165,8 +165,9 @@ describe('Conductor', () => {
 
         it('cuts a layer out on its beat above its rule damage', () => {
             const song = { ...getSong('shakedown')!, layers: { reactor: {
-                voice: 'pad' as const,
-                rows: [{ levels: '1+' as const, grid: '| x--- ---- ---- ---- |' }],
+                voice: 'sampled' as const,
+                instrument: getBand('orchestra')!.layers.science.instrument,
+                rows: [{ levels: '1+' as const, grid: '| 1--- ---- ---- ---- |' }],
                 damage: [{ above: 35, beat: '2+' as const, change: 'cut' as const }],
             } } };
             const { score: cutting } = validateScore(getBand('orchestra')!, song);
@@ -250,7 +251,7 @@ describe('Conductor', () => {
                 key: 'D minor',
                 stages: [{ chords: 'Dm' }, { chords: 'Dm' }, { chords: 'Dm' }],
                 outro: { chords: 'Dm' },
-                layers: { helm: { voice: 'pluck', rows: [{ levels: '1+', stages: '0', grid: '| 1... .... .... .... |' }], damage: [] } },
+                layers: { helm: { voice: 'sampled', instrument: getBand('orchestra')!.layers.helm.instrument, rows: [{ levels: '1+', stages: '0', grid: '| 1... .... .... .... |' }], damage: [] } },
                 rows: { science: [{ levels: '1+', stages: '1+', grid: '| .... 5... .... .... |' }] },
             });
             const { score: staged } = validateScore(getBand('orchestra')!, song);
