@@ -17,6 +17,7 @@ import { CardState } from '../CardState';
 import { GameObject } from '../GameObject';
 import { GameState } from '../GameState';
 import { SystemEffect } from './engineer/SystemEffect';
+import { SystemSummaryState } from './SystemSummaryState';
 import type { Ship } from '../Ship';
 import type { EngineerSystemTile } from './engineer/EngineerSystemTile';
 import type { EffectRemoval } from 'src/effects/EngineSystemEffectDefinition';
@@ -46,7 +47,11 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
 
         this.health = this.maxHealth = this.initializeCardPool(cards);
+        this.summary.update(this);
     }
+
+    /** This system's power and health, kept up to date as they change. Player ships sync it to their game client (see `PlayerShip.systemSummaries`). */
+    readonly summary = new SystemSummaryState();
 
     private readonly initialHandSize: number;
 
@@ -348,6 +353,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
      */
     private syncHealth() {
         (this as { health: number }).health = this.damageQueue.length;
+        this.summary.update(this);
         this.linkedEngineerSystemTile.setHealthFromSystem(this);
 
         this.updateDamagedCardEffect();
@@ -871,6 +877,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
         // The "proper" value is always clamped to within the allowed bounds.
         (this as { powerLevel: number }).powerLevel = Math.max(0, Math.min(this.underlyingPowerLevel, this.maxPowerLevel));
+        this.summary.update(this);
 
         this.linkedEngineerSystemTile.setPowerLevelFromSystem(this);
     }

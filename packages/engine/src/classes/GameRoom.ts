@@ -166,6 +166,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
                     return;
                 }
 
+                ship.crewPlayedCard('tactical');
                 console.log(`${client.sessionId} charged weapon slot ${slotId} with card ${cardId} for ship ${ship.id}`);
             } else if (targetType === 'any') {
                 if (targetId !== 'discard') {
@@ -186,6 +187,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
                     return;
                 }
 
+                ship.crewPlayedCard(systemState.system);
                 console.log(`${client.sessionId} played card ${cardId} type ${cardType} (${cardType}) on ${clientRole} targeting ${targetType}:${targetId}`);
             }
         });

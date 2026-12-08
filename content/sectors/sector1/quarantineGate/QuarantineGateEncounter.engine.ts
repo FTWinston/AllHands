@@ -558,6 +558,8 @@ export const quarantineGateDefinition: EncounterDefinition = {
     name: 'The Gate That Never Closed',
     kind: 'boss',
     objective: gateObjective,
+    // Disabling the gate is a matter of keys, not damage, so its progress goes by time: finding the master, then the boat's ninety seconds docked.
+    expectedDurationMs: 240_000,
     defaultEnvironment: 'nebula',
     request: {
         from: 'The Shallows',

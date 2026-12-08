@@ -7,6 +7,7 @@ import { offerAnswers, offerAtMs } from 'content/sectors/sector1/slowBoat/slowBo
 import { playerFactionId } from 'src/campaign/factions';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { DEV_TOOLS_ENABLED } from 'src/devTools';
+import { CardState } from 'src/state/CardState';
 import { CrewState } from 'src/state/CrewState';
 import { setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips } from 'src/utils/shipQueries';
@@ -188,6 +189,31 @@ describe('GameRoom campaign messages', () => {
         await send(room, clients.helm, 'playCard', { cardId: warpCard.id, cardType: 'warpAway', targetType: 'no-target', targetId: '' });
         expect(state.phase).toBe('map');
         expect(ship.helmState.hand.some(card => card.type === 'warpAway')).toBe(false);
+    });
+
+    it('tells every client on the crew when one of them plays a card in an encounter, but not when they discard one', async () => {
+        const { room, state, ship, shipClient, clients } = await startGame();
+        state.campaign!.devLoadEncounter('skirmish');
+
+        const toShip: unknown[] = [];
+        const toHelm: unknown[] = [];
+        shipClient.onMessage('cardPlayed', message => toShip.push(message));
+        clients.helm.onMessage('cardPlayed', message => toHelm.push(message));
+
+        const science = ship.scienceState;
+        science.adjustPowerLevel(science.maxPowerLevel);
+        const [played, discarded] = [new CardState(ship.getCardId(), 'exampleNoTarget'), new CardState(ship.getCardId(), 'exampleNoTarget')];
+        science.addCardToHand(played);
+        science.addCardToHand(discarded);
+
+        await send(room, clients.science, 'playCard', { cardId: played.id, cardType: 'exampleNoTarget', targetType: 'no-target', targetId: '' });
+        await send(room, clients.science, 'playCard', { cardId: discarded.id, cardType: 'exampleNoTarget', targetType: 'any', targetId: 'discard' });
+        // A card that isn't in the hand can't be played.
+        await send(room, clients.science, 'playCard', { cardId: played.id, cardType: 'exampleNoTarget', targetType: 'no-target', targetId: '' });
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(toShip).toEqual([{ system: 'science' }]);
+        expect(toHelm).toEqual([{ system: 'science' }]);
     });
 
     it('each crew member can re-order and sell from only their own deck at a station', async () => {

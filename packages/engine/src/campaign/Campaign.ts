@@ -464,6 +464,8 @@ export class Campaign {
         this.state.encounterKind = null;
         this.state.objective = null;
         this.state.encounterOutcome = null;
+        this.state.musicProgress = 0;
+        this.state.musicStage = null;
         this.state.hail = null;
         this.state.prompt = null;
     }

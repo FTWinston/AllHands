@@ -6,6 +6,7 @@ import { ObjectiveState } from 'src/state/ObjectiveState';
 import { PromptState } from 'src/state/PromptState';
 import { getPlayerShips } from 'src/utils/shipQueries';
 import { HailQueue, type HailOptions } from './HailQueue';
+import { defaultExpectedDurationMs, ObjectiveProgress } from './ObjectiveProgress';
 import { createShips, type ShipSpawn } from './shipSpawns';
 import { TrackedObjects } from './TrackedObjects';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
@@ -70,8 +71,14 @@ export abstract class Encounter {
     /** Fired once, when the encounter becomes complete. */
     readonly onComplete = new ListenableEvent();
 
+    /** Roughly how long the encounter takes, in game time. Set from its definition's `expectedDurationMs` when created from a node. */
+    expectedDurationMs = defaultExpectedDurationMs;
+
+    private readonly progress: ObjectiveProgress;
+
     constructor(protected readonly state: GameState, public readonly node: SectorNodeInfo) {
         this.hails = new HailQueue(state);
+        this.progress = new ObjectiveProgress(state);
     }
 
     /**
@@ -102,6 +109,8 @@ export abstract class Encounter {
 
     /** Declares the encounter's factions and spawns its objects. Subclasses override this to also evaluate their objective. */
     start(): void {
+        this.state.musicProgress = 0;
+        this.state.musicStage = null;
         this.state.factionRegistry.setEncounterFactions(this.factions);
         this.populate();
     }
@@ -124,6 +133,36 @@ export abstract class Encounter {
         this.runTimers();
         this.tick(deltaTime);
         this.hails.update();
+        this.updateMusicProgress();
+    }
+
+    /** Moves `musicProgress` on, if the encounter has got further towards its objective, while it's undecided. It never goes back. */
+    private updateMusicProgress(): void {
+        if (this.isComplete) {
+            return;
+        }
+
+        // In hundredths, rounded down, but not on account of floating point error: 1 - 0.8 is still 0.2.
+        const progress = Math.floor(this.progress.measure(this.state.objective, this.expectedDurationMs) * 100 + 1e-6) / 100;
+        if (progress > this.state.musicProgress) {
+            this.state.musicProgress = progress;
+        }
+    }
+
+    /**
+     * Names the object that the objective is about, which is how progress towards it is measured, for the music to follow (see `ObjectiveProgress`):
+     * the boss to defeat, the ship to disable or the place to reach. For reach, it's measured from how far away it is now.
+     */
+    protected setObjectiveSubject(subject: GameObject): void {
+        this.progress.setSubject(subject);
+    }
+
+    /**
+     * Has the music play this stage of the encounter's song, at one of its own story beats, from now until it's called again.
+     * The music then no longer follows progress towards the objective. The stage can go back as well as forwards: it's up to the encounter.
+     */
+    protected setMusicStage(stage: number): void {
+        this.state.musicStage = Math.max(0, Math.floor(stage));
     }
 
     /** Called by the campaign whenever an object leaves the game: it's dropped from every group made by `track`, then `onObjectRemoved` is called. */
