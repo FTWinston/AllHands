@@ -1,8 +1,8 @@
 import { defineBand } from 'common-ui/features/music/types/Score';
-import { harp, horn, percussion, timpani, trombone, violins } from 'content/general/music/instruments/instruments.ui';
+import { harp, percussion, timpani, trombone, trumpet, violins } from 'content/general/music/instruments/instruments.ui';
 
 /**
- * A recorded orchestra: timpani, harp, horns, violins, trombones and percussion.
+ * A recorded orchestra: timpani, harp, trumpets, violins, trombones and percussion.
  * Same build-up and damage as the other bands. Each section plays louder and busier as its power rises,
  * from long held notes to short ostinatos and arpeggios, which play the instruments' short-note recordings.
  */
@@ -28,7 +28,7 @@ export const orchestraBand = defineBand({
             octave: -1,
             reverb: 0.35,
             volume: 2.13,
-            trim: [0, 0.5, 0.5, 1, -1.5, -1.5, -2],
+            trim: [0, 0.5, 0.5, 0.5, -1.5, -1.5, -2.5],
             cards: false,
             rows: [
                 { levels: '1-2', vel: 0.5, grid: '| 1-1- .... .... .... |' },
@@ -75,23 +75,25 @@ export const orchestraBand = defineBand({
             ],
         },
 
-        // Tactical: the horns, swelling and then calling out in short, quicker stabs.
+        // Tactical: the trumpets, which cut through the rest: a held call at first, then short, quicker stabs.
+        // They're drier than the other sections, to sit in front of them.
         tactical: {
             voice: 'sampled',
-            instrument: horn,
+            instrument: trumpet,
+            octave: 1,
             pan: 0.15,
-            reverb: 0.35,
+            reverb: 0.2,
             duck: 0.15,
-            volume: 0.96,
-            trim: [-2, -3.5, -2, 0.5, 2, 2.5, 3],
+            volume: 0.76,
+            trim: [-2, -3, -1.5, 0.5, 1, 2, 2.5],
             rows: [
                 { levels: '1', chord: '15', vel: 0.4, grid: '| x--- ---- ---- ---- |' },
                 { levels: '2', chord: '135', vel: 0.5, grid: '| x--- ---- x--- ---- |' },
                 { levels: '3', chord: '135', vel: 0.55, grid: '| x--- ---- ..x- x--- |' },
                 { levels: '4', chord: '135', vel: 0.6, grid: '| x--- ..x- x--- x-.. |' },
                 { levels: '5+', chord: '1358', vel: 0.7, grid: '| X--- ..x- x--- x-x- |' },
-                { levels: '6+', chord: '58', octave: 1, vel: 0.55, grid: '| .... .... .... x.xx |' },
-                { levels: '7', chord: '135', octave: 1, vel: 0.55, grid: '| ..x. ..x. .xx. .... |' },
+                { levels: '6+', chord: '58', vel: 0.55, grid: '| .... .... .... x.xx |' },
+                { levels: '7', chord: '358', vel: 0.55, grid: '| ..x. ..x. .xx. .... |' },
                 { levels: 'end', chord: '1358', vel: 0.8, grid: '| X--- ---- ---- ---- |' },
             ],
             damage: [
@@ -110,8 +112,8 @@ export const orchestraBand = defineBand({
             octave: 1,
             pan: 0.35,
             reverb: 0.45,
-            volume: 1.25,
-            trim: [-3.5, -2, -1, 0, 1.5, 1.5, 2.5],
+            volume: 1.26,
+            trim: [-3, -2, -1, 0, 1.5, 2, 3],
             rows: [
                 { levels: '1+', vel: 0.4, grid: '| 5--- ---- ---- ---- |' },
                 { levels: '2+', vel: 0.4, grid: '| .... .... 3--- ---- |' },
@@ -141,7 +143,7 @@ export const orchestraBand = defineBand({
             reverb: 0.3,
             duck: 0.4,
             volume: 1.47,
-            trim: [-5.5, -3.5, -1, 3, 2, 1, 2.5],
+            trim: [-5, -3, -1, 3, 2, 1.5, 2.5],
             rows: [
                 { levels: '1-2', vel: 0.5, grid: '| 1--- ---- 1--- ---- |' },
                 { levels: '3', vel: 0.55, grid: '| 1--- --.. 5--- --.. |' },
@@ -166,8 +168,8 @@ export const orchestraBand = defineBand({
             instrument: percussion,
             reverb: 0.35,
             cards: false,
-            volume: 1.55,
-            trim: [4, 0.5, -2.5, -1, 0, 0, 0],
+            volume: 1.57,
+            trim: [4.5, 0, -2.5, -1, -0.5, -0.5, -0.5],
             rows: [
                 { levels: '1+', drum: 'kick', vel: 0.7, grid: '| x... .... .... .... |' },
                 { levels: '2+', drum: 'kick', vel: 0.6, grid: '| .... .... x... .... |' },

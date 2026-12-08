@@ -9,18 +9,18 @@ Each file is one note, named for it (`s` for sharp, so `Fs4.wav` is F#4), or for
 | --- | --- | --- |
 | `violins` | `Strings/Violin Section/susVib` | v1 |
 | `violins/short` | `Strings/Violin Section/spic` (`VlnEns_Spic`) | v2, rr1 |
-| `horn` | `Brass/F Horn/sus` | v2, or v1 for the two highest |
-| `horn/short` | `Brass/F Horn/stac` | v2, rr1 |
+| `trumpet` | `Brass/Trumpet/sus` (`Sum_SHTrumpet_sus`) | v3, rr1 |
+| `trumpet/short` | `Brass/Trumpet/stac` (`Sum_SHTrumpet_stac`) | v3, rr1 |
 | `trombone` | `Brass/Tenor Trombone/sus` | v2 |
 | `trombone/short` | `Brass/Tenor Trombone/stac` | v3, rr1 |
 | `harp` | `Strings/Harp` | mf |
 | `timpani` | `Percussion/Timpani`, `Timpani1` to `5_Hit_v3_rr1` | v3 |
 | `percussion` | `kick`: `Percussion/BDrumNewhit_v5_rr1` (bass drum); `snare`: `Percussion/Snare2-HitSN_v7_rr1`; `tom`: `VSCO 1 Percussion/drums/tenor/tenor_lower/tenor_ff_1` (tenor drum); `crash`: `Percussion/cymbal-crash1_ff_rr1` (clash cymbals); `open`: `Percussion/susCymb1-hit_f_rr1` (suspended cymbal); `hat`: `Percussion/Triangle3-Hit_v2_rr1` (triangle) | as listed |
 
-The library names its string, horn and trombone notes an octave lower than usual (its C3 is middle C); the files here use the usual names, where middle C is C4.
+The library names its string, trumpet and trombone notes an octave lower than usual (its C3 is middle C); the files here use the usual names, where middle C is C4.
 The timpani have no note names, so each is named for the nearest note to its principal tone, measured from the recording, and `instruments.ui.ts` says how far off that note it is.
 
 Every recording is mixed to mono, resampled to 24 kHz 16-bit, and trimmed to start at the note:
-- The sustained ones (violins, horn, trombone) are 2 seconds long, with their last 0.3 seconds crossfaded into what comes before 1 second in, so they loop seamlessly from 1 second to the end.
+- The sustained ones (violins, trumpet, trombone) are 2 seconds long, with their last 0.3 seconds crossfaded into what comes before 1 second in, so they loop seamlessly from 1 second to the end.
 - The short notes are 0.8 seconds, the harp 2, the timpani 2.5, and the percussion 1 to 3 seconds, each faded out at its end.
 - Every one is evened out to the same loudness: the sustained ones over their body, and the rest over their loudest 200 ms. So the bands set how loud each instrument is, by velocity, `volume` and `trim`, rather than the recordings.
