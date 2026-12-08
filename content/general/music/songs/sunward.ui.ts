@@ -1,16 +1,60 @@
-import { defineSong } from 'common-ui/features/music/types/Score';
+import { defineSong, type Intensity, type PatternRow, type StageRange } from 'common-ui/features/music/types/Score';
 import { cellos } from 'content/general/music/instruments/instruments.ui';
 
 /**
  * Slow and building, in E minor, on one chord progression throughout: Em C G D, the chords of John Murphy's Adagio in D Minor (from Sunshine).
- * Its melodies and rhythms are its own. At the same intensity, each stage gets more exciting: the rhythm moves from section to section,
- * more of them join in, and the melody goes from whole notes to halves, dotted quarters, syncopated eighths and sixteenths.
+ * Its melodies and rhythms are its own. The cellos hold the same broad chords in every stage, moving between octaves, with colour on top later on.
+ * At the same intensity, each stage gets more exciting: a figure of two alternating notes passes from the harp to the violins and trumpet,
+ * the rhythm moves from section to section, and more of them join in.
  */
+
+/** The figure: two notes in turn, a pair for every two bars, over two rounds of the chords. */
+const pairs = [['B4', 'G4'], ['C5', 'G4'], ['B4', 'G4'], ['B4', 'F#4']] as const;
+
+/** The same note, an octave up. */
+const up = (note: string) => note.replace(/\d$/, octave => String(Number(octave) + 1));
+
+/** The figure's 8 bars, each written from its pair of notes. */
+const figure = (bar: (high: string, low: string) => string) => `${pairs.map(([high, low]) => `| ${bar(high, low)} | ${bar(high, low)} `).join('')}|`;
+
+/** One row for each intensity, 1 to 7, in these stages: each bar from its pair of notes, getting busier. The velocity can rise with them. */
+function byIntensity(stages: StageRange, vel: number | readonly number[], bars: readonly ((high: string, low: string) => string)[]): PatternRow[] {
+    return bars.map((bar, index) => ({ levels: `${index + 1 as Intensity}`, stages, vel: typeof vel === 'number' ? vel : vel[index], grid: figure(bar) }));
+}
+
+/**
+ * Two notes in turn: quavers a beat and a half apart at intensity 1, half a beat apart at 2, then without a gap,
+ * then semiquavers, leaping up an octave and rippling at the top.
+ */
+const alternating = (turn: boolean) => [
+    (h: string, l: string) => (turn ? [l, h] : [h, l]).map(n => `${n}-.. ....`).join(' '),
+    (h: string, l: string) => (turn ? [l, h, l, h] : [h, l, h, l]).map(n => `${n}-..`).join(' '),
+    (h: string, l: string) => Array(4).fill(turn ? `${l}-${h}-` : `${h}-${l}-`).join(' '),
+    (h: string, l: string) => Array(4).fill(turn ? `${l}${h}${l}${h}` : `${h}${l}${h}${l}`).join(' '),
+    (h: string, l: string) => Array(4).fill(turn ? `${l}${h}${l}${up(h)}` : `${h}${l}${up(h)}${l}`).join(' '),
+    (h: string, l: string) => turn
+        ? `${l}${h}${l}${up(h)} ${l}${h}${l}${up(h)} ${l}${h}${up(l)}${up(h)} ${up(l)}${up(h)}${up(l)}${h}`
+        : `${h}${l}${up(h)}${l} ${h}${l}${up(h)}${l} ${h}${l}${up(h)}${up(l)} ${up(h)}${up(l)}${up(h)}${l}`,
+    (h: string, l: string) => `${l}${h}${up(l)}${up(h)} ${l}${h}${up(l)}${up(h)} ${l}${h}${up(l)}${up(h)} ${up(h)}${up(l)}${h}${l}`,
+];
+
+/** The trumpet's call on the figure's notes: one held note at first, then a dotted rhythm, quickening at the top. */
+const call = [
+    (h: string) => `${h}--- ---- ---- ----`,
+    (h: string, l: string) => `${h}--- ---- ${l}--- ----`,
+    (h: string, l: string) => `${h}--- --${l}- ${h}--- ----`,
+    (h: string, l: string) => `${h}--- --${l}- ${h}-${l}- ${h}---`,
+    (h: string, l: string) => `${h}--- .${l}${h}- ${l}-${h}- ${l}---`,
+    (h: string, l: string) => `${h}-${h}${l} ${h}--- ${l}-${h}${l} ${h}---`,
+    (h: string, l: string) => `${h}${l}${h}${l} ${h}--- ${up(h)}-${h}${l} ${h}---`,
+];
+
 export const sunward = defineSong({
     name: 'Sunward',
     tempo: 90,
     key: 'E minor',
-    // Cellos, an octave down, playing each melody note as a chord with the two chord notes under it.
+    // Cellos, an octave down, playing each melody note as a chord with the two chord notes under it:
+    // moving the melody note up or down an octave changes the chord's shape.
     melodyPart: { instrument: cellos, octave: -1, chordNotes: 2, volume: 0.73 },
 
     stages: [
@@ -22,31 +66,41 @@ export const sunward = defineSong({
             ],
         },
         {
+            // The same, then again with two of its notes an octave up.
             chords: 'Em C G D',
             melody: [
-                '| E5--- ---- D5--- ---- | E5--- ---- G5--- ---- |',
-                '| D5--- ---- B4--- ---- | A4--- ---- F#4--- A4--- |',
+                '| B4--- ---- ---- ---- | C5--- ---- ---- ---- |',
+                '| B4--- ---- ---- ---- | A4--- ---- ---- ---- |',
+                '| B5--- ---- ---- ---- | C5--- ---- ---- ---- |',
+                '| B5--- ---- ---- ---- | A4--- ---- ---- ---- |',
             ],
         },
         {
+            // Each note moves to the other octave halfway through its bar.
             chords: 'Em C G D',
             melody: [
-                '| B4--- --E5- ---- G5--- | G5--- E5--- C5-E5- G5--- |',
-                '| B5--- --A5- G5--- D5--- | F#5--- A5--- ---- ---- |',
+                '| B4--- ---- B5--- ---- | C5--- ---- C6--- ---- |',
+                '| B5--- ---- B4--- ---- | A4--- ---- A5--- ---- |',
             ],
         },
         {
+            // The octaves, and colour on top: the ninths and a major seventh, halfway through some bars.
             chords: 'Em C G D',
             melody: [
-                '| E5-G5- --B5- ---- A5-G5- | E5--- ..E5- G5-E5- C5--- |',
-                '| D5-B4- D5-G5- --B5- A5-G5- | F#5--- --A5- ---- F#5-D5- |',
+                '| B4--- ---- B5--- ---- | C5--- ---- D5--- ---- |',
+                '| B5--- ---- A5--- ---- | A4--- ---- E5--- ---- |',
+                '| B5--- ---- F#5--- ---- | C6--- ---- B5--- ---- |',
+                '| B4--- ---- D5--- ---- | A5--- ---- ---- ---- |',
             ],
         },
         {
+            // Higher, with colour in every bar.
             chords: 'Em C G D',
             melody: [
-                '| E5G5B5- E6--- D6-B5- G5B5E6- | E6--- C6-.E6 D6C6B5C6 G5--- |',
-                '| D6-B5- .B5D6- G5-B5- D6--- | D6--- --A5- F#5A5D6- ---- |',
+                '| B5--- ---- F#5--- ---- | C6--- ---- D6--- ---- |',
+                '| B5--- ---- A5--- ---- | A5--- ---- E6--- ---- |',
+                '| E6--- ---- F#5--- ---- | G5--- ---- D6--- ---- |',
+                '| D6--- ---- A5--- ---- | F#5--- ---- A5--- ---- |',
             ],
         },
     ],
@@ -61,21 +115,22 @@ export const sunward = defineSong({
     },
 
     // Added to the band's own patterns. At the same intensity, each stage hands the rhythm to another section and adds to the excitement:
-    // 0, the helm's pulse under held strings; 1, the bass's 3+3+2 while the helm holds; 2, a string ostinato, the reactor's stabs and a kick;
-    // 3, tactical stabs and a backbeat under soaring strings; 4, everything driving, with a fill into every fourth bar.
+    // 0, the helm's pulse under held strings; 1, the harp's figure over the bass's 3+3+2; 2, the violins take the figure, over the reactor's stabs and a kick;
+    // 3, the harp turns the figure around under the trumpet's call on it, over a backbeat; 4, harp and violins interlock on the figure, with a fill into every fourth bar.
+    replaceRows: { helm: ['1', '3+'], science: ['2', '4'], tactical: '3+' },
     rows: {
         helm: [
             { levels: '1+', stages: '0', vel: 0.42, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
-            { levels: '1+', stages: '1', vel: 0.35, grid: '| 1--- ---- 5--- ---- |' },
+            ...byIntensity('1', 0.42, alternating(false)),
             { levels: '1+', stages: '2', vel: 0.32, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
-            { levels: '1+', stages: '3', vel: 0.36, grid: '| 1515 1515 1515 3535 |' },
-            { levels: '1+', stages: '4', vel: 0.38, grid: '| 1585 1585 1585 3585 |' },
+            ...byIntensity('3', 0.42, alternating(true)),
+            ...byIntensity('4', 0.42, alternating(false)),
         ],
         science: [
             { levels: '1+', stages: '0-1', vel: 0.4, grid: '| 5--- ---- ---- ---- | 3--- ---- ---- ---- |' },
-            { levels: '1+', stages: '2', vel: 0.38, grid: '| 5383 5383 5383 5383 |' },
+            ...byIntensity('2', 0.4, alternating(false)),
             { levels: '1+', stages: '3', vel: 0.42, octave: 1, grid: '| 1--- ---- ---- ---- | 3--- ---- 5--- ---- |' },
-            { levels: '1+', stages: '4', vel: 0.38, grid: '| 5383 5383 5383 8535 |' },
+            ...byIntensity('4', 0.36, alternating(true)),
         ],
         engineer: [
             { levels: '1+', stages: '1', vel: 0.48, grid: '| 1..1 ..1. 1..1 ..1. |' },
@@ -86,9 +141,7 @@ export const sunward = defineSong({
             { levels: '1+', stages: '2', vel: 0.4, grid: '| 1..1 ..1. .... .... |' },
             { levels: '1+', stages: '3+', vel: 0.45, grid: '| 1..1 ..1. 1..1 ..1. |' },
         ],
-        tactical: [
-            { levels: '1+', stages: '3+', vel: 0.4, grid: '| 5..5 ..5. 5..5 ..5. |' },
-        ],
+        tactical: byIntensity('3+', [0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75], call),
         hull: [
             { levels: '1+', stages: '2', drum: 'kick', vel: 0.5, grid: '| x... .... x... .... |' },
             { levels: '1+', stages: '3+', drum: 'kick', vel: 0.55, grid: '| x... ..x. x... ..x. |' },

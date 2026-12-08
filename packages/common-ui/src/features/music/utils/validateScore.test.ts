@@ -154,6 +154,45 @@ describe('validateScore', () => {
         expect(score!.layers.find(layer => layer.id === 'science')!.rows).toMatchObject([{ firstStage: 0, lastStage: Infinity }]);
     });
 
+    it('leaves out the band\'s rows in the stages where a song replaces them, but keeps their end rows', () => {
+        const { score } = validateScore(
+            testBand({ helm: layer({ rows: [
+                { levels: '1+', grid: '| 1--- .... 5--- .... |' },
+                { levels: '1+', stages: '1', grid: '| 5--- .... .... .... |' },
+                { levels: 'end', grid: '| 1--- ---- ---- ---- |' },
+            ] }) }),
+            testSong({
+                stages: [{ chords: 'Dm' }, { chords: 'Bb' }, { chords: 'F' }],
+                rows: { helm: [{ levels: '1+', stages: '1', grid: '| B4-G4- B4-G4- B4-G4- F#4-G4- |' }] },
+                replaceRows: { helm: '1' },
+            })
+        );
+        const rows = score!.layers.find(layer => layer.id === 'helm')!.rows;
+        expect(rows).toMatchObject([
+            { firstStage: 0, lastStage: 0 },
+            { firstStage: 2, lastStage: Infinity },
+            { end: true },
+            { firstStage: 1, lastStage: 1 },
+        ]);
+        expect(rows[3].events.map(event => event.symbol)).toEqual(['B4', 'G4', 'B4', 'G4', 'B4', 'G4', 'F#4', 'G4']);
+    });
+
+    it('reports replaced stages it can\'t read, or that start after the last stage', () => {
+        const result = validateScore(testBand(), testSong({ replaceRows: { helm: '2-1', science: '3' } }));
+        expect(result.errors).toEqual([
+            'Song "Test song", replaceRows for layer helm: can\'t read the stages "2-1": write them like "2", "1-3" or "2+", counting from 0',
+            'Song "Test song", replaceRows for layer science: stages "3" start after the last stage, 0',
+        ]);
+    });
+
+    it('replaces a layer\'s rows in more than one range of stages', () => {
+        const { score } = validateScore(
+            testBand(),
+            testSong({ stages: [{ chords: 'Dm' }, { chords: 'Bb' }, { chords: 'F' }, { chords: 'C' }], replaceRows: { helm: ['1', '3+'] } })
+        );
+        expect(score!.layers.find(layer => layer.id === 'helm')!.rows).toMatchObject([{ firstStage: 0, lastStage: 0 }, { firstStage: 2, lastStage: 2 }]);
+    });
+
     it('reports rows a song adds that its band\'s sound can\'t play', () => {
         const result = validateScore(testBand(), testSong({ rows: { hull: [{ levels: '1', stages: '3-1', grid: '| 1--- .... .... .... |' }] } }));
         expect(result.errors).toEqual(['Song "Test song", row 1 added to Test band\'s hull (sampled): can\'t read the stages "3-1": write them like "2", "1-3" or "2+", counting from 0']);
@@ -164,7 +203,7 @@ describe('validateScore', () => {
             ['a bar that is too short', layer({ rows: [{ levels: '1', grid: '| 1--- .... 5--- ... |' }] }), 'Band "Test band", layer helm, row 1: bar 1 has 15 steps; it needs 16'],
             ['the wrong second bar', layer({ rows: [{ levels: '1', grid: '| 1--- .... 5--- .... | 5--- |' }] }), 'Band "Test band", layer helm, row 1: bar 2 has 4 steps; it needs 16'],
             ['a symbol it cannot read', layer({ rows: [{ levels: '1', grid: '| 1--- .... ?--- .... |' }] }), 'Band "Test band", layer helm, row 1: can\'t read "1---....?---...."'],
-            ['a drum hit on a sampled layer', layer({ rows: [{ levels: '1', grid: '| 1--- .... x--- .... |' }] }), 'Band "Test band", layer helm, row 1: use digits 1-9 or M for notes, not "x"'],
+            ['a drum hit on a sampled layer', layer({ rows: [{ levels: '1', grid: '| 1--- .... x--- .... |' }] }), 'Band "Test band", layer helm, row 1: use digits 1-9, note names like B4, or M for notes, not "x"'],
             ['a backwards range', layer({ rows: [{ levels: '4-2', grid: '| 1--- .... 5--- .... |' }] }), 'Band "Test band", layer helm, row 1: can\'t read the intensities "4-2"'],
             ['a damage rule over 100%', layer({ damage: [{ above: 120, beat: '1', change: 'drop' }] }), 'Band "Test band", layer helm, damage rule 1: above needs to be a percentage from 0 to 99'],
             ['a drum row without a drum', layer({ voice: 'drums', instrument: kit, rows: [{ levels: '1', grid: '| x... .... .... .... |' }] }), 'Band "Test band", layer helm, row 1: name the drum: kick, snare, hat, open, tom, crash'],

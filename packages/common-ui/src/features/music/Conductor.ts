@@ -1,5 +1,5 @@
 import { layerIds, type DrumSound, type LayerId } from './types/Score';
-import { chordNote, shiftInKey } from './utils/theory';
+import { chordNote, noteNameToMidi, shiftInKey } from './utils/theory';
 import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from './types/ValidScore';
 
 /*
@@ -548,11 +548,15 @@ export class Conductor {
         }
 
         // Each note, with which note of the chord it is (counted from 1), so a damage rule can move just one of them.
+        // A named note plays as written, moved only by the row's octave.
+        const namedPitch = noteNameToMidi(symbol);
         const chordNotes: [number, number][] = melodyPitch !== null
             ? [[1, melodyPitch]]
-            : row.chord
-                ? row.chord.map(note => [note, chordNote(key, chord, note - 1) + octaveShift])
-                : [[Number(symbol), chordNote(key, chord, Number(symbol) - 1) + octaveShift]];
+            : namedPitch !== null
+                ? [[1, namedPitch + 12 * row.octave]]
+                : row.chord
+                    ? row.chord.map(note => [note, chordNote(key, chord, note - 1) + octaveShift])
+                    : [[Number(symbol), chordNote(key, chord, Number(symbol) - 1) + octaveShift]];
 
         for (const shift of modifiers.shifts) {
             for (const note of chordNotes) {

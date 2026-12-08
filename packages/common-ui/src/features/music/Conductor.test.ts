@@ -277,6 +277,29 @@ describe('Conductor', () => {
             expect(science(later)).toEqual([4]);
         });
 
+        it('plays named notes as written, whatever the chord, and only the song\'s rows where it replaces the band\'s', () => {
+            const song = defineSong({
+                name: 'Named notes',
+                tempo: 100,
+                key: 'E minor',
+                stages: [{ chords: 'Em' }, { chords: 'C' }],
+                outro: { chords: 'Em' },
+                rows: { helm: [{ levels: '1+', stages: '1', vel: 0.5, grid: '| B4-.. .... G4-.. .... |' }] },
+                replaceRows: { helm: '1' },
+            });
+            const { score: named } = validateScore(getBand('orchestra')!, song);
+            const conductor = new Conductor(named!, { buildUp: false });
+            setAll(conductor, 1);
+            const helmNotes = (steps: ConductorStep[]) => steps.flatMap((step, index) => layer(step, 'helm').notes.map(note => [index, ...note.pitches]));
+
+            // The band's harp, at intensity 1, plays the chord's root and fifth: E and B over E minor.
+            expect(helmNotes(run(conductor, 16))).toEqual([[0, 64], [8, 71]]);
+
+            // Over C, the song's B4 and G4 replace it.
+            conductor.setStage(1);
+            expect(helmNotes(run(conductor, 16))).toEqual([[0, 71], [8, 67]]);
+        });
+
         it('holds at the last stage', () => {
             const conductor = new Conductor(score);
             conductor.setStage(20);

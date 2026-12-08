@@ -42,6 +42,7 @@ export type Beat = `${1 | 2 | 3 | 4}${'' | 'e' | '+' | 'a'}`;
  *
  * The grid has 16 steps to a bar, between `|` bars; spaces are only for reading. `-` holds the step before, `.` rests.
  * - Digits are notes of the current chord, counted up the key: `1` root, `3` third, `5` fifth, `8` octave, `9` ninth.
+ * - Note names, like `B4` or `F#4`, play that note whatever the chord: only the row's own octave moves them, not the layer's.
  * - `M` plays whatever note the melody has at that step.
  * - Chord rows (rows with a `chord`) and drum rows use `o` soft, `x`, and `X` accented hits.
  */
@@ -185,6 +186,11 @@ export interface Song {
     readonly layers?: { readonly [K in LayerId]?: LayerScore };
     /** Rows that this song adds to the band's layers (or its own replacements), playing in their sounds: e.g. a rhythm for some of its stages. */
     readonly rows?: { readonly [K in LayerId]?: readonly PatternRow[] };
+    /**
+     * In these stages, the layer plays only the rows this song adds, leaving out the band's own patterns (but not their `end` rows):
+     * e.g. `{ helm: '1' }` gives the helm a figure of the song's own in stage 1, and `{ helm: ['1', '3+'] }` in stage 1 and from stage 3.
+     */
+    readonly replaceRows?: { readonly [K in LayerId]?: StageRange | readonly StageRange[] };
 }
 
 /** Define a band, in content/. */

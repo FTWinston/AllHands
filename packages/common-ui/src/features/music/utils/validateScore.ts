@@ -57,7 +57,20 @@ export function validateScore(band: Band, song: Song): ScoreValidation {
         if (added.some(row => row.firstStage >= song.stages.length)) {
             errors.push(`${songLabel}, rows added to layer ${id}: a row's stages start after the last stage, ${song.stages.length - 1}`);
         }
-        return added.length ? { ...valid, rows: [...valid.rows, ...added] } : valid;
+
+        const replacing = song.replaceRows?.[id];
+        let rows = valid.rows;
+        for (const range of replacing === undefined ? [] : typeof replacing === 'string' ? [replacing] : replacing) {
+            const replaced = parseStages(range);
+            if (!replaced) {
+                errors.push(`${songLabel}, replaceRows for layer ${id}: can't read the stages "${range}": write them like "2", "1-3" or "2+", counting from 0`);
+            } else if (replaced.firstStage >= song.stages.length) {
+                errors.push(`${songLabel}, replaceRows for layer ${id}: stages "${range}" start after the last stage, ${song.stages.length - 1}`);
+            } else {
+                rows = rows.flatMap(row => withoutStages(row, replaced));
+            }
+        }
+        return added.length || rows !== valid.rows ? { ...valid, rows: [...rows, ...added] } : valid;
     });
 
     const melody = validateMelodyPart(song, [...stages, outro].some(section => section.melody.length > 0), error => errors.push(`${songLabel}, melody part${error}`));
@@ -256,9 +269,24 @@ function parseStages(stages: PatternRow['stages']) {
     return lastStage < firstStage ? null : { firstStage, lastStage };
 }
 
+/** A row's stages, less those in which a song's rows replace its layer's: as many as two rows, or none. Its end rows still play. */
+function withoutStages(row: ValidRow, replaced: { firstStage: number; lastStage: number }): ValidRow[] {
+    if (row.end) {
+        return [row];
+    }
+    const parts: ValidRow[] = [];
+    if (row.firstStage < replaced.firstStage) {
+        parts.push({ ...row, lastStage: Math.min(row.lastStage, replaced.firstStage - 1) });
+    }
+    if (row.lastStage > replaced.lastStage) {
+        parts.push({ ...row, firstStage: Math.max(row.firstStage, replaced.lastStage + 1) });
+    }
+    return parts;
+}
+
 const symbolsForRow = (voice: VoiceType, playsChord: boolean) => voice === 'drums' || playsChord
     ? { pattern: /^[.\-xXo]$/, help: 'use o, x or X for hits' }
-    : { pattern: /^[.\-1-9M]$/, help: 'use digits 1-9 or M for notes' };
+    : { pattern: /^([.\-1-9M]|[A-G][#b]?\d)$/, help: 'use digits 1-9, note names like B4, or M for notes' };
 
 function validateRow(layer: LayerScore, row: PatternRow, report: (error: string) => void): ValidRow | null {
     const intensities = parseIntensities(row.levels);

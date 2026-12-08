@@ -8,7 +8,7 @@ import type { BuildUp, DamageRule, DrumSound, LayerId, VoiceType } from './Score
 /** A note or hit in a grid, starting at a step and lasting some steps. */
 export interface GridEvent {
     readonly step: number;
-    /** A digit, `M`, `P`, `m`, `o`, `x` or `X`. */
+    /** A digit, a note name like `B4`, `M`, `o`, `x` or `X`. */
     readonly symbol: string;
     readonly length: number;
 }
