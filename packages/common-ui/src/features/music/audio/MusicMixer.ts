@@ -158,7 +158,7 @@ export class MusicMixer {
 
     private loadInstrument(instrument: Instrument) {
         this.instruments.set(instrument, null);
-        const loading = loadInstrument(this.context, instrument)
+        const loading = loadInstrument(instrument)
             .then((loaded) => {
                 // Unless it's been let go of while it was loading.
                 if (this.instruments.has(instrument)) {

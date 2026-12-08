@@ -3,7 +3,7 @@
 The recordings here are from the [Versilian Community Sample Library](https://github.com/sgossner/VSCO-2-CE) (VSCO 2 Community Edition), by Versilian Studios.
 It's public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)), so it's free to use, change and sell, with no credit required.
 
-Each file is one note, named for it (`s` for sharp, so `Fs4.wav` is F#4), or for percussion, the drum it plays. Each is cut down from the library's recording:
+Each file is one note, named for it (`s` for sharp, so `Fs4.ogg` is F#4), or for percussion, the drum it plays. Each is cut down from the library's recording:
 
 | Folder | From | Dynamic |
 | --- | --- | --- |
@@ -24,5 +24,8 @@ Every recording is mixed to mono, resampled to 24 kHz 16-bit, and trimmed to sta
 - The sustained ones (violins, trumpet, trombone) are 2 seconds long, with their last 0.3 seconds crossfaded into what comes before 1 second in, so they loop seamlessly from 1 second to the end.
 - The short notes are 0.8 seconds, the harp 2, the timpani 2.5, and the percussion 1 to 3 seconds, each faded out at its end.
 - Every one is evened out to the same loudness: the sustained ones over their body, and the rest over their loudest 200 ms. So the bands set how loud each instrument is, by velocity, `volume` and `trim`, rather than the recordings.
+- Last, each is compressed to Opus at 64 kbps, in an Ogg file: about 1 MB in all, a sixth the size of the WAVs, with no difference to be heard in the band. They were encoded by Chromium's WebCodecs `AudioEncoder`, with the Ogg pages written around its packets.
+
+They're decoded at 24 kHz, rather than at the audio device's rate, which would take twice the memory: about 12 MB for the whole orchestra.
 
 The files keep each note's natural attack. The player measures how far in each note is heard to start, and starts the recording that much early, so it's on the beat.

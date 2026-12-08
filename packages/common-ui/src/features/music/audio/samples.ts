@@ -48,65 +48,36 @@ export function measureLead(buffer: AudioBuffer) {
 }
 
 /**
- * A buffer of a 16-bit PCM WAV file's samples, at the file's own sample rate. Web Audio's decodeAudioData would resample it
- * to the audio device's rate (twice as many samples for our 24 kHz files), when it plays fine at its own: Web Audio resamples as it plays.
- * Null for any other kind of file.
+ * The rate the recordings are made at. They're decoded at it, as Web Audio would otherwise decode them to the audio device's rate,
+ * taking twice the memory or more. A buffer plays in any context, resampled as it plays.
  */
-export function decodeWav(context: BaseAudioContext, file: ArrayBuffer) {
-    const view = new DataView(file);
-    if (file.byteLength < 12 || view.getUint32(0) !== 0x52494646 || view.getUint32(8) !== 0x57415645) { // "RIFF", "WAVE"
-        return null;
-    }
-    let format: { channels: number; sampleRate: number } | null = null;
-    for (let at = 12; at + 8 <= file.byteLength;) {
-        const id = view.getUint32(at);
-        const size = view.getUint32(at + 4, true);
-        if (id === 0x666d7420) { // "fmt "
-            const pcm = view.getUint16(at + 8, true) === 1 && view.getUint16(at + 22, true) === 16;
-            if (!pcm) {
-                return null;
-            }
-            format = { channels: view.getUint16(at + 10, true), sampleRate: view.getUint32(at + 12, true) };
-        } else if (id === 0x64617461 && format) { // "data"
-            const frames = Math.floor(Math.min(size, file.byteLength - at - 8) / 2 / format.channels);
-            const buffer = context.createBuffer(format.channels, frames, format.sampleRate);
-            for (let channel = 0; channel < format.channels; channel++) {
-                const data = buffer.getChannelData(channel);
-                for (let frame = 0; frame < frames; frame++) {
-                    data[frame] = view.getInt16(at + 8 + (frame * format.channels + channel) * 2, true) / 32768;
-                }
-            }
-            return buffer;
-        }
-        at += 8 + size + (size & 1);
-    }
-    return null;
-}
+const recordingSampleRate = 24000;
+let decoder: OfflineAudioContext | null = null;
 
-async function decodeOne(context: BaseAudioContext, load: () => Promise<string>): Promise<Recording> {
+async function decodeOne(load: () => Promise<string>): Promise<Recording> {
     const response = await fetch(await load());
     const file = await response.arrayBuffer();
-    const buffer = decodeWav(context, file) ?? await context.decodeAudioData(file);
+    const buffer = await (decoder ??= new OfflineAudioContext(1, 1, recordingSampleRate)).decodeAudioData(file);
     return { buffer, lead: measureLead(buffer) };
 }
 
-async function decode(context: BaseAudioContext, recordings: Readonly<Record<string, () => Promise<string>>>, tuning: Instrument['tuning']) {
+async function decode(recordings: Readonly<Record<string, () => Promise<string>>>, tuning: Instrument['tuning']) {
     const samples = await Promise.all(Object.entries(recordings).map(async ([note, load]) => {
-        const recording = await decodeOne(context, load);
+        const recording = await decodeOne(load);
         return { ...recording, pitch: noteNameToMidi(note)! + (tuning?.[note] ?? 0) / 100 };
     }));
     return samples.sort((a, b) => a.pitch - b.pitch);
 }
 
 /**
- * Load and decode an instrument's recordings for an audio context. Nothing keeps them but the caller:
+ * Load and decode an instrument's recordings, which play in any audio context. Nothing keeps them but the caller:
  * the mixer holds on to them while its band uses them, and lets go when it doesn't, so they can be freed.
  */
-export async function loadInstrument(context: BaseAudioContext, instrument: Instrument): Promise<LoadedInstrument> {
+export async function loadInstrument(instrument: Instrument): Promise<LoadedInstrument> {
     const [samples, short, drums] = await Promise.all([
-        decode(context, instrument.samples ?? {}, instrument.tuning),
-        decode(context, instrument.short ?? {}, undefined),
-        Promise.all(Object.entries(instrument.drums ?? {}).map(async ([sound, load]) => [sound as DrumSound, await decodeOne(context, load)] as const)),
+        decode(instrument.samples ?? {}, instrument.tuning),
+        decode(instrument.short ?? {}, undefined),
+        Promise.all(Object.entries(instrument.drums ?? {}).map(async ([sound, load]) => [sound as DrumSound, await decodeOne(load)] as const)),
     ]);
     return { instrument, samples, short, drums: new Map(drums) };
 }

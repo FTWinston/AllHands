@@ -170,14 +170,10 @@ describe('Conductor', () => {
             expect(damagedStep('reactor', 3, 0.4, 6).gate).toEqual({ close: 0, open: 0.85 });
         });
 
-        it('retunes a drum hit', () => {
-            expect(damagedStep('hull', 1, 0.25, 4).notes).toEqual([]);
-            const conductor = new Conductor(score, { buildUp: false });
-            setAll(conductor, 0);
-            conductor.setPower('hull', 3);
-            conductor.setDamage('hull', 0.25);
-            const snare = layer(run(conductor, 5)[4], 'hull').notes;
-            expect(snare).toMatchObject([{ drum: 'snare', semitones: 5 }]);
+        it('breaks up the hull\'s rhythm, even at power 1: its downbeat stutters, then goes', () => {
+            expect(damagedStep('hull', 1, 0.1, 0).notes).toHaveLength(1);
+            expect(damagedStep('hull', 1, 0.25, 0).notes.map(note => note.offset)).toEqual([0, 0.5, 1]);
+            expect(damagedStep('hull', 1, 0.85, 0).notes).toEqual([]);
         });
 
         it('says which rules are active, and which have a note to change', () => {

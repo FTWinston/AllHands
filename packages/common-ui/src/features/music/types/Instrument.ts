@@ -30,7 +30,7 @@ export function defineInstrument(instrument: Omit<Instrument, 'kind'>): Instrume
 }
 
 /**
- * Recordings from an `import.meta.glob` of files named for their notes (or drums), with `s` for sharp: `./horn/C4.wav`, `./violins/Fs4.wav`, `./percussion/kick.wav`.
+ * Recordings from an `import.meta.glob` of files named for their notes (or drums), with `s` for sharp: `./trumpet/C4.ogg`, `./violins/Fs4.ogg`, `./percussion/kick.ogg`.
  * Import them with `query: '?inline'`, so they load in the Electron app, which can't fetch files.
  */
 export function samplesFromFiles(files: Readonly<Record<string, () => Promise<string>>>) {
