@@ -242,14 +242,6 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         report(`can't read the intensities "${row.levels}"`);
         return null;
     }
-    const badVoices = (row.voices ?? []).filter(voice => !voiceTypes.includes(voice));
-    if (badVoices.length) {
-        report(`the sounds must be some of ${voiceTypes.join(', ')}, not ${badVoices.join(', ')}`);
-        return null;
-    }
-    if (row.voices && !row.voices.includes(layer.voice)) {
-        return null;
-    }
     const stages = parseStages(row.stages);
     if (!stages) {
         report(`can't read the stages "${row.stages}": write them like "2", "1-3" or "2+", counting from 0`);

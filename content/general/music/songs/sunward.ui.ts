@@ -57,10 +57,9 @@ export const sunward = defineSong({
         ],
     },
 
-    // Added to every band's own patterns. At the same intensity, each stage hands the rhythm to another section and adds to the excitement:
+    // Added to the band's own patterns. At the same intensity, each stage hands the rhythm to another section and adds to the excitement:
     // 0, the helm's pulse under held strings; 1, the bass's 3+3+2 while the helm holds; 2, a string ostinato, the reactor's stabs and a kick;
     // 3, tactical stabs and a backbeat under soaring strings; 4, everything driving, with a fill into every fourth bar.
-    // Rows with `voices` only play on the bands whose sound for that layer suits them.
     rows: {
         helm: [
             { levels: '1+', stages: '0', vel: 0.42, grid: '| 1.1. 1.1. 1.1. 1.1. |' },
@@ -81,23 +80,19 @@ export const sunward = defineSong({
             { levels: '1+', stages: '4', vel: 0.48, grid: '| 1.1. 1.8. 1.1. 1.8. |' },
         ],
         reactor: [
-            { levels: '1+', stages: '2+', voices: ['pad', 'strings'], chord: '135', vel: 0.35, grid: '| x..x ..x. x..x ..x. |' },
-            { levels: '1+', stages: '3+', voices: ['sampled'], vel: 0.45, grid: '| 1..1 ..1. 1..1 ..1. |' },
+            { levels: '1+', stages: '2', vel: 0.4, grid: '| 1..1 ..1. .... .... |' },
+            { levels: '1+', stages: '3+', vel: 0.45, grid: '| 1..1 ..1. 1..1 ..1. |' },
         ],
         tactical: [
-            { levels: '1+', stages: '3+', voices: ['guitar'], vel: 0.45, grid: '| m.m. m.m. m.m. P... |' },
-            { levels: '1+', stages: '3+', voices: ['brass', 'horns'], vel: 0.4, grid: '| x..x ..x. x..x ..x. |' },
-            { levels: '1+', stages: '3+', voices: ['sampled'], vel: 0.4, grid: '| 5..5 ..5. 5..5 ..5. |' },
+            { levels: '1+', stages: '3+', vel: 0.4, grid: '| 5..5 ..5. 5..5 ..5. |' },
         ],
         hull: [
-            { levels: '1+', stages: '2', voices: ['drums'], drum: 'kick', vel: 0.5, grid: '| x... .... x... .... |' },
-            { levels: '1+', stages: '3+', voices: ['drums'], drum: 'kick', vel: 0.55, grid: '| x... ..x. x... ..x. |' },
-            { levels: '1+', stages: '3+', voices: ['drums'], drum: 'snare', vel: 0.45, grid: '| .... x... .... x... |' },
-            { levels: '1+', stages: '4', voices: ['drums'], drum: 'tom', vel: 0.45, grid: '| .... .... .... .... | .... .... .... .... | .... .... .... .... | x.x. x.x. .... .... |' },
-            { levels: '1+', stages: '4', voices: ['drums'], drum: 'snare', vel: 0.4, grid: '| .... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... oooo xxxX |' },
-            { levels: '1+', stages: '4', voices: ['drums'], drum: 'crash', vel: 0.45, grid: '| x... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... .... .... |' },
-            { levels: '1+', stages: '2', voices: ['timpani'], vel: 0.4, grid: '| 1... .... 1... .... |' },
-            { levels: '1+', stages: '3+', voices: ['timpani'], vel: 0.45, grid: '| 1..1 ..1. 1..1 ..1. |' },
+            { levels: '1+', stages: '2', drum: 'kick', vel: 0.5, grid: '| x... .... x... .... |' },
+            { levels: '1+', stages: '3+', drum: 'kick', vel: 0.55, grid: '| x... ..x. x... ..x. |' },
+            { levels: '1+', stages: '3+', drum: 'snare', vel: 0.45, grid: '| .... x... .... x... |' },
+            { levels: '1+', stages: '4', drum: 'tom', vel: 0.45, grid: '| .... .... .... .... | .... .... .... .... | .... .... .... .... | x.x. x.x. .... .... |' },
+            { levels: '1+', stages: '4', drum: 'snare', vel: 0.4, grid: '| .... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... oooo xxxX |' },
+            { levels: '1+', stages: '4', drum: 'crash', vel: 0.45, grid: '| x... .... .... .... | .... .... .... .... | .... .... .... .... | .... .... .... .... |' },
         ],
     },
 });

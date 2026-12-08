@@ -250,7 +250,7 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                 <div className={styles.intro}>
                     <h1>Music mixer</h1>
                     <p>
-                        One synthesised layer per system. Intensity follows power, held under a ceiling that builds through the encounter and rises with heat from cards,
+                        One layer per system, each a section of a recorded orchestra. Intensity follows power, held under a ceiling that builds through the encounter and rises with heat from cards,
                         hits and shots, and only the leading layers get busy (6 and 7 are card boosts). Encounter progress moves the chords and melody, and ending the
                         encounter plays the outro. Damage swaps in the wrong notes listed on each strip. Scores are in content/general/music: save one and it plays on the next step.
                     </p>

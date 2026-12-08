@@ -56,8 +56,6 @@ export interface PatternRow {
     readonly levels: IntensityRange;
     /** Only plays in these progress stages, and in the outro if the last stage it reached is one. Defaults to every stage. */
     readonly stages?: StageRange;
-    /** Only for layers with one of these sounds; a layer with another leaves the row out. Lets a song add rows to a layer whose sound differs from band to band. */
-    readonly voices?: readonly VoiceType[];
     /** Velocity, 0 to 1. Defaults to 0.7. */
     readonly vel?: number;
     /** Octaves up or down from the layer's own. */
@@ -179,11 +177,7 @@ export interface Song {
     readonly outro: Section;
     /** Layers that replace the band's own, for this song. */
     readonly layers?: { readonly [K in LayerId]?: LayerScore };
-    /**
-     * Rows that this song adds to the band's layers (or its own replacements), playing in their sounds: e.g. a rhythm for some of its stages.
-     * Every band's sound for that layer must be able to play them, so digit rows suit helm, science and engineer, whose sounds all play notes;
-     * elsewhere, give each row the `voices` it suits.
-     */
+    /** Rows that this song adds to the band's layers (or its own replacements), playing in their sounds: e.g. a rhythm for some of its stages. */
     readonly rows?: { readonly [K in LayerId]?: readonly PatternRow[] };
 }
 

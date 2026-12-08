@@ -24,6 +24,8 @@ describe('music balance', () => {
         const { score } = validateScore(getBands()[0][1], getSong(referenceSong)!);
         const player = new MusicPlayer(context);
         player.mixer.applyScore(score!);
+        // The band's recordings load first; until then, their layers are silent.
+        await player.mixer.instrumentsLoaded();
         player.mixer.play(new Conductor(score!).step(), 0);
         const rendered = await context.startRendering();
         expect(rendered.getChannelData(0).some(sample => sample !== 0)).toBe(true);

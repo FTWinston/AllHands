@@ -2,7 +2,7 @@
 
 Bring the [Bridge music layers](https://claude.ai/artifact/QyCPxJdkKd9EFehQFTmqqK) prototype into the game: layered music that follows the ship during an encounter, with a Storybook mixer like the prototype's for writing and tuning it.
 
-**Status:** M1 to M7 and M9 are built, and M8 picks pool songs for sector 1. M3b has three alternative bands to compare by ear (see **Bands are swappable**); the game still plays the Bridge band. Every decision below was agreed in a design review; see **Decisions** at the end.
+**Status:** M1 to M7 and M9 are built, and M8 picks pool songs for sector 1. M3b tried three alternative bands by ear (see **The band**), and the game now plays the one kept, the recorded orchestra. Every decision below was agreed in a design review; see **Decisions** at the end.
 
 - M1 to M4: scores and `validateScore`, the `Conductor`, the `MusicPlayer`, and the Music stories (Music Mixer, Live Encounter, Balance Check), with `npm run test:music-balance`.
 - M5: the engine syncs the system summaries, `musicProgress` and `encounterId`, and sends `cardPlayed` and `shipHit` with its `system`.
@@ -17,7 +17,7 @@ What the build settled, beyond the plan below:
 - The music is played from above every screen (`GameMusicPlayer` in `GameUI`), not from the viewscreen, which unmounts while paused; the main menu needs it too.
 - Silence fades out over 1.2 s, except an outro that's already playing, which finishes. So an encounter's outro carries on over the warp away, and the lobby's over the sector intro.
 - The menu plays Convoy Escort, the calmest pool song. Its script raises the layers' power over two minutes, moving through the stages, with a card flourish now and then; then it wanders between stages 1 to 3, with a flourish every 25 s.
-- The station song is its own (`general/music/songs/station.ui.ts`): a soft kick and hat, the band's reactor pad and sparse bells, at reactor 2, science 1 and hull 1, the other layers silent. It ignores the station's outcome, which is set on arrival.
+- The station song is its own (`general/music/songs/station.ui.ts`): soft recorded percussion, the band's reactor timpani and sparse harp notes, at reactor 2, science 1 and hull 1, the other layers silent. It ignores the station's outcome, which is set on arrival.
 - Music volume steps (off, 1 to 4) set the master volume to 0.2, 0.35, 0.55 or 0.8, defaulting to step 2. Turning it on starts the current music afresh.
 
 M9 measured the Electron viewscreen (dev tools build, Windows): the player counts each step queued less than 20 ms ahead, and each time the page stalls past the 150 ms lookahead so the music skips ahead (`allHandsMusic.player.timing`, and a console warning). Over 7¾ minutes of Slow Boat, Quiet Running and Fever Ship in combat, with dev tools open, 3,800 steps had no late steps, no skips and no long tasks (over 50 ms) on the page. The least lead was 40 ms, at the start. Stalling the page on purpose showed the margin: stalls up to 130 ms passed unheard, and 200 ms or more skipped ahead. So nothing needed changing; if a slower machine shows skips, raise the lookahead first.
@@ -83,25 +83,11 @@ It's split into three layers of code, so most of it can be tested without audio:
 
 Everything lives in `common-ui/features/music/`, next to `features/sound/`. It shares the `AudioContext` and unlock from `audio.ts`, with its own output gain.
 
-### Bands are swappable
+### The band
 
-A band is a set of voices and patterns for the six layer ids. The mixer has a band picker, so the same song can be compared across bands. M3 ports the prototype's band; M3b tries up to two alternatives:
+A band is a set of voices and patterns for the six layer ids. Bands were swappable, with a band picker in the mixer, so the same song could be compared across them. M3 ported the prototype's band (the Bridge band: pad, pluck arpeggio, guitar, bells, synth bass and electronic drums), and M3b tried an 80s synth score, a synthesised orchestral hybrid and a recorded orchestra. Only the recorded orchestra was kept, and the others were removed. The synthesised voices they used are still there, unused apart from the melody's lead.
 
-- **An 80s synth score**, the project's sound-effect style:
-  - polysynth brass stabs (Tactical)
-  - sequenced arpeggio (Helm)
-  - glassy FM lead or chimes (Science)
-  - analog bass (Engineering)
-  - string-machine pad (Reactor)
-  - electronic toms and claps (Hull)
-- **Possibly a hybrid:** the band's rhythm section with synth leads.
-
-The final band can mix and match voices per layer.
-
-M3b built three, beside the Bridge band, all with its build-up and damage rules:
-- **Synth score** (`synthBand.ui.ts`): the 80s synth score above, with a new polysynth `brass` voice on Tactical and big drums rather than electronic ones. By ear, it sounds more like a computer game than the Bridge band does.
-- **Orchestral hybrid** (`hybridBand.ui.ts`): synthesised orchestra (new `strings`, `horns` and `timpani` voices) over the synth arpeggio and bass. Strings play chords in rows that give a `chord`, and single notes otherwise. Being synthesised, it sounds like an early-80s synth orchestra rather than a real one.
-- **Recorded orchestra** (`orchestraBand.ui.ts`): wholly recorded. The reactor is timpani, the ship's heartbeat; Helm a harp; Tactical a solo trumpet, playing one note at a time (French horns blended in too much); Science violins; Engineering trombones; and the hull orchestral percussion (bass drum, snare, tenor drum, cymbals and triangle), which a `drums` layer plays from an instrument's `drums` recordings. Its `dynamics` are 12 dB, and each section gets busier with intensity, from held notes to ostinatos and arpeggios; notes shorter than 0.4 s play the instruments' `short` (staccato or spiccato) recordings. Bowed and blown notes take a while to speak (a violin's up to 0.2 s), so each recording's lead-in is measured as it loads (where it first gets within 10 dB of its peak), and it starts that much early to put its note on the beat. A `sampled` layer names an `Instrument` (`common-ui/features/music/types/Instrument.ts`), whose recordings are public domain, from VSCO 2 Community Edition, cut down and compressed to Opus, about 1 MB in all, in `content/general/music/instruments/` (its README says how). They're imported `?inline`, a chunk each, as the Electron app can't fetch files, and load the first time a band that uses them plays; until then, those layers are silent. They're decoded at their own 24 kHz rather than the device's rate, so the whole orchestra takes about 12 MB once loaded (on top of about 1.4 MB of the files themselves, as base64, which stays loaded). The mixer lets go of an instrument when its band stops using it, and of all of them when the Music setting is turned off, though not when music merely stops, e.g. on the map.
+The **recorded orchestra** (`orchestraBand.ui.ts`) is wholly recorded. The reactor is timpani, the ship's heartbeat; Helm a harp; Tactical a solo trumpet, playing one note at a time (French horns blended in too much); Science violins; Engineering trombones; and the hull orchestral percussion (bass drum, snare, tenor drum, cymbals and triangle), which a `drums` layer plays from an instrument's `drums` recordings. Its `dynamics` are 12 dB, and each section gets busier with intensity, from held notes to ostinatos and arpeggios; notes shorter than 0.4 s play the instruments' `short` (staccato or spiccato) recordings. Bowed and blown notes take a while to speak (a violin's up to 0.2 s), so each recording's lead-in is measured as it loads (where it first gets within 10 dB of its peak), and it starts that much early to put its note on the beat. A `sampled` layer names an `Instrument` (`common-ui/features/music/types/Instrument.ts`), whose recordings are public domain, from VSCO 2 Community Edition, cut down and compressed to Opus, about 1 MB in all, in `content/general/music/instruments/` (its README says how). They're imported `?inline`, a chunk each, as the Electron app can't fetch files, and load the first time a band that uses them plays; until then, those layers are silent. They're decoded at their own 24 kHz rather than the device's rate, so the whole orchestra takes about 12 MB once loaded (on top of about 1.4 MB of the files themselves, as base64, which stays loaded). The mixer lets go of an instrument when its band stops using it, and of all of them when the Music setting is turned off, though not when music merely stops, e.g. on the map.
 
 ### Songs
 
@@ -161,7 +147,7 @@ The settings menu gains **Music**: off plus 4 volume steps, default 2, remembere
 A port of the prototype page to a story, `common-ui/features/music/Music Mixer`, using the real `MusicPlayer` and the project's own components:
 
 - **Transport:** Start/Stop, encounter progress, master volume, End encounter (success or failure), Shots fired, Pause, the heat bar and ceiling, and a read-only tempo.
-- **Pickers:** every song in the pool and every encounter's own song, by name, plus a band picker.
+- **Pickers:** every song in the pool and every encounter's own song, by name, plus a band picker (which only has the orchestra now).
 - **A strip per layer:** a meter, intensity and damage sliders, Play card (crew stations only), Take hit, mute and solo, and the wrong-note rules lighting up as damage passes them.
 - **Presets:** Cruise, Battle, Crippled and Last stand.
 - **No text editor.** Scores are edited in the IDE. Vite hot reload swaps the score module while the same player keeps running, so a save takes effect on the next step without stopping. The mixer shows the parsed score (chords per stage, rows per layer), and any validation errors in its status line while the last valid score keeps playing.
@@ -192,7 +178,7 @@ With the build-up, the layers with the most power lead, and the others are held 
 | M1 | Score types and `validateScore`, with the prototype's band and songs converted to TypeScript, and tests | Every score validates; errors name the layer and row |
 | M2 | `Conductor`, with tests for the build-up, leaders and background, damage rules, hits, stages, outro, failure, pause | The tests pass with no audio |
 | M3 | `MusicPlayer`: voices, mixer, Worker clock | The story sounds the same as the prototype |
-| M3b | One or two alternative bands (80s synth score, maybe a hybrid) | You've picked, or mixed, a final band |
+| M3b | One or two alternative bands (80s synth score, maybe a hybrid) | You've picked, or mixed, a final band: the recorded orchestra |
 | M4 | The Storybook mixer with hot reload, balance check, and the Live encounter story; the balance test | Parity with the prototype page, and the balance test passes |
 | M5 | Engine inputs: the system summary, `cardPlayed`, `system` on `shipHit`, the derived and overridable music stage | Engine tests cover each input and every objective's progress |
 | M6 | `useEncounterMusic` in the viewscreen, with endings, pause and the Music setting | Music plays through a real encounter and ends correctly |

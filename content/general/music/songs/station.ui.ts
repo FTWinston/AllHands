@@ -1,7 +1,8 @@
 import { defineSong } from 'common-ui/features/music/types/Score';
+import { harp, percussion } from 'content/general/music/instruments/instruments.ui';
 
 /**
- * Docked at a station: a soft beat, the reactor's pad and a few bells, slow and calm. It's not in the pool for encounters.
+ * Docked at a station: soft percussion, the reactor's timpani and a few harp notes, slow and calm. It's not in the pool for encounters.
  * The game plays it with only the reactor, science and hull layers, at low fixed power, whatever the ship's systems are doing.
  * It loops until the ship warps away, and fades out over the jump.
  */
@@ -17,8 +18,9 @@ export const station = defineSong({
 
     layers: {
         science: {
-            voice: 'bell',
-            octave: 2,
+            voice: 'sampled',
+            instrument: harp,
+            octave: 1,
             pan: 0.35,
             reverb: 0.4,
             echo: 0.3,
@@ -34,6 +36,7 @@ export const station = defineSong({
 
         hull: {
             voice: 'drums',
+            instrument: percussion,
             reverb: 0.12,
             volume: 0.9,
             cards: false,

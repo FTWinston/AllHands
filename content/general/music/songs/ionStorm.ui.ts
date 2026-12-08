@@ -1,6 +1,7 @@
 import { defineSong } from 'common-ui/features/music/types/Score';
+import { percussion } from 'content/general/music/instruments/instruments.ui';
 
-/** Faster, in E minor, with its own hull drums. */
+/** Faster, in E minor, with its own hull percussion. */
 export const ionStorm = defineSong({
     name: 'Ion Storm',
     tempo: 118,
@@ -51,6 +52,7 @@ export const ionStorm = defineSong({
         // A more driving hull than the band's.
         hull: {
             voice: 'drums',
+            instrument: percussion,
             reverb: 0.08,
             volume: 1.1,
             cards: false,
