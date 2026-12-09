@@ -8,8 +8,8 @@ import { percussion, trombone } from '../instruments/instruments';
  * punch along with, and the trombones' melody calls in long notes, a fifth at a time. It ends in E major.
  */
 
-export const ionStorm = defineSong({
-    name: 'Ion Storm',
+export const relayRun = defineSong({
+    name: 'Relay Run',
     tempo: 120,
     key: 'E minor',
     // Trombones, an octave down, playing each melody note as a chord with the two chord notes under it: a brass call.

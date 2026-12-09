@@ -23,7 +23,7 @@ const lineColors: Record<string, string> = {
  */
 export const BalanceCheck: FC = () => {
     useSyncExternalStore(subscribeToMusic, getMusicVersion);
-    const [songId, setSongId] = useState('shakedown');
+    const [songId, setSongId] = useState('firstWords');
     const [report, setReport] = useState<BalanceReport | null>(null);
     const [measuring, setMeasuring] = useState(false);
     const [error, setError] = useState<string | null>(null);

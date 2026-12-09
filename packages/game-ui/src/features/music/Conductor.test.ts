@@ -35,7 +35,7 @@ describe('Conductor', () => {
     let score: Score;
 
     beforeEach(() => {
-        score = scoreFor('shakedown');
+        score = scoreFor('firstWords');
     });
 
     describe('build-up', () => {
@@ -137,7 +137,7 @@ describe('Conductor', () => {
 
     describe('damage', () => {
         // A layer that plays every 16th, at every intensity, to hear which it drops.
-        const steady = validateScore(getBand('orchestra')!, { ...getSong('shakedown')!, layers: { helm: {
+        const steady = validateScore(getBand('orchestra')!, { ...getSong('firstWords')!, layers: { helm: {
             voice: 'sampled' as const,
             instrument: getBand('orchestra')!.layers.helm.instrument,
             rows: [{ levels: '1+' as const, grid: '| 1111 1111 1111 1111 |' }],
@@ -239,8 +239,8 @@ describe('Conductor', () => {
         });
 
         it('plays the stage\'s melody, adding a harmony at the later stages', () => {
-            // Convoy Escort's violins play single notes: its last stage starts on E6, with C6 a third below it.
-            const conductor = new Conductor(scoreFor('convoyEscort'));
+            // Drone Chase's violins play single notes: its last stage starts on E6, with C6 a third below it.
+            const conductor = new Conductor(scoreFor('droneChase'));
             conductor.setStage(4);
             const [first] = run(conductor, 1);
             expect(first.melody.map(note => note.pitches[0])).toEqual([88, 84]);
@@ -523,7 +523,7 @@ describe('Conductor', () => {
             const conductor = new Conductor(score);
             setAll(conductor, 5);
             run(conductor, 8 * stepsPerBar + 3);
-            conductor.changeSong(scoreFor('ionStorm'));
+            conductor.changeSong(scoreFor('relayRun'));
             const steps = run(conductor, 14);
             expect(steps[12]).toMatchObject({ ceiling: 3, chords: ['Dm', 'Dm', 'G', 'G'] });
             expect(steps[13]).toMatchObject({ ceiling: 1, chords: ['Em', 'Em', 'C', 'C'], chordIndex: 0 });

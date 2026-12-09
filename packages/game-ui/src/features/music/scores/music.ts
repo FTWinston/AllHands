@@ -1,8 +1,8 @@
 import { registerMusic, type MusicChoices } from '../musicRegistry';
 import { orchestraBand } from './bands/orchestraBand';
-import { convoyEscort } from './songs/convoyEscort';
-import { ionStorm } from './songs/ionStorm';
-import { shakedown } from './songs/shakedown';
+import { droneChase } from './songs/droneChase';
+import { firstWords } from './songs/firstWords';
+import { relayRun } from './songs/relayRun';
 import { spinMatch } from './songs/spinMatch';
 import { station } from './songs/station';
 import { sunward } from './songs/sunward';
@@ -19,9 +19,9 @@ export const music: { readonly bands: Readonly<Record<string, Band>>; readonly s
     },
     // The pool of songs that encounters pick from, and the stations' song.
     songs: {
-        shakedown,
-        ionStorm,
-        convoyEscort,
+        firstWords,
+        relayRun,
+        droneChase,
         sunward,
         spinMatch,
         station,
@@ -29,18 +29,18 @@ export const music: { readonly bands: Readonly<Record<string, Band>>; readonly s
     choices: {
         band: 'orchestra',
         // The calmest pool song, ramping up slowly while the crew gathers.
-        menu: 'convoyEscort',
+        menu: 'droneChase',
         station: 'station',
         // Each encounter's song, by its id. One that isn't named here gets a pool song, picked by its id.
         encounters: {
-            slowBoat: 'convoyEscort',
-            standingOrders: 'shakedown',
-            feverShip: 'ionStorm',
-            deadWeight: 'shakedown',
-            lastShuttleOut: 'ionStorm',
-            quietRunning: 'convoyEscort',
-            quarantineGate: 'ionStorm',
-            tollCollectors: 'shakedown',
+            slowBoat: 'droneChase',
+            standingOrders: 'firstWords',
+            feverShip: 'relayRun',
+            deadWeight: 'firstWords',
+            lastShuttleOut: 'relayRun',
+            quietRunning: 'droneChase',
+            quarantineGate: 'relayRun',
+            tollCollectors: 'firstWords',
         },
     },
 };

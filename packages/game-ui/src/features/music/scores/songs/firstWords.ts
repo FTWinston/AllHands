@@ -8,8 +8,8 @@ import { cellos } from '../instruments/instruments';
  * the cellos enter on long notes. It ends in D major, the first time the D is bright.
  */
 
-export const shakedown = defineSong({
-    name: 'Shakedown',
+export const firstWords = defineSong({
+    name: 'First Words',
     tempo: 96,
     key: 'D minor',
     // Cellos, an octave down, playing each melody note as a chord with the two chord notes under it.
@@ -62,7 +62,7 @@ export const shakedown = defineSong({
     layers: {
         reactor: { ...orchestraBand.layers.reactor, trim: [-1, 3.5, 3, 0.5, -1.5, -0.5, -3.5] },
         tactical: { ...orchestraBand.layers.tactical, trim: [-3.5, -1.5, -1, 1, 1, 3.5, 5] },
-        science: { ...orchestraBand.layers.science, trim: [0, 0.5, 2, 2, 3.5, 4.5, 5.5] },
+        science: { ...orchestraBand.layers.science, trim: [-1, 1, 2.5, 2.5, 3.5, 5, 6] },
         engineer: { ...orchestraBand.layers.engineer, trim: [-4.5, -2.5, -1, -0.5, 1.5, 2.5, 4.5] },
         hull: { ...orchestraBand.layers.hull, trim: [4.5, 0.5, -1, 0, 1, 1, 1] },
     },
@@ -70,15 +70,35 @@ export const shakedown = defineSong({
     // The violins, trumpet and trombones play only this song's patterns (keeping the band's end rows); the harp, timpani and percussion play the band's.
     replaceRows: { science: '0+', tactical: '0+', engineer: '0+' },
     rows: {
-        // The violins tick between A and D, in crotchets, then quavers, then semiquavers, spreading over two octaves, and soaring at the top.
+        // The violins tick between A and D, in crotchets, then quavers, then semiquavers, spreading over two octaves, with a line rising through the chord over them at the top.
+        // The ticking never runs on for long: every other bar it stops on a held note, or turns to the chord's own notes, rising through it.
         science: [
-            { levels: '1', vel: 0.48, grid: '| A4-.. D5-.. A4-.. D5-.. |' },
-            { levels: '2', vel: 0.42, grid: '| A4.D5. A4.D5. A4.D5. A4.D5. |' },
-            { levels: '3', vel: 0.4, grid: '| A4.D5. A4.D5. A4.D5. A4D5A4D5 |' },
-            { levels: '4', vel: 0.4, grid: '| A4D5A4D5 A4D5A4D5 A4D5A4D5 A4D5A4D5 |' },
-            { levels: '5', vel: 0.42, grid: '| A4D5A5D5 A4D5A5D5 A4D5A5D5 A4D5A5D5 |' },
-            { levels: '6+', vel: 0.45, grid: '| A4D5A5D6 A5D5A4D5 A4D5A5D6 A5D5A4D5 |' },
-            { levels: '7', vel: 0.45, octave: 1, grid: '| 1--- ---- 3--- 5--- |' },
+            { levels: '1', vel: 0.48, grid: '| A4-.. D5-.. A4-.. D5-.. | A4-.. D5-.. 3--- ---- |' },
+            { levels: '2', vel: 0.42, grid: '| A4.D5. A4.D5. A4.D5. A4.D5. | A4.D5. A4.D5. 3-.. 5-.. |' },
+            {
+                levels: '3',
+                vel: 0.4,
+                grid: '| A4.D5. A4.D5. A4.D5. A4D5A4D5 | D5--- ---- ---- ---- | A4.D5. A4.D5. A4.D5. A4D5A4D5 | 3-5- 8-5- 3--- ---- |',
+            },
+            {
+                levels: '4',
+                vel: 0.4,
+                grid: '| A4D5A4D5 A4D5A4D5 A4D5A4D5 A4D5A4D5 | A4D5A4D5 A4D5A4D5 D5--- ---- '
+                    + '| A4D5A4D5 A4D5A4D5 A4D5A4D5 A4D5A4D5 | 1358 5358 3--- ---- |',
+            },
+            {
+                levels: '5',
+                vel: 0.42,
+                grid: '| A4D5A5D5 A4D5A5D5 A4D5A5D5 A4D5A5D5 | A4D5A5D5 A4D5A5D5 A5--- ---- '
+                    + '| A4D5A5D5 A4D5A5D5 3535 8585 | 1358 1358 8--- 5--- |',
+            },
+            {
+                levels: '6+',
+                vel: 0.45,
+                grid: '| A4D5A5D6 A5D5A4D5 A4D5A5D6 A5D5A4D5 | A4D5A5D6 A5D5A4D5 D6--- ---- '
+                    + '| 1358 8531 1358 8531 | A4D5A5D6 A5D5A4D5 A5--- D6--- |',
+            },
+            { levels: '7', vel: 0.45, grid: '| 3--- ---- 5--- 8--- |' },
         ],
         // The trumpet: a distant call on the chord's fifth, then its ninth, only quickening at the top.
         tactical: [

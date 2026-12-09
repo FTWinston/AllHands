@@ -90,7 +90,7 @@ describe('hitStrength', () => {
 
 describe('Encounter songs', () => {
     it('plays the song an encounter names', () => {
-        expect(getEncounterSongId('slowBoat')).toBe('convoyEscort');
+        expect(getEncounterSongId('slowBoat')).toBe('droneChase');
     });
 
     it('gives an encounter that names none a pool song, always the same one', () => {
@@ -130,7 +130,7 @@ describe('GameMusic', () => {
         music.setSystems({ tactical: { power: 5, damage: 0.7 } });
         music.setCue({ kind: 'encounter', encounterId: 'slowBoat' });
 
-        expect(player.conductor?.score.songName).toBe(getSong('convoyEscort')!.name);
+        expect(player.conductor?.score.songName).toBe(getSong('droneChase')!.name);
         const step = playBars(player.conductor!, 1);
         const tactical = step.layers.find(layer => layer.id === 'tactical')!;
         expect(tactical.damage).toBe(70);

@@ -15,8 +15,8 @@ const byIntensity = (vel: number, bars: readonly string[]): PatternRow[] =>
 /** Every stage. */
 const all: StageRange = '0+';
 
-export const convoyEscort = defineSong({
-    name: 'Convoy Escort',
+export const droneChase = defineSong({
+    name: 'Drone Chase',
     tempo: 96,
     key: 'G major',
     // Violins, singing long notes over everything.
@@ -108,11 +108,16 @@ export const convoyEscort = defineSong({
             { levels: '7', vel: 0.7, grid: '| 8--- ---- 9--- ---- | 8--- ---- 5--- 8--- |' },
         ],
         // The trombones hold the G under every chord, pulsing gently once they're powered up.
+        // A held G in the first stages; then the trombones leave it, following each chord's root and rising through its fifth, more busily with intensity.
         engineer: [
-            { levels: '1-2', vel: 0.5, grid: '| G2--- ---- ---- ---- |' },
-            { levels: '3', vel: 0.55, grid: '| G2--- ---- ---- ..G2- |' },
-            { levels: '4-5', vel: 0.6, grid: '| G2--- ---- G2--- ---- |' },
-            { levels: '6+', vel: 0.65, grid: '| G2--- --G2- ---- G2--- |' },
+            { stages: '0-1', levels: '1-2', vel: 0.5, grid: '| G2--- ---- ---- ---- |' },
+            { stages: '0-1', levels: '3', vel: 0.55, grid: '| G2--- ---- ---- ..G2- |' },
+            { stages: '0-1', levels: '4-5', vel: 0.6, grid: '| G2--- ---- G2--- ---- |' },
+            { stages: '0-1', levels: '6+', vel: 0.65, grid: '| G2--- --G2- ---- G2--- |' },
+            { stages: '2+', levels: '1-2', vel: 0.5, grid: '| 1--- ---- 5--- ---- |' },
+            { stages: '2+', levels: '3', vel: 0.55, grid: '| 1--- ---- 5--- ..1- |' },
+            { stages: '2+', levels: '4-5', vel: 0.67, grid: '| 1--- ---- 5--- 3--- |' },
+            { stages: '2+', levels: '6+', vel: 0.74, grid: '| 1--- --5- 8--- 5--- |' },
         ],
     },
 });

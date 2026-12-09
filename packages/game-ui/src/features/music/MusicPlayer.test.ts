@@ -97,7 +97,7 @@ describe('MusicPlayer', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         // Only checked for, to resume a suspended context.
         vi.stubGlobal('AudioContext', class {});
-        score = validateScore(getBand('orchestra')!, getSong('shakedown')!).score!;
+        score = validateScore(getBand('orchestra')!, getSong('firstWords')!).score!;
         context = { currentTime: 10 };
         player = new MusicPlayer(context as unknown as BaseAudioContext, {} as AudioNode);
     });

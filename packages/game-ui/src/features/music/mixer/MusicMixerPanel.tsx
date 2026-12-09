@@ -39,7 +39,7 @@ const stepsPerBarDisplay = Array.from({ length: 16 }, (_, index) => index);
  * The music mixer: the real `MusicPlayer`, with sliders and buttons standing in for the game.
  * Scores are edited in `scores/`; saving one swaps it in on the next step, without stopping.
  */
-export const MusicMixerPanel: FC<Props> = ({ initialSong = 'shakedown', children }) => {
+export const MusicMixerPanel: FC<Props> = ({ initialSong = 'firstWords', children }) => {
     // A hot reload registers the changed band or song again, which re-renders this, and validation picks the new one up.
     useSyncExternalStore(subscribeToMusic, getMusicVersion);
     const [settings, setSettings] = useState<Settings>(() => savedSettings ?? {

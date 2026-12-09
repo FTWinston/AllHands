@@ -12,7 +12,7 @@ import { balanceProblems, formatBalance, measureBalance } from './measureBalance
  */
 
 /** The song every band is measured with. */
-const referenceSong = 'shakedown';
+const referenceSong = 'firstWords';
 
 // Registered before the tests are collected, as the bands are listed then.
 registerGameMusic();
