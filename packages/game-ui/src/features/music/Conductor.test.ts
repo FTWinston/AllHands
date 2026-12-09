@@ -264,6 +264,14 @@ describe('Conductor', () => {
             expect(first.melody.map(note => note.pitches)).toEqual([[59, 55, 52]]);
         });
 
+        it('strikes Spin Match\'s chorale on every beat, two octaves down', () => {
+            // E4, two octaves down, over A minor, with the C and A under it.
+            const conductor = new Conductor(scoreFor('spinMatch'));
+            const steps = run(conductor, stepsPerBar);
+            const struck = steps.flatMap((step, index) => step.melody.map(note => [index, note.length, ...note.pitches]));
+            expect(struck).toEqual([0, 4, 8, 12].map(index => [index, 4, 40, 36, 33]));
+        });
+
         it('plays rows only in their stages, including those a song adds to the band\'s layers', () => {
             const song = defineSong({
                 name: 'Stage rows',
