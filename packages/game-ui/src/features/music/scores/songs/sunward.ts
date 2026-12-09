@@ -105,14 +105,10 @@ export const sunward = defineSong({
         },
     ],
 
-    // Stage 0's notes an octave up, through the progression once more, coming home to E minor.
+    // Straight home: a bar of E minor.
     outro: {
-        chords: 'Em C G D Em',
-        melody: [
-            '| B5--- ---- ---- ---- | C6--- ---- ---- ---- |',
-            '| B5--- ---- ---- ---- | A5--- ---- ---- ---- |',
-            '| E5--- ---- ---- ----',
-        ],
+        chords: 'Em',
+        melody: ['| E5--- ---- ---- ---- |'],
     },
 
     // Added to the band's own patterns. At the same intensity, each stage hands the rhythm to another section and adds to the excitement:
