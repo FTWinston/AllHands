@@ -9,6 +9,7 @@ import { getBand, getGameBandId, getMusicVersion, getSong, getSongs, subscribeTo
 import { layerIds, type LayerId } from '../types/Score';
 import { validateScore } from '../utils/validateScore';
 import { LayerStrip } from './LayerStrip';
+import { liveEncounter } from './liveEncounter';
 import { getMixerPlayer, holdMixerPlayer, peekMixerPlayer, releaseMixerPlayer } from './mixerPlayer';
 import { applyEvent, applyPreset, initialControls, presets, type LayerControls, type MixerControls, type TimelineEvent } from './mixerState';
 import styles from './MusicMixerPanel.module.css';
@@ -16,8 +17,6 @@ import type { MusicPlayer } from '../MusicPlayer';
 import type { Score, ValidRow } from '../types/ValidScore';
 
 type Props = {
-    /** Plays these events as it goes, rather than waiting for the sliders, to hear a whole encounter hands-free. */
-    timeline?: readonly TimelineEvent[];
     initialSong?: string;
     children?: ReactNode;
 };
@@ -40,7 +39,7 @@ const stepsPerBarDisplay = Array.from({ length: 16 }, (_, index) => index);
  * The music mixer: the real `MusicPlayer`, with sliders and buttons standing in for the game.
  * Scores are edited in `scores/`; saving one swaps it in on the next step, without stopping.
  */
-export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown', children }) => {
+export const MusicMixerPanel: FC<Props> = ({ initialSong = 'shakedown', children }) => {
     // A hot reload registers the changed band or song again, which re-renders this, and validation picks the new one up.
     useSyncExternalStore(subscribeToMusic, getMusicVersion);
     const [settings, setSettings] = useState<Settings>(() => savedSettings ?? {
@@ -63,6 +62,8 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
     const conductorRef = useRef<Conductor | null>(peekMixerPlayer()?.conductor ?? null);
     const scoreIds = useRef({ songId, bandId });
     const meters = useRef(new Map<string, HTMLElement>());
+    // Whether the scripted encounter is setting the controls, to hear a whole encounter hands-free.
+    const [scripted, setScripted] = useState(false);
     const timelineStart = useRef(0);
     const firedEvents = useRef(0);
     const [lastEvent, setLastEvent] = useState<TimelineEvent | null>(null);
@@ -192,26 +193,28 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                 }
 
                 const elapsed = player.context.currentTime - timelineStart.current;
-                while (timeline && firedEvents.current < timeline.length && timeline[firedEvents.current].at <= elapsed) {
-                    playEvent(timeline[firedEvents.current++]);
+                while (scripted && firedEvents.current < liveEncounter.length && liveEncounter[firedEvents.current].at <= elapsed) {
+                    playEvent(liveEncounter[firedEvents.current++]);
                 }
             }
             frame = requestAnimationFrame(update);
         });
         return () => cancelAnimationFrame(frame);
-    }, [playing, timeline, playEvent]);
+    }, [playing, scripted, playEvent]);
 
-    const start = () => {
+    /** Start from the top: with the controls as they are, or with the scripted encounter setting them as it goes. */
+    const start = (script: boolean) => {
         const player = getMixerPlayer();
         if (!player || !score) {
             return;
         }
 
         let startingControls = controls;
-        if (timeline) {
+        firedEvents.current = 0;
+        setLastEvent(null);
+        setScripted(script);
+        if (script) {
             startingControls = initialControls;
-            firedEvents.current = 0;
-            setLastEvent(null);
             updateControls(() => initialControls);
         }
 
@@ -237,6 +240,7 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
 
     const stop = () => {
         conductorRef.current = null;
+        setScripted(false);
         peekMixerPlayer()?.stop();
         setEnding(false);
         setPlaying(false);
@@ -260,7 +264,7 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                 </div>
 
                 <div className={styles.transport}>
-                    <Button className={styles.startButton} palette={playing ? 'danger' : 'energy'} onClick={playing ? stop : start} disabled={!score}>
+                    <Button className={styles.startButton} palette={playing ? 'danger' : 'energy'} onClick={playing ? stop : () => start(false)} disabled={!score}>
                         {playing ? 'Stop' : 'Start'}
                     </Button>
                     <div className={styles.readout}>
@@ -281,6 +285,14 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
                     <div className={styles.toggles}>
                         <ToggleButton pressed={controls.paused} onPressedChanged={paused => updateControls(controls => ({ ...controls, paused }))}>
                             Paused
+                        </ToggleButton>
+                        {/* Starts again from the top, then the script sets the controls; letting go of it leaves them for the sliders, still playing. */}
+                        <ToggleButton
+                            pressed={scripted}
+                            disabled={!score}
+                            onPressedChanged={script => (script ? start(true) : setScripted(false))}
+                        >
+                            Scripted encounter
                         </ToggleButton>
                     </div>
                     <div className={styles.ending}>
@@ -385,7 +397,7 @@ export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown'
             </main>
 
             {score && <ScoreSummary score={score} />}
-            {timeline && <Timeline timeline={timeline} current={lastEvent} />}
+            {scripted && <Timeline timeline={liveEncounter} current={lastEvent} />}
         </div>
     );
 };

@@ -4,7 +4,7 @@ Bring the [Bridge music layers](https://claude.ai/artifact/QyCPxJdkKd9EFehQFTmqq
 
 **Status:** M1 to M7 and M9 are built, and M8 picks pool songs for sector 1. M3b tried three alternative bands by ear (see **The band**), and the game now plays the one kept, the recorded orchestra. Every decision below was agreed in a design review; see **Decisions** at the end.
 
-- M1 to M4: scores and `validateScore`, the `Conductor`, the `MusicPlayer`, and the Music stories (Music Mixer, Live Encounter, Balance Check), with `npm run test:music-balance`.
+- M1 to M4: scores and `validateScore`, the `Conductor`, the `MusicPlayer`, and the Music stories (Music Mixer, with a scripted encounter, and Balance Check), with `npm run test:music-balance`.
 - M5: the engine syncs the system summaries, `musicProgress` and `encounterId`, and sends `cardPlayed` and `shipHit` with its `system`.
 - M6 and M7: `GameMusic` (`features/music/game/`) decides what plays, and `useGameMusic` drives it from the room through `followGame`, with the **Music** setting.
 
@@ -150,13 +150,11 @@ A port of the prototype page to a story, `game-ui/features/music/Music Mixer`, u
 - **Pickers:** every song in the pool and every encounter's own song, by name. There's no band picker, as there's only the one band.
 - **A strip per layer:** a meter, intensity and damage sliders, Play card (crew stations only), Take hit, mute and solo, and the wrong-note rules lighting up as damage passes them.
 - **Presets:** Cruise, Battle, Crippled and Last stand.
+- **Scripted encounter:** starts again from the top, then sets the controls from a timeline of game inputs (power changes, cards, hits, progress, a pause, the ending), to hear a whole encounter hands-free, with the timeline listed below the score. Letting go of it leaves the controls to the sliders, still playing.
 - **No text editor.** Scores are edited in the IDE. Vite hot reload swaps the score module while the same player keeps running, so a save takes effect on the next step without stopping. The mixer shows the parsed score (chords per stage, rows per layer), and any validation errors in its status line while the last valid score keeps playing.
 - **Balance check:** plays every layer through intensities 1 to 7, measures its loudness (see the balance test), and shows it against the target curve, with suggested `trim` values.
 
-There are two more stories:
-
-- **Live encounter** runs the mixer from a scripted timeline of game inputs (power changes, cards, hits, progress, ending), to hear a whole encounter hands-free.
-- **Main menu** and **Station** play those scripts and songs.
+The main menu's ramp, which song each encounter gets, and the changes between them are heard in the game itself; `GameMusic` and `followGame` have unit tests. (A Live Encounter story, now the mixer's Scripted encounter button, and a Game Music story, for those, were dropped as adding little.)
 
 ### Balance test
 

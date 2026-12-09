@@ -1,6 +1,4 @@
 import { BalanceCheck as BalanceCheckComponent } from './balance/BalanceCheck';
-import { GameMusicPanel } from './game/GameMusicPanel';
-import { liveEncounter } from './mixer/liveEncounter';
 import { MusicMixerPanel } from './mixer/MusicMixerPanel';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -19,25 +17,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Press Scripted encounter to hear one play out hands-free, from calm to a hard-won fight. */
 export const MusicMixer: Story = {
     name: 'Music Mixer',
-};
-
-/** A scripted encounter's game inputs, to hear one play out hands-free. Press Start. */
-export const LiveEncounter: Story = {
-    name: 'Live Encounter',
-    args: {
-        timeline: liveEncounter,
-    },
 };
 
 export const BalanceCheck: Story = {
     name: 'Balance Check',
     render: () => <BalanceCheckComponent />,
-};
-
-/** The music as the game plays it: the main menu's ramp, each encounter's song, the stations' song, and the endings. */
-export const GameMusic: Story = {
-    name: 'Game Music',
-    render: () => <GameMusicPanel />,
 };
