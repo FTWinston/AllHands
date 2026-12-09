@@ -5,7 +5,7 @@ import { trombone } from '../instruments/instruments';
 /**
  * Tense and epic, in A minor, for a desperate manoeuvre: matching a tumbling ship's spin to dock with it.
  * In the manner of a big film score's set piece, with music all its own: a relentless string pulse on one note, E,
- * under a low brass chorale, struck on every beat, that climbs in sequence from stage to stage, while the harmony shifts beneath the pulse.
+ * under a brass chorale whose motif grows from stage to stage, from long notes to climbing crotchets, while the harmony shifts beneath the pulse.
  * The pulse quickens with the violins' intensity; at the top of the harp's, it sweeps up in chromatic runs into each chord.
  */
 
@@ -33,10 +33,34 @@ function harpRuns(stages: StageRange, chords: string): PatternRow[] {
     ];
 }
 
+/** A line of the chorale, a bar at a time: `crotchets` and `semibreve` write each bar. */
+const line = (...bars: string[]) => `| ${bars.join(' | ')} |`;
+
+/** A bar of four crotchets, e.g. `'A4 B4 C5 B4'`. */
+const crotchets = (notes: string) => notes.split(' ').map(note => `${note}---`).join(' ');
+
+const semibreve = (note: string) => `${note}--- ---- ---- ----`;
+
 /**
- * A line of the chorale, in crotchets: each bar's note struck on every beat, or with two notes, the first on beats 1 and 2 and the second on 3 and 4.
+ * Two bars where the chorale drops out, but for three short stabs: the first bar's downbeat, the second's,
+ * and a pickup on the last half-beat, back into the line.
  */
-const line = (...bars: (readonly string[])[]) => `${bars.map(notes => `| ${[0, 1, 2, 3].map(beat => `${notes[Math.floor(beat * notes.length / 4)]}---`).join(' ')} `).join('')}|`;
+const stabs = (first: string, second: string, pickup: string) => [`${first}-.. .... .... ....`, `${second}-.. .... .... ..${pickup}-`];
+
+/** A melody's lines as one grid, for a row that plays along with it: written the same way, and as long, so it keeps in step. */
+const together = (lines: readonly string[]) => lines.reduce((grid, next) => `${grid.slice(0, -1)}${next}`);
+
+/** Stage 3's chorale: the motif climbing a step a bar, then, after the stabs, again a third higher, turning down through E. */
+const climbing = [
+    line(crotchets('A4 B4 C5 A4'), crotchets('B4 C5 D5 B4'), crotchets('C5 D5 E5 C5'), crotchets('B4 C5 B4 G#4')),
+    line(...stabs('C5', 'D5', 'D5'), crotchets('E5 F5 G5 E5'), crotchets('E5 D5 C5 B4')),
+];
+
+/** Stage 4's: at the top, the F over E darkening it, a long B, then the stabs, and up to C before coming down. */
+const summit = [
+    line(crotchets('F5 E5 D5 F5'), crotchets('G#5 F5 E5 G#5'), crotchets('A5 G5 F5 A5'), semibreve('B5')),
+    line(...stabs('F5', 'G#5', 'G#5'), crotchets('A5 B5 C6 A5'), crotchets('B5 A5 G#5 E5')),
+];
 
 const stageChords = ['Am Am F F', 'Am F Dm E', 'Am F Dm E', 'F G Am E', 'Dm E F E'];
 
@@ -44,60 +68,53 @@ export const spinMatch = defineSong({
     name: 'Spin Match',
     tempo: 126,
     key: 'A minor',
-    // Trombones, two octaves down, playing each note as a chord with the two chord notes under it: a low, ominous brass chorale, struck on every beat.
-    melodyPart: { instrument: trombone, octave: -2, chordNotes: 2, volume: 0.7 },
+    // Trombones, an octave down, playing each note as a chord with the two chord notes under it: a brass chorale.
+    melodyPart: { instrument: trombone, octave: -1, chordNotes: 2, volume: 0.7 },
 
+    // The chorale's motif, A B C B, turning around A, grows from stage to stage:
+    // slowly in stage 0, then in crotchets, for longer and longer before each long note, then climbing.
     stages: [
         {
-            // E, the pulse's note, which turns the F chords into F major sevenths.
+            // The motif, slowly: a note a bar, the B over F a sharpened fourth.
             chords: stageChords[0],
-            melody: [line(['E4'], ['E4'], ['E4'], ['E4'])],
+            melody: [line(semibreve('A4'), semibreve('B4'), semibreve('C5'), semibreve('B4'))],
         },
         {
-            // The chorale starts, leaning on G#, the leading note, over E.
+            // The motif in crotchets, turning around A, then settling on B over E.
             chords: stageChords[1],
-            melody: [
-                line(['A4'], ['A4'], ['A4'], ['G#4']),
-                line(['C5'], ['C5'], ['D5'], ['B4']),
-            ],
+            melody: [line(crotchets('A4 B4 C5 B4'), crotchets('A4 C5 B4 A4'), crotchets('G4 A4 B4 A4'), semibreve('B4'))],
         },
         {
-            // Higher, then moving on the third beat of every bar.
+            // Stage 1's turns without the rest, leaning on A over E, then again a third higher, before settling on B.
             chords: stageChords[2],
             melody: [
-                line(['E5'], ['F5'], ['F5'], ['E5']),
-                line(['E5', 'C5'], ['F5', 'A5'], ['F5', 'D5'], ['E5', 'G#5']),
+                line(crotchets('A4 B4 C5 B4'), crotchets('A4 C5 B4 A4'), crotchets('G4 A4 B4 A4'), crotchets('G#4 A4 B4 A4')),
+                line(crotchets('C5 D5 E5 D5'), crotchets('C5 E5 D5 C5'), crotchets('B4 C5 D5 C5'), semibreve('B4')),
             ],
         },
         {
-            // Climbing a step a bar over F G Am, then on the dominant.
+            // Crotchets over F G Am E, with stabs in place of the second round's first two bars. The violins play along once they're intense.
             chords: stageChords[3],
-            melody: [
-                line(['A4'], ['B4'], ['C5'], ['B4']),
-                line(['F5'], ['G5'], ['A5'], ['G#5']),
-            ],
+            melody: climbing,
         },
         {
-            // Swaying between Dm, E and F without coming home, the chorale climbing through it.
+            // Swaying between Dm, E and F without coming home, with stabs again. The violins and trumpet play along once they're intense.
             chords: stageChords[4],
-            melody: [
-                line(['F5'], ['G#5'], ['A5'], ['B5']),
-                line(['D5', 'F5'], ['E5', 'G#5'], ['F5', 'A5'], ['G#5', 'B5']),
-            ],
+            melody: summit,
         },
     ],
 
-    // Docked: home to A minor at last, on a held chord.
+    // Docked: the motif once more, home to A minor at last.
     outro: {
         chords: 'F E Am',
-        melody: [`${line(['A5'], ['G#5']).slice(0, -1)}| A5--- ---- ---- ---- |`],
+        melody: [line(crotchets('A4 C5 B4 A4'), crotchets('G#4 A4 B4 G#4'), semibreve('A4'))],
     },
 
     // The band's timpani ring louder in A than in the other songs' keys: turned down to sit as far back as they do there.
     layers: { reactor: { ...orchestraBand.layers.reactor, volume: 1.6 } },
 
-    // The harp and violins play only this song's patterns, in every stage (keeping the band's end rows).
-    replaceRows: { helm: '0+', science: '0+' },
+    // The harp and violins play only this song's patterns, in every stage, and the trumpet in the last (all keeping the band's end rows).
+    replaceRows: { helm: '0+', science: '0+', tactical: '4' },
     rows: {
         // The harp: the band's arpeggios, then chromatic runs once it's intense.
         helm: [
@@ -116,6 +133,14 @@ export const spinMatch = defineSong({
             { levels: '5', vel: 0.42, grid: '| E5E5E6E5 E5E5E6E5 E5E5E6E5 E5E5E6E5 |' },
             { levels: '6+', vel: 0.53, grid: '| E5E6E5E6 E5E6E5E6 E5E6E5E6 E5E6E5E6 |' },
             { levels: '7', vel: 0.45, octave: 1, grid: '| 1--- ---- 3--- 5--- |' },
+            // Playing along with the chorale, an octave above the trombones, once they're intense in the last two stages.
+            { levels: '5+', stages: '3', vel: 0.4, grid: together(climbing) },
+            { levels: '5+', stages: '4', vel: 0.4, grid: together(summit) },
+        ],
+        // The trumpet's own calls, until it's intense in the last stage: then it plays along with the chorale instead.
+        tactical: [
+            ...orchestraBand.layers.tactical.rows.filter(row => ['1', '2', '3', '4'].includes(row.levels)).map(row => ({ ...row, stages: '4' as const })),
+            { levels: '5+', stages: '4', vel: 0.55, grid: together(summit) },
         ],
         // A soft tick on every beat while the ships line up, giving way to the snare once the hull's own patterns bring it in.
         hull: [
