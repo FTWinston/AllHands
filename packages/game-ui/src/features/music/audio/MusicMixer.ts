@@ -11,6 +11,12 @@ const melodyChannel = { pan: 0.1, reverb: 0.3, echo: 0.2, volume: 0.6 };
 /** How long `silence` takes to cut everything off: quick, but not so quick that it clicks. */
 export const silenceSeconds = 0.03;
 
+/**
+ * How a damaged layer is muffled, as if heard through a bulkhead: its low-pass filter closes from `open` (barely there) to `closed` Hz,
+ * and it's turned down by up to `dip` dB, as its damage goes from 0 to 100%. It moves smoothly, over about `seconds`.
+ */
+const muffling = { open: 16000, closed: 900, dip: -4, seconds: 0.25 };
+
 /** A dip around 2 kHz, where speech is clearest, so players can always hear each other over the music. */
 const voiceDip = { frequency: 2000, q: 0.8, gain: -5 };
 
@@ -18,8 +24,11 @@ export type ChannelId = LayerId | 'melody';
 
 interface Channel {
     readonly input: GainNode;
-    /** Silences the layer for a `cut` damage rule, or the stutter after a hit. */
+    /** Silences the layer for the stutter after a hit. */
     readonly gate: GainNode;
+    /** Muffles the layer as its system is damaged. */
+    readonly muffle: BiquadFilterNode;
+    readonly muffleDip: GainNode;
     /** Each kick drum pushes this down. */
     readonly duck: GainNode;
     readonly trim: GainNode;
@@ -34,10 +43,11 @@ interface Channel {
     muted: boolean;
     solo: boolean;
     lastLevel: number;
+    lastDamage: number;
 }
 
 /**
- * The music's mixing desk: a channel strip per layer (gate, duck, trim, pan, fader, reverb and echo sends) and one for the melody,
+ * The music's mixing desk: a channel strip per layer (gate, damage muffle, duck, trim, pan, fader, reverb and echo sends) and one for the melody,
  * into the master bus (fade, voice dip, compressor, volume, limiter). It plays a conductor's steps through the voices, at the times it's given.
  * It works on any audio context, so the balance check can render offline.
  */
@@ -286,6 +296,13 @@ export class MusicMixer {
             channel.lastLevel = step.level;
             channel.trim.gain.setTargetAtTime(10 ** (step.trim / 20), time, 0.03);
         }
+        if (Math.abs(step.damage - channel.lastDamage) >= 0.5) {
+            channel.lastDamage = step.damage;
+            const share = step.damage / 100;
+            const frequency = muffling.open * (muffling.closed / muffling.open) ** share;
+            channel.muffle.frequency.setTargetAtTime(Math.min(frequency, this.context.sampleRate * 0.45), time, muffling.seconds / 3);
+            channel.muffleDip.gain.setTargetAtTime(10 ** (muffling.dip * share / 20), time, muffling.seconds / 3);
+        }
         if (step.gate) {
             channel.gate.gain.setTargetAtTime(0, time + step.gate.close * stepLength, 0.004);
             channel.gate.gain.setTargetAtTime(1, time + step.gate.open * stepLength, 0.004);
@@ -328,11 +345,13 @@ export class MusicMixer {
         const { context } = this;
         const input = gain(context, 1);
         const gate = gain(context, 1);
+        const muffle = filter(context, 'lowpass', Math.min(muffling.open, context.sampleRate * 0.45), 0.5);
+        const muffleDip = gain(context, 1);
         const duck = gain(context, 1);
         const trim = gain(context, 1);
         const pan = context.createStereoPanner();
         const fader = gain(context, 0);
-        input.connect(gate).connect(duck).connect(trim).connect(pan).connect(fader).connect(this.bus);
+        input.connect(gate).connect(muffle).connect(muffleDip).connect(duck).connect(trim).connect(pan).connect(fader).connect(this.bus);
 
         const reverbSend = gain(context, 0);
         fader.connect(reverbSend).connect(this.reverbInput);
@@ -344,13 +363,14 @@ export class MusicMixer {
         fader.connect(analyser);
 
         return {
-            input, gate, duck, trim, pan, fader, reverbSend, echoSend, analyser,
+            input, gate, muffle, muffleDip, duck, trim, pan, fader, reverbSend, echoSend, analyser,
             meterData: new Float32Array(analyser.fftSize),
             layer: null,
             volume: 0,
             muted: false,
             solo: false,
             lastLevel: -1,
+            lastDamage: 0,
         };
     }
 

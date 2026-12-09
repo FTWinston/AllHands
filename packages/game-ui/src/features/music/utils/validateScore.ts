@@ -1,6 +1,6 @@
 import { drumSounds, layerIds, voiceTypes, type Band, type BuildUp, type DrumSound, type LayerId, type LayerScore, type PatternRow, type Section, type Song, type VoiceType } from '../types/Score';
 import { noteNameToMidi, pitchClassOf, scales } from './theory';
-import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidMelodyPart, ValidRow, ValidSection } from '../types/ValidScore';
+import type { Chord, GridEvent, Key, Score, ValidLayer, ValidMelodyPart, ValidRow, ValidSection } from '../types/ValidScore';
 
 export type ScoreValidation
     = | { readonly score: Score; readonly errors: readonly [] }
@@ -8,7 +8,6 @@ export type ScoreValidation
 
 const stepsPerBar = 16;
 const gridToken = /[A-G][#b]?\d|[1-9]|[.\-xXoM]/g;
-const beatSuffixes = ['', 'e', '+', 'a'];
 
 const buildUpLimits: Record<Exclude<keyof BuildUp, 'heat'>, [number, number]> = {
     build: [1, 32],
@@ -18,7 +17,7 @@ const buildUpLimits: Record<Exclude<keyof BuildUp, 'heat'>, [number, number]> = 
 };
 
 /**
- * Put a band and a song together, and check them: the grids, chords, melodies and damage rules, and that every number is in range.
+ * Put a band and a song together, and check them: the grids, chords and melodies, and that every number is in range.
  * The song's build-up changes and layers replace the band's. Each error names the score and the part of it that's wrong.
  */
 export function validateScore(band: Band, song: Song): ScoreValidation {
@@ -395,28 +394,6 @@ function validateLayer(id: LayerId, layer: LayerScore, report: (error: string) =
         .map((row, index) => validateRow(layer, row, error => report(`, row ${index + 1}: ${error}`)))
         .filter(row => row !== null);
 
-    const damage = layer.damage.map((rule, index): ValidDamageRule | null => {
-        const ruleReport = (error: string) => report(`, damage rule ${index + 1}: ${error}`);
-        const beat = /^([1-4])(e|\+|a)?$/.exec(rule.beat);
-        if (!beat) {
-            ruleReport(`can't read the beat "${rule.beat}"`);
-            return null;
-        }
-        if (!(rule.above >= 0 && rule.above < 100)) {
-            ruleReport('above needs to be a percentage from 0 to 99');
-            return null;
-        }
-        if ((rule.change === 'shift' || rule.change === 'add') && !Number.isInteger(rule.semitones)) {
-            ruleReport(`${rule.change} needs a whole number of semitones`);
-            return null;
-        }
-        if (rule.change === 'shift' && rule.only !== undefined && !(Number.isInteger(rule.only) && rule.only >= 1 && rule.only <= 9)) {
-            ruleReport('only needs to be a chord note, 1 to 9');
-            return null;
-        }
-        return { ...rule, step: (Number(beat[1]) - 1) * 4 + beatSuffixes.indexOf(beat[2] ?? '') };
-    }).filter(rule => rule !== null);
-
     return {
         id,
         voice: layer.voice,
@@ -431,6 +408,5 @@ function validateLayer(id: LayerId, layer: LayerScore, report: (error: string) =
         cards: layer.cards ?? true,
         trim: layer.trim ?? null,
         rows,
-        damage,
     };
 }

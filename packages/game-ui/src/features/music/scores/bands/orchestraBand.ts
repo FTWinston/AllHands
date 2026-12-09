@@ -3,7 +3,7 @@ import { harp, percussion, timpani, trombone, trumpet, violins } from '../instru
 
 /**
  * A recorded orchestra: timpani, harp, a solo trumpet, violins, trombones and percussion.
- * Same build-up and damage as the other bands. Each section plays louder and busier as its power rises,
+ * Same build-up as the other bands. Each section plays louder and busier as its power rises,
  * from long held notes to short ostinatos and arpeggios, which play the instruments' short-note recordings.
  */
 export const orchestraBand = defineBand({
@@ -37,15 +37,6 @@ export const orchestraBand = defineBand({
                 { levels: '5', vel: 0.7, grid: '| 1-1- ..5. 1-1- 5555 |' },
                 { levels: 'end', vel: 0.9, grid: '| 1111 1111 1--- ---- |' },
             ],
-            damage: [
-                // Damage splits each lub-dub pair: its second hit goes a semitone flat, then (with the next rule on its beat) a tritone sharp.
-                // At the worst, the heartbeat flutters.
-                { above: 20, beat: '1+', change: 'shift', semitones: -1 },
-                { above: 35, beat: '3+', change: 'shift', semitones: -1 },
-                { above: 50, beat: '1+', change: 'shift', semitones: 7 },
-                { above: 65, beat: '3+', change: 'shift', semitones: 7 },
-                { above: 80, beat: '1', change: 'stutter' },
-            ],
         },
 
         // Helm: harp arpeggios, quicker and wider with power.
@@ -68,18 +59,11 @@ export const orchestraBand = defineBand({
                 { levels: '7', vel: 0.35, octave: 1, grid: '| .... 1358 .... 9853 |' },
                 { levels: 'end', vel: 0.6, grid: '| 1358 8--- ---- ---- |' },
             ],
-            damage: [
-                { above: 20, beat: '3', change: 'shift', semitones: -1 },
-                { above: 35, beat: '1+', change: 'shift', semitones: 1 },
-                { above: 50, beat: '4', change: 'stutter' },
-                { above: 65, beat: '2', change: 'shift', semitones: 6 },
-                { above: 80, beat: '1', change: 'shift', semitones: 1 },
-            ],
         },
 
         // Tactical: a solo trumpet, which cuts through the rest: a held call at first, then a quicker fanfare,
         // whose every other bar ends on a pair of notes with the second held.
-        // It plays one note at a time, so it sounds like one trumpet rather than a section, and its damage shifts notes rather than adding them.
+        // It plays one note at a time, so it sounds like one trumpet rather than a section.
         // It's drier than the other sections, to sit in front of them.
         tactical: {
             voice: 'sampled',
@@ -99,13 +83,6 @@ export const orchestraBand = defineBand({
                 { levels: '6', vel: 0.7, grid: '| 8--- ..5- 8--- 5.58 | 8--- ..5- 8.58 ---- |' },
                 { levels: '7', vel: 0.75, grid: '| 8.88 8-5- 8.88 9-8- | 8.88 8-5- 9.8- ---- |' },
                 { levels: 'end', vel: 0.8, grid: '| 8--- ---- ---- ---- |' },
-            ],
-            damage: [
-                { above: 20, beat: '1', change: 'shift', semitones: -1 },
-                { above: 35, beat: '2+', change: 'shift', semitones: 1 },
-                { above: 50, beat: '3', change: 'stutter' },
-                { above: 65, beat: '4', change: 'drop' },
-                { above: 80, beat: '1', change: 'shift', semitones: 6 },
             ],
         },
 
@@ -127,13 +104,6 @@ export const orchestraBand = defineBand({
                 { levels: '6+', vel: 0.45, grid: '| 8585 9595 8585 9535 |' },
                 { levels: '7', vel: 0.45, octave: 1, grid: '| 1--- ---- 3--- 5--- |' },
                 { levels: 'end', vel: 0.5, grid: '| 8--- ---- ---- ---- |' },
-            ],
-            damage: [
-                { above: 25, beat: '1', change: 'shift', semitones: -1 },
-                { above: 40, beat: '3', change: 'shift', semitones: 1 },
-                { above: 55, beat: '2', change: 'stutter' },
-                { above: 70, beat: '4', change: 'shift', semitones: 6 },
-                { above: 85, beat: '1+', change: 'drop' },
             ],
         },
 
@@ -158,13 +128,6 @@ export const orchestraBand = defineBand({
                 { levels: '7', vel: 0.75, grid: '| 1.11 8.11 1.11 5353 | 1.11 8.11 5353 1--- |' },
                 { levels: 'end', vel: 0.8, grid: '| 1--- ---- ---- ---- |' },
             ],
-            damage: [
-                { above: 20, beat: '4', change: 'shift', semitones: -1 },
-                { above: 35, beat: '3', change: 'shift', semitones: 1 },
-                { above: 50, beat: '2', change: 'drop' },
-                { above: 65, beat: '1', change: 'stutter' },
-                { above: 80, beat: '1', change: 'shift', semitones: 6 },
-            ],
         },
 
         // Hull: orchestral percussion. A bass drum at first, then snare, triangle, tenor drum and cymbals as its power rises.
@@ -187,14 +150,6 @@ export const orchestraBand = defineBand({
                 { levels: '5', drum: 'crash', vel: 0.5, grid: '| x... .... .... .... |' },
                 { levels: 'end', drum: 'kick', grid: '| X... .... .... .... |' },
                 { levels: 'end', drum: 'crash', grid: '| X... .... .... .... |' },
-            ],
-            damage: [
-                // Percussion's damage is all rhythm, on hits it plays even at low power: it stutters, then stumbles, but never loses its beat.
-                { above: 20, beat: '1', change: 'stutter' },
-                { above: 35, beat: '3', change: 'late' },
-                { above: 50, beat: '2', change: 'stutter' },
-                { above: 65, beat: '4', change: 'late' },
-                { above: 80, beat: '1', change: 'late' },
             ],
         },
     },

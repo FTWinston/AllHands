@@ -258,7 +258,7 @@ export const MusicMixerPanel: FC<Props> = ({ initialSong = 'shakedown', children
                     <p>
                         One layer per system, each a section of a recorded orchestra. Intensity follows power, held under a ceiling that builds through the encounter and rises with heat from cards,
                         hits and shots, and only the leading layers get busy (6 and 7 are card boosts). Encounter progress moves the chords and melody, and ending the
-                        encounter plays the outro. Damage swaps in the wrong notes listed on each strip. Scores are in game-ui/src/features/music/scores: save one and it plays on the next step.
+                        encounter plays the outro. Damage makes a layer struggle, as listed on each strip: it can't get as busy, drops notes off the beat, and is muffled. Scores are in game-ui/src/features/music/scores: save one and it plays on the next step.
                     </p>
                     {children}
                 </div>

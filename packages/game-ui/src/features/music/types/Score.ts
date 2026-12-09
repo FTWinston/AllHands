@@ -34,9 +34,6 @@ export type IntensityRange = `${Intensity}` | `${Intensity}-${Intensity}` | `${I
 /** Which of a song's progress stages a row plays in, counted from 0 as the mixer counts them: one (`'2'`), a range (`'1-3'`), or that and after (`'2+'`). */
 export type StageRange = `${number}` | `${number}-${number}` | `${number}+`;
 
-/** A beat of the bar, counted `1 1e 1+ 1a 2` … `4a`: one of its 16 steps. */
-export type Beat = `${1 | 2 | 3 | 4}${'' | 'e' | '+' | 'a'}`;
-
 /**
  * One row of a layer's patterns.
  *
@@ -60,22 +57,6 @@ export interface PatternRow {
     readonly drum?: DrumSound;
     readonly grid: string;
 }
-
-/**
- * Above some damage, a layer plays a wrong note on one beat of every bar. Damage only ever changes notes: there are no damage audio effects.
- * - `shift` moves the note (or just one chord note, with `only`) by some semitones; on drums, it retunes the hit.
- * - `add` adds a clashing note, some semitones from the root.
- * - `drop` leaves the note out, `stutter` repeats it quickly, `late` plays it a sixteenth late (a stumble), and `cut` silences the layer for that step.
- */
-export type DamageRule = {
-    /** The damage, in percent, above which this applies. */
-    readonly above: number;
-    readonly beat: Beat;
-} & (
-    | { readonly change: 'shift'; readonly semitones: number; readonly only?: number }
-    | { readonly change: 'add'; readonly semitones: number }
-    | { readonly change: 'drop' | 'stutter' | 'late' | 'cut' }
-);
 
 export interface LayerScore {
     readonly voice: VoiceType;
@@ -103,7 +84,6 @@ export interface LayerScore {
      */
     readonly trim?: readonly [number, number, number, number, number, number, number];
     readonly rows: readonly PatternRow[];
-    readonly damage: readonly DamageRule[];
 }
 
 /** How intensity builds through an encounter. */

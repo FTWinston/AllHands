@@ -42,9 +42,9 @@ Sector 1's encounters (M8) each name a pool song for now. Four would be better w
   - The reactor (a pad, its hum) and the hull (drums) don't play cards, and sit about 3 dB further back.
 - **Intensity 0 to 7** for each layer: its system's power (1 to 5), plus 2 for a bar when the system plays a card.
 - **The build-up.** A ceiling starts at 1 and rises a level every few bars, up to a calm limit. Heat from cards, hits and shots pushes it higher, then fades. Only the two highest layers may go above the background level, unless a card boosts them.
-- **Damage only ever changes notes.** Each layer has authored wrong-note rules: "above X% damage, on beat Y, shift the note, add a note, drop it, stutter, play it a sixteenth late, or cut out". There are no damage audio effects; they sounded broken rather than damaged. The hull is percussion, whose retuned hits were hard to hear, so its damage is all rhythm: its downbeat stutters, then its hits stumble in late, but it never loses its beat. The recorded orchestra's timpani heartbeat splits its pairs instead, its second hit going flat, then a tritone sharp.
+- **Damage makes a layer struggle, never play wrong notes.** Wrong notes were tried first (authored rules that shifted, added, stuttered or cut a note on one beat, above some damage), but even one sounded jarring, and with several systems badly damaged the music sounded bad enough that players would want to turn it off, when they were already under pressure. Instead, above 20, 40, 60 and 80% damage (`damageEffects` in the `Conductor`), a layer is held under a lower intensity ceiling (6, 5, 4, then 3), so it can't get as busy even with a card, and from 40% it drops notes off the beat: the off-beat 16ths, then the off-beat quavers, then beats 2 and 4, but never its downbeats. The mixer also muffles it, a low-pass filter closing from 16 kHz to 900 Hz and turning it down by up to 4 dB, as if heard through a bulkhead. A hit's temporary damage does the same for a moment, so a hit knocks its layer back, and it recovers. The ship sounds like it's struggling, and the music never sounds wrong.
 - **Encounter progress** picks the chords and melody, through numbered stages. Ending the encounter plays an outro, then a quiet bar that fades out.
-- **A band and songs.** The band (its layers, patterns, damage rules and build-up settings) is shared. Each song has its tempo, key, chords, melodies and outro, and can override a setting or replace a whole layer. Changing song waits for the next bar.
+- **A band and songs.** The band (its layers, patterns and build-up settings) is shared. Each song has its tempo, key, chords, melodies and outro, and can override a setting or replace a whole layer. Changing song waits for the next bar.
 - **The note clock** runs in a Web Worker, with notes queued 150 ms ahead.
 - **Balance is measured, not guessed.** Each layer's A-weighted loudness was measured at every intensity. The crew layers were then tuned to one curve: about −45 dB at level 1, rising to −38 at level 7. That needed `volume`, velocities, and a per-level `trim` in dB for the guitar, whose drive makes it louder as well as grittier.
   - Since replaced by a better measure (see the balance test below), as the recorded orchestra sounded unbalanced while passing this one.
@@ -148,7 +148,7 @@ A port of the prototype page to a story, `game-ui/features/music/Music Mixer`, u
 
 - **Transport:** Start/Stop, encounter progress, master volume, End encounter (success or failure), Shots fired, Pause, the heat bar and ceiling, and a read-only tempo.
 - **Pickers:** every song in the pool and every encounter's own song, by name. There's no band picker, as there's only the one band.
-- **A strip per layer:** a meter, intensity and damage sliders, Play card (crew stations only), Take hit, mute and solo, and the wrong-note rules lighting up as damage passes them.
+- **A strip per layer:** a meter, intensity and damage sliders, Play card (crew stations only), Take hit, mute and solo, and what damage does to the layer, lighting up as its damage passes each amount.
 - **Presets:** Cruise, Battle, Crippled and Last stand.
 - **Scripted encounter:** starts again from the top, then sets the controls from a timeline of game inputs (power changes, cards, hits, progress, a pause, the ending), to hear a whole encounter hands-free, with the timeline listed below the score. Letting go of it leaves the controls to the sliders, still playing.
 - **No text editor.** Scores are edited in the IDE. Vite hot reload swaps the score module while the same player keeps running, so a save takes effect on the next step without stopping. The mixer shows the parsed score (chords per stage, rows per layer), and any validation errors in its status line while the last valid score keeps playing.
@@ -174,7 +174,7 @@ With the build-up, the layers with the most power lead, and the others are held 
 | Step | What | Done when |
 |---|---|---|
 | M1 | Score types and `validateScore`, with the prototype's band and songs converted to TypeScript, and tests | Every score validates; errors name the layer and row |
-| M2 | `Conductor`, with tests for the build-up, leaders and background, damage rules, hits, stages, outro, failure, pause | The tests pass with no audio |
+| M2 | `Conductor`, with tests for the build-up, leaders and background, damage, hits, stages, outro, failure, pause | The tests pass with no audio |
 | M3 | `MusicPlayer`: voices, mixer, Worker clock | The story sounds the same as the prototype |
 | M3b | One or two alternative bands (80s synth score, maybe a hybrid) | You've picked, or mixed, a final band: the recorded orchestra |
 | M4 | The Storybook mixer with hot reload, balance check, and the Live encounter story; the balance test | Parity with the prototype page, and the balance test passes |

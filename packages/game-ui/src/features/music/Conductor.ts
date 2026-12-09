@@ -1,6 +1,6 @@
 import { layerIds, type DrumSound, type LayerId } from './types/Score';
 import { chordNote, noteNameToMidi, shiftInKey } from './utils/theory';
-import type { Chord, GridEvent, Key, Score, ValidDamageRule, ValidLayer, ValidRow, ValidSection } from './types/ValidScore';
+import type { Chord, GridEvent, Key, Score, ValidLayer, ValidRow, ValidSection } from './types/ValidScore';
 
 /*
  * The conductor decides what the music plays, one 16th-note step at a time, from the score and what's happening in the game.
@@ -17,6 +17,24 @@ const hitDamage = 60;
 /** How many intensity levels a card boosts its layer by, for a bar. */
 const cardBoost = 2;
 const maxIntensity = 7;
+
+/**
+ * What damage does to a layer, above each amount (in percent, its system's damage plus any temporary damage from hits): it struggles,
+ * rather than playing wrong notes. It can't get as busy, held under a lower intensity ceiling, and it drops notes, keeping only
+ * those on every `keep`th step of the bar: first the off-beat 16ths, then the off-beat quavers, then beats 2 and 4, never the beat.
+ * The mixer also muffles it, more the more it's damaged.
+ */
+export const damageEffects = [
+    { above: 20, ceiling: 6, keep: 1 },
+    { above: 40, ceiling: 5, keep: 2 },
+    { above: 60, ceiling: 4, keep: 4 },
+    { above: 80, ceiling: 3, keep: 8 },
+] as const;
+
+/** The strongest of `damageEffects` that a layer's damage, in percent, has passed. */
+export function damageEffect(damage: number) {
+    return [...damageEffects].reverse().find(effect => damage > effect.above) ?? null;
+}
 
 /** Velocities of drum hits: `o` soft, `x`, `X` accented. */
 const drumVelocities: Record<string, number> = { o: 0.35, x: 0.75, X: 1 };
@@ -37,7 +55,7 @@ export interface ConductorNote {
     readonly semitones?: number;
 }
 
-/** Silence a layer for part of a step: for a `cut` damage rule, or the stutter after a hit. */
+/** Silence a layer for part of a step: the stutter after a hit. */
 export interface Gate {
     /** In steps from the start of the step. */
     readonly close: number;
@@ -45,7 +63,7 @@ export interface Gate {
 }
 
 /** Why a layer plays at a different intensity from its power. */
-export type LevelReason = 'card' | 'ceiling' | 'background' | 'outro' | null;
+export type LevelReason = 'card' | 'ceiling' | 'damage' | 'background' | 'outro' | null;
 
 export interface LayerStatus {
     readonly id: LayerId;
@@ -55,10 +73,6 @@ export interface LayerStatus {
     readonly damage: number;
     /** Temporary damage from hits, in percent. */
     readonly hitDamage: number;
-    /** For each of its damage rules, whether damage has passed it. */
-    readonly activeRules: readonly boolean[];
-    /** For each of its damage rules, whether it has a note to change at the current intensity (`cut` always does). */
-    readonly rulesWithNotes: readonly boolean[];
 }
 
 export interface LayerStep extends LayerStatus {
@@ -117,18 +131,6 @@ interface LayerState {
     stutterFrom: number;
     stutterUntil: number;
 }
-
-interface Modifiers {
-    shifts: { semitones: number; only?: number }[];
-    adds: number[];
-    stutter: boolean;
-    drop: boolean;
-    /** Steps late. */
-    late: number;
-    semitones: number;
-}
-
-const noModifiers: Modifiers = { shifts: [], adds: [], stutter: false, drop: false, late: 0, semitones: 0 };
 
 const newLayerState = (): LayerState => ({
     power: 3,
@@ -400,17 +402,11 @@ export class Conductor {
             const state = this.layers.get(layer.id)!;
             const level = status.level;
             const trim = level > 0 && layer.trim ? layer.trim[level - 1] : 0;
-            const activeRules = endBar ? [] : layer.damage.filter((rule, ruleIndex) => status.activeRules[ruleIndex] && rule.step === stepInBar);
-
             const stuttering = position >= state.stutterFrom && position < state.stutterUntil;
-            const gate = stuttering
-                ? { close: 0.5, open: 1 }
-                : activeRules.some(rule => rule.change === 'cut') ? { close: 0, open: 0.85 } : null;
+            const gate = stuttering ? { close: 0.5, open: 1 } : null;
 
             const notes: ConductorNote[] = [];
-            const play = (row: ValidRow, event: GridEvent, modifiers: Modifiers) =>
-                notes.push(...this.rowNotes(layer, row, event, chord, level, modifiers, melodyNote)
-                    .map(note => modifiers.late ? { ...note, offset: note.offset + modifiers.late } : note));
+            const play = (row: ValidRow, event: GridEvent) => notes.push(...this.rowNotes(layer, row, event, chord, level, melodyNote));
 
             if (endBar) {
                 // End notes hold half a bar longer, so they're still ringing as the quiet bar fades them out.
@@ -418,7 +414,7 @@ export class Conductor {
                     if (row.end && playsInStage(row, this.currentStage)) {
                         for (const event of row.events) {
                             if (event.step === stepInBar) {
-                                play(row, { ...event, length: event.length + stepsPerBar / 2 }, noModifiers);
+                                play(row, { ...event, length: event.length + stepsPerBar / 2 });
                             }
                         }
                     }
@@ -430,14 +426,15 @@ export class Conductor {
                 notes.push(...this.flourish(layer, chord, level));
             }
 
-            const modifiers = toModifiers(activeRules);
-            if (level > 0 && !modifiers.drop) {
+            // A damaged layer drops the notes off the beat.
+            const keep = damageEffect(status.damage)?.keep ?? 1;
+            if (level > 0 && stepInBar % keep === 0) {
                 for (const row of layer.rows) {
                     if (level >= row.min && level <= row.max && playsInStage(row, this.currentStage)) {
                         const rowStep = (position - this.songStart) % row.length;
                         for (const event of row.events) {
                             if (event.step === rowStep) {
-                                play(row, event, modifiers);
+                                play(row, event);
                             }
                         }
                     }
@@ -474,12 +471,18 @@ export class Conductor {
         const levels = score.layers.map((layer) => {
             const state = this.layers.get(layer.id)!;
             const boost = position >= state.boostFrom && position < state.boostUntil ? cardBoost : 0;
+            const damage = Math.min(100, state.damage * 100 + state.hit * hitDamage);
+            const level = Math.min(maxIntensity, Math.min(state.power, ceiling) + boost);
+            // A damaged layer can't get as busy, even with a card.
+            const damageCeiling = damageEffect(damage)?.ceiling ?? maxIntensity;
             return {
                 layer,
                 state,
                 boost,
-                level: Math.min(maxIntensity, Math.min(state.power, ceiling) + boost),
+                damage,
+                level: Math.min(level, damageCeiling),
                 capped: state.power > ceiling,
+                damaged: level > damageCeiling,
             };
         });
 
@@ -495,8 +498,8 @@ export class Conductor {
             .slice(0, leaders)
             .map(entry => entry.layer.id));
 
-        return levels.map(({ layer, state, boost, level, capped }): LayerStatus => {
-            let reason: LevelReason = boost ? 'card' : capped && this.buildUpEnabled ? 'ceiling' : null;
+        return levels.map(({ layer, state, boost, damage, level, capped, damaged }): LayerStatus => {
+            let reason: LevelReason = damaged ? 'damage' : boost ? 'card' : capped && this.buildUpEnabled ? 'ceiling' : null;
             if (this.buildUpEnabled && !boost && !leading.has(layer.id) && level > background) {
                 level = background;
                 reason = 'background';
@@ -507,15 +510,12 @@ export class Conductor {
                 reason = 'outro';
             }
 
-            const damage = Math.min(100, state.damage * 100 + state.hit * hitDamage);
             return {
                 id: layer.id,
                 level,
                 reason,
                 damage,
                 hitDamage: state.hit * hitDamage,
-                activeRules: layer.damage.map(rule => rule.above < damage),
-                rulesWithNotes: layer.damage.map(rule => rule.change === 'cut' || hasNoteAt(layer, rule, level, this.currentStage)),
             };
         });
     }
@@ -535,17 +535,13 @@ export class Conductor {
         return 2 + Math.round(this.currentStage * 4 / Math.max(1, this.currentScore.stages.length - 1));
     }
 
-    private rowNotes(layer: ValidLayer, row: ValidRow, event: GridEvent, chord: Chord, level: number, modifiers: Modifiers, melodyNote: number | null): ConductorNote[] {
+    private rowNotes(layer: ValidLayer, row: ValidRow, event: GridEvent, chord: Chord, level: number, melodyNote: number | null): ConductorNote[] {
         const key = this.currentScore.key;
         const symbol = event.symbol;
         const octaveShift = 12 * (layer.octave + row.octave);
-        const root = chordNote(key, chord, 0) + octaveShift;
 
         if (layer.voice === 'drums') {
-            const velocity = row.velocity * drumVelocities[symbol];
-            // Stuttered drum hits don't get quieter.
-            return repeat(modifiers.stutter, event.length, (offset, length) =>
-                ({ offset, length, velocity, pitches: [], level, drum: row.drum!, semitones: modifiers.semitones }));
+            return [{ offset: 0, length: event.length, velocity: row.velocity * drumVelocities[symbol], pitches: [], level, drum: row.drum! }];
         }
 
         let melodyPitch: number | null = null;
@@ -556,32 +552,10 @@ export class Conductor {
             melodyPitch = (row.harmony ? shiftInKey(key, melodyNote, row.harmony) : melodyNote) + octaveShift;
         }
 
-        // Each note, with which note of the chord it is (counted from 1), so a damage rule can move just one of them.
-        // A named note plays as written, moved only by the row's octave.
+        // A named note plays as written, moved only by the row's octave; a number is a note of the chord.
         const namedPitch = noteNameToMidi(symbol);
-        const chordNotes: [number, number][] = melodyPitch !== null
-            ? [[1, melodyPitch]]
-            : namedPitch !== null
-                ? [[1, namedPitch + 12 * row.octave]]
-                : [[Number(symbol), chordNote(key, chord, Number(symbol) - 1) + octaveShift]];
-
-        for (const shift of modifiers.shifts) {
-            for (const note of chordNotes) {
-                if (!shift.only || note[0] === shift.only) {
-                    note[1] += shift.semitones;
-                }
-            }
-        }
-        for (const add of modifiers.adds) {
-            chordNotes.push([0, root + add]);
-        }
-
-        const pitches = chordNotes.map(note => note[1]);
-        return repeat(modifiers.stutter, event.length, (offset, length, scale) => {
-            const noteVelocity = row.velocity * scale;
-            // Each note plays on its own, the added ones quieter.
-            return pitches.map((pitch, index) => ({ offset, length, velocity: index ? noteVelocity * 0.6 : noteVelocity, pitches: [pitch], level }));
-        });
+        const pitch = melodyPitch ?? (namedPitch !== null ? namedPitch + 12 * row.octave : chordNote(key, chord, Number(symbol) - 1) + octaveShift);
+        return [{ offset: 0, length: event.length, velocity: row.velocity, pitches: [pitch], level }];
     }
 
     /** A card play's flourish: a quick run up the chord, or a snare roll. */
@@ -649,39 +623,6 @@ export class Conductor {
     }
 }
 
-function toModifiers(rules: readonly ValidDamageRule[]): Modifiers {
-    const modifiers: Modifiers = { shifts: [], adds: [], stutter: false, drop: false, late: 0, semitones: 0 };
-    for (const rule of rules) {
-        switch (rule.change) {
-            case 'shift':
-                modifiers.shifts.push({ semitones: rule.semitones, only: rule.only });
-                modifiers.semitones += rule.semitones;
-                break;
-            case 'add':
-                modifiers.adds.push(rule.semitones);
-                break;
-            case 'stutter':
-                modifiers.stutter = true;
-                break;
-            case 'drop':
-                modifiers.drop = true;
-                break;
-            case 'late':
-                modifiers.late = 1;
-                break;
-        }
-    }
-    return modifiers;
-}
-
-/** A note as written, or stuttered: three quick, slightly quieter repeats, half a step apart. */
-function repeat<T>(stutter: boolean, length: number, make: (offset: number, length: number, velocityScale: number) => T | T[]): T[] {
-    if (!stutter) {
-        return [make(0, length, 1)].flat() as T[];
-    }
-    return [0, 0.5, 1].flatMap(offset => [make(offset, 0.5, 0.85)].flat() as T[]);
-}
-
 function playsInStage(row: ValidRow, stage: number) {
     return stage >= row.firstStage && stage <= row.lastStage;
 }
@@ -697,8 +638,4 @@ function chordNotesBelow(key: Key, chord: Chord, pitch: number, count: number) {
         }
     }
     return notes;
-}
-
-function hasNoteAt(layer: ValidLayer, rule: ValidDamageRule, level: number, stage: number) {
-    return layer.rows.some(row => level >= row.min && level <= row.max && playsInStage(row, stage) && row.events.some(event => event.step % stepsPerBar === rule.step));
 }

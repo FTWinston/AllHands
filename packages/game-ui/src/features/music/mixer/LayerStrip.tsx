@@ -3,9 +3,8 @@ import { Slider } from 'common-ui/components/Slider';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC, RefCallback } from 'react';
-import { describeRule } from './describeRule';
+import { damageEffects, type LayerStatus } from '../Conductor';
 import styles from './MusicMixerPanel.module.css';
-import type { LayerStatus } from '../Conductor';
 import type { LayerControls } from './mixerState';
 import type { VoiceType } from '../types/Score';
 import type { ValidLayer } from '../types/ValidScore';
@@ -16,6 +15,9 @@ const voiceNames: Record<VoiceType, string> = {
 };
 
 const powerNames = ['Off', 'Power 1', 'Power 2', 'Power 3', 'Power 4', 'Power 5', 'Boost +1', 'Boost +2'];
+
+/** Which notes a damaged layer drops, by which steps of the bar it keeps. */
+const dropNames: Record<number, string | null> = { 1: null, 2: 'off-beat 16ths drop', 4: 'off-beat quavers drop', 8: 'beats 2 and 4 drop' };
 
 const colorClasses: Record<string, string | undefined> = {
     helm: crewStyles.helm,
@@ -37,7 +39,7 @@ type Props = {
     onHit: () => void;
 };
 
-/** A channel strip for one layer: its meter, the power and damage sliders standing in for its system, and its damage rules. */
+/** A channel strip for one layer: its meter, the power and damage sliders standing in for its system, and what damage does to it. */
 export const LayerStrip: FC<Props> = ({ layer, controls, status, playing, meterRef, onChange, onPlayCard, onHit }) => {
     const level = status?.level ?? controls.power;
     const damage = status?.damage ?? controls.damage;
@@ -108,17 +110,13 @@ export const LayerStrip: FC<Props> = ({ layer, controls, status, playing, meterR
                 />
             </div>
 
-            <ol className={styles.rules} aria-label="Wrong notes from damage">
-                {layer.damage.map((rule, index) => {
-                    const active = rule.above < damage;
-                    const hasNote = status?.rulesWithNotes[index] ?? true;
-                    return (
-                        <li key={index} className={classNames(active ? styles.ruleActive : null, active && !hasNote ? styles.ruleIdle : null)}>
-                            <b>{`>${rule.above}%`}</b>
-                            <span>{describeRule(rule, layer.voice)}</span>
-                        </li>
-                    );
-                })}
+            <ol className={styles.effects} aria-label="What damage does">
+                {damageEffects.map(effect => (
+                    <li key={effect.above} className={effect.above < damage ? styles.effectActive : undefined}>
+                        <b>{`>${effect.above}%`}</b>
+                        <span>{[`up to ${effect.ceiling}`, dropNames[effect.keep], 'more muffled'].filter(Boolean).join(', ')}</span>
+                    </li>
+                ))}
             </ol>
         </section>
     );

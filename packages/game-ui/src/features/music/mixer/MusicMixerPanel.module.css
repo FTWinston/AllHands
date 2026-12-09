@@ -308,7 +308,7 @@
     outline-offset: -2px;
 }
 
-.rules, .sections, .rows, .timeline {
+.effects, .sections, .rows, .timeline {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -334,7 +334,7 @@
     }
 }
 
-.rules li {
+.effects li {
     grid-template-columns: 3.2em 1fr;
     color: var(--grey-dark);
 
@@ -343,14 +343,9 @@
     }
 }
 
-.rules li.ruleActive {
+.effects li.effectActive {
     color: var(--text);
     background-color: color-mix(in srgb, var(--danger-light) 22%, transparent);
-}
-
-.rules li.ruleIdle {
-    color: var(--text-muted);
-    background-color: color-mix(in srgb, var(--danger-light) 8%, transparent);
 }
 
 .timeline li {

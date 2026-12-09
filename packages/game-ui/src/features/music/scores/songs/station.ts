@@ -31,7 +31,6 @@ export const station = defineSong({
                 { levels: '2+', vel: 0.25, grid: '| .... .... .... .... | .... .... .... 8--- |' },
                 { levels: 'end', vel: 0.4, grid: '| 8--- ---- ---- ---- |' },
             ],
-            damage: [],
         },
 
         hull: {
@@ -46,7 +45,6 @@ export const station = defineSong({
                 { levels: '2+', drum: 'kick', vel: 0.4, grid: '| .... .... o... .... |' },
                 { levels: 'end', drum: 'kick', vel: 0.5, grid: '| x... .... .... .... |' },
             ],
-            damage: [],
         },
     },
 });

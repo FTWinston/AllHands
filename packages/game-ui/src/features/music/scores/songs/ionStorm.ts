@@ -71,13 +71,6 @@ export const ionStorm = defineSong({
                 { levels: 'end', drum: 'kick', grid: '| X... .... .... .... |' },
                 { levels: 'end', drum: 'crash', grid: '| X... .... .... .... |' },
             ],
-            damage: [
-                { above: 20, beat: '2', change: 'shift', semitones: 5 },
-                { above: 35, beat: '3', change: 'drop' },
-                { above: 50, beat: '4', change: 'stutter' },
-                { above: 65, beat: '2+', change: 'stutter' },
-                { above: 80, beat: '3+', change: 'shift', semitones: -7 },
-            ],
         },
     },
 });

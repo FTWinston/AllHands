@@ -1,5 +1,5 @@
 import type { Instrument } from './Instrument';
-import type { BuildUp, DamageRule, DrumSound, LayerId, VoiceType } from './Score';
+import type { BuildUp, DrumSound, LayerId, VoiceType } from './Score';
 
 /*
  * A band and song put together and checked by `validateScore`, with their grids and chords turned into events: what the conductor plays from.
@@ -62,11 +62,6 @@ export interface ValidRow {
     readonly events: readonly GridEvent[];
 }
 
-export type ValidDamageRule = DamageRule & {
-    /** The step of the bar, 0 to 15, that its beat is. */
-    readonly step: number;
-};
-
 export interface ValidLayer {
     readonly id: LayerId;
     readonly voice: VoiceType;
@@ -83,7 +78,6 @@ export interface ValidLayer {
     /** dB for each intensity, 1 to 7, if it has any. */
     readonly trim: readonly number[] | null;
     readonly rows: readonly ValidRow[];
-    readonly damage: readonly ValidDamageRule[];
 }
 
 export interface ValidMelodyPart {

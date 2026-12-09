@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Conductor, stepsPerBar, type ConductorStep } from './Conductor';
+import { Conductor, damageEffect, damageEffects, stepsPerBar, type ConductorStep, type LayerStep } from './Conductor';
 import { getBand, getSong } from './musicRegistry';
 import { registerGameMusic } from './scores/music';
 import { defineSong, layerIds, type LayerId } from './types/Score';
@@ -136,66 +136,54 @@ describe('Conductor', () => {
     });
 
     describe('damage', () => {
-        function damagedStep(id: LayerId, power: number, damage: number, stepInBar: number) {
-            const conductor = new Conductor(score, { buildUp: false });
+        // A layer that plays every 16th, at every intensity, to hear which it drops.
+        const steady = validateScore(getBand('orchestra')!, { ...getSong('shakedown')!, layers: { helm: {
+            voice: 'sampled' as const,
+            instrument: getBand('orchestra')!.layers.helm.instrument,
+            rows: [{ levels: '1+' as const, grid: '| 1111 1111 1111 1111 |' }],
+        } } }).score!;
+
+        function damagedBar(id: LayerId, power: number, damage: number) {
+            const conductor = new Conductor(steady, { buildUp: false });
             setAll(conductor, 0);
             conductor.setPower(id, power);
             conductor.setDamage(id, damage);
-            return layer(run(conductor, stepInBar + 1)[stepInBar], id);
+            return run(conductor, stepsPerBar).map(step => layer(step, id));
         }
 
-        it('drops beat 4 of tactical at power 5 above 65% damage', () => {
-            expect(damagedStep('tactical', 5, 0.6, 12).notes).not.toEqual([]);
-            expect(damagedStep('tactical', 5, 0.7, 12).notes).toEqual([]);
+        const playedSteps = (bar: LayerStep[]) => bar.flatMap((step, index) => step.notes.length ? [index] : []);
+
+        it('drops a damaged layer\'s notes off the beat: 16ths above 40%, quavers above 60%, beats 2 and 4 above 80%, but never its downbeats', () => {
+            expect(playedSteps(damagedBar('helm', 3, 0.3))).toHaveLength(16);
+            expect(playedSteps(damagedBar('helm', 3, 0.5))).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+            expect(playedSteps(damagedBar('helm', 3, 0.7))).toEqual([0, 4, 8, 12]);
+            expect(playedSteps(damagedBar('helm', 3, 1))).toEqual([0, 8]);
         });
 
-        it('shifts helm\'s note on beat 1+ up a semitone above 35% damage', () => {
-            const clean = damagedStep('helm', 3, 0.3, 2).notes[0].pitches[0];
-            expect(damagedStep('helm', 3, 0.4, 2).notes[0].pitches[0]).toBe(clean + 1);
+        it('changes no notes: what a damaged layer plays is what it would have played', () => {
+            const clean = damagedBar('helm', 3, 0);
+            const damaged = damagedBar('helm', 3, 0.7);
+            expect(damaged[4].notes).toEqual(clean[4].notes);
         });
 
-        it('bends the second hit of each reactor pair: a semitone down above 20% damage, then a tritone up above 50%', () => {
-            const clean = damagedStep('reactor', 1, 0, 2).notes[0].pitches[0];
-            expect(damagedStep('reactor', 1, 0.25, 2).notes[0].pitches[0]).toBe(clean - 1);
-            expect(damagedStep('reactor', 1, 0.55, 2).notes[0].pitches[0]).toBe(clean + 6);
+        it('holds a damaged layer under a lower intensity ceiling, even with a card', () => {
+            expect(damagedBar('tactical', 5, 0.1)[0]).toMatchObject({ level: 5, reason: null });
+            expect(damagedBar('tactical', 5, 0.65)[0]).toMatchObject({ level: 4, reason: 'damage' });
+            expect(damagedBar('reactor', 5, 0.9)[0]).toMatchObject({ level: 3, reason: 'damage' });
+
+            const conductor = new Conductor(steady, { buildUp: false });
+            conductor.setPower('helm', 5);
+            conductor.setDamage('helm', 0.3);
+            run(conductor, 1);
+            conductor.playCard('helm');
+            const boosted = run(conductor, 8).map(step => layer(step, 'helm'));
+            expect(boosted.at(-1)).toMatchObject({ level: 6, reason: 'damage' });
         });
 
-        it('stutters helm\'s beat 4 above 50% damage', () => {
-            const notes = damagedStep('helm', 3, 0.55, 12).notes;
-            expect(notes.map(note => note.offset)).toEqual([0, 0.5, 1]);
-            expect(notes[0].velocity).toBeCloseTo(0.45 * 0.85);
-        });
-
-        it('cuts a layer out on its beat above its rule damage', () => {
-            const song = { ...getSong('shakedown')!, layers: { reactor: {
-                voice: 'sampled' as const,
-                instrument: getBand('orchestra')!.layers.science.instrument,
-                rows: [{ levels: '1+' as const, grid: '| 1--- ---- ---- ---- |' }],
-                damage: [{ above: 35, beat: '2+' as const, change: 'cut' as const }],
-            } } };
-            const { score: cutting } = validateScore(getBand('orchestra')!, song);
-            const gateAt = (damage: number) => {
-                const conductor = new Conductor(cutting!, { buildUp: false });
-                conductor.setPower('reactor', 3);
-                conductor.setDamage('reactor', damage);
-                return layer(run(conductor, 7)[6], 'reactor').gate;
-            };
-            expect(gateAt(0.3)).toBeNull();
-            expect(gateAt(0.4)).toEqual({ close: 0, open: 0.85 });
-        });
-
-        it('breaks up the hull\'s rhythm, even at power 1, without losing its beat: its downbeat stutters, then stumbles', () => {
-            expect(damagedStep('hull', 1, 0.1, 0).notes.map(note => note.offset)).toEqual([0]);
-            expect(damagedStep('hull', 1, 0.25, 0).notes.map(note => note.offset)).toEqual([0, 0.5, 1]);
-            // Above 80%, it's a sixteenth late too.
-            expect(damagedStep('hull', 1, 0.85, 0).notes.map(note => note.offset)).toEqual([1, 1.5, 2]);
-        });
-
-        it('says which rules are active, and which have a note to change', () => {
-            const status = damagedStep('helm', 1, 0.6, 0);
-            expect(status.activeRules).toEqual([true, true, true, false, false]);
-            // At intensity 1, helm only plays on beats 1 and 3.
-            expect(status.rulesWithNotes).toEqual([true, false, false, false, true]);
+        it('lists its effects from the least damage to the most', () => {
+            expect(damageEffect(10)).toBeNull();
+            expect(damageEffect(45)).toEqual(damageEffects[1]);
+            expect(damageEffects.map(effect => effect.above)).toEqual([...damageEffects.map(effect => effect.above)].sort((a, b) => a - b));
         });
     });
 
@@ -226,7 +214,7 @@ describe('Conductor', () => {
             expect(step.heat).toBeCloseTo(0.15);
         });
 
-        it('play no impact of their own: only the hit layer changes, through its damage rules', () => {
+        it('play no impact of their own: only the hit layer changes, as it\'s damaged', () => {
             const conductor = new Conductor(score, { buildUp: false });
             const unhit = new Conductor(score, { buildUp: false });
             run(conductor, 1);
@@ -307,7 +295,7 @@ describe('Conductor', () => {
                 key: 'D minor',
                 stages: [{ chords: 'Dm' }, { chords: 'Dm' }, { chords: 'Dm' }],
                 outro: { chords: 'Dm' },
-                layers: { helm: { voice: 'sampled', instrument: getBand('orchestra')!.layers.helm.instrument, rows: [{ levels: '1+', stages: '0', grid: '| 1... .... .... .... |' }], damage: [] } },
+                layers: { helm: { voice: 'sampled', instrument: getBand('orchestra')!.layers.helm.instrument, rows: [{ levels: '1+', stages: '0', grid: '| 1... .... .... .... |' }] } },
                 rows: { science: [{ levels: '1+', stages: '1+', grid: '| .... 5... .... .... |' }] },
             });
             const { score: staged } = validateScore(getBand('orchestra')!, song);
