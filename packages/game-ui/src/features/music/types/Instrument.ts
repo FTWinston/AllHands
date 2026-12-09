@@ -24,7 +24,7 @@ export interface Instrument {
     readonly release?: number;
 }
 
-/** Define an instrument, in content/. */
+/** Define an instrument, in `scores/instruments/`. */
 export function defineInstrument(instrument: Omit<Instrument, 'kind'>): Instrument {
     return { kind: 'instrument', ...instrument };
 }

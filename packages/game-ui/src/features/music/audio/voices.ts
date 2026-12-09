@@ -5,9 +5,10 @@ import type { LoadedInstrument, Recording } from './samples';
  * Times and lengths are in seconds; velocities from 0 to about 1. `level` is the layer's intensity, which brightens them.
  */
 
-/** What the voices share. */
+/** What the voices share: the audio context, and the sources of every note that's still sounding (or yet to), with when each stops, so the mixer can silence them. */
 export interface VoiceKit {
     readonly context: BaseAudioContext;
+    readonly sounding: Map<AudioScheduledSourceNode, number>;
 }
 
 /** A small, fast, seeded random number generator (mulberry32). */
@@ -23,7 +24,7 @@ export function seededRandom(seed: number) {
 }
 
 export function createVoiceKit(context: BaseAudioContext): VoiceKit {
-    return { context };
+    return { context, sounding: new Map() };
 }
 
 export function gain(context: BaseAudioContext, value: number) {
@@ -42,9 +43,38 @@ export function filter(context: BaseAudioContext, type: BiquadFilterNode['type']
     return node;
 }
 
-/** Disconnect a note's output once its source has finished, so the graph doesn't grow. */
-function cleanUp(source: AudioScheduledSourceNode, output: AudioNode) {
-    source.onended = () => output.disconnect();
+/** Stop a sounding note's source at some time, unless it already stops sooner. */
+export function stopBy(kit: VoiceKit, source: AudioScheduledSourceNode, time: number) {
+    const end = kit.sounding.get(source);
+    if (end !== undefined && end > time) {
+        source.stop(time);
+        kit.sounding.set(source, time);
+    }
+}
+
+/** Start a source stopping at some time, keeping track of when. */
+function stopAt(kit: VoiceKit, source: AudioScheduledSourceNode, time: number) {
+    source.stop(time);
+    kit.sounding.set(source, time);
+}
+
+/**
+ * Keep track of a note's sources while they sound, so they can be silenced (see `stopBy`),
+ * and disconnect its output once the last of them has finished, so the graph doesn't grow.
+ */
+function track(kit: VoiceKit, sources: readonly AudioScheduledSourceNode[], output: AudioNode) {
+    let playing = sources.length;
+    if (!playing) {
+        output.disconnect();
+    }
+    for (const source of sources) {
+        source.onended = () => {
+            kit.sounding.delete(source);
+            if (--playing === 0) {
+                output.disconnect();
+            }
+        };
+    }
 }
 
 /**
@@ -70,7 +100,7 @@ export function sampled(kit: VoiceKit, destination: AudioNode, time: number, pit
         end = releaseAt + release * 2;
     }
 
-    let first: AudioBufferSourceNode | null = null;
+    const sources: AudioBufferSourceNode[] = [];
     let earliest = time;
     for (const pitch of pitches) {
         let nearest = samples[0];
@@ -91,14 +121,12 @@ export function sampled(kit: VoiceKit, destination: AudioNode, time: number, pit
         }
         source.connect(lowPass);
         earliest = Math.min(earliest, startOnTheBeat(source, nearest, time, rate));
-        source.stop(loopFrom !== undefined ? end : time - nearest.lead / rate + nearest.buffer.duration / rate);
-        first ??= source;
+        stopAt(kit, source, loopFrom !== undefined ? end : time - nearest.lead / rate + nearest.buffer.duration / rate);
+        sources.push(source);
     }
     output.gain.setValueAtTime(0, earliest);
     output.gain.linearRampToValueAtTime(peak, earliest + 0.005);
-    if (first) {
-        cleanUp(first, output);
-    }
+    track(kit, sources, output);
 }
 
 /**
@@ -124,6 +152,6 @@ export function drum(kit: VoiceKit, destination: AudioNode, time: number, record
     source.playbackRate.value = tune;
     source.connect(output);
     startOnTheBeat(source, recording, time, tune);
-    source.stop(time + (recording.buffer.duration - recording.lead) / tune);
-    cleanUp(source, output);
+    stopAt(kit, source, time + (recording.buffer.duration - recording.lead) / tune);
+    track(kit, [source], output);
 }

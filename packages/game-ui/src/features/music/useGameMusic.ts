@@ -1,7 +1,7 @@
 import { useRoomState } from '@colyseus/react';
-import { isStationKind } from 'common-data/features/sectors/utils/isStationKind';
 import { useEffect, useMemo, useRef } from 'react';
-import { GameMusic, type MusicCue } from './game/GameMusic';
+import { followGame, type MusicGameState } from './game/followGame';
+import { GameMusic, hitStrength } from './game/GameMusic';
 import { MusicPlayer } from './MusicPlayer';
 import { useMusicVolume } from './musicSettings';
 import type { Room } from '@colyseus/sdk';
@@ -57,63 +57,28 @@ export function useGameMusic(room: Room<unknown, GameState> | null, shipId: stri
     // Snapshots are plain objects, so the shared info interfaces describe them.
     const systems = useRoomState(roomOrEmpty, state => (shipId ? (state.objects as unknown as Record<string, PlayerShipInfo | undefined> | undefined)?.[shipId]?.systemSummaries : undefined)) as SystemSummariesInfo | undefined;
 
-    const destroyed = gameStatus === 'ended' && outcome === 'defeat';
-
-    const cue = useMemo((): MusicCue => {
-        if (!room || gameStatus === null || gameStatus === 'setup') {
-            return { kind: 'menu' };
-        }
-        if (destroyed || phase !== 'encounter' || !encounterId) {
-            return { kind: 'silence' };
-        }
-        return isStationKind(encounterKind) ? { kind: 'station' } : { kind: 'encounter', encounterId };
-    }, [room, gameStatus, destroyed, phase, encounterId, encounterKind]);
+    const state = useMemo((): MusicGameState => ({ connected: room !== null, gameStatus, phase, outcome, encounterId, encounterKind, encounterOutcome }),
+        [room, gameStatus, phase, outcome, encounterId, encounterKind, encounterOutcome]);
 
     useEffect(() => {
         music.setVolume(volume);
     }, [music, volume]);
 
-    // The lobby's music plays its outro when the countdown ends and the game starts, which it then finishes over the sector intro.
-    const previousStatus = useRef(gameStatus);
+    // Passes on what changed since the last time, in order: see followGame.
+    const previousState = useRef<MusicGameState | null>(null);
     useEffect(() => {
-        if (previousStatus.current === 'setup' && gameStatus === 'active') {
-            music.end('success');
-        }
-        previousStatus.current = gameStatus;
-    }, [music, gameStatus]);
-
-    useEffect(() => {
-        if (destroyed) {
-            music.cut();
-        } else {
-            music.setCue(cue);
-        }
-    }, [music, cue, destroyed]);
-
-    useEffect(() => {
-        music.setPaused(gameStatus === 'paused');
-    }, [music, gameStatus]);
-
-    useEffect(() => {
-        if (encounterOutcome) {
-            music.end(encounterOutcome);
-        }
-    }, [music, encounterOutcome, cue]);
-
-    // Dev tools can load another encounter straight after one has ended, even the same one: its music starts afresh.
-    const previousOutcome = useRef(encounterOutcome);
-    useEffect(() => {
-        if (previousOutcome.current && !encounterOutcome) {
-            music.restartEncounter();
-        }
-        previousOutcome.current = encounterOutcome;
-    }, [music, encounterOutcome]);
+        followGame(music, previousState.current, state);
+        previousState.current = state;
+    }, [music, state]);
 
     useEffect(() => {
         music.setProgress(progress);
     }, [music, progress]);
 
+    // The latest systems, for how hard each hit is.
+    const latestSystems = useRef(systems);
     useEffect(() => {
+        latestSystems.current = systems;
         if (systems) {
             music.setSystems(Object.fromEntries(Object.entries(systems).map(([id, system]) => [id, {
                 power: system.powerLevel,
@@ -129,7 +94,7 @@ export function useGameMusic(room: Room<unknown, GameState> | null, shipId: stri
 
         const unsubscribers = [
             room.onMessage<CardPlayed>('cardPlayed', ({ system }) => music.cardPlayed(system)),
-            room.onMessage<ShipHit>('shipHit', ({ system }) => music.hit(system)),
+            room.onMessage<ShipHit>('shipHit', ({ system, damage }) => music.hit(system, hitStrength(damage, latestSystems.current?.[system]?.maxHealth ?? 0))),
             room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
                 if (effect.type === 'shot') {
                     music.shotsFired();

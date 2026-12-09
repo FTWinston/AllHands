@@ -284,7 +284,7 @@ function withoutStages(row: ValidRow, replaced: { firstStage: number; lastStage:
     return parts;
 }
 
-const symbolsForRow = (voice: VoiceType, playsChord: boolean) => voice === 'drums' || playsChord
+const symbolsForRow = (voice: VoiceType) => voice === 'drums'
     ? { pattern: /^[.\-xXo]$/, help: 'use o, x or X for hits' }
     : { pattern: /^([.\-1-9M]|[A-G][#b]?\d)$/, help: 'use digits 1-9, note names like B4, or M for notes' };
 
@@ -301,7 +301,6 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
     }
 
     const voice = layer.voice;
-    const playsChord = voice === 'sampled' && row.chord !== undefined;
 
     if (voice === 'drums' && (!row.drum || !drumSounds.includes(row.drum))) {
         report(`name the drum: ${drumSounds.join(', ')}`);
@@ -313,14 +312,6 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
     }
     if (voice === 'drums' && layer.instrument && !layer.instrument.drums?.[row.drum!]) {
         report(`the instrument has no recording of the ${row.drum}`);
-        return null;
-    }
-    if (row.chord !== undefined && !/^[1-9]+$/.test(row.chord)) {
-        report('write the chord as its notes, like "1357"');
-        return null;
-    }
-    if (row.chord !== undefined && !playsChord) {
-        report('drums don\'t play chords');
         return null;
     }
     if (row.vel !== undefined && !(row.vel >= 0 && row.vel <= 2)) {
@@ -341,7 +332,7 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         return null;
     }
 
-    const allowed = symbolsForRow(voice, playsChord);
+    const allowed = symbolsForRow(voice);
     const wrong = steps.find(step => !allowed.pattern.test(step));
     if (wrong) {
         report(`${allowed.help}, not "${wrong}"`);
@@ -354,7 +345,6 @@ function validateRow(layer: LayerScore, row: PatternRow, report: (error: string)
         velocity: row.vel ?? 0.7,
         octave: row.octave ?? 0,
         harmony: row.harmony ?? 0,
-        chord: playsChord ? [...row.chord ?? '135'].map(Number) : null,
         drum: row.drum ?? null,
         length: steps.length,
         events: toEvents(steps),

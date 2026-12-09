@@ -18,9 +18,8 @@ const hitDamage = 60;
 const cardBoost = 2;
 const maxIntensity = 7;
 
-/** Velocities of drum hits and pad chords: `o` soft, `x`, `X` accented. */
+/** Velocities of drum hits: `o` soft, `x`, `X` accented. */
 const drumVelocities: Record<string, number> = { o: 0.35, x: 0.75, X: 1 };
-const chordVelocities: Record<string, number> = { o: 0.6, x: 1, X: 1.25 };
 
 /** A note (or chord, or drum hit) for a voice to play. */
 export interface ConductorNote {
@@ -244,14 +243,17 @@ export class Conductor {
         return true;
     }
 
-    /** A system was hit: its layer stutters for a beat from the next one, and takes temporary damage that fades. There's no impact sound. */
-    hit(layer: LayerId) {
+    /**
+     * A system was hit: its layer stutters for a beat from the next one, and takes temporary damage that fades. There's no impact sound.
+     * A weaker hit (`strength` under 1) does less temporary damage, and heats the encounter less.
+     */
+    hit(layer: LayerId, strength = 1) {
         const state = this.layers.get(layer)!;
-        state.hit = 1;
+        state.hit = Math.max(state.hit, strength);
         const beat = this.nextBeat();
         state.stutterFrom = beat;
         state.stutterUntil = beat + stepsPerBeat;
-        this.addHeat('hit');
+        this.addHeat('hit', strength);
     }
 
     shotsFired() {
@@ -554,9 +556,7 @@ export class Conductor {
             ? [[1, melodyPitch]]
             : namedPitch !== null
                 ? [[1, namedPitch + 12 * row.octave]]
-                : row.chord
-                    ? row.chord.map(note => [note, chordNote(key, chord, note - 1) + octaveShift])
-                    : [[Number(symbol), chordNote(key, chord, Number(symbol) - 1) + octaveShift]];
+                : [[Number(symbol), chordNote(key, chord, Number(symbol) - 1) + octaveShift]];
 
         for (const shift of modifiers.shifts) {
             for (const note of chordNotes) {
@@ -570,14 +570,9 @@ export class Conductor {
         }
 
         const pitches = chordNotes.map(note => note[1]);
-        const velocity = row.velocity * (row.chord ? chordVelocities[symbol] : 1);
-
         return repeat(modifiers.stutter, event.length, (offset, length, scale) => {
-            const noteVelocity = velocity * scale;
-            // Chords play every note as one; other rows play each note on its own, the added ones quieter.
-            if (row.chord) {
-                return [{ offset, length, velocity: noteVelocity, pitches, level }];
-            }
+            const noteVelocity = row.velocity * scale;
+            // Each note plays on its own, the added ones quieter.
             return pitches.map((pitch, index) => ({ offset, length, velocity: index ? noteVelocity * 0.6 : noteVelocity, pitches: [pitch], level }));
         });
     }
@@ -609,9 +604,9 @@ export class Conductor {
         this.currentHeat *= Math.exp(-duration / this.currentScore.buildUp.heat.fade);
     }
 
-    private addHeat(kind: 'card' | 'hit' | 'shots') {
+    private addHeat(kind: 'card' | 'hit' | 'shots', share = 1) {
         if (this.buildUpEnabled) {
-            this.currentHeat = Math.min(1, this.currentHeat + this.currentScore.buildUp.heat[kind]);
+            this.currentHeat = Math.min(1, this.currentHeat + this.currentScore.buildUp.heat[kind] * share);
         }
     }
 

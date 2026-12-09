@@ -69,28 +69,17 @@ describe('validateScore', () => {
         ]);
     });
 
-    it('reads intensities, chords and damage beats', () => {
+    it('reads intensities and damage beats', () => {
         const { score } = validateScore(testBand({
             reactor: layer({
-                rows: [{ levels: '5+', chord: '1357', grid: '| x--- ---- ---- ---- |' }, { levels: 'end', chord: '135', grid: '| x--- ---- ---- ---- |' }],
+                rows: [{ levels: '5+', grid: '| 1--- ---- ---- ---- |' }, { levels: 'end', grid: '| 1--- ---- ---- ---- |' }],
                 damage: [{ above: 35, beat: '2+', change: 'cut' }, { above: 80, beat: '4a', change: 'shift', semitones: -1, only: 5 }],
             }),
         }), testSong());
         const reactor = score!.layers[0];
-        expect(reactor.rows[0]).toMatchObject({ min: 5, max: 7, chord: [1, 3, 5, 7] });
-        expect(reactor.rows[1]).toMatchObject({ end: true, chord: [1, 3, 5] });
+        expect(reactor.rows[0]).toMatchObject({ min: 5, max: 7 });
+        expect(reactor.rows[1]).toMatchObject({ end: true });
         expect(reactor.damage.map(rule => rule.step)).toEqual([6, 15]);
-    });
-
-    it('plays chords only in rows that give one', () => {
-        const { score, errors } = validateScore(testBand({
-            science: layer({
-                rows: [{ levels: '1+', chord: '158', grid: '| x--- ---- ---- ---- |' }, { levels: '2+', grid: '| 5--- ---- 3--- ---- |' }],
-            }),
-        }), testSong());
-        expect(errors).toEqual([]);
-        const science = score!.layers.find(layer => layer.id === 'science')!;
-        expect(science.rows.map(row => row.chord)).toEqual([[1, 5, 8], null]);
     });
 
     it('needs a sampled layer\'s instrument, with recordings named for their notes', () => {

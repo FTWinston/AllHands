@@ -1,12 +1,15 @@
 import { layerIds, type LayerId, type VoiceType } from '../types/Score';
 import { loadInstrument, type LoadedInstrument } from './samples';
-import { createVoiceKit, drum, filter, gain, sampled, seededRandom, type VoiceKit } from './voices';
+import { createVoiceKit, drum, filter, gain, sampled, seededRandom, stopBy, type VoiceKit } from './voices';
 import type { ConductorNote, ConductorStep, LayerStep } from '../Conductor';
 import type { Instrument } from '../types/Instrument';
 import type { Score, ValidLayer } from '../types/ValidScore';
 
 /** The melody's own channel, which isn't a layer: it follows encounter progress rather than a system. */
 const melodyChannel = { pan: 0.1, reverb: 0.3, echo: 0.2, volume: 0.6 };
+
+/** How long `silence` takes to cut everything off: quick, but not so quick that it clicks. */
+export const silenceSeconds = 0.03;
 
 /** A dip around 2 kHz, where speech is clearest, so players can always hear each other over the music. */
 const voiceDip = { frequency: 2000, q: 0.8, gain: -5 };
@@ -166,6 +169,10 @@ export class MusicMixer {
             })
             .catch((error: unknown) => {
                 console.warn(`Couldn't load the ${instrument.name} recordings`, error);
+                // Forgotten, so the next score that uses it tries again.
+                if (this.instruments.get(instrument) === null) {
+                    this.instruments.delete(instrument);
+                }
             })
             .finally(() => {
                 this.loading.delete(loading);
@@ -209,16 +216,29 @@ export class MusicMixer {
         this.fade.gain.setTargetAtTime(1, time + 0.1, 0.05);
     }
 
-    /** Fade the whole mix out over some seconds, e.g. to stop playing. It stays silent until `resetFade`. */
+    /**
+     * Fade the whole mix out over some seconds, e.g. to stop playing, and stop every note that's still sounding (or yet to) once it's faded:
+     * a held note would otherwise ring on to its end, and come back with the next `resetFade`. It stays silent until `resetFade`.
+     */
     fadeOut(seconds: number, time = this.context.currentTime) {
         const param = this.fade.gain;
-        // Holding the fade where it is, rather than cancelling, so it doesn't jump back up first if it was already fading.
-        if (param.cancelAndHoldAtTime) {
-            param.cancelAndHoldAtTime(time);
-        } else {
-            param.cancelScheduledValues(time);
-        }
+        holdAt(param, time);
         param.setTargetAtTime(0, time, seconds / 4);
+        this.stopNotes(time + seconds * 1.5);
+    }
+
+    /** Cut off everything that's sounding, quickly but without a click, e.g. when the music is turned off. It stays silent until `resetFade`. */
+    silence(time = this.context.currentTime) {
+        const param = this.fade.gain;
+        holdAt(param, time);
+        param.linearRampToValueAtTime(0, time + silenceSeconds);
+        this.stopNotes(time + silenceSeconds);
+    }
+
+    private stopNotes(time: number) {
+        for (const source of this.kit.sounding.keys()) {
+            stopBy(this.kit, source, time);
+        }
     }
 
     /** Play a conductor's step, starting at the given time. */
@@ -351,5 +371,14 @@ export class MusicMixer {
             const silenced = channel.muted || (anySolo && !channel.solo);
             channel.fader.gain.setTargetAtTime(silenced ? 0 : channel.volume, time, 0.03);
         }
+    }
+}
+
+/** Hold a parameter at whatever value it has reached, rather than cancelling, so it doesn't jump back first if it was already moving. */
+function holdAt(param: AudioParam, time: number) {
+    if (param.cancelAndHoldAtTime) {
+        param.cancelAndHoldAtTime(time);
+    } else {
+        param.cancelScheduledValues(time);
     }
 }

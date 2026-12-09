@@ -6,7 +6,7 @@ Bring the [Bridge music layers](https://claude.ai/artifact/QyCPxJdkKd9EFehQFTmqq
 
 - M1 to M4: scores and `validateScore`, the `Conductor`, the `MusicPlayer`, and the Music stories (Music Mixer, Live Encounter, Balance Check), with `npm run test:music-balance`.
 - M5: the engine syncs the system summaries, `musicProgress` and `encounterId`, and sends `cardPlayed` and `shipHit` with its `system`.
-- M6 and M7: `GameMusic` (common-ui `features/music/game/`) decides what plays, and game-ui's `useGameMusic` drives it from the room, with the **Music** setting.
+- M6 and M7: `GameMusic` (`features/music/game/`) decides what plays, and `useGameMusic` drives it from the room through `followGame`, with the **Music** setting.
 
 What the build settled, beyond the plan below:
 - The band's crew layers gained small `trim`s (up to 2 dB) so the balance test passes: the prototype had three points about 2 dB over the curve.
@@ -61,27 +61,27 @@ The only voices that matter are the players', talking to each other across the r
 ## Architecture
 
 ```
-engine ── synced state + messages ──▶ game-ui viewscreen ── useEncounterMusic(room) ──▶ MusicPlayer
+engine ── synced state + messages ──▶ game-ui viewscreen ── useGameMusic(room) ──▶ GameMusic ──▶ MusicPlayer
                                                                                           │
-content (bands + songs, TypeScript) ──▶ validateScore ──▶ Score ──▶ Conductor (pure) ──▶ Voices / Mixer (Web Audio)
+scores/ (bands + songs, TypeScript) ──▶ validateScore ──▶ Score ──▶ Conductor (pure) ──▶ Voices / Mixer (Web Audio)
                                                                      ▲
-Storybook mixer (common-ui) ── sliders stand in for the game ───────┘
+Storybook mixer ── sliders stand in for the game ─────────────────────┘
 ```
 
 Music plays **only on the viewscreen**: one shared speaker, one mix. The phones keep their hum and sound effects.
 
 It's split into three layers of code, so most of it can be tested without audio:
 
-1. **Scores and `validateScore`.** Scores are TypeScript objects. Pattern grids stay compact strings inside them, e.g. `{ levels: '3-4', vel: 0.45, grid: '| 1-3- 5-8- 5-3- 5-8- |' }`. A row can also play only in some progress stages (`stages: '2+'`, counted from 0 as the mixer counts them), and a song can add rows to the band's layers (`rows`), which play in the band's own instruments, or in some stages replace the band's patterns for a layer (`replaceRows: { helm: ['1', '3+'] }`). Besides chord notes, a row can name notes (`B4`, `F#4`), which play as written whatever the chord. The types check the structure. `validateScore` checks the grids and chords, and turns them into events, reporting errors with the layer and row. Pure; unit tested.
+1. **Scores and `validateScore`.** Scores are TypeScript objects. Pattern grids stay compact strings inside them, e.g. `{ levels: '3-4', vel: 0.45, grid: '| 1-3- 5-8- 5-3- 5-8- |' }`. A row can also play only in some progress stages (`stages: '2+'`, counted from 0 as the mixer counts them), and a song can add rows to the band's layers (`rows`), which play in the band's own instruments, or in some stages replace the band's patterns for a layer (`replaceRows: { helm: ['1', '3+'] }`). Besides chord notes, a row can name notes (`B4`, `F#4`), which play as written whatever the chord. The types check the structure. `validateScore` checks the grids, chords and stages, and turns them into events, reporting errors with the layer and row. Pure; unit tested.
 2. **`Conductor`.** Pure state, advanced one 16th step at a time. Given the score and the current inputs (power, damage, card boosts, hits, heat, progress, paused, ending), it returns the notes for that step. It handles the ceiling and heat, the leaders and background, the stage and chord, the melody, the damage rules and the outro. Unit tested, e.g. "with tactical at power 5 and 70% damage, beat 3 is dropped" or "the ceiling reaches 3 after 8 bars".
 3. **`MusicPlayer`.** The Web Audio side:
    - the Worker clock and lookahead queue, asking the conductor for each step;
    - the voices: `sampled`, which plays an instrument's recorded notes, and `drums`, which plays its recorded drums. The melody plays recordings too, of the instrument each song names (its `melodyPart`);
    - the per-layer channels (gate, duck, trim, pan, fader, sends) into the master bus (fade, voice-room dip, compressor, limiter).
 
-   It plays no impact or hit sound of its own; the sound effects already do. It's checked by ear and in the story, plus a smoke test that it builds its graph.
+   It plays no impact or hit sound of its own; the sound effects already do. It's checked by ear and in the story, and unit tests check its scheduling with a fake audio context: the lookahead queue, skipping ahead after a stall, the outro's end, and stopping or fading out.
 
-Everything lives in `game-ui/features/music/`. It shares common-ui's the `AudioContext` and unlock from `audio.ts`, with its own output gain.
+Everything lives in `game-ui/features/music/`. It shares common-ui's `AudioContext` and unlock from `audio.ts`, with its own output gain.
 
 ### The band
 
@@ -95,7 +95,7 @@ The **recorded orchestra** (`scores/bands/orchestraBand.ts`) is wholly recorded.
 - **Each encounter picks one by name**, by its id, in `scores/music.ts`, or has its own song there (with `pool: false`).
 - **An encounter that names neither** gets a pool song picked stably from its encounter id.
 - **Station songs** are separate and minimal (see below).
-- Songs and bands are client-only content, registered through the UI content manifest. A unit test validates every score.
+- Songs and bands are client-only, registered by `registerGameMusic` (`scores/music.ts`), which game-ui's entry point, Storybook and the music tests call. A unit test validates every score.
 
 ### What the game provides
 
@@ -104,7 +104,7 @@ The **recorded orchestra** (`scores/bands/orchestraBand.ts`) is wholly recorded.
 | Power of all six systems | Each system's `powerLevel`. The viewscreen sees only hull, science and tactical; helm and engineer are role-only; the reactor isn't synced. | A synced summary for the ship's own clients: power, health and max health per system. |
 | Damage per system | `health` / `maxHealth`, with the same gaps. | The same summary. A layer's damage is its own system's `1 − health / maxHealth`. |
 | Card played | Not sent. | A `cardPlayed` message `{ system }`, for successful plays by crew systems during an encounter only. Reactor and hull cards never boost. |
-| Hit taken | The `shipHit` message `{ damage }`. | Add `system`. That layer stutters and takes temporary damage that fades; every hit adds heat. |
+| Hit taken | The `shipHit` message `{ damage }`. | Add `system`. That layer stutters and takes temporary damage that fades, and the hit adds heat, both scaled by the share of the system's health it took (full at a quarter). A hit the shields absorbed entirely does nothing. |
 | Shots fired | The `weaponEffect` message, type `shot`. | None. |
 | Encounter progress | None. | A synced music progress, 0 to 1, computed on the server (see below). |
 | Start, end, outcome | `phase`, `encounterOutcome`, `gameStatus`. | None. |
@@ -181,7 +181,7 @@ With the build-up, the layers with the most power lead, and the others are held 
 | M3b | One or two alternative bands (80s synth score, maybe a hybrid) | You've picked, or mixed, a final band: the recorded orchestra |
 | M4 | The Storybook mixer with hot reload, balance check, and the Live encounter story; the balance test | Parity with the prototype page, and the balance test passes |
 | M5 | Engine inputs: the system summary, `cardPlayed`, `system` on `shipHit`, the derived and overridable music stage | Engine tests cover each input and every objective's progress |
-| M6 | `useEncounterMusic` in the viewscreen, with endings, pause and the Music setting | Music plays through a real encounter and ends correctly |
+| M6 | `useGameMusic` in the viewscreen, with endings, pause and the Music setting | Music plays through a real encounter and ends correctly |
 | M7 | Station and main-menu music | Both play in the game |
 | M8 | Songs for showcase encounters, picked or written | Sector 1's encounters each name a song |
 | M9 | Performance pass on the Electron viewscreen | No audible glitches over a long game |

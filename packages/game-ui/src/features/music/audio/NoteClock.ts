@@ -28,11 +28,6 @@ export class NoteClock {
         }
     }
 
-    /** Whether it's ticking from a Worker, rather than the page's timer. */
-    get usesWorker() {
-        return this.worker !== null;
-    }
-
     start() {
         this.running = true;
         if (this.worker) {

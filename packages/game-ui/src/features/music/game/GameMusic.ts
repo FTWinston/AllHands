@@ -9,7 +9,7 @@ import type { Score } from '../types/ValidScore';
 
 /*
  * What the game's music plays, and when: the main menu's song, each encounter's, the stations', or silence.
- * The game tells it what's happening (see `useGameMusic` in game-ui), and it drives a conductor and the player from that.
+ * The game tells it what's happening (see `followGame`), and it drives a conductor and the player from that.
  */
 
 /** What should be playing. */
@@ -31,6 +31,9 @@ const fadeOutSeconds = 1.2;
 /** Cut off hard, but not so hard that it clicks. */
 const cutSeconds = 0.02;
 
+/** A hit that takes this share of its system's health, or more, makes its layer stumble as hard as it can. */
+const fullHitShare = 0.25;
+
 /** A station plays only these layers, at these powers, whatever the ship's systems are doing. */
 const stationPowers: Readonly<Record<LayerId, number>> = { reactor: 2, helm: 0, tactical: 0, science: 1, engineer: 0, hull: 1 };
 
@@ -40,6 +43,17 @@ const stationPowers: Readonly<Record<LayerId, number>> = { reactor: 2, helm: 0, 
  */
 export function progressToStage(progress: number, stageCount: number) {
     return Math.max(0, Math.min(stageCount - 1, Math.floor(progress * stageCount)));
+}
+
+/**
+ * How hard a hit makes its layer stumble, from 0 to 1: the share of its system's health that it took, up to a quarter.
+ * A hit that the shields absorbed entirely takes none, so it doesn't stumble at all.
+ */
+export function hitStrength(damage: number, maxHealth: number) {
+    if (!(damage > 0)) {
+        return 0;
+    }
+    return Math.min(1, damage / Math.max(1, maxHealth) / fullHitShare);
 }
 
 /** The score for a song, played by the game's band; null if either is missing or doesn't validate. */
@@ -70,6 +84,8 @@ export class GameMusic {
     private volumeStep = 0;
     private paused = false;
     private progress = 0;
+    /** How the current cue's encounter (or the wait in the lobby) ended, if it has: its music, started again, plays the outro. */
+    private outcome: EncounterOutcome | null = null;
     private readonly systems = new Map<LayerId, SystemLevel>();
     private menuTimer: ReturnType<typeof setInterval> | null = null;
     private menuElapsed = 0;
@@ -87,8 +103,8 @@ export class GameMusic {
     }
 
     /**
-     * The Music setting: 0 is off, up to 4. Turning it off lets go of any recorded instruments, so they can be freed
-     * (music merely stopping, e.g. on the map, keeps them). Turning it on starts the current cue's music afresh.
+     * The Music setting: 0 is off, up to 4. Turning it off cuts the music off, and lets go of any recorded instruments, so they can be freed
+     * (music merely stopping, e.g. on the map, keeps them). Turning it on starts the current cue's music afresh, or its outro if it's over.
      */
     setVolume(step: number) {
         const wasOff = this.volumeStep === 0;
@@ -114,6 +130,7 @@ export class GameMusic {
             return;
         }
         this.currentCue = cue;
+        this.outcome = null;
         this.startCue();
     }
 
@@ -151,9 +168,10 @@ export class GameMusic {
         }
     }
 
-    hit(layer: LayerId) {
-        if (this.currentCue.kind === 'encounter') {
-            this.conductor?.hit(layer);
+    /** A crew system was hit: its layer stumbles, as hard as the hit's strength (see `hitStrength`). A hit with no strength does nothing. */
+    hit(layer: LayerId, strength: number) {
+        if (this.currentCue.kind === 'encounter' && strength > 0) {
+            this.conductor?.hit(layer, strength);
         }
     }
 
@@ -169,6 +187,7 @@ export class GameMusic {
      */
     end(outcome: EncounterOutcome) {
         if (this.currentCue.kind === 'encounter' || this.currentCue.kind === 'menu') {
+            this.outcome = outcome;
             this.stopMenuScript();
             this.conductor?.end(outcome);
         }
@@ -177,6 +196,7 @@ export class GameMusic {
     /** A new encounter has started that has the same cue as the one before, which had ended: start its music again, unless it's already started. */
     restartEncounter() {
         if (this.currentCue.kind === 'encounter' && (!this.player?.playing || this.player.conductor?.ending)) {
+            this.outcome = null;
             this.startCue();
         }
     }
@@ -230,8 +250,13 @@ export class GameMusic {
                 conductor.setPower(id, stationPowers[id]);
                 conductor.setDamage(id, 0);
             }
-        } else {
+        } else if (!this.outcome) {
             this.startMenuScript(conductor);
+        }
+
+        // Started again after it was over, e.g. the music turned back on: just the outro.
+        if (this.outcome) {
+            conductor.end(this.outcome);
         }
     }
 
@@ -284,6 +309,7 @@ export class GameMusic {
     }
 }
 
-function sameCue(a: MusicCue, b: MusicCue) {
+/** Whether two cues play the same music. */
+export function sameCue(a: MusicCue, b: MusicCue) {
     return a.kind === b.kind && (a.kind !== 'encounter' || a.encounterId === (b as typeof a).encounterId);
 }

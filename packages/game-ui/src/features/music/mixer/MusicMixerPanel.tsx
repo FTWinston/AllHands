@@ -38,7 +38,7 @@ const stepsPerBarDisplay = Array.from({ length: 16 }, (_, index) => index);
 
 /**
  * The music mixer: the real `MusicPlayer`, with sliders and buttons standing in for the game.
- * Scores are edited in content/; saving one swaps it in on the next step, without stopping.
+ * Scores are edited in `scores/`; saving one swaps it in on the next step, without stopping.
  */
 export const MusicMixerPanel: FC<Props> = ({ timeline, initialSong = 'shakedown', children }) => {
     // A hot reload registers the changed band or song again, which re-renders this, and validation picks the new one up.
@@ -418,7 +418,7 @@ const ScoreSummary: FC<{ score: Score }> = ({ score }) => (
                     {layer.rows.map((row, index) => (
                         <li key={index}>
                             <b>{row.end ? 'end' : row.min === row.max ? row.min : row.max === 7 ? `${row.min}+` : `${row.min}-${row.max}`}</b>
-                            <span>{[stagesLabel(row), row.drum, row.chord && `chord ${row.chord.join('')}`, `vel ${row.velocity}`, row.octave && `octave ${row.octave > 0 ? '+' : ''}${row.octave}`, row.harmony && `harmony ${row.harmony}`].filter(Boolean).join(' · ')}</span>
+                            <span>{[stagesLabel(row), row.drum, `vel ${row.velocity}`, row.octave && `octave ${row.octave > 0 ? '+' : ''}${row.octave}`, row.harmony && `harmony ${row.harmony}`].filter(Boolean).join(' · ')}</span>
                             <small>{`${row.events.length} ${row.events.length === 1 ? 'note' : 'notes'}`}</small>
                         </li>
                     ))}

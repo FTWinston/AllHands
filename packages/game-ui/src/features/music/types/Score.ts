@@ -1,7 +1,7 @@
 import type { Instrument } from './Instrument';
 
 /*
- * The music scores, as written in content/: a band, which every encounter shares, and a song for each encounter.
+ * The music scores, as written in `scores/`: a band, which every encounter shares, and a song for each encounter.
  * The types check their structure. Pattern grids and chords are compact strings, which `validateScore` reads and checks.
  */
 
@@ -44,20 +44,18 @@ export type Beat = `${1 | 2 | 3 | 4}${'' | 'e' | '+' | 'a'}`;
  * - Digits are notes of the current chord, counted up the key: `1` root, `3` third, `5` fifth, `8` octave, `9` ninth.
  * - Note names, like `B4` or `F#4`, play that note whatever the chord: only the row's own octave moves them, not the layer's.
  * - `M` plays whatever note the melody has at that step.
- * - Chord rows (rows with a `chord`) and drum rows use `o` soft, `x`, and `X` accented hits.
+ * - Drum rows use `o` soft, `x`, and `X` accented hits.
  */
 export interface PatternRow {
     readonly levels: IntensityRange;
     /** Only plays in these progress stages, and in the outro if the last stage it reached is one. Defaults to every stage. */
     readonly stages?: StageRange;
-    /** Velocity, 0 to 1. Defaults to 0.7. */
+    /** Velocity, 0 to 2: 1 is a full note, more pushes harder. Defaults to 0.7. */
     readonly vel?: number;
     /** Octaves up or down from the layer's own. */
     readonly octave?: number;
     /** For `M` notes: play this many notes of the key away from the melody, e.g. -2 for a third below. */
     readonly harmony?: number;
-    /** Makes this a chord row: the chord notes that an `x` plays, e.g. `'1357'`. */
-    readonly chord?: string;
     /** For drums: which drum this row plays. */
     readonly drum?: DrumSound;
     readonly grid: string;
@@ -193,12 +191,12 @@ export interface Song {
     readonly replaceRows?: { readonly [K in LayerId]?: StageRange | readonly StageRange[] };
 }
 
-/** Define a band, in content/. */
+/** Define a band, in `scores/bands/`. */
 export function defineBand(band: Omit<Band, 'kind'>): Band {
     return { kind: 'band', ...band };
 }
 
-/** Define a song, in content/. */
+/** Define a song, in `scores/songs/`. */
 export function defineSong(song: Omit<Song, 'kind'>): Song {
     return { kind: 'song', ...song };
 }

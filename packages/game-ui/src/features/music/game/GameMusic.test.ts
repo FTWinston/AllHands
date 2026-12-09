@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getEncounterSongId, getMusicChoices, getPoolSongs, getSong } from '../musicRegistry';
 import { registerGameMusic } from '../scores/music';
-import { GameMusic, progressToStage, type GameMusicPlayer } from './GameMusic';
+import { GameMusic, hitStrength, progressToStage, type GameMusicPlayer } from './GameMusic';
 import type { Conductor } from '../Conductor';
 
 registerGameMusic();
@@ -68,6 +68,23 @@ describe('progressToStage', () => {
         expect(progressToStage(-0.5, 4)).toBe(0);
         expect(progressToStage(1.5, 4)).toBe(3);
         expect(progressToStage(0.7, 1)).toBe(0);
+    });
+});
+
+describe('hitStrength', () => {
+    it('is the share of its system\'s health that a hit took, full at a quarter', () => {
+        expect(hitStrength(1, 20)).toBeCloseTo(0.2);
+        expect(hitStrength(2, 20)).toBeCloseTo(0.4);
+        expect(hitStrength(5, 20)).toBe(1);
+        expect(hitStrength(12, 20)).toBe(1);
+    });
+
+    it('is nothing for a hit the shields absorbed', () => {
+        expect(hitStrength(0, 20)).toBe(0);
+    });
+
+    it('copes with a system that has no health', () => {
+        expect(hitStrength(1, 0)).toBe(1);
     });
 });
 
@@ -243,5 +260,44 @@ describe('GameMusic', () => {
         music.setVolume(3);
         expect(player.playing).toBe(true);
         expect(player.conductor?.score.songName).toBe(getSong(getMusicChoices().station!)!.name);
+    });
+
+    it('plays just the outro when the Music setting is turned back on after the encounter has ended, deflated after a failure', () => {
+        music.setSystems({ helm: { power: 5, damage: 0 }, tactical: { power: 5, damage: 0 } });
+        music.setCue({ kind: 'encounter', encounterId: 'slowBoat' });
+        music.end('failure');
+        music.setVolume(0);
+        music.setVolume(2);
+
+        expect(player.conductor!.ending).toBe(true);
+        const step = playBars(player.conductor!, 1);
+        expect(step.inOutro).toBe(true);
+        expect(Math.max(...step.layers.map(layer => layer.level))).toBeLessThanOrEqual(player.conductor!.score.buildUp.background);
+    });
+
+    it('forgets how an encounter ended once the music moves on, or the encounter starts again', () => {
+        music.setCue({ kind: 'encounter', encounterId: 'slowBoat' });
+        music.end('success');
+        music.restartEncounter();
+        music.setVolume(0);
+        music.setVolume(2);
+        expect(player.conductor!.ending).toBe(false);
+
+        music.end('success');
+        music.setCue({ kind: 'silence' });
+        music.setCue({ kind: 'encounter', encounterId: 'slowBoat' });
+        expect(player.conductor!.ending).toBe(false);
+    });
+
+    it('turns a hit into a stumble as strong as the hit, and ignores one that the shields absorbed', () => {
+        music.setCue({ kind: 'encounter', encounterId: 'slowBoat' });
+        const conductor = player.conductor!;
+        const hit = vi.spyOn(conductor, 'hit');
+
+        music.hit('helm', 0);
+        expect(hit).not.toHaveBeenCalled();
+
+        music.hit('helm', 0.5);
+        expect(hit).toHaveBeenCalledWith('helm', 0.5);
     });
 });

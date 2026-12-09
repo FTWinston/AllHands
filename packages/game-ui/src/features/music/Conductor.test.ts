@@ -216,6 +216,16 @@ describe('Conductor', () => {
             expect(steps[0].heat).toBeCloseTo(0.3);
         });
 
+        it('do less temporary damage, and add less heat, when weaker', () => {
+            const conductor = new Conductor(score, { buildUp: true });
+            setAll(conductor, 3);
+            run(conductor, 1);
+            conductor.hit('engineer', 0.5);
+            const [step] = run(conductor, 1);
+            expect(layer(step, 'engineer').damage).toBeCloseTo(30);
+            expect(step.heat).toBeCloseTo(0.15);
+        });
+
         it('play no impact of their own: only the hit layer changes, through its damage rules', () => {
             const conductor = new Conductor(score, { buildUp: false });
             const unhit = new Conductor(score, { buildUp: false });
@@ -397,6 +407,60 @@ describe('Conductor', () => {
             const [resumed] = run(conductor, 1);
             expect(resumed).toMatchObject({ fade: 'resume', position: 16, held: false, stepInBar: 0 });
             expect(resumed.heat).toBe(heat);
+        });
+    });
+
+    describe('pausing and the outro', () => {
+        it('starts the outro as it resumes, if the encounter ended while paused', () => {
+            const conductor = new Conductor(score);
+            run(conductor, 5);
+            conductor.setPaused(true);
+            run(conductor, 20);
+            conductor.end('success');
+            expect(run(conductor, 10).every(step => step.held)).toBe(true);
+
+            conductor.setPaused(false);
+            const [resumed] = run(conductor, 1);
+            expect(resumed).toMatchObject({ fade: 'resume', position: stepsPerBar, inOutro: true, chordIndex: 0 });
+        });
+
+        it('carries on with the outro at the next bar, rather than starting it again, if paused partway through', () => {
+            const conductor = new Conductor(score);
+            run(conductor, 5);
+            conductor.end('success');
+            run(conductor, 11 + 2);
+            conductor.setPaused(true);
+            run(conductor, 20);
+
+            conductor.setPaused(false);
+            const [resumed] = run(conductor, 1);
+            expect(resumed).toMatchObject({ fade: 'resume', position: 2 * stepsPerBar, inOutro: true, chordIndex: 1 });
+        });
+
+        it('fades the quiet bar out even if it resumes into it', () => {
+            const conductor = new Conductor(score);
+            conductor.end('success');
+            const chordCount = score.outro.chords.length;
+            run(conductor, (chordCount - 1) * stepsPerBar + 4);
+            conductor.setPaused(true);
+            run(conductor, 20);
+
+            conductor.setPaused(false);
+            const [resumed] = run(conductor, 1);
+            expect(resumed).toMatchObject({ position: chordCount * stepsPerBar, fade: 'end' });
+        });
+
+        it('finishes as it resumes, if paused during the quiet bar', () => {
+            const conductor = new Conductor(score);
+            conductor.end('success');
+            run(conductor, score.outro.chords.length * stepsPerBar + 4);
+            conductor.setPaused(true);
+            run(conductor, 20);
+            expect(conductor.finished).toBe(false);
+
+            conductor.setPaused(false);
+            expect(conductor.step().finished).toBe(true);
+            expect(conductor.finished).toBe(true);
         });
     });
 

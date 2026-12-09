@@ -1,5 +1,5 @@
 import { getAudioContext } from 'common-ui/features/sound/audio';
-import { MusicMixer, type ChannelId } from './audio/MusicMixer';
+import { MusicMixer, silenceSeconds, type ChannelId } from './audio/MusicMixer';
 import { NoteClock } from './audio/NoteClock';
 import type { Conductor, ConductorStep } from './Conductor';
 import type { Score } from './types/ValidScore';
@@ -30,7 +30,7 @@ export class MusicPlayer {
     private readonly clock: NoteClock;
     private currentConductor: Conductor | null = null;
     private nextStepTime = 0;
-    /** Steps queued to play, oldest first, so the mixer's display can follow what's sounding. */
+    /** Steps queued to play, oldest first, so the mixer's display can follow what's sounding. Each one goes as it starts to sound. */
     private queue: { time: number; step: ConductorStep }[] = [];
     private sounding: ConductorStep | null = null;
     private stopTimer: ReturnType<typeof setTimeout> | null = null;
@@ -61,10 +61,6 @@ export class MusicPlayer {
         return this.currentConductor !== null;
     }
 
-    get usesWorkerClock() {
-        return this.clock.usesWorker;
-    }
-
     set volume(volume: number) {
         this.mixer.volume = volume;
     }
@@ -81,31 +77,32 @@ export class MusicPlayer {
         return this.mixer.meter(id);
     }
 
-    /** Start playing a conductor's music, from its current step. */
+    /**
+     * Start playing a conductor's music, from its current step.
+     * Anything still sounding, such as the last song fading away, is cut off first, so it doesn't come back up with the new one.
+     */
     start(conductor: Conductor) {
         this.cancelStop();
         if (this.context instanceof AudioContext && this.context.state !== 'running') {
             void this.context.resume();
         }
 
+        const now = this.context.currentTime;
+        this.mixer.silence(now);
         this.currentConductor = conductor;
         this.mixer.applyScore(conductor.score);
-        this.mixer.resetFade();
+        this.mixer.resetFade(now + silenceSeconds);
         this.queue = [];
         this.sounding = null;
-        this.nextStepTime = this.context.currentTime + 0.08;
+        this.nextStepTime = now + 0.08;
         this.clock.start();
         this.notify();
     }
 
+    /** Stop playing, and cut off whatever is still sounding, e.g. when the music is turned off. */
     stop() {
-        this.cancelStop();
-        this.clock.stop();
-        this.currentConductor = null;
-        this.queue = [];
-        this.sounding = null;
-        this.mixer.resetFade();
-        this.notify();
+        this.halt();
+        this.mixer.silence();
     }
 
     /** Stop asking for notes, and fade out whatever is still sounding over some seconds: a short time cuts it off. */
@@ -113,7 +110,7 @@ export class MusicPlayer {
         if (!this.currentConductor) {
             return;
         }
-        this.stop();
+        this.halt();
         this.mixer.fadeOut(seconds);
     }
 
@@ -136,11 +133,13 @@ export class MusicPlayer {
 
     /** The step that's sounding right now. */
     get currentStep() {
-        const now = this.context.currentTime;
-        while (this.queue.length && this.queue[0].time <= now) {
-            this.sounding = this.queue.shift()!.step;
-        }
+        this.catchUp(this.context.currentTime);
         return this.sounding;
+    }
+
+    /** How many steps are queued, waiting to sound: only as many as the lookahead holds. */
+    get queuedSteps() {
+        return this.queue.length;
     }
 
     /** Listen for the player starting or stopping. */
@@ -159,6 +158,7 @@ export class MusicPlayer {
 
         // If the page stalled for longer than the lookahead, skip ahead rather than playing a burst of late notes.
         const now = this.context.currentTime;
+        this.catchUp(now);
         if (this.nextStepTime < now) {
             console.warn(`Music: the page stalled, skipping ${Math.round((now - this.nextStepTime) * 1000)} ms`);
             this.timing.skips++;
@@ -183,6 +183,23 @@ export class MusicPlayer {
             this.queue.push({ time: this.nextStepTime, step });
             this.nextStepTime += step.duration;
         }
+    }
+
+    /** Let go of the steps that have started to sound, keeping the latest as the one that's sounding. */
+    private catchUp(now: number) {
+        while (this.queue.length && this.queue[0].time <= now) {
+            this.sounding = this.queue.shift()!.step;
+        }
+    }
+
+    /** Stop asking for notes, and forget the conductor. */
+    private halt() {
+        this.cancelStop();
+        this.clock.stop();
+        this.currentConductor = null;
+        this.queue = [];
+        this.sounding = null;
+        this.notify();
     }
 
     private recordLead(lead: number) {
