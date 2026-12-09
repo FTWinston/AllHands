@@ -1,11 +1,11 @@
 import { defineSong, type PatternRow, type StageRange } from '../../types/Score';
 import { orchestraBand } from '../bands/orchestraBand';
-import { trombone } from '../instruments/instruments';
+import { organ } from '../instruments/instruments';
 
 /**
  * Tense and epic, in A minor, for a desperate manoeuvre: matching a tumbling ship's spin to dock with it.
  * In the manner of a big film score's set piece, with music all its own: a relentless string pulse on one note, E,
- * under a brass chorale whose motif grows from stage to stage, from long notes to climbing crotchets, while the harmony shifts beneath the pulse.
+ * under an organ chorale whose motif grows from stage to stage, from long notes to climbing crotchets, while the harmony shifts beneath the pulse.
  * The pulse quickens with the violins' intensity; at the top of the harp's, it sweeps up in chromatic runs into each chord.
  */
 
@@ -68,8 +68,8 @@ export const spinMatch = defineSong({
     name: 'Spin Match',
     tempo: 126,
     key: 'A minor',
-    // Trombones, an octave down, playing each note as a chord with the two chord notes under it: a brass chorale.
-    melodyPart: { instrument: trombone, octave: -1, chordNotes: 2, volume: 0.7 },
+    // A pipe organ, an octave down, playing each note as a chord with the two chord notes under it.
+    melodyPart: { instrument: organ, octave: -1, chordNotes: 2, volume: 0.55 },
 
     // The chorale's motif, A B C B, turning around A, grows from stage to stage:
     // slowly in stage 0, then in crotchets, for longer and longer before each long note, then climbing.
@@ -133,7 +133,7 @@ export const spinMatch = defineSong({
             { levels: '5', vel: 0.42, grid: '| E5E5E6E5 E5E5E6E5 E5E5E6E5 E5E5E6E5 |' },
             { levels: '6+', vel: 0.53, grid: '| E5E6E5E6 E5E6E5E6 E5E6E5E6 E5E6E5E6 |' },
             { levels: '7', vel: 0.45, octave: 1, grid: '| 1--- ---- 3--- 5--- |' },
-            // Playing along with the chorale, an octave above the trombones, once they're intense in the last two stages.
+            // Playing along with the chorale, an octave above the organ, once they're intense in the last two stages.
             { levels: '5+', stages: '3', vel: 0.4, grid: together(climbing) },
             { levels: '5+', stages: '4', vel: 0.4, grid: together(summit) },
         ],

@@ -82,3 +82,11 @@ export const oboe = defineInstrument({
     loopFrom: 1,
     release: 0.2,
 });
+
+/** A pipe organ's open stop, recorded by Simon Dalzell of Ivy Audio for VSCO 2, which sounds an octave lower than its keys usually would. */
+export const organ = defineInstrument({
+    name: 'Pipe organ',
+    samples: samplesFromFiles(import.meta.glob<string>('./organ/*.ogg', { query: '?inline', import: 'default' })),
+    loopFrom: 1,
+    release: 0.25,
+});
