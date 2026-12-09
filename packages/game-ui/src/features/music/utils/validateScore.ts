@@ -237,10 +237,13 @@ function validateMelodyPart(song: Song, hasMelody: boolean, report: (error: stri
     if (part.chordNotes !== undefined && !(Number.isInteger(part.chordNotes) && part.chordNotes >= 0 && part.chordNotes <= 3)) {
         report(': chordNotes needs to be a whole number from 0 to 3');
     }
+    if (part.lead !== undefined && !(part.lead >= 0 && part.lead <= 12)) {
+        report(': lead needs to be from 0 to 12 dB');
+    }
     if (part.volume !== undefined && !(part.volume >= 0 && part.volume <= 4)) {
         report(': volume needs to be from 0 to 4');
     }
-    return { instrument: part.instrument, octave: part.octave ?? 0, chordNotes: part.chordNotes ?? 0, volume: part.volume ?? 0.6 };
+    return { instrument: part.instrument, octave: part.octave ?? 0, chordNotes: part.chordNotes ?? 0, lead: part.lead ?? 0, volume: part.volume ?? 0.6 };
 }
 
 function parseIntensities(levels: PatternRow['levels']) {

@@ -264,16 +264,25 @@ describe('Conductor', () => {
             expect(first.melody.map(note => note.pitches)).toEqual([[59, 55, 52]]);
         });
 
+        it('plays a melody part\'s own note harder than its chord notes, by its lead', () => {
+            // Spin Match's organ, 6 dB harder: A4, an octave down, over A minor's E and C.
+            const conductor = new Conductor(scoreFor('spinMatch'));
+            const [first] = run(conductor, 1);
+            expect(first.melody.map(note => note.pitches)).toEqual([[57], [52, 48]]);
+            expect(first.melody[0].velocity / first.melody[1].velocity).toBeCloseTo(10 ** (6 / 20));
+        });
+
         it('plays Spin Match\'s chorale motif in semibreves in stage 0, then in crotchets in stage 1', () => {
             const chorale = (stage: number) => {
                 const conductor = new Conductor(scoreFor('spinMatch'));
                 conductor.setStage(stage);
-                return run(conductor, stepsPerBar).flatMap((step, index) => step.melody.map(note => [index, note.length, note.pitches[0]]));
+                // The tune's own note comes first, played harder than the chord under it.
+                return run(conductor, stepsPerBar).flatMap((step, index) => step.melody.slice(0, 1).map(note => [index, note.length, note.pitches[0]]));
             };
             // A4, an octave down, held for the bar.
             expect(chorale(0)).toEqual([[0, 16, 57]]);
-            // A4 B4 C5 B4, an octave down.
-            expect(chorale(1)).toEqual([[0, 4, 57], [4, 4, 59], [8, 4, 60], [12, 4, 59]]);
+            // A4 B4 C5 B4, an octave down, each let go a 16th early.
+            expect(chorale(1)).toEqual([[0, 3, 57], [4, 3, 59], [8, 3, 60], [12, 3, 59]]);
         });
 
         it('drops Spin Match\'s chorale to three stabs for two bars in stage 3, with the intense violins playing along', () => {
@@ -284,7 +293,7 @@ describe('Conductor', () => {
             const steps = run(conductor, 2 * stepsPerBar);
 
             // C5 and D5, an octave down, on each bar's downbeat, then a D5 pickup on the last half-beat.
-            const chorale = steps.flatMap((step, index) => step.melody.map(note => [index, note.pitches[0]]));
+            const chorale = steps.flatMap((step, index) => step.melody.slice(0, 1).map(note => [index, note.pitches[0]]));
             expect(chorale).toEqual([[0, 60], [16, 62], [30, 62]]);
             // The violins play the same, as written, alongside their pulse.
             const violins = steps.flatMap((step, index) => layer(step, 'science').notes.flatMap(note => note.pitches).filter(pitch => pitch === 72 || pitch === 74).map(pitch => [index, pitch]));

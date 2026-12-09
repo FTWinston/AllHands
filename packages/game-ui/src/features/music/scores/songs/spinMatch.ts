@@ -36,8 +36,8 @@ function harpRuns(stages: StageRange, chords: string): PatternRow[] {
 /** A line of the chorale, a bar at a time: `crotchets` and `semibreve` write each bar. */
 const line = (...bars: string[]) => `| ${bars.join(' | ')} |`;
 
-/** A bar of four crotchets, e.g. `'A4 B4 C5 B4'`. */
-const crotchets = (notes: string) => notes.split(' ').map(note => `${note}---`).join(' ');
+/** A bar of four crotchets, e.g. `'A4 B4 C5 B4'`, each let go a 16th early, so they're detached rather than running together. */
+const crotchets = (notes: string) => notes.split(' ').map(note => `${note}--.`).join(' ');
 
 const semibreve = (note: string) => `${note}--- ---- ---- ----`;
 
@@ -68,8 +68,9 @@ export const spinMatch = defineSong({
     name: 'Spin Match',
     tempo: 126,
     key: 'A minor',
-    // A pipe organ, an octave down, playing each note as a chord with the two chord notes under it.
-    melodyPart: { instrument: organ, octave: -1, chordNotes: 2, volume: 0.55 },
+    // A pipe organ, an octave down, playing each note as a chord with the two chord notes under it,
+    // with the tune's own note played harder, so it's louder and brighter than the chord, and stands out.
+    melodyPart: { instrument: organ, octave: -1, chordNotes: 2, lead: 6, volume: 0.65 },
 
     // The chorale's motif, A B C B, turning around A, grows from stage to stage:
     // slowly in stage 0, then in crotchets, for longer and longer before each long note, then climbing.

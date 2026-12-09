@@ -111,6 +111,7 @@ describe('validateScore', () => {
         expect(validateScore(testBand(), testSong({ melodyPart: undefined })).errors).toEqual(['Song "Test song", melody part: name the instrument that plays the melody']);
         expect(validateScore(testBand(), testSong({ melodyPart: undefined, stages: [{ chords: 'Dm' }] })).errors).toEqual([]);
         expect(validateScore(testBand(), testSong({ melodyPart: { instrument: notes, chordNotes: 5 } })).errors).toEqual(['Song "Test song", melody part: chordNotes needs to be a whole number from 0 to 3']);
+        expect(validateScore(testBand(), testSong({ melodyPart: { instrument: notes, lead: 15 } })).errors).toEqual(['Song "Test song", melody part: lead needs to be from 0 to 12 dB']);
     });
 
     it('reads melodies as MIDI notes, over every line', () => {

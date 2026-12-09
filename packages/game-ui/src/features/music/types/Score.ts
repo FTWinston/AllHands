@@ -156,6 +156,11 @@ export interface MelodyPart {
     readonly octave?: number;
     /** How many of the current chord's notes play under each melody note, the nearest ones below it: 0 (single notes, the default) to 3. */
     readonly chordNotes?: number;
+    /**
+     * With `chordNotes`: how much harder the melody's own note plays than the chord notes under it, in dB, from 0 (the default) to 12.
+     * A harder note is louder and brighter, so the tune stands out from its chords.
+     */
+    readonly lead?: number;
     /** The melody's fader. Defaults to 0.6. */
     readonly volume?: number;
 }

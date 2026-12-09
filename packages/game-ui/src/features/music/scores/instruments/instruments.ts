@@ -88,5 +88,6 @@ export const organ = defineInstrument({
     name: 'Pipe organ',
     samples: samplesFromFiles(import.meta.glob<string>('./organ/*.ogg', { query: '?inline', import: 'default' })),
     loopFrom: 1,
-    release: 0.25,
+    // Pipes stop speaking quickly when their key is let go, which keeps detached notes apart.
+    release: 0.12,
 });

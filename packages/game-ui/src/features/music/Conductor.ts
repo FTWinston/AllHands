@@ -376,7 +376,14 @@ export class Conductor {
                 const pitch = note.pitch + 12 * (part?.octave ?? 0);
                 if (part?.chordNotes) {
                     // Played as a chord: the melody note on top, with the chord's nearest notes under it.
-                    melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: [pitch, ...chordNotesBelow(score.key, chord, pitch, part.chordNotes)], level: melodyLevel });
+                    const below = chordNotesBelow(score.key, chord, pitch, part.chordNotes);
+                    if (part.lead) {
+                        // The melody's own note harder than the chord's, so the tune stands out.
+                        melody.push({ offset: 0, length: note.length, velocity: 0.75 * 10 ** (part.lead / 20), pitches: [pitch], level: melodyLevel });
+                        melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: below, level: melodyLevel });
+                    } else {
+                        melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: [pitch, ...below], level: melodyLevel });
+                    }
                     continue;
                 }
                 melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: [pitch], level: melodyLevel });

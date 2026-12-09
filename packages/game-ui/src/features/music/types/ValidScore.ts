@@ -90,6 +90,8 @@ export interface ValidMelodyPart {
     readonly instrument: Instrument;
     readonly octave: number;
     readonly chordNotes: number;
+    /** In dB. */
+    readonly lead: number;
     readonly volume: number;
 }
 
