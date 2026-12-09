@@ -22,7 +22,7 @@ Each file is one note, named for it (`s` for sharp, so `Fs4.ogg` is F#4), or for
 | `flute/short` | `Woodwinds/Flute/stac` | v2, rr1 |
 | `oboe` | `Woodwinds/Oboe/Vib` | v3 |
 | `oboe/short` | `Woodwinds/Oboe/Stacc` | v2, rr1 |
-| `organ` | `Keys/Organ/Loud` (`Rode_Man3Open`), keys 22 to 40, every third | Loud |
+| `organ` | `Keys/Organ/Loud` (`Rode_Man3Open`), keys 22 to 49, every third | Loud |
 | `timpani` | `Percussion/Timpani`, `Timpani1` to `5_Hit_v3_rr1` | v3 |
 | `percussion` | `kick`: `Percussion/BDrumNewhit_v5_rr1` (bass drum); `snare`: `Percussion/Snare2-HitSN_v7_rr1`; `tom`: `VSCO 1 Percussion/drums/tenor/tenor_lower/tenor_ff_1` (tenor drum); `crash`: `Percussion/cymbal-crash1_ff_rr1` (clash cymbals); `open`: `Percussion/susCymb1-hit_f_rr1` (suspended cymbal); `hat`: `Percussion/Triangle3-Hit_v2_rr1` (triangle) | as listed |
 
