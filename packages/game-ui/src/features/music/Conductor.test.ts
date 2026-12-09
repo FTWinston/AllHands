@@ -229,20 +229,21 @@ describe('Conductor', () => {
         it('changes chords and melody only at a bar line', () => {
             const conductor = new Conductor(score);
             const [first] = run(conductor, 4);
-            expect(first.chords).toEqual(['Dm', 'Dm', 'Dm', 'Dm']);
+            expect(first.chords).toEqual(['Dm', 'Dm', 'G', 'G']);
             expect(first.melody).toEqual([]);
 
             conductor.setStage(2);
             const steps = run(conductor, 16);
             expect(steps[11].stage).toBe(0);
-            expect(steps[12]).toMatchObject({ stage: 2, chords: ['Dm', 'Bb', 'F', 'C'], chordIndex: 1, stepInBar: 0 });
+            expect(steps[12]).toMatchObject({ stage: 2, chords: ['Dm', 'F', 'C', 'G'], chordIndex: 1, stepInBar: 0 });
         });
 
         it('plays the stage\'s melody, adding a harmony at the later stages', () => {
-            const conductor = new Conductor(score);
+            // Convoy Escort's violins play single notes: its last stage starts on E6, with C6 a third below it.
+            const conductor = new Conductor(scoreFor('convoyEscort'));
             conductor.setStage(4);
             const [first] = run(conductor, 1);
-            expect(first.melody.map(note => note.pitches[0])).toEqual([74, 70]);
+            expect(first.melody.map(note => note.pitches[0])).toEqual([88, 84]);
         });
 
         it('plays a melody part as chords, the chord notes nearest below each melody note', () => {
@@ -403,7 +404,7 @@ describe('Conductor', () => {
             setAll(conductor, 5);
             const steps = endedAt(conductor, 5);
             expect(steps[10].inOutro).toBe(false);
-            expect(steps[11]).toMatchObject({ inOutro: true, chords: ['Bb', 'C', 'D'], chordIndex: 0 });
+            expect(steps[11]).toMatchObject({ inOutro: true, chords: ['C', 'G', 'D'], chordIndex: 0 });
 
             const lastBar = steps.slice(11 + 2 * stepsPerBar, 11 + 3 * stepsPerBar);
             const notes = lastBar.flatMap((step, offset) => step.layers.flatMap(layer => layer.notes.map(note => ({ id: layer.id, offset, note }))));
@@ -524,9 +525,9 @@ describe('Conductor', () => {
             run(conductor, 8 * stepsPerBar + 3);
             conductor.changeSong(scoreFor('ionStorm'));
             const steps = run(conductor, 14);
-            expect(steps[12]).toMatchObject({ ceiling: 3, chords: ['Dm', 'Dm', 'Dm', 'Dm'] });
-            expect(steps[13]).toMatchObject({ ceiling: 1, chords: ['Em', 'Em', 'Em', 'Em'], chordIndex: 0 });
-            expect(conductor.stepDuration).toBeCloseTo(60 / 118 / 4);
+            expect(steps[12]).toMatchObject({ ceiling: 3, chords: ['Dm', 'Dm', 'G', 'G'] });
+            expect(steps[13]).toMatchObject({ ceiling: 1, chords: ['Em', 'Em', 'C', 'C'], chordIndex: 0 });
+            expect(conductor.stepDuration).toBeCloseTo(60 / 120 / 4);
         });
 
         it('swaps a hot-reloaded score in straight away', () => {

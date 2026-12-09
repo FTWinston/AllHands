@@ -1,62 +1,109 @@
 import { defineSong } from '../../types/Score';
-import { oboe, percussion } from '../instruments/instruments';
+import { orchestraBand } from '../bands/orchestraBand';
+import { percussion, trombone } from '../instruments/instruments';
 
-/** Faster, in E minor, with its own hull percussion. */
+/**
+ * Driving and determined, in E minor, with its own hull percussion. Its harmony brightens rather than darkens: E minor moves to C, and to A major,
+ * whose C# lifts it (the Dorian mode's sixth). The violins drive in a 3+3+2 rhythm over a steady stream of semiquavers, which the trumpet and trombones
+ * punch along with, and the trombones' melody calls in long notes, a fifth at a time. It ends in E major.
+ */
+
 export const ionStorm = defineSong({
     name: 'Ion Storm',
-    tempo: 118,
+    tempo: 120,
     key: 'E minor',
-    // An oboe, which cuts through the busiest of the songs.
-    melodyPart: { instrument: oboe, volume: 0.85 },
+    // Trombones, an octave down, playing each melody note as a chord with the two chord notes under it: a brass call.
+    melodyPart: { instrument: trombone, octave: -1, chordNotes: 2, lead: 4, volume: 0.52 },
 
     stages: [
-        { chords: 'Em Em Em Em' },
+        { chords: 'Em Em C C' },
         {
-            chords: 'Em C Em C',
+            // A call up a fifth, twice, the second time answered by the A chord's C#.
+            chords: 'Em C Em A',
             melody: [
-                '| B4--- ---- A4--- G4--- | E4--- ---- ---- .... |',
-                '| B4--- ---- D5--- B4--- | C5--- ---- G4--- ---- |',
+                '| E4--- ---- B4--- ---- | C5--- ---- G4--- ---- |',
+                '| E4--- ---- B4--- ---- | C#5--- ---- E5--- ---- |',
             ],
         },
         {
-            chords: 'Em C G D',
+            chords: 'Em C A D',
             melody: [
-                '| E5-D5- B4--- G4-A4- B4--- | C5--- B4-A4- G4--- E4--- |',
-                '| D5--- B4-D5- G5--- --F#5- | A4--- D5--- F#5--- A5--- |',
+                '| B4--- ---- E5--- ---- | G5--- ---- E5--- ---- |',
+                '| E5--- ---- C#5--- ---- | D5--- ---- F#5--- ---- |',
             ],
         },
         {
-            // B is B major here, though the key would make it B minor.
-            chords: 'Em D C B',
+            // Rising a step a chord, C, D, E minor, then the lift to A.
+            chords: 'C D Em A',
             melody: [
-                '| G5--- F#5-E5- B4--- ---- | A4-B4- C5-D5- F#5--- ---- |',
-                '| E5--- D5-C5- G4--- ---- | F#5--- D#5--- B4--- ---- |',
+                '| E5--- ---- G5--- ---- | F#5--- ---- A5--- ---- |',
+                '| G5--- ---- E5--- B4--- | C#5--- ---- E5--- A5--- |',
             ],
         },
         {
-            chords: 'C D Em Em',
+            chords: 'Em C A D',
             melody: [
-                '| E5--- G5--- C6--- ---- | D6--- A5--- F#5--- ---- |',
-                '| G5--- B5--- E6--- ---- | D6--- B5--- G5--- ---- |',
+                '| B4--- ---- E5--- G5--- | G5--- ---- E5--- C5--- |',
+                '| C#5--- ---- E5--- A5--- | F#5--- ---- D5--- A4--- |',
             ],
         },
     ],
 
+    // C and D, then E major.
     outro: {
         chords: 'C D E',
-        melody: [
-            '| E5--- G5--- C6--- B5--- | A5--- F#5--- D5--- F#5--- |',
-            '| G#5--- B5--- E6--- ---- |',
+        melody: ['| E5--- ---- G5--- ---- | F#5--- ---- A5--- ---- | G#5--- ---- ---- ---- |'],
+    },
+
+    // The violins, trumpet and trombones play only this song's patterns (keeping the band's end rows); the harp and timpani play the band's.
+    replaceRows: { science: '0+', tactical: '0+', engineer: '0+' },
+    rows: {
+        // The violins: the 3+3+2 rhythm, then a stream of semiquavers under it, with the accents on the rhythm, climbing with intensity.
+        science: [
+            { levels: '1', vel: 0.45, grid: '| 1..1 ..1. .... .... |' },
+            { levels: '2', vel: 0.42, grid: '| 1..1 ..1. 1..1 ..1. |' },
+            { levels: '3', vel: 0.42, grid: '| 1..5 ..1. 1..5 ..8. |' },
+            { levels: '4', vel: 0.28, grid: '| 1111 1111 1111 1111 |' },
+            { levels: '4', vel: 0.36, grid: '| 5..5 ..5. 5..5 ..5. |' },
+            { levels: '5', vel: 0.3, grid: '| 1515 1515 1515 1515 |' },
+            { levels: '5', vel: 0.38, grid: '| 8..8 ..8. 8..8 ..8. |' },
+            { levels: '6+', vel: 0.32, grid: '| 1585 1585 1585 1585 |' },
+            { levels: '6+', vel: 0.4, octave: 1, grid: '| 1..1 ..1. 1..1 ..1. |' },
+            { levels: '7', vel: 0.42, octave: 1, grid: '| 5--- ---- 3--- ---- |' },
+        ],
+        // The trumpet: long notes at first, then punching the rhythm and holding, and answering itself at the top.
+        tactical: [
+            { levels: '1', vel: 0.4, grid: '| 5--- ---- ---- ---- |' },
+            { levels: '2', vel: 0.5, grid: '| 5--- ---- 8--- ---- |' },
+            { levels: '3', vel: 0.55, grid: '| 8--- ---- ..8- 9--- |' },
+            { levels: '4', vel: 0.6, grid: '| 8..8 ..8- ---- ---- |' },
+            { levels: '5', vel: 0.65, grid: '| 8..8 ..8- ---- 9-8- |' },
+            { levels: '6', vel: 0.7, grid: '| 8..8 ..8- 8..8 ..9- |' },
+            { levels: '7', vel: 0.75, grid: '| 8..8 ..8- 8..9 ..8- | 9..9 ..9- 8--- ---- |' },
+        ],
+        // The trombones: the bass on the rhythm, filling in as they're powered up.
+        engineer: [
+            { levels: '1-2', vel: 0.5, grid: '| 1--- ---- 1--- ---- |' },
+            { levels: '3', vel: 0.55, grid: '| 1..1 ..1. 1--- ---- |' },
+            { levels: '4-5', vel: 0.6, grid: '| 1..1 ..1. 1..1 ..1. |' },
+            { levels: '6+', vel: 0.65, grid: '| 1..1 ..1. 1..1 ..5. |' },
         ],
     },
 
+    // The band's layers, with trims that even them out for this song's patterns, key and tempo (from the Balance check story),
+    // and a more driving hull than the band's.
     layers: {
-        // A more driving hull than the band's.
+        reactor: { ...orchestraBand.layers.reactor, trim: [-2, 0.5, -0.5, -1, -3, -2.5, -4.5] },
+        helm: { ...orchestraBand.layers.helm, trim: [0, -1.5, -2, -2, -1.5, 0, 1.5] },
+        tactical: { ...orchestraBand.layers.tactical, trim: [-3, -3.5, -1.5, -0.5, 1, 3.5, 4] },
+        science: { ...orchestraBand.layers.science, trim: [-1, 1.5, 2.5, 1, 2.5, 3.5, 4] },
+        engineer: { ...orchestraBand.layers.engineer, trim: [-5.5, -2.5, 0, 1, 3.5, 4.5, 6.5] },
         hull: {
             voice: 'drums',
             instrument: percussion,
             reverb: 0.08,
             volume: 1.1,
+            trim: [3.5, -5.5, -4.5, -2.5, -3.5, -3.5, -3.5],
             cards: false,
             rows: [
                 { levels: '1+', drum: 'kick', grid: '| X... ..x. X... .... |' },
