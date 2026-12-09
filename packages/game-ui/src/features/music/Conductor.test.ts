@@ -265,10 +265,10 @@ describe('Conductor', () => {
         });
 
         it('plays a melody part\'s own note harder than its chord notes, by its lead', () => {
-            // Spin Match's organ, 6 dB harder: A4, an octave down, over A minor's E and C.
+            // Spin Match's organ, 6 dB harder: E5, an octave down, over A minor's C and A.
             const conductor = new Conductor(scoreFor('spinMatch'));
             const [first] = run(conductor, 1);
-            expect(first.melody.map(note => note.pitches)).toEqual([[57], [52, 48]]);
+            expect(first.melody.map(note => note.pitches)).toEqual([[64], [60, 57]]);
             expect(first.melody[0].velocity / first.melody[1].velocity).toBeCloseTo(10 ** (6 / 20));
         });
 
@@ -279,10 +279,10 @@ describe('Conductor', () => {
                 // The tune's own note comes first, played harder than the chord under it.
                 return run(conductor, stepsPerBar).flatMap((step, index) => step.melody.slice(0, 1).map(note => [index, note.length, note.pitches[0]]));
             };
-            // A4, an octave down, held for the bar.
-            expect(chorale(0)).toEqual([[0, 16, 57]]);
-            // A4 B4 C5 B4, an octave down, each let go a 16th early.
-            expect(chorale(1)).toEqual([[0, 3, 57], [4, 3, 59], [8, 3, 60], [12, 3, 59]]);
+            // E5, an octave down, held for the bar.
+            expect(chorale(0)).toEqual([[0, 16, 64]]);
+            // E5 D5 E5 C5, an octave down, each let go a 16th early.
+            expect(chorale(1)).toEqual([[0, 3, 64], [4, 3, 62], [8, 3, 64], [12, 3, 60]]);
         });
 
         it('drops Spin Match\'s chorale to three stabs for two bars in stage 3, with the intense violins playing along', () => {

@@ -5,7 +5,7 @@ import { organ } from '../instruments/instruments';
 /**
  * Tense and epic, in A minor, for a desperate manoeuvre: matching a tumbling ship's spin to dock with it.
  * In the manner of a big film score's set piece, with music all its own: a relentless string pulse on one note, E,
- * under an organ chorale whose motif grows from stage to stage, from long notes to climbing crotchets, while the harmony shifts beneath the pulse.
+ * under an organ chorale whose motif grows from stage to stage, from long falling notes to climbing crotchets, while the harmony shifts beneath the pulse.
  * The pulse quickens with the violins' intensity; at the top of the harp's, it sweeps up in chromatic runs into each chord.
  */
 
@@ -36,7 +36,7 @@ function harpRuns(stages: StageRange, chords: string): PatternRow[] {
 /** A line of the chorale, a bar at a time: `crotchets` and `semibreve` write each bar. */
 const line = (...bars: string[]) => `| ${bars.join(' | ')} |`;
 
-/** A bar of four crotchets, e.g. `'A4 B4 C5 B4'`, each let go a 16th early, so they're detached rather than running together. */
+/** A bar of four crotchets, e.g. `'E5 D5 E5 C5'`, each let go a 16th early, so they're detached rather than running together. */
 const crotchets = (notes: string) => notes.split(' ').map(note => `${note}--.`).join(' ');
 
 const semibreve = (note: string) => `${note}--- ---- ---- ----`;
@@ -50,10 +50,10 @@ const stabs = (first: string, second: string, pickup: string) => [`${first}-.. .
 /** A melody's lines as one grid, for a row that plays along with it: written the same way, and as long, so it keeps in step. */
 const together = (lines: readonly string[]) => lines.reduce((grid, next) => `${grid.slice(0, -1)}${next}`);
 
-/** Stage 3's chorale: the motif climbing a step a bar, then, after the stabs, again a third higher, turning down through E. */
+/** Stage 3's chorale: a new figure climbing a step a bar, then, after the stabs, again a third higher, falling through the E chord to its G#, which leads back to A. */
 const climbing = [
     line(crotchets('A4 B4 C5 A4'), crotchets('B4 C5 D5 B4'), crotchets('C5 D5 E5 C5'), crotchets('B4 C5 B4 G#4')),
-    line(...stabs('C5', 'D5', 'D5'), crotchets('E5 F5 G5 E5'), crotchets('E5 D5 C5 B4')),
+    line(...stabs('C5', 'D5', 'D5'), crotchets('E5 F5 G5 E5'), crotchets('E5 D5 B4 G#4')),
 ];
 
 /** Stage 4's: at the top, the F over E darkening it, a long B, then the stabs, and up to C before coming down. */
@@ -72,25 +72,25 @@ export const spinMatch = defineSong({
     // with the tune's own note played harder, so it's louder and brighter than the chord, and stands out.
     melodyPart: { instrument: organ, octave: -1, chordNotes: 2, lead: 6, volume: 0.65 },
 
-    // The chorale's motif, A B C B, turning around A, grows from stage to stage:
-    // slowly in stage 0, then in crotchets, for longer and longer before each long note, then climbing.
+    // The chorale's motif, a note turning down to its neighbour and back before falling, a step lower each bar, grows from stage to stage:
+    // a slow fall in stage 0, then in crotchets, for longer and longer before each long note, then climbing.
     stages: [
         {
-            // The motif, slowly: a note a bar, the B over F a sharpened fourth.
+            // The motif's fall, slowly: a note a bar, the B over F a sharpened fourth.
             chords: stageChords[0],
-            melody: [line(semibreve('A4'), semibreve('B4'), semibreve('C5'), semibreve('B4'))],
+            melody: [line(semibreve('E5'), semibreve('D5'), semibreve('C5'), semibreve('B4'))],
         },
         {
-            // The motif in crotchets, turning around A, then settling on B over E.
+            // The motif in crotchets, falling the same way a bar at a time, then settling on B over E.
             chords: stageChords[1],
-            melody: [line(crotchets('A4 B4 C5 B4'), crotchets('A4 C5 B4 A4'), crotchets('G4 A4 B4 A4'), semibreve('B4'))],
+            melody: [line(crotchets('E5 D5 E5 C5'), crotchets('D5 C5 D5 A4'), crotchets('C5 B4 C5 A4'), semibreve('B4'))],
         },
         {
-            // Stage 1's turns without the rest, leaning on A over E, then again a third higher, before settling on B.
+            // Stage 1's fall without the rest, outlining E, then answered by the motif turned upside down, rising, before falling to B.
             chords: stageChords[2],
             melody: [
-                line(crotchets('A4 B4 C5 B4'), crotchets('A4 C5 B4 A4'), crotchets('G4 A4 B4 A4'), crotchets('G#4 A4 B4 A4')),
-                line(crotchets('C5 D5 E5 D5'), crotchets('C5 E5 D5 C5'), crotchets('B4 C5 D5 C5'), semibreve('B4')),
+                line(crotchets('E5 D5 E5 C5'), crotchets('D5 C5 D5 A4'), crotchets('C5 B4 C5 A4'), crotchets('B4 E5 D5 B4')),
+                line(crotchets('C5 D5 C5 E5'), crotchets('D5 E5 D5 F5'), crotchets('F5 E5 D5 C5'), semibreve('B4')),
             ],
         },
         {
@@ -108,7 +108,7 @@ export const spinMatch = defineSong({
     // Docked: the motif once more, home to A minor at last.
     outro: {
         chords: 'F E Am',
-        melody: [line(crotchets('A4 C5 B4 A4'), crotchets('G#4 A4 B4 G#4'), semibreve('A4'))],
+        melody: [line(crotchets('D5 C5 D5 A4'), crotchets('B4 C5 B4 G#4'), semibreve('A4'))],
     },
 
     // The band's timpani ring louder in A than in the other songs' keys: turned down to sit as far back as they do there.
