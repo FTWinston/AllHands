@@ -3,6 +3,7 @@ import { orchestraBand } from './bands/orchestraBand';
 import { convoyEscort } from './songs/convoyEscort';
 import { ionStorm } from './songs/ionStorm';
 import { shakedown } from './songs/shakedown';
+import { spinMatch } from './songs/spinMatch';
 import { station } from './songs/station';
 import { sunward } from './songs/sunward';
 import type { Band, Song } from '../types/Score';
@@ -22,6 +23,7 @@ export const music: { readonly bands: Readonly<Record<string, Band>>; readonly s
         ionStorm,
         convoyEscort,
         sunward,
+        spinMatch,
         station,
     },
     choices: {

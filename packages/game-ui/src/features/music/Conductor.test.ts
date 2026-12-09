@@ -331,6 +331,35 @@ describe('Conductor', () => {
             }
         });
 
+        it.each([0, 1, 2, 3, 4])('runs Spin Match\'s harp chromatically up into each bar\'s root at its highest intensities, in stage %i', (stage) => {
+            // Intensity 5 from power; 6 and 7 from a card's boost, for a bar.
+            for (const [intensity, power, boosted, runLength] of [[5, 5, false, 4], [6, 4, true, 8], [7, 5, true, 12]] as const) {
+                const conductor = new Conductor(scoreFor('spinMatch'), { buildUp: false });
+                conductor.setStage(stage);
+                conductor.setPower('helm', power);
+                run(conductor, 4 * stepsPerBar);
+
+                const bars: ConductorStep[][] = [];
+                for (let bar = 0; bar < 5; bar++) {
+                    if (boosted) {
+                        conductor.playCard('helm');
+                    }
+                    bars.push(run(conductor, stepsPerBar));
+                }
+
+                const harp = (step: ConductorStep) => layer(step, 'helm').notes.flatMap(note => note.pitches);
+                for (let bar = 0; bar < 4; bar++) {
+                    const steps = bars[bar];
+                    expect(layer(steps[1], 'helm').level).toBe(intensity);
+                    const runNotes = steps.slice(stepsPerBar - runLength).map(step => harp(step));
+                    expect(runNotes.every(pitches => pitches.length === 1)).toBe(true);
+                    const pitches = runNotes.flat();
+                    expect(pitches.slice(1).map((pitch, i) => pitch - pitches[i])).toEqual(Array(runLength - 1).fill(1));
+                    expect(harp(bars[bar + 1][0])).toContain(pitches.at(-1)! + 1);
+                }
+            }
+        });
+
         it('holds at the last stage', () => {
             const conductor = new Conductor(score);
             conductor.setStage(20);
