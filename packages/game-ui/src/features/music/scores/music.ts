@@ -2,6 +2,8 @@ import { registerMusic, type MusicChoices } from '../musicRegistry';
 import { orchestraBand } from './bands/orchestraBand';
 import { droneChase } from './songs/droneChase';
 import { firstWords } from './songs/firstWords';
+import { nebulaHunt } from './songs/nebulaHunt';
+import { raisedSword } from './songs/raisedSword';
 import { relayRun } from './songs/relayRun';
 import { spinMatch } from './songs/spinMatch';
 import { station } from './songs/station';
@@ -22,6 +24,8 @@ export const music: { readonly bands: Readonly<Record<string, Band>>; readonly s
         firstWords,
         relayRun,
         droneChase,
+        raisedSword,
+        nebulaHunt,
         sunward,
         spinMatch,
         station,
@@ -38,8 +42,8 @@ export const music: { readonly bands: Readonly<Record<string, Band>>; readonly s
             feverShip: 'relayRun',
             deadWeight: 'firstWords',
             lastShuttleOut: 'relayRun',
-            quietRunning: 'droneChase',
-            quarantineGate: 'relayRun',
+            quietRunning: 'nebulaHunt',
+            quarantineGate: 'raisedSword',
             tollCollectors: 'firstWords',
         },
     },

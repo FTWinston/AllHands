@@ -67,22 +67,6 @@ export const clarinet = defineInstrument({
     release: 0.2,
 });
 
-export const flute = defineInstrument({
-    name: 'Flute',
-    samples: samplesFromFiles(import.meta.glob<string>('./flute/*.ogg', { query: '?inline', import: 'default' })),
-    short: samplesFromFiles(import.meta.glob<string>('./flute/short/*.ogg', { query: '?inline', import: 'default' })),
-    loopFrom: 1,
-    release: 0.2,
-});
-
-export const oboe = defineInstrument({
-    name: 'Oboe',
-    samples: samplesFromFiles(import.meta.glob<string>('./oboe/*.ogg', { query: '?inline', import: 'default' })),
-    short: samplesFromFiles(import.meta.glob<string>('./oboe/short/*.ogg', { query: '?inline', import: 'default' })),
-    loopFrom: 1,
-    release: 0.2,
-});
-
 /** A pipe organ's open stop, recorded by Simon Dalzell of Ivy Audio for VSCO 2, which sounds an octave lower than its keys usually would. */
 export const organ = defineInstrument({
     name: 'Pipe organ',
