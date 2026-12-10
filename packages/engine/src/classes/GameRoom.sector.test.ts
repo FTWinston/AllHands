@@ -207,6 +207,8 @@ describe('GameRoom campaign messages', () => {
     it('each crew member can re-order and sell from only their own deck at a station', async () => {
         const { room, state, ship, clients } = await startGame();
         await leaveStart(room, state, clients);
+        // Selling down a deck that its outfitting card took over its cap may have paid already.
+        const startAntimatter = ship.antimatter;
 
         // Not at a station yet, so ignored.
         const helmOrder = ship.helmState.deck.map(card => card.id);
@@ -229,11 +231,11 @@ describe('GameRoom campaign messages', () => {
         // Tactical can't sell helm's card, but can sell its own.
         const tacticalCount = ship.tacticalState.deck.length;
         await send(room, clients.tactical, 'sellDeckCard', { cardId: ship.helmState.deck[0].id });
-        expect(ship.antimatter).toBe(0);
+        expect(ship.antimatter).toBe(startAntimatter);
 
         await send(room, clients.tactical, 'sellDeckCard', { cardId: ship.tacticalState.deck[0].id });
         expect(ship.tacticalState.deck.length).toBe(tacticalCount - 1);
-        expect(ship.antimatter).toBe(cardSellPrice);
+        expect(ship.antimatter).toBe(startAntimatter + cardSellPrice);
 
         // Helm can sell down to the minimum deck size, and no further.
         const helmSales = helmOrder.length - minDeckSize;
@@ -241,11 +243,11 @@ describe('GameRoom campaign messages', () => {
             await send(room, clients.helm, 'sellDeckCard', { cardId: ship.helmState.deck[0].id });
         }
         expect(ship.helmState.deck.length).toBe(minDeckSize);
-        expect(ship.antimatter).toBe(cardSellPrice * (1 + helmSales));
+        expect(ship.antimatter).toBe(startAntimatter + cardSellPrice * (1 + helmSales));
 
         await send(room, clients.helm, 'sellDeckCard', { cardId: ship.helmState.deck[0].id });
         expect(ship.helmState.deck.length).toBe(minDeckSize);
-        expect(ship.antimatter).toBe(cardSellPrice * (1 + helmSales));
+        expect(ship.antimatter).toBe(startAntimatter + cardSellPrice * (1 + helmSales));
     });
 
     it('sends an order preview only to the crew member who asked for it', async () => {
@@ -693,10 +695,22 @@ describe('GameRoom player ship destruction', () => {
 describe('GameRoom card rewards', () => {
     const shipFor = (client: TestClient, ship: PlayerShip) => (client.state as GameRoom['state']).objects.get(ship.id) as PlayerShip | undefined;
 
+    /** Takes cards out of a deck at its cap (e.g. tactical's starter deck) until it has room for one more. */
+    function makeRoom(system: ReturnType<PlayerShip['getCrewSystem']>) {
+        while (system.deck.length >= system.maxDeckSize) {
+            system.removeDeckCard(system.deck[0].id);
+        }
+    }
+
     it('shows every outfitting card to every screen, and lets each crew member take one of their own, then gives helm Warp Away', async () => {
         const { room, state, ship, shipClient, clients } = await startGame();
         await send(room, clients.tactical, 'dismissMessage');
         expect(state.encounterKind).toBe('outfitting');
+
+        // So that taking a card doesn't leave one to sell before Warp Away comes.
+        for (const role of roles) {
+            makeRoom(ship.getCrewSystem(role));
+        }
 
         for (const client of [shipClient, ...roles.map(role => clients[role])]) {
             await vi.waitFor(() => {
@@ -747,6 +761,8 @@ describe('GameRoom card rewards', () => {
 
         const other = roles.find(role => role !== chooser)!;
         const { role: recipient, card } = ship.salvage[0];
+        // So that taking it doesn't leave a card to sell before the ship can move on.
+        makeRoom(ship.getCrewSystem(recipient));
         const deckSize = ship.getCrewSystem(recipient).deck.length;
         const antimatter = ship.antimatter;
 

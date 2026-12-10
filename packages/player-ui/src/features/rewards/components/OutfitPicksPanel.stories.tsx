@@ -7,8 +7,8 @@ const meta: Meta<typeof Component> = {
     component: Component,
     args: {
         cards: [
-            { id: 701, type: 'burn' },
-            { id: 702, type: 'lockOn' },
+            { id: 701, type: 'zigZag' },
+            { id: 702, type: 'strafe' },
             { id: 703, type: 'sweep' },
         ],
         takeOutfitCard: fn(),
@@ -23,7 +23,7 @@ export const ChooseOne: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getByText(/can't leave until every crew member has chosen/)).toBeInTheDocument();
 
-        await userEvent.click(canvas.getByText('Lock On'));
+        await userEvent.click(canvas.getByText('Strafe'));
         await userEvent.click(canvas.getByRole('button', { name: 'Take' }));
         await expect(args.takeOutfitCard).toHaveBeenCalledWith(702);
     },

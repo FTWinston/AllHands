@@ -9,10 +9,10 @@ const bundles: Snapshot<OutfitBundleInfo>[] = [
     {
         standout: 'tactical',
         cards: [
-            { role: 'helm', card: { id: 1, type: 'burn' } },
+            { role: 'helm', card: { id: 1, type: 'zigZag' } },
             { role: 'tactical', card: { id: 2, type: 'photonicCannon' } },
             { role: 'science', card: { id: 3, type: 'tetryonScan' } },
-            { role: 'engineer', card: { id: 4, type: 'trickleCharge' } },
+            { role: 'engineer', card: { id: 4, type: 'purge' } },
         ],
     },
     {
@@ -21,16 +21,16 @@ const bundles: Snapshot<OutfitBundleInfo>[] = [
             { role: 'helm', card: { id: 5, type: 'sweep' } },
             { role: 'tactical', card: { id: 6, type: 'phaserCannon' } },
             { role: 'science', card: { id: 7, type: 'polaronScan' } },
-            { role: 'engineer', card: { id: 8, type: 'extremeMeasures' } },
+            { role: 'engineer', card: { id: 8, type: 'shunt' } },
         ],
     },
     {
         standout: 'helm',
         cards: [
-            { role: 'helm', card: { id: 9, type: 'lockOn' } },
+            { role: 'helm', card: { id: 9, type: 'slowAndSteady' } },
             { role: 'tactical', card: { id: 10, type: 'highYield' } },
             { role: 'science', card: { id: 11, type: 'passiveScan' } },
-            { role: 'engineer', card: { id: 12, type: 'juryRig' } },
+            { role: 'engineer', card: { id: 12, type: 'reset' } },
         ],
     },
 ];

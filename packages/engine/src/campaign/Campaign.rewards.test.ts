@@ -11,9 +11,25 @@ import type { PlayerShip } from 'src/state/PlayerShip';
 
 const rooms = setupGameRoom();
 
+/** Starts a campaign with room in every crew member's deck, so that gaining a card doesn't leave one to sell unless a test fills a deck itself. */
 function createCampaign(shipCount = 1, seed = 11) {
     const state = rooms.createState(seededRandom(seed));
-    return { state, ...startCampaign(state, shipCount) };
+    const created = startCampaign(state, shipCount);
+
+    for (const ship of created.ships) {
+        for (const role of crewRoleNames) {
+            makeRoom(ship.getCrewSystem(role));
+        }
+    }
+
+    return { state, ...created };
+}
+
+/** Takes cards out of a deck at its cap (e.g. tactical's starter deck) until it has room for one more. */
+function makeRoom(system: ReturnType<PlayerShip['getCrewSystem']>) {
+    while (system.deck.length >= system.maxDeckSize) {
+        system.removeDeckCard(system.deck[0].id);
+    }
 }
 
 function hasWarpCard(ship: PlayerShip) {
@@ -123,7 +139,7 @@ describe('Deck cap', () => {
         campaign.dismissMessage();
         expect(campaign.devLoadEncounter('skirmish')).toBe(true);
         const helm = fillDeck(ship, 'helm');
-        helm.addDeckCard(new CardState(ship.getCardId(), 'burn'));
+        helm.addDeckCard(new CardState(ship.getCardId(), 'sweep'));
 
         expect(campaign.sellDeckCard(ship, helm, helm.deck[0].id)).toBe(false);
         expect(helm.excessDeckCards).toBe(1);
