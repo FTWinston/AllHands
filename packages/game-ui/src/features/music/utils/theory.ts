@@ -1,3 +1,4 @@
+import type { Instrument } from '../types/Instrument';
 import type { Chord, Key } from '../types/ValidScore';
 
 export const scales = {
@@ -42,6 +43,47 @@ export function shiftInKey(key: Key, midi: number, steps: number) {
     }
     const octave = Math.floor((midi - 48 - key.tonic - key.scale[index]) / 12);
     return keyNote(key, octave * 7 + index + steps);
+}
+
+/**
+ * How far past an instrument's range its notes may go. Its recordings are about a third apart,
+ * so a note two semitones past the last one is stretched no further than the notes between them are.
+ */
+export const rangeStretch = 2;
+
+const ranges = new WeakMap<Instrument, { readonly low: number; readonly high: number } | null>();
+
+/** An instrument's range, in MIDI notes: its own `range`, or from its lowest recording to its highest. Null for drums. */
+export function instrumentRange(instrument: Instrument) {
+    if (!ranges.has(instrument)) {
+        const notes = (instrument.range ?? Object.keys(instrument.samples ?? {}))
+            .map(noteNameToMidi)
+            .filter((note): note is number => note !== null);
+        ranges.set(instrument, notes.length ? { low: Math.min(...notes), high: Math.max(...notes) } : null);
+    }
+    return ranges.get(instrument)!;
+}
+
+/**
+ * How many semitones (a whole number of octaves) to move some notes that play together, as an arranger would, so they're within the instrument's range,
+ * give or take `rangeStretch`: down if any is too high, or up if any is too low, as long as that doesn't take any of them out the other side.
+ * Their shape stays the same, as they all move together.
+ */
+export function octaveFold(instrument: Instrument | null, notes: readonly number[]) {
+    const range = instrument && instrumentRange(instrument);
+    if (!range || !notes.length) {
+        return 0;
+    }
+    const high = Math.max(...notes);
+    const low = Math.min(...notes);
+    let shift = 0;
+    while (high + shift > range.high + rangeStretch && low + shift - 12 >= range.low - rangeStretch) {
+        shift -= 12;
+    }
+    while (low + shift < range.low - rangeStretch && high + shift + 12 <= range.high + rangeStretch) {
+        shift += 12;
+    }
+    return shift;
 }
 
 export function midiToFrequency(midi: number) {

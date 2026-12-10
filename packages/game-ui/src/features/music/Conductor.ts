@@ -1,5 +1,5 @@
 import { layerIds, type DrumSound, type LayerId } from './types/Score';
-import { chordNote, noteNameToMidi, shiftInKey } from './utils/theory';
+import { chordNote, noteNameToMidi, octaveFold, shiftInKey } from './utils/theory';
 import type { Chord, GridEvent, Key, Score, ValidLayer, ValidRow, ValidSection } from './types/ValidScore';
 
 /*
@@ -34,6 +34,11 @@ export const damageEffects = [
 /** The strongest of `damageEffects` that a layer's damage, in percent, has passed. */
 export function damageEffect(damage: number) {
     return [...damageEffects].reverse().find(effect => damage > effect.above) ?? null;
+}
+
+/** The notes of the chord that a row plays, as numbers, before `octaveFold` moves them. */
+function rowChordNotes(key: Key, chord: Chord, row: ValidRow, octaveShift: number) {
+    return row.events.filter(event => /^\d$/.test(event.symbol)).map(event => chordNote(key, chord, Number(event.symbol) - 1) + octaveShift);
 }
 
 /** Velocities of drum hits: `o` soft, `x`, `X` accented. */
@@ -552,9 +557,12 @@ export class Conductor {
             melodyPitch = (row.harmony ? shiftInKey(key, melodyNote, row.harmony) : melodyNote) + octaveShift;
         }
 
-        // A named note plays as written, moved only by the row's octave; a number is a note of the chord.
+        // A named note plays as written, moved only by the row's octave; a number is a note of the chord,
+        // which, with the rest of its row's chord notes, moves an octave if the chord would take them out of the instrument's range.
         const namedPitch = noteNameToMidi(symbol);
-        const pitch = melodyPitch ?? (namedPitch !== null ? namedPitch + 12 * row.octave : chordNote(key, chord, Number(symbol) - 1) + octaveShift);
+        const pitch = melodyPitch ?? (namedPitch !== null
+            ? namedPitch + 12 * row.octave
+            : chordNote(key, chord, Number(symbol) - 1) + octaveShift + octaveFold(layer.instrument, rowChordNotes(key, chord, row, octaveShift)));
         return [{ offset: 0, length: event.length, velocity: row.velocity, pitches: [pitch], level }];
     }
 
@@ -564,13 +572,15 @@ export class Conductor {
         const octaveShift = 12 * layer.octave;
         const notes: ConductorNote[] = [];
         const count = layer.voice === 'drums' ? 8 : 4;
+        const offsets = [0, 2, 4, 7];
+        const fold = octaveFold(layer.instrument, offsets.map(offset => chordNote(key, chord, offset) + octaveShift));
 
         for (let i = 0; i < count; i++) {
             const offset = i / 2;
             if (layer.voice === 'drums') {
                 notes.push({ offset, length: 0.5, velocity: 0.3 + i * 0.08, pitches: [], level, drum: 'snare', semitones: 0 });
             } else {
-                const pitch = chordNote(key, chord, [0, 2, 4, 7][i]) + octaveShift;
+                const pitch = chordNote(key, chord, offsets[i]) + octaveShift + fold;
                 notes.push({ offset, length: 0.5, velocity: 0.6, pitches: [pitch], level: Math.max(level, 3) });
             }
         }

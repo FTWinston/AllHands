@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Conductor, damageEffect, damageEffects, stepsPerBar, type ConductorStep, type LayerStep } from './Conductor';
 import { getBand, getSong } from './musicRegistry';
-import { registerGameMusic } from './scores/music';
+import { music, registerGameMusic } from './scores/music';
 import { defineSong, layerIds, type LayerId } from './types/Score';
+import { instrumentRange, rangeStretch } from './utils/theory';
 import { validateScore } from './utils/validateScore';
 import type { Score } from './types/ValidScore';
 
@@ -515,6 +516,60 @@ describe('Conductor', () => {
             conductor.setPaused(false);
             expect(conductor.step().finished).toBe(true);
             expect(conductor.finished).toBe(true);
+        });
+    });
+
+    describe('range', () => {
+        it('plays a row an octave down over a chord that would take it past its instrument\'s range, keeping its shape', () => {
+            // Spin Match's top violin row, the chord an octave up, over G (in A minor) would reach D7, past the violins' D6.
+            const spinMatch = scoreFor('spinMatch');
+            const conductor = new Conductor(spinMatch, { buildUp: false });
+            conductor.setStage(3);
+            setAll(conductor, 7);
+            const steps = run(conductor, 8 * stepsPerBar);
+            const science = steps.flatMap(step => layer(step, 'science').notes.flatMap(note => note.pitches));
+            expect(Math.max(...science)).toBeLessThanOrEqual(86 + rangeStretch);
+        });
+
+        it('keeps every song\'s notes within its instruments\' ranges, at every stage and intensity, with card flourishes and the outro', () => {
+            const outOfRange: string[] = [];
+            for (const songId of Object.keys(music.songs)) {
+                const song = scoreFor(songId);
+                const instruments = new Map(song.layers.map(layer => [layer.id as string, layer.instrument]));
+                instruments.set('melody', song.melody?.instrument ?? null);
+                const check = (step: ConductorStep, where: string) => {
+                    const parts = [...step.layers.map(part => [part.id as string, part.notes] as const), ['melody', step.melody] as const];
+                    for (const [id, notes] of parts) {
+                        const instrument = instruments.get(id);
+                        const range = instrument && instrumentRange(instrument);
+                        for (const pitch of range ? notes.flatMap(note => note.pitches) : []) {
+                            if (pitch > range!.high + rangeStretch || pitch < range!.low - rangeStretch) {
+                                outOfRange.push(`${songId} ${id} ${pitch} ${where}`);
+                            }
+                        }
+                    }
+                };
+                for (let stage = 0; stage < song.stages.length; stage++) {
+                    for (let power = 1; power <= 5; power++) {
+                        const conductor = new Conductor(song, { buildUp: false });
+                        conductor.setStage(stage);
+                        setAll(conductor, power);
+                        for (let bar = 0; bar < 8; bar++) {
+                            if (bar % 2 === 1) {
+                                for (const id of ['helm', 'tactical', 'science', 'engineer'] as const) {
+                                    conductor.playCard(id);
+                                }
+                            }
+                            run(conductor, stepsPerBar).forEach(step => check(step, `at stage ${stage}, power ${power}`));
+                        }
+                        if (stage === song.stages.length - 1) {
+                            conductor.end('success');
+                            run(conductor, 6 * stepsPerBar).forEach(step => check(step, `in the outro, power ${power}`));
+                        }
+                    }
+                }
+            }
+            expect(outOfRange).toEqual([]);
         });
     });
 

@@ -20,6 +20,11 @@ export interface Instrument {
     readonly tuning?: Readonly<Record<string, number>>;
     /** For sustained instruments: each recording loops from this many seconds in to its end, so a note lasts as long as it's held. Others ring out. */
     readonly loopFrom?: number;
+    /**
+     * The lowest and highest notes it plays well, e.g. `['C2', 'D4']`, if that's not from its lowest recording to its highest.
+     * The conductor keeps the notes of a layer's patterns within this (see `octaveFold`).
+     */
+    readonly range?: readonly [string, string];
     /** Seconds a held note takes to fade away once it ends. Defaults to 0.25. */
     readonly release?: number;
 }

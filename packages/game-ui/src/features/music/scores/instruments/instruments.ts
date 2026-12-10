@@ -26,6 +26,7 @@ export const trumpet = defineInstrument({
 export const harp = defineInstrument({
     name: 'Harp',
     samples: samplesFromFiles(import.meta.glob<string>('./harp/*.ogg', { query: '?inline', import: 'default' })),
+    tuning: { A6: -15 },
 });
 
 export const timpani = defineInstrument({
@@ -33,6 +34,8 @@ export const timpani = defineInstrument({
     samples: samplesFromFiles(import.meta.glob<string>('./timpani/*.ogg', { query: '?inline', import: 'default' })),
     // Each drum is named for the nearest note to its principal tone, measured from the recording.
     tuning: { F2: 43, B2: -14, D3: -46, E3: 43, G3: -45 },
+    // A drum's pitch can be stretched further than a held note's without sounding wrong: the bands play these from C2 to D4.
+    range: ['C2', 'D4'],
 });
 
 export const trombone = defineInstrument({

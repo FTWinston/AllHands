@@ -36,15 +36,15 @@ export const relayRun = defineSong({
             // Rising a step a chord, C, D, E minor, then the lift to A.
             chords: 'C D Em A',
             melody: [
-                '| E5--- ---- G5--- ---- | F#5--- ---- A5--- ---- |',
-                '| G5--- ---- E5--- B4--- | C#5--- ---- E5--- A5--- |',
+                '| E5--- ---- G5--- ---- | F#5--- ---- D5--- F#5--- |',
+                '| G5--- ---- E5--- B4--- | C#5--- ---- E5--- ---- |',
             ],
         },
         {
             chords: 'Em C A D',
             melody: [
                 '| B4--- ---- E5--- G5--- | G5--- ---- E5--- C5--- |',
-                '| C#5--- ---- E5--- A5--- | F#5--- ---- D5--- A4--- |',
+                '| A4--- ---- C#5--- E5--- | F#5--- ---- D5--- A4--- |',
             ],
         },
     ],
@@ -52,7 +52,7 @@ export const relayRun = defineSong({
     // C and D, then E major.
     outro: {
         chords: 'C D E',
-        melody: ['| E5--- ---- G5--- ---- | F#5--- ---- A5--- ---- | G#5--- ---- ---- ---- |'],
+        melody: ['| E5--- ---- G5--- ---- | F#5--- ---- D5--- F#5--- | E5--- ---- ---- ---- |'],
     },
 
     // The violins, trumpet and trombones play only this song's patterns (keeping the band's end rows); the harp and timpani play the band's.

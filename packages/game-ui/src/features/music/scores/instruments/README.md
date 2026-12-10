@@ -40,11 +40,13 @@ The files keep each note's natural attack. The player measures how far in each n
 
 A flute and an oboe were made the same way (from `Woodwinds/Flute/susvib` and `Woodwinds/Oboe/Vib`), and removed once no song played them.
 
+Each instrument plays its patterns within its range: from its lowest recording to its highest, or its own `range` (the timpani's is wider, as a drum stretches well), give or take two semitones, as the recordings are about a third apart. Where a chord would take a row past that, the conductor plays the row an octave down (or up) over that chord, as a whole (`octaveFold`). Notes written by name, and melodies, aren't moved, so they're written within it, as a test checks for every song.
+
 ## Making them
 
 `packages/game-ui/scripts/music-samples/prepareSamples.mjs` does all of the above for a folder of a sample library's WAVs, encoding them in Playwright's headless Chromium (`ogg.mjs` writes the Ogg pages).
 It measures each note's pitch, and says how far each is from where it should be, and how it decodes.
-Its measurement can lose track of high, short notes: for the harp's top notes, it put all but F6 in the wrong octave, and A6 and B6 on the wrong note. So they were named with `--names` and checked another way (the peaks of each one's spectrum). A6 is about 15 cents flat, and left so; F7 was about 30 cents flat, and retuned with `--tune`, which works when the measurement has the right note in the wrong octave, as it did there.
+Its measurement can lose track of high, short notes: for the harp's top notes, it put all but F6 in the wrong octave, and A6 and B6 on the wrong note. So they were named with `--names` and checked another way (the peaks of each one's spectrum). A6 is about 15 cents flat, which its `tuning` corrects; F7 was about 30 cents flat, and retuned with `--tune`, which works when the measurement has the right note in the wrong octave, as it did there.
 It was written for the organ, after the others were made, which were done the same way; the organ was made, from the repository root, with:
 
 ```
