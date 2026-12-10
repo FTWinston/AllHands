@@ -104,6 +104,21 @@ export const AtStation: Story = {
 export const AtFirstOutfittingStation: Story = {
     args: {
         atStation: true,
+        canSell: false,
+    },
+    play: async ({ canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        await expect(await page.findByText(/Cards can be sold at later stations/)).toBeInTheDocument();
+
+        await userEvent.click(page.getByText('Phaser Cannon'));
+        await expect(page.queryAllByRole('button', { name: 'Sell for 10 antimatter' })).toHaveLength(0);
+    },
+};
+
+export const AtStationMinimumDeck: Story = {
+    args: {
+        atStation: true,
+        canSell: true,
         cards: createDeck(tacticalCards.slice(0, 6)),
     },
     play: async ({ canvasElement }) => {

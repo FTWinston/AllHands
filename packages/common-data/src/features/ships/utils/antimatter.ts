@@ -31,6 +31,9 @@ export const cardSellPrice = 10;
 /** Selling a card isn't allowed if it would leave a crew member's deck with fewer cards than this. */
 export const minDeckSize = 6;
 
+/** The most cards a crew system's deck can hold, unless its ship design says otherwise (see `SystemSetupInfo.maxDeckSize`). */
+export const defaultMaxDeckSize = 12;
+
 /** Whether a card can be sold from a deck of the given size without taking it below `minDeckSize`. */
 export function canSellFromDeck(deckSize: number): boolean {
     return deckSize > minDeckSize;

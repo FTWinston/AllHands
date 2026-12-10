@@ -5,6 +5,8 @@ import { crewRoleNames, type CrewRoleName, ownEngineerClientRole, ownHelmClientR
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { PlayerShipInfo, PlayerShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getContactLabel } from 'src/utils/contactLabels';
+import { OutfitBundleState, RoleCardState, SalvageCardState } from './CardRewardState';
+import { CardState } from './CardState';
 import { CommsState } from './CommsState';
 import { CrewState } from './CrewState';
 import { GameObject } from './GameObject';
