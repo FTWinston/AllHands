@@ -299,6 +299,22 @@ describe('Outfitting', () => {
         expect(state.phase).toBe('map');
     });
 
+    it('doesn\'t let cards be sold at the first sector\'s outfitting station, but they can still be re-ordered, and a deck over its cap sold down', () => {
+        const { state, campaign, ships: [ship] } = createCampaign();
+        campaign.dismissMessage();
+        expect(state.encounterKind).toBe('outfitting');
+        const tactical = ship.tacticalState;
+
+        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(false);
+        expect(campaign.moveDeckCard(ship, tactical, tactical.deck[0].id, 2)).toBe(true);
+
+        fillDeck(ship);
+        tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserCannon'));
+        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
+        expect(tactical.excessDeckCards).toBe(0);
+        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(false);
+    });
+
     /** Plays through the first sector with dev auto win, settling every reward, then docks at the second sector's outfitting station. */
     function reachSecondSector() {
         const created = createCampaign();
@@ -378,6 +394,15 @@ describe('Outfitting', () => {
         // Unless a deck went over its cap.
         expect(hasWarpCard(ship)).toBe(!ship.hasUnsettledRewards);
         expect(campaign.voteBundle(ship, 'engineer', 1)).toBe(false);
+    });
+
+    it('lets cards be sold at later sectors\' outfitting stations', () => {
+        const { campaign, ships: [ship] } = reachSecondSector();
+        const tactical = ship.tacticalState;
+        const antimatter = ship.antimatter;
+
+        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
+        expect(ship.antimatter).toBe(antimatter + cardSellPrice);
     });
 
     it('repairs the ship', () => {

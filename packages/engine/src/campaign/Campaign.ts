@@ -1,5 +1,5 @@
 import { bundleVotesNeeded } from 'common-data/features/cards/utils/cardRewardCounts';
-import { getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
+import { canSellAtStation, getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
 import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { canSellFromDeck, cardSellPrice, getAntimatterReward, getOrderPrice, getShopCardPrice } from 'common-data/features/ships/utils/antimatter';
 import { getPlayerShips } from 'src/utils/shipQueries';
@@ -233,11 +233,12 @@ export class Campaign {
     }
 
     /**
-     * A crew member sells one of their deck cards for antimatter, at a station, unless that would leave their deck too small.
-     * A crew member whose deck is over its cap can also sell cards on the map, to make room.
+     * A crew member sells one of their deck cards for antimatter, at a station other than the first sector's outfitting station (see `canSellAtStation`),
+     * unless that would leave their deck too small. A crew member whose deck is over its cap can also sell cards there or on the map, to make room.
      */
     sellDeckCard(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
-        const canSellHere = this.isAtStation || (this.state.phase === 'map' && system.excessDeckCards > 0);
+        const canSellHere = (this.isAtStation && canSellAtStation(this.state.encounterKind, this.sectorIndex))
+            || (system.excessDeckCards > 0 && (this.isAtStation || this.state.phase === 'map'));
         if (!canSellHere || !canSellFromDeck(system.deck.length)) {
             return false;
         }

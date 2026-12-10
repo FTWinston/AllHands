@@ -10,6 +10,7 @@ function createDeckView(atStation: boolean): DeckViewModel {
         isOpen: false,
         setOpen: fn(),
         atStation,
+        canSell: atStation,
         moveCard: fn(),
         sellCard: fn(),
     };

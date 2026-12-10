@@ -26,6 +26,15 @@ export function isShopStationKind(kind: SectorNodeKind | null | undefined): kind
     return (shopStationKinds as readonly (SectorNodeKind | null | undefined)[]).includes(kind);
 }
 
+/**
+ * Whether crew can sell cards from their decks at the given kind of node, in the given sector (0 for the first): at any station
+ * but the first sector's outfitting station, where the crew are only just setting out with their starter decks.
+ * A deck over its cap can be sold down anywhere outside of a fight, though (see `Campaign.sellDeckCard`).
+ */
+export function canSellAtStation(kind: SectorNodeKind | null | undefined, sectorIndex: number): boolean {
+    return isStationKind(kind) && !(kind === 'outfitting' && sectorIndex === 0);
+}
+
 /** The crew member a station's shop sells cards to, or null if it isn't a shop station. */
 export function getShopRole(kind: SectorNodeKind | null | undefined): CrewRoleName | null {
     return isShopStationKind(kind) ? shopStationRoles[kind] : null;
