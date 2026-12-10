@@ -1,13 +1,20 @@
 import { GameObjectInfo, RelationshipViewer } from 'common-data/features/space/types/GameObjectInfo';
 import { getDisplayRelationship } from 'common-data/features/space/utils/getDisplayRelationship';
 import { interpolatePosition } from 'common-data/features/space/utils/interpolate';
+import { tacticalReticleReach } from './drawTargetReticles';
 import { getColors } from './relationshipColors';
 
 /** A contact's label by object id (see `PlayerShipInfo.contactLabels`). */
 export type ContactLabels = Readonly<Partial<Record<string, string>>>;
 
-/** How far from a contact's centre its label is drawn, in world units: clear of the ship's drawing, below and to the right. */
-const labelOffset = { x: 1.15, y: 0.95 };
+/** How far below a contact's centre its label is drawn, in world units: clear of the ship's drawing. */
+const labelOffsetY = 0.95;
+
+/**
+ * How far from a contact's centre its label starts, to the right: just clear of tactical's reticle (see `tacticalReticleReach`), should it be targeted,
+ * leaving a few pixels between them past the label's plate.
+ */
+export const contactLabelOffsetX = { world: tacticalReticleReach.world, pixels: tacticalReticleReach.pixels + 6 } as const;
 
 const fontSize = 14;
 const backgroundColor = 'rgba(2, 7, 12, 0.75)';
@@ -37,8 +44,8 @@ export function drawContactLabels(
         }
 
         const position = interpolatePosition(object.motion, time);
-        const x = position.x + labelOffset.x;
-        const y = position.y + labelOffset.y;
+        const x = position.x + contactLabelOffsetX.world + contactLabelOffsetX.pixels * pixelSize;
+        const y = position.y + labelOffsetY;
         const width = ctx.measureText(label.toUpperCase()).width;
 
         ctx.fillStyle = backgroundColor;

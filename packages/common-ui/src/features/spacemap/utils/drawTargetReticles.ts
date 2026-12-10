@@ -28,6 +28,15 @@ const edgeWidth = 1.5;
 const lineWidth = 2.5;
 const edgeColor = 'rgba(2, 7, 12, 0.8)';
 
+/** How slightly tactical's reticle breathes in and out, in world units. */
+const tacticalBreath = 0.04;
+
+/**
+ * How far out from an object's centre tactical's reticle reaches at most, so labels beside an object can be kept clear of it:
+ * this many world units, then this many pixels for the thickness of its line.
+ */
+export const tacticalReticleReach = { world: tacticalRadius + tacticalBreath, pixels: lineWidth / 2 + edgeWidth } as const;
+
 /** Draw a path twice: first wider and dark, then in its colour. */
 function strokeWithEdge(ctx: CanvasRenderingContext2D, color: string, pixelSize: number) {
     ctx.strokeStyle = edgeColor;
@@ -41,7 +50,7 @@ function strokeWithEdge(ctx: CanvasRenderingContext2D, color: string, pixelSize:
 /** Tactical's reticle: four corner brackets, as of a gun sight. The context should be at the object's position. */
 export function drawTacticalReticle(ctx: CanvasRenderingContext2D, time: number, pixelSize: number) {
     // Breathes slightly, so that it reads as live.
-    const radius = tacticalRadius + Math.sin(time / 250) * 0.04;
+    const radius = tacticalRadius + Math.sin(time / 250) * tacticalBreath;
 
     ctx.beginPath();
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {

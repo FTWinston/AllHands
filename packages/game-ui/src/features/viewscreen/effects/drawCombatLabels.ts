@@ -1,5 +1,6 @@
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
+import { contactLabelOffsetX } from 'common-ui/features/spacemap/utils/drawContactLabels';
 import { getColors } from 'common-ui/features/spacemap/utils/relationshipColors';
 import { getWeaponVisual } from 'common-ui/features/spacemap/utils/weaponVisuals';
 import { ObjectTracker } from './objectTracker';
@@ -17,7 +18,8 @@ const damageColor = '#ff5a4a';
 const tagOffset = { x: 1.6, y: -1.5 };
 const tagSpacing = 22;
 
-const nameOffset = { x: 1.35, y: 1.15 };
+/** A ship's name starts in line with its contact label above it (see `drawContactLabels`), so clear of tactical's reticle too. */
+const nameOffset = { x: contactLabelOffsetX.world, y: 1.15 };
 
 const backgroundColor = '#02070c';
 
@@ -25,20 +27,22 @@ const backgroundColor = '#02070c';
 export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number) {
     const transform = ctx.getTransform();
 
-    const draw = (x: number, y: number, text: string, color: string, alpha: number, size: number, stackIndex = 0) => {
+    /** `x` and `y` are in world units, and `offsetX` is then in pixels. */
+    const draw = (x: number, y: number, text: string, color: string, alpha: number, size: number, stackIndex = 0, offsetX = 0) => {
         if (alpha <= 0) {
             return;
         }
 
         const point = transform.transformPoint({ x, y });
+        const screenX = point.x + offsetX;
         const screenY = point.y - stackIndex * tagSpacing;
 
         ctx.globalAlpha = Math.min(1, alpha);
         ctx.font = `${size}px "Share Tech Mono", monospace`;
         ctx.fillStyle = backgroundColor;
-        ctx.fillRect(point.x - 3, screenY - size * 0.7, ctx.measureText(text).width + 6, size * 1.4);
+        ctx.fillRect(screenX - 3, screenY - size * 0.7, ctx.measureText(text).width + 6, size * 1.4);
         ctx.fillStyle = color;
-        ctx.fillText(text, point.x, screenY);
+        ctx.fillText(text, screenX, screenY);
     };
 
     ctx.save();
@@ -49,7 +53,7 @@ export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonl
     for (const tracked of tracker.values()) {
         if (tracked.isPresent && tracked.isShip) {
             // Below the contact's label (see `drawContactLabels`), which sits just above this.
-            draw(tracked.x + nameOffset.x, tracked.y + nameOffset.y, tracked.name.toUpperCase(), getColors(tracked.relationship)[1], 0.75, 13, -0.8);
+            draw(tracked.x + nameOffset.x, tracked.y + nameOffset.y, tracked.name.toUpperCase(), getColors(tracked.relationship)[1], 0.75, 13, -0.8, contactLabelOffsetX.pixels);
         }
     }
 
