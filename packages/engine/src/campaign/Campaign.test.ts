@@ -467,8 +467,7 @@ describe('Campaign antimatter rewards', () => {
     it('awards more for elite encounters, accumulating across a sector', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         leaveSectorStart(campaign);
-        // Selling down a deck that a gained card took over its cap pays too, so count from what that's paid.
-        let expected = ship.antimatter;
+        let expected = 0;
         let elitesVisited = 0;
 
         while (state.phase === 'map') {
@@ -484,9 +483,7 @@ describe('Campaign antimatter rewards', () => {
             expect(ship.antimatter).toBe(expected);
 
             campaign.warpAway(ship);
-            const beforeSettling = ship.antimatter;
             settleRewards(campaign);
-            expected += ship.antimatter - beforeSettling;
             expect(state.encounterKind).toBeNull();
         }
 

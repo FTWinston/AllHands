@@ -1,5 +1,6 @@
 import { useRoomState, type Snapshot } from '@colyseus/react';
 import { isStationKind } from 'common-data/features/sectors/utils/isStationKind';
+import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { FieldInfo } from 'common-data/features/space/types/FieldInfo';
 import { FactionRelationshipMap, GameObjectInfo, PlayerShipInfo, RelationshipViewer, ShipInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Screen } from 'common-ui/components/Screen';

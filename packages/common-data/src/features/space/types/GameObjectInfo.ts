@@ -336,6 +336,24 @@ export interface PlayerShipInfo extends ShipInfo {
 
     /** The id of the ship that science is scanning, or empty. Synced to the ship's game client and helm, which can't see science's own state. */
     scienceTargetId?: string;
+
+    /** Cards salvaged after a successful fight, one for each of three crew members, until one is taken or they're scrapped. Synced to the ship's game client and crew. */
+    salvage: IArray<SalvageCardInfo>;
+
+    /** The crew member who chooses which salvaged card the ship takes, while there's salvage, otherwise empty. Synced like `salvage`. */
+    salvageChooser: CrewRoleName | '';
+
+    /** Whether the chooser is holding the salvage out of the way, so the viewscreen can show the sector map behind it. Synced to the ship's game client. */
+    salvageHidden: boolean;
+
+    /** Bundles offered at an outfitting station after the first sector, until the crew agree on one. Synced like `salvage`. */
+    outfitBundles: IArray<OutfitBundleInfo>;
+
+    /** The index into `outfitBundles` that each crew member has voted for, keyed by their role. Synced like `salvage`. */
+    bundleVotes: IMap<string, number>;
+
+    /** The cards offered at the first sector's outfitting station, for each crew member to choose one of their own, until they have. Synced like `salvage`. */
+    outfitPicks: IArray<RoleCardInfo>;
 }
 
 export interface SystemSetupInfo {
@@ -344,6 +362,8 @@ export interface SystemSetupInfo {
     maxPowerLevel: number;
     /** Which side of the ship a crew system is on, if not where it usually is (see `defaultSystemSides`). The hull and reactor are on no side. */
     side?: SystemSide;
+    /** The most cards a crew system's deck can hold, which also caps its health. Defaults to `defaultMaxDeckSize`. */
+    maxDeckSize?: number;
 }
 
 export interface NonCrewSystemSetupInfo extends SystemSetupInfo {

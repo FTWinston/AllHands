@@ -33,9 +33,9 @@ const meta: Meta<typeof Component> = {
     args: {
         chooser: 'science',
         cards: [
-            { role: 'helm', card: { id: 401, type: 'zigZag' }, deckSize: 9, maxDeckSize: 12 },
+            { role: 'helm', card: { id: 401, type: 'burn' }, deckSize: 9, maxDeckSize: 12 },
             { role: 'tactical', card: { id: 402, type: 'quantumTorpedo' }, deckSize: 12, maxDeckSize: 12 },
-            { role: 'engineer', card: { id: 403, type: 'purge' }, deckSize: 8, maxDeckSize: 12 },
+            { role: 'engineer', card: { id: 403, type: 'trickleCharge' }, deckSize: 8, maxDeckSize: 12 },
         ],
     },
 };
