@@ -4,7 +4,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
-import { createContext, useState, useContext, PropsWithChildren, useRef, useCallback } from 'react';
+import { createContext, useState, useContext, PropsWithChildren, RefObject, useRef, useCallback } from 'react';
 import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
 
@@ -175,7 +175,8 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         setIsOverDisabledTarget(!!event.over && event.over.disabled);
 
         if (isValid && event.over?.rect) {
-            const rect = event.over.rect;
+            const arrowTarget = (event.over.data.current?.arrowTargetRef as RefObject<Element | null> | undefined)?.current;
+            const rect = arrowTarget?.getBoundingClientRect() ?? event.over.rect;
             setOverTargetCenter({ x: rect.left + rect.width / 2, y: rect.top + 2 * rect.height / 3 });
         } else {
             setOverTargetCenter(null);
