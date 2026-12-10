@@ -24,7 +24,6 @@ export const cards = defineCards({
     },
     phaserStrip: {
         targetType: 'weapon-slot',
-        rarity: 'rare',
         system: 'tactical',
         traits: ['energyWeapon'],
         parameters: {
@@ -64,7 +63,6 @@ export const cards = defineCards({
     },
     quantumTorpedo: {
         targetType: 'weapon-slot',
-        rarity: 'uncommon',
         system: 'tactical',
         traits: ['torpedoWeapon'],
         parameters: {

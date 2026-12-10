@@ -58,7 +58,6 @@ export const cards = defineCards({
     },
     extendShields: {
         targetType: 'no-target',
-        rarity: 'uncommon',
         system: 'engineer',
         parameters: { cost: 3, duration: extendedShieldsDuration / 1000, range: extendedShieldsRange },
     },
@@ -131,7 +130,6 @@ export const cards = defineCards({
     },
     shunt: {
         targetType: 'system',
-        rarity: 'rare',
         system: 'engineer',
         parameters: { cost: 3 },
     },
