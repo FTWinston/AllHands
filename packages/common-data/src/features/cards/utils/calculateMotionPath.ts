@@ -1,6 +1,6 @@
 import { Position } from '../../space/types/Position';
 import { Vector2D } from '../../space/types/Vector2D';
-import { clampAngle, determineAngle, distance, getAnglesBetween, getTurnBetween, getVectorsBetween, perpendicular, unit } from '../../space/utils/vectors';
+import { clampAngle, determineAngle, distance, getTurnBetween, perpendicular, unit } from '../../space/utils/vectors';
 import { CardMotionPath, LocationTargetCardDefinition } from '../types/CardDefinition';
 import { calculateFacingAngle } from './calculateFacingAngle';
 
@@ -328,42 +328,15 @@ function planRoute(
         return { points: planZigZag(start, path, target, totalDistance, startAngle, endAngle, cardDefinition.turnDirection), rotateTo };
     }
 
-    return { points: planStraight(start, cardDefinition, target, totalDistance, startAngle, endAngle), rotateTo };
+    return { points: planStraight(start, target, totalDistance, startAngle, endAngle), rotateTo };
 }
 
-/** A straight line to the target, or a line with fixed lateral offsets at evenly spaced steps along it. */
-function planStraight(
-    start: Position,
-    cardDefinition: LocationTargetCardDefinition,
-    target: Vector2D,
-    totalDistance: number,
-    startAngle: number,
-    endAngle: number
-): RoutePoint[] {
-    const offsets = cardDefinition.perpendicularPositionOffsets ?? [];
-    const stepCount = offsets.length;
-    const points: RoutePoint[] = [{ x: start.x, y: start.y, angle: startAngle, travelled: 0 }];
-
-    if (stepCount > 0) {
-        const stepAngles = getAnglesBetween(startAngle, endAngle, stepCount, cardDefinition.turnDirection);
-        const stepLocations = getVectorsBetween(start, target, stepCount);
-        const perpendicularUnit = perpendicular(unit(start, target));
-
-        for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
-            // Offsets are scaled by total distance.
-            const offset = offsets[stepIndex] * totalDistance;
-
-            points.push({
-                x: stepLocations[stepIndex].x + perpendicularUnit.x * offset,
-                y: stepLocations[stepIndex].y + perpendicularUnit.y * offset,
-                angle: stepAngles[stepIndex],
-                travelled: totalDistance * (stepIndex + 1) / (stepCount + 1),
-            });
-        }
-    }
-
-    points.push({ x: target.x, y: target.y, angle: endAngle, travelled: totalDistance });
-    return points;
+/** A straight line to the target. */
+function planStraight(start: Position, target: Vector2D, totalDistance: number, startAngle: number, endAngle: number): RoutePoint[] {
+    return [
+        { x: start.x, y: start.y, angle: startAngle, travelled: 0 },
+        { x: target.x, y: target.y, angle: endAngle, travelled: totalDistance },
+    ];
 }
 
 /**

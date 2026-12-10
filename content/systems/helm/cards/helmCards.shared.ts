@@ -181,8 +181,9 @@ export const cards = defineCards({
         // minMomentum: the levels of Momentum it needs, to be played; distancePerMomentum: how far the ship slides for each level of Momentum it spends; evasionPerMomentum: extra evasion, while it does, for each level spent
         parameters: { cost: 2, evasion: 0, minMomentum: 1, distancePerMomentum: 1.5, evasionPerMomentum: 8 },
     },
-    evasivePattern: {
-        targetType: 'no-target',
+    evasiveManeuvers: {
+        targetType: 'choice',
+        rarity: 'common',
         system: 'helm',
         cards: ['patternAlpha', 'patternBeta', 'patternGamma'],
         // The same as its options have: the evasion of a maneuver is read from the card that was played, which is this one

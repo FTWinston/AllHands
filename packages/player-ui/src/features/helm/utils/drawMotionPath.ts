@@ -113,10 +113,6 @@ export function drawMotionPath(
     // Paths are sampled densely to be smooth, so only mark the facing every so often, and at the end.
     let lastMarked: MotionPathKeyframe = keyframes[0];
     for (let i = 1; i < keyframes.length; i++) {
-        if (i % arrowheadEvery !== 0 && i !== keyframes.length - 1) {
-            continue;
-        }
-
         const keyframe = keyframes[i];
         const isEnd = i === keyframes.length - 1;
         const movedSinceMark = distance(lastMarked, keyframe);
