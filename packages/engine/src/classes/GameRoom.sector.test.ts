@@ -1,7 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { getHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
-import { cardSellPrice } from 'common-data/features/ships/utils/antimatter';
+import { cardSellPrice, minDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { offerAnswers, offerAtMs } from 'content/sectors/sector1/slowBoat/slowBoat.engine';
 import { playerFactionId } from 'src/campaign/factions';
@@ -221,10 +221,17 @@ describe('GameRoom campaign messages', () => {
         expect(ship.tacticalState.deck.length).toBe(tacticalCount - 1);
         expect(ship.antimatter).toBe(cardSellPrice);
 
-        // Helm's deck is already at the minimum size.
+        // Helm can sell down to the minimum deck size, and no further.
+        const helmSales = helmOrder.length - minDeckSize;
+        for (let sale = 0; sale < helmSales; sale++) {
+            await send(room, clients.helm, 'sellDeckCard', { cardId: ship.helmState.deck[0].id });
+        }
+        expect(ship.helmState.deck.length).toBe(minDeckSize);
+        expect(ship.antimatter).toBe(cardSellPrice * (1 + helmSales));
+
         await send(room, clients.helm, 'sellDeckCard', { cardId: ship.helmState.deck[0].id });
-        expect(ship.helmState.deck.length).toBe(helmOrder.length);
-        expect(ship.antimatter).toBe(cardSellPrice);
+        expect(ship.helmState.deck.length).toBe(minDeckSize);
+        expect(ship.antimatter).toBe(cardSellPrice * (1 + helmSales));
     });
 
     it('sends an order preview only to the crew member who asked for it', async () => {

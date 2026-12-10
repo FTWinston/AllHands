@@ -63,6 +63,7 @@ export const cards = defineCards({
     },
     coherentBeamScan: {
         targetType: 'scan',
+        rarity: 'rare',
         system: 'science',
         parameters: {
             cost: 3,
@@ -100,6 +101,7 @@ export const cards = defineCards({
     },
     coherentChronitonScan: {
         targetType: 'scan',
+        rarity: 'uncommon',
         system: 'science',
         parameters: {
             cost: 4,

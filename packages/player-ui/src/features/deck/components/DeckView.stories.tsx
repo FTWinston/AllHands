@@ -101,11 +101,11 @@ export const AtStation: Story = {
 export const AtStationMinimumDeck: Story = {
     args: {
         atStation: true,
-        cards: createDeck(tacticalCards.slice(0, 10)),
+        cards: createDeck(tacticalCards.slice(0, 6)),
     },
     play: async ({ canvasElement }) => {
         const page = within(canvasElement.ownerDocument.body);
-        await expect(await page.findByText(/your deck can't have fewer than 10 cards/)).toBeInTheDocument();
+        await expect(await page.findByText(/your deck can't have fewer than 6 cards/)).toBeInTheDocument();
 
         await userEvent.click(page.getByText('Phaser Cannon'));
         await expect(page.getByRole('button', { name: 'Sell for 10 antimatter' })).toBeDisabled();

@@ -1,4 +1,5 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { expect, within } from 'storybook/test';
 import { Card as Component } from './Card';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -59,5 +60,27 @@ export const CriticalTactical: Story = {
         extraTraits: {
             critical: ExtraTraitType.Normal,
         },
+    },
+};
+
+/** An uncommon card is marked with one diamond. */
+export const UncommonTactical: Story = {
+    args: {
+        type: 'quantumTorpedo',
+    },
+    play: async ({ canvasElement }) => {
+        const marker = within(canvasElement).getByRole('img', { name: 'Uncommon' });
+        await expect(marker).toHaveTextContent('◆');
+    },
+};
+
+/** A rare card is marked with two diamonds. */
+export const RareTactical: Story = {
+    args: {
+        type: 'phaserStrip',
+    },
+    play: async ({ canvasElement }) => {
+        const marker = within(canvasElement).getByRole('img', { name: 'Rare' });
+        await expect(marker).toHaveTextContent('◆◆');
     },
 };

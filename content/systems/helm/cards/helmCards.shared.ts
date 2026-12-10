@@ -4,6 +4,7 @@ import { CardMotionSegmentFacing } from 'common-data/features/cards/types/CardDe
 export const cards = defineCards({
     slowAndSteady: {
         targetType: 'location',
+        rarity: 'uncommon',
         system: 'helm',
         traits: ['primary'],
         // Rotate to face target first, then move straight towards it
@@ -15,6 +16,7 @@ export const cards = defineCards({
     },
     fullReverse: {
         targetType: 'location',
+        rarity: 'rare',
         system: 'helm',
         // Rotate to face away from target, then reverse towards it
         startFacing: CardMotionSegmentFacing.FinalVector,
