@@ -8,4 +8,6 @@
   transition: border-color 0.2s linear;
   background-color: var(--primary-darkest-muted);
   position: relative;
+  /* Its badges (e.g. rarity and evasion) are raised above its picture only within the card, never above other cards drawn over it. */
+  isolation: isolate;
 }
