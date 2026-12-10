@@ -1,4 +1,5 @@
 import { LocationTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
+import { calculateDriftPath } from 'common-data/features/cards/utils/calculateDriftPath';
 import { calculateMotionPath } from 'common-data/features/cards/utils/calculateMotionPath';
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { calculatePatternPath, isEvasivePattern } from 'common-data/features/cards/utils/evasivePatterns';

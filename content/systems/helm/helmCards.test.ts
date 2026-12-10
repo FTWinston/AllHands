@@ -392,10 +392,8 @@ describe('Drift', () => {
     });
 });
 
-describe('Evasive Pattern', () => {
-    it('jinks in place for 5 seconds, hard to hit but with less accurate weapons', () => {
-        const { state, ship, other, helm, play, run, effectLevel, accuracy } = createShip();
-        expect(cardDefinitions.evasivePattern).toMatchObject({ targetType: 'no-target', system: 'helm', parameters: { cost: 2, evasion: 40, accuracyLoss: 25, duration: 5 } });
+describe('Evasive Maneuvers', () => {
+    const patterns = ['patternAlpha', 'patternBeta', 'patternGamma'] as const;
 
     /** Where each pattern ends, relative to where the ship started and which way it faced: forward, to the right, and the angle it turns clockwise (to the right) by. */
     const expectedEnds = {
@@ -550,62 +548,6 @@ describe('Evasive Pattern', () => {
         expect(helm.activeManeuver).toBeNull();
         expect(effectLevel('helm', 'jinking')).toBe(0);
         expect(accuracy(ship, other)).toBe(100);
-    });
-});
-
-describe('Hold Steady', () => {
-    it('stays put for 6 seconds with no evasion, and makes the weapons more accurate', () => {
-        const { state, ship, other, helm, play, run, effectLevel, accuracy } = createShip();
-        expect(cardDefinitions.holdSteady).toMatchObject({ targetType: 'no-target', system: 'helm', parameters: { cost: 1, evasion: 0, accuracy: 20, duration: 6 } });
-
-        // The other ship is flying something that makes it harder to hit.
-        other.helmState.evasionModifier = 30;
-        expect(accuracy(ship, other)).toBe(70);
-
-        const { card, played } = play('holdSteady');
-        expect(played).toBe(true);
-        expect(helm.activeManeuver!.card).toBe(card);
-        expect(helm.evasion).toBe(0);
-        expect(effectLevel('helm', 'holdingSteady')).toBe(20);
-        expect(accuracy(ship, other)).toBe(90);
-
-        run(5900);
-        expect(helm.activeManeuver).not.toBeNull();
-        expect(ship.getPosition(state.currentTime)).toMatchObject({ x: 0, y: 0, angle: 0 });
-        expect(accuracy(ship, other)).toBe(90);
-
-        run(200);
-        expect(helm.activeManeuver).toBeNull();
-        expect(helm.deck.filter(candidate => candidate === card)).toHaveLength(1);
-        expect(effectLevel('helm', 'holdingSteady')).toBe(0);
-        expect(accuracy(ship, other)).toBe(70);
-    });
-
-    it('stops steadying the weapons as soon as the ship flies something else', () => {
-        const { ship, other, play, run, effectLevel, accuracy } = createShip();
-        other.helmState.evasionModifier = 30;
-
-        play('holdSteady');
-        run(1000);
-        expect(play('burn', '6,0').played).toBe(true);
-
-        expect(effectLevel('helm', 'holdingSteady')).toBe(0);
-        expect(accuracy(ship, other)).toBe(70);
-    });
-
-    it('loses Momentum a level at a time, as the ship is still', () => {
-        const { play, run, momentum, runUntilManeuverEnds } = createShip();
-
-        play('burn', '6,0');
-        runUntilManeuverEnds();
-        play('holdSteady');
-        expect(momentum()).toBeGreaterThan(0);
-
-        run(2200);
-        expect(momentum()).toBe(2);
-
-        run(2500);
-        expect(momentum()).toBe(0);
     });
 });
 
@@ -1474,7 +1416,7 @@ describe('Lock On', () => {
         expect(helm.activeManeuver).toBeNull();
     });
 
-    it('loses Momentum, as the ship is still for longer than 2 seconds', () => {
+    it('loses Momentum a level at a time, as the ship is still', () => {
         const { play, playOn, addRaider, run, momentum, runUntilManeuverEnds } = createLockingShip();
         // Straight ahead of the ship, so that it has no turning to do.
         const raider = addRaider(20, 0);

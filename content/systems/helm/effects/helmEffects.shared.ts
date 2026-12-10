@@ -19,7 +19,6 @@ export const momentumDecayInterval = 3000;
 
 /** How long each posture is held for, in milliseconds. */
 export const lockOnDuration = 8_000;
-export const evasivePatternDuration = 5_000;
 
 /** How long Overdrive lasts, in milliseconds, and the extra levels of Momentum, and the levels of Flux on the helm system, that each maneuver started while it does brings. */
 export const overdriveDuration = 15_000;

@@ -131,33 +131,6 @@ const playSweep: LocationTargetCardFunctionality['play'] = (world, ship, cardIns
 };
 
 /**
- * Have the ship fly a posture: a maneuver that lasts for the card's `duration` (in seconds) and ends where it began.
- * It stays put throughout, unless it's given offsets to pass through on the way: distances to the right of its heading (negative for left), evenly spaced in time.
- */
-function startPosture(world: World, ship: Ship, card: CardState, parameters: CardParameters, sidewaysOffsets: number[] = []) {
-    const startTime = world.currentTime;
-    const endTime = startTime + (parameters['duration'] ?? 0) * 1000;
-    const position = ship.getPosition(startTime);
-    const stepDuration = (endTime - startTime) / (sidewaysOffsets.length + 1);
-
-    // The unit vector pointing to the right of the ship's heading.
-    const right = { x: -Math.sin(position.angle), y: Math.cos(position.angle) };
-
-    ship.setMotion(
-        new MotionKeyframe(startTime, position.x, position.y, position.angle),
-        ...sidewaysOffsets.map((offset, index) => new MotionKeyframe(
-            startTime + stepDuration * (index + 1),
-            position.x + right.x * offset,
-            position.y + right.y * offset,
-            position.angle
-        )),
-        new MotionKeyframe(endTime, position.x, position.y, position.angle)
-    );
-
-    ship.helmState.setActiveManeuver(new CardCooldownState(card, startTime, endTime, parameters['cost']));
-}
-
-/**
  * What playing one of the evasive maneuver patterns does: the ship flies the pattern's path from where it is and which way it faces, so it's the same each time.
  * The evasion comes from the card being flown, and the ship's own weapons are less accurate until the pattern ends, even if that's early.
  */

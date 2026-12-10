@@ -178,8 +178,8 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    evasivePattern: {
-        name: 'Evasive Pattern',
+    evasiveManeuvers: {
+        name: 'Evasive Maneuvers',
         description: <>
             Fly a fixed pattern of turns for
             {' '}

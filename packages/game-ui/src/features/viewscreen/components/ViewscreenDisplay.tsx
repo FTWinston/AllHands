@@ -48,13 +48,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
 
     const cellRadius = 32; // TODO: make this controllable? automatic?
 
-    const { weaponEffectsRef, viewer, fields, contactLabels, tacticalTargetId, scienceTargetId } = props;
-
-    // A ship that has jumped to warp is drawn by that effect from then on, even if it's still there, as our own ship is until the scene changes.
-    const warpedAwayIds = getWarpedAwayIds(weaponEffectsRef.current, currentTime);
-    const objects = warpedAwayIds.size === 0
-        ? props.objects
-        : Object.fromEntries(Object.entries(props.objects).filter(([id]) => !warpedAwayIds.has(id)));
+    const { center, objects: allObjects, weaponEffectsRef, viewer, fields, contactLabels, tacticalTargetId, scienceTargetId } = props;
 
     const showLabels = useCombatLabels();
     const shakeAndFlashes = useShakeAndFlashes();
@@ -111,6 +105,9 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 drawFields(ctx, Object.values(fields), drawTime, pixelSize);
             }
 
+            const localShip = viewer.shipId ? (objects[viewer.shipId] as unknown as Snapshot<ShipInfo> | undefined) : undefined;
+            const ownWeaponSlots = localShip?.tacticalState?.slots;
+
             if (localShip && ownWeaponSlots) {
                 drawWeaponArcs(ctx, interpolatePosition(localShip.motion, drawTime), ownWeaponSlots, OWN_WEAPON_ARC_COLORS, pixelSize);
             }
@@ -123,12 +120,13 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 drawWeaponArcs(ctx, interpolatePosition(scannedTarget.motion, drawTime), scannedWeaponSlots, ENEMY_WEAPON_ARC_COLORS, pixelSize);
             }
         },
-        [timeProvider, centerVector, fields, localShip, ownWeaponSlots, scannedTarget, scannedWeaponSlots]
+        [timeProvider, viewer.shipId, fields]
     );
 
     const drawExtraForeground = useCallback(
         (ctx: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number) => {
             const drawTime = timeProvider.getServerTime();
+            const { objects } = frame.current;
 
             if (contactLabels) {
                 drawContactLabels(ctx, Object.values(objects), contactLabels, viewer, drawTime, pixelSize);
@@ -141,7 +139,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 allowFlashes: shakeAndFlashes,
             });
         },
-        [weaponEffectsRef, tracker, timeProvider, showLabels, shakeAndFlashes, objects, contactLabels, viewer, tacticalTargetId, scienceTargetId]
+        [weaponEffectsRef, tracker, timeProvider, showLabels, shakeAndFlashes, contactLabels, viewer, tacticalTargetId, scienceTargetId]
     );
 
     return (
