@@ -86,7 +86,7 @@ export const orchestraBand = defineBand({
             ],
         },
 
-        // Science: the violins. Long notes at first, then short, quicker figures under them, and a soaring line on top.
+        // Science: the violins. Long notes at first, then short, quicker figures under them, and a line rising through the chord on top.
         science: {
             voice: 'sampled',
             instrument: violins,
@@ -102,7 +102,7 @@ export const orchestraBand = defineBand({
                 { levels: '4', vel: 0.4, grid: '| 8-.. 5-.. 8-.. 9-.. |' },
                 { levels: '5', vel: 0.45, grid: '| 8.5. 8.5. 9.5. 8.3. |' },
                 { levels: '6+', vel: 0.45, grid: '| 8585 9595 8585 9535 |' },
-                { levels: '7', vel: 0.45, octave: 1, grid: '| 1--- ---- 3--- 5--- |' },
+                { levels: '7', vel: 0.45, grid: '| 3--- ---- 5--- 8--- |' },
                 { levels: 'end', vel: 0.5, grid: '| 8--- ---- ---- ---- |' },
             ],
         },

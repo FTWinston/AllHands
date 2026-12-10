@@ -13,7 +13,7 @@ Each file is one note, named for it (`s` for sharp, so `Fs4.ogg` is F#4), or for
 | `trumpet/short` | `Brass/Trumpet/stac` (`Sum_SHTrumpet_stac`) | v3, rr1 |
 | `trombone` | `Brass/Tenor Trombone/sus` | v2 |
 | `trombone/short` | `Brass/Tenor Trombone/stac` | v3, rr1 |
-| `harp` | `Strings/Harp` | mf |
+| `harp` | `Strings/Harp`, G3 to D7 every third, and F7 | mf, but f for D7 and F7 |
 | `cellos` | `Strings/Cello Section/susvib` | v1 |
 | `cellos/short` | `Strings/Cello Section/spic` | v2, RR1 |
 | `clarinet` | `Woodwinds/Clarinet/susLong` (`DCClar_susLong`) | v2, rr1 |
@@ -32,7 +32,7 @@ Every recording is mixed to mono, resampled to 24 kHz 16-bit, and trimmed to sta
   The organ's loop is a whole number of cycles of its note, about a second, so the crossfade is in step, which a single rank of pipes needs: each is about 2 seconds long.
 - The short notes are 0.8 seconds, the harp 2, the timpani 2.5, and the percussion 1 to 3 seconds, each faded out at its end.
 - Every one is evened out to the same loudness: the sustained ones over their body, and the rest over their loudest 200 ms. So the bands set how loud each instrument is, by velocity, `volume` and `trim`, rather than the recordings.
-- Last, each is compressed to Opus at 64 kbps, in an Ogg file: about 1.7 MB in all, a sixth the size of the WAVs, with no difference to be heard in the band. They were encoded by Chromium's WebCodecs `AudioEncoder`, with the Ogg pages written around its packets.
+- Last, each is compressed to Opus at 64 kbps, in an Ogg file: about 1.8 MB in all, a sixth the size of the WAVs, with no difference to be heard in the band. They were encoded by Chromium's WebCodecs `AudioEncoder`, with the Ogg pages written around its packets.
 
 They're decoded at 24 kHz, rather than at the audio device's rate, which would take twice the memory: about 12 MB for the band's instruments, and 2 to 3 MB more for a song's melody instrument.
 
@@ -44,6 +44,7 @@ A flute and an oboe were made the same way (from `Woodwinds/Flute/susvib` and `W
 
 `packages/game-ui/scripts/music-samples/prepareSamples.mjs` does all of the above for a folder of a sample library's WAVs, encoding them in Playwright's headless Chromium (`ogg.mjs` writes the Ogg pages).
 It measures each note's pitch, and says how far each is from where it should be, and how it decodes.
+Its measurement can lose track of high, short notes: for the harp's top notes, it put all but F6 in the wrong octave, and A6 and B6 on the wrong note. So they were named with `--names` and checked another way (the peaks of each one's spectrum). A6 is about 15 cents flat, and left so; F7 was about 30 cents flat, and retuned with `--tune`, which works when the measurement has the right note in the wrong octave, as it did there.
 It was written for the organ, after the others were made, which were done the same way; the organ was made, from the repository root, with:
 
 ```
