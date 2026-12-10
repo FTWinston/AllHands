@@ -20,7 +20,7 @@ import { default as EjectIcon } from 'common-ui/icons/eject.svg?react';
 import { ColorPalette } from 'common-ui/types/ColorPalette';
 import { resolveParameters } from 'common-ui/types/resolveParameters';
 import { classNames } from 'common-ui/utils/classNames';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
@@ -112,6 +112,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
 export const WeaponSlot = (props: Props) => {
     const { id, card, modifiers, charge, decay, firingSolution, modified, hasBeenFullyCharged, aimStartTimes, targetId = null, holdingFire = false, aimSteadied = false, onEject } = props;
     const timeProvider = useTimeProvider();
+    const chargeTargetRef = useRef<HTMLDivElement>(null);
 
     // A weapon with a drain that has been fired stays active on its target, draining its charge, and can't be fired again.
     const isActive = isWeaponActive(props);
@@ -272,7 +273,7 @@ export const WeaponSlot = (props: Props) => {
                 {getCardWrapper(props, slotCardDefinition, isFullyCharged, canModify && !isCharging, isActive)}
 
                 {isCharging
-                    ? <div className={styles.chargeTarget}>{meter}</div>
+                    ? <div className={styles.chargeTarget} ref={chargeTargetRef}>{meter}</div>
                     : (
                         <CardDropTarget
                             className={styles.chargeTarget}
@@ -305,7 +306,7 @@ export const WeaponSlot = (props: Props) => {
         </>
     );
 
-    // While it's charging, the whole slot takes cards as charge, though only the meter is outlined, as that's where they go.
+    // While it's charging, the whole slot takes cards as charge, though only the meter is outlined, and the drag arrow points at it, as that's where they go.
     if (isCharging) {
         return (
             <CardDropTarget
@@ -314,6 +315,7 @@ export const WeaponSlot = (props: Props) => {
                 targetType="any"
                 id={`charge:${id}`}
                 canAcceptCard={canSpendOnCharge}
+                arrowTargetRef={chargeTargetRef}
                 couldDropClassName={styles.couldCharge}
                 droppingClassName={styles.willCharge}
             >
