@@ -1,30 +1,19 @@
 import { StateView } from '@colyseus/schema';
 import { Room, Client } from 'colyseus';
-import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
-import { DevEncounterInfo } from 'common-data/features/sectors/types/DevEncounterInfo';
-import { EncounterId } from 'common-data/features/sectors/types/SectorNodeInfo';
-import { ownEngineerClientRole, getRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
-import { isLeveledSystemEffectType, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
-import { soloCrewIdentifier, minTimeScale, maxTimeScale } from 'common-data/utils/constants';
+import { crewRoleNames, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { customAlphabet } from 'nanoid/non-secure';
-import { CrewSystemState } from 'src/state/systems/CrewSystemState';
-import { EngineerState } from 'src/state/systems/engineer/EngineerState';
-import { ScienceState } from 'src/state/systems/science/ScienceState';
-import { TacticalState } from 'src/state/systems/tactical/TacticalState';
 import { Campaign } from '../campaign/Campaign';
 import { playerFactionId } from '../campaign/factions';
 import { playerShipSetup } from '../campaign/playerShipSetup';
+import { crewCommands, type CrewCommand, type CrewCommandContext } from '../commands/crewCommands';
+import { DevTools, type DevCommand, type DevToolsHost } from '../commands/DevTools';
 import { DEV_TOOLS_ENABLED } from '../devTools';
-import { getDevEncounterList, hasEncounter } from '../encounters/EncounterRegistry';
-import { CardState } from '../state/CardState';
 import { CrewState } from '../state/CrewState';
 import { GameState } from '../state/GameState';
 import { PlayerShip } from '../state/PlayerShip';
-import { HelmState } from '../state/systems/HelmState';
-import { SystemState } from '../state/systems/SystemState';
 import { IdPool } from './IdPool';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 
@@ -40,11 +29,23 @@ type ClientData = Required<Pick<JoinOptions, 'type' | 'crewId'>>;
 /** How long the game waits to start once every role is claimed, in milliseconds, so anyone can still change role. */
 export const startCountdownDuration = 5000;
 
-export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
+/**
+ * Looks after the clients: who's on which crew in which role, what each of them is sent, and the lobby until the game starts.
+ * What they ask for is carried out by the commands (see `crewCommands` and `DevTools`), and the game itself by the campaign.
+ */
+export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> implements DevToolsHost {
     private idGenerator = customAlphabet('ABCDEFGHJKLMNPQRSTUVWXYZ', 3);
     private allowMultipleCrews = false;
     /** Milliseconds left until the game starts, or null when not counting down. */
     private startCountdownRemaining: number | null = null;
+    /** Null unless dev tools are enabled. */
+    private devTools: DevTools | null = null;
+    private _campaign: Campaign | null = null;
+
+    /** Runs the game, once it has started; null until then. */
+    get campaign(): Campaign | null {
+        return this._campaign;
+    }
 
     getCrewId() {
         if (!this.allowMultipleCrews) {
@@ -137,606 +138,82 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
             }
         });
 
-        this.onMessage('playCard', (client, message: { cardId: number; cardType: CardType; targetType: CardTargetType | 'any'; targetId: string }) => {
-            // With dev tools, orders can be lined up while paused. They take effect straight away; only time is frozen.
-            if (this.state.gameStatus !== 'active' && !(DEV_TOOLS_ENABLED && this.state.gameStatus === 'paused')) {
-                return;
-            }
-
-            const { cardId, cardType, targetType, targetId } = message;
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            const systemState = this.getSystemState(ship, clientRole);
-
-            const chargePrefix = 'charge:';
-            if (targetType === 'any' && targetId.startsWith(chargePrefix)) {
-                if (clientRole !== ownTacticalClientRole) {
-                    console.error('Only tactical can charge weapons');
-                    return;
-                }
-
-                const slotId = targetId.substring(chargePrefix.length);
-                if (!this.getSystemState(ship, clientRole).chargeWeaponSlot(cardId, slotId)) {
-                    console.error(`Failed to charge weapon slot ${slotId} with card ${cardId} for ship ${ship.id}`);
-                    return;
-                }
-
-                console.log(`${client.sessionId} charged weapon slot ${slotId} with card ${cardId} for ship ${ship.id}`);
-            } else if (targetType === 'any') {
-                if (targetId !== 'discard') {
-                    console.error(`Invalid targetId ${targetId} for discarding card ${cardId}`);
-                    return;
-                }
-
-                if (!systemState.discardCard(cardId)) {
-                    console.error(`Failed to discard card ${cardId} for ${clientRole} of ship ${ship.id}`);
-                    return;
-                }
-
-                console.log(`${client.sessionId} discarded card ${cardId} for ${clientRole} of ship ${ship.id}`);
-            } else {
-                const card = systemState.playCard(cardId, cardType, targetType, targetId);
-                if (!card) {
-                    console.error(`Failed play card ${cardId} type ${cardType} targeting ${targetType}:${targetId} for ${clientRole} of ship ${ship.id}`);
-                    return;
-                }
-
-                console.log(`${client.sessionId} played card ${cardId} type ${cardType} (${cardType}) on ${clientRole} targeting ${targetType}:${targetId}`);
-            }
-        });
-
-        this.onMessage('repair', (client, message: { system: ShipSystem }) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (clientRole !== ownEngineerClientRole) {
-                console.error('Only engineer can repair systems');
-                return;
-            }
-
-            const systemState = this.getSystemState(ship, clientRole);
-
-            if (systemState.repairCapacity <= 0) {
-                console.warn(`No repair capacity left for ship ${ship.id}`);
-                return;
-            }
-
-            const { system } = message;
-
-            systemState.repair(system);
-
-            console.log(`${client.sessionId} repaired system ${system} for ship ${ship.id}`);
-        });
-
-        this.onMessage('cancelManeuver', (client) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (clientRole !== ownHelmClientRole) {
-                console.error('Only helm can cancel maneuvers');
-                return;
-            }
-
-            const helmState = this.getSystemState(ship, clientRole);
-
-            helmState.cancelActiveManeuver();
-
-            console.log(`${client.sessionId} canceled maneuver for ship ${ship.id}`);
-        });
-
-        this.onMessage('closeScan', (client) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (clientRole !== ownScienceClientRole) {
-                console.error('Only science can close scans');
-                return;
-            }
-
-            const scienceState = this.getSystemState(ship, clientRole);
-
-            scienceState.closeScan();
-
-            console.log(`${client.sessionId} closed scan for ship ${ship.id}`);
-        });
-
-        this.onMessage('unmountDeflector', (client, message: { slot: string }) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (clientRole !== ownScienceClientRole) {
-                console.error('Only science can close scans');
-                return;
-            }
-
-            const scienceSystem = this.getSystemState(ship, clientRole);
-
-            switch (message.slot) {
-                case 'modifier':
-                    scienceSystem.unmountModifierCard();
-                    break;
-                case 'substance':
-                    scienceSystem.unmountSubstanceCard();
-                    break;
-                case 'delivery':
-                    scienceSystem.unmountDeliveryCard();
-                    break;
-                default:
-                    console.error('Unknown deflector slot: ' + message.slot);
-                    break;
-            }
-        });
-
-        this.onMessage('ejectWeapon', (client, message: { slotId: string }) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (clientRole !== ownTacticalClientRole) {
-                console.error('Only tactical can eject weapons');
-                return;
-            }
-
-            if (!this.getSystemState(ship, clientRole).ejectWeapon(message?.slotId)) {
-                console.warn(`Rejected ejecting weapon slot ${message?.slotId} from ${client.sessionId}`);
-            }
-        });
-
-        this.onMessage('dismissMessage', (client) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship || clientRole !== ownTacticalClientRole) {
-                console.error('Only tactical can dismiss sector messages');
-                return;
-            }
-
-            if (!this.state.campaign?.dismissMessage()) {
-                console.warn(`Rejected message dismissal from ${client.sessionId}`);
-            }
-        });
-
-        this.onMessage('answerPrompt', (client, message: { optionId: string }) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship || clientRole !== ownTacticalClientRole) {
-                console.error('Only tactical can answer what is asked over comms');
-                return;
-            }
-
-            if (!this.state.campaign?.answerPrompt(message?.optionId)) {
-                console.warn(`Rejected prompt answer ${message?.optionId} from ${client.sessionId}`);
-            }
-        });
-
-        this.onMessage('playNonEncounterCard', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            const card = this.getSystemState(ship, clientRole).nonEncounterCards.find(candidate => candidate.id === message?.cardId);
-            if (!card) {
-                console.warn(`Rejected non-encounter card ${message?.cardId} from ${client.sessionId}`);
-                return;
-            }
-
-            if (!this.state.campaign?.selectRoute(ship, card.route.nodeId)) {
-                console.warn(`Failed to play non-encounter card ${card.id} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('moveDeckCard', (client, message: { cardId: number; toIndex: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId) || !Number.isInteger(message?.toIndex)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.moveDeckCard(ship, this.getSystemState(ship, clientRole), message.cardId, message.toIndex)) {
-                console.warn(`Rejected moving deck card ${message.cardId} to ${message.toIndex} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('sellDeckCard', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.sellDeckCard(ship, this.getSystemState(ship, clientRole), message.cardId)) {
-                console.warn(`Rejected selling deck card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('buyShopCard', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.buyShopCard(ship, this.getSystemState(ship, clientRole), message.cardId)) {
-                console.warn(`Rejected buying shop card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('previewOrder', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            const preview = this.state.campaign?.previewOrder(ship, this.getSystemState(ship, clientRole), message.cardId);
-            if (preview) {
-                client.send('orderPreview', preview);
-            } else {
-                console.warn(`Rejected previewing an order for deck card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('placeOrder', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.placeOrder(ship, this.getSystemState(ship, clientRole), message.cardId)) {
-                console.warn(`Rejected placing an order for deck card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('takeDelivery', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.takeDelivery(ship, this.getSystemState(ship, clientRole), message.cardId)) {
-                console.warn(`Rejected taking delivered card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('takeSalvage', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.takeSalvage(ship, this.getCrewRoleName(ship, clientRole), message.cardId)) {
-                console.warn(`Rejected taking salvaged card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('scrapSalvage', (client) => {
-            if (this.state.gameStatus !== 'active') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.scrapSalvage(ship, this.getCrewRoleName(ship, clientRole))) {
-                console.warn(`Rejected scrapping salvage for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('hideSalvage', (client, message: { hidden: boolean }) => {
-            if (this.state.gameStatus !== 'active' || typeof message?.hidden !== 'boolean') {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            ship.hideSalvage(this.getCrewRoleName(ship, clientRole), message.hidden);
-        });
-
-        this.onMessage('takeOutfitCard', (client, message: { cardId: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.cardId)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.takeOutfitCard(ship, this.getCrewRoleName(ship, clientRole), message.cardId)) {
-                console.warn(`Rejected taking outfitting card ${message.cardId} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
-
-        this.onMessage('voteBundle', (client, message: { bundleIndex: number }) => {
-            if (this.state.gameStatus !== 'active' || !Number.isInteger(message?.bundleIndex)) {
-                return;
-            }
-
-            const [ship, clientRole] = this.getShipForClient(client);
-            if (!ship) {
-                console.error('No ship found for client');
-                return;
-            }
-
-            if (!this.state.campaign?.voteBundle(ship, this.getCrewRoleName(ship, clientRole), message.bundleIndex)) {
-                console.warn(`Rejected voting for bundle ${message.bundleIndex} for ${clientRole} of ship ${ship.id}`);
-            }
-        });
+        for (const [type, command] of Object.entries(crewCommands)) {
+            this.onMessage(type, (client, message: unknown) => this.runCrewCommand(type, command, client, message));
+        }
+    }
+
+    /** Carries out a crew command, if the game is running, it's from a crew member on a ship who may send it, and its message is as it should be. */
+    private runCrewCommand(type: string, command: CrewCommand<unknown>, client: Client<{ userData: ClientData }>, message: unknown) {
+        const { gameStatus } = this.state;
+        if (gameStatus !== 'active' && !(command.whilePausedForDevTools && DEV_TOOLS_ENABLED && gameStatus === 'paused')) {
+            return;
+        }
+
+        const sender = this.getCrewMember(client);
+        if (!sender) {
+            console.error(`${type} from ${client.sessionId}, who has no ship`);
+            return;
+        }
+
+        const { ship, role } = sender;
+        if (command.role && command.role !== role) {
+            console.error(`${type} from ${role} of ship ${ship.id}: only ${command.role} can send it`);
+            return;
+        }
+
+        const description = `${type} ${JSON.stringify(message ?? {})} from ${role} of ship ${ship.id}`;
+        if (!command.accepts(message)) {
+            console.warn(`Rejected malformed ${description}`);
+            return;
+        }
+
+        const context: CrewCommandContext = { state: this.state, campaign: this.campaign, client, ship, role, system: ship.getCrewSystem(role) };
+        if (command.run(context, message)) {
+            console.log(description);
+        } else {
+            console.warn(`Rejected ${description}`);
+        }
     }
 
     private registerDevCommandHandlers() {
         console.log('Dev commands are enabled');
 
-        this.onMessage('adjustHealth', (client, message: { system: ShipSystem; relative: boolean; amount: number }) => {
-            const ship = this.getShipForShipClient(client);
-            if (!ship) {
-                return;
-            }
+        this.devTools = new DevTools(this);
 
-            const systemState = this.getShipSystemState(ship, message.system);
-            if (message.relative) {
-                systemState.adjustHealth(message.amount);
-            } else {
-                systemState.adjustHealth(message.amount - systemState.health);
-            }
-
-            console.log(`[dev] ${client.sessionId} adjustHealth ${message.system} ${message.relative ? 'by' : 'to'} ${message.amount}`);
-        });
-
-        this.onMessage('addEffect', (client, message: { system: ShipSystem; effect: SystemEffectType }) => {
-            const ship = this.getShipForShipClient(client);
-            if (!ship) {
-                return;
-            }
-
-            const systemState = this.getShipSystemState(ship, message.system);
-            if (isLeveledSystemEffectType(message.effect)) {
-                systemState.adjustEffectLevel(message.effect, 1);
-            } else {
-                systemState.addEffect(message.effect);
-            }
-
-            console.log(`[dev] ${client.sessionId} addEffect ${message.effect} to ${message.system}`);
-        });
-
-        this.onMessage('addCard', (client, message: { system: CrewRoleName; cardId: string }) => {
-            const ship = this.getShipForShipClient(client);
-            if (!ship) {
-                return;
-            }
-
-            const role = getRole(message.system);
-
-            const systemState = this.getSystemState(ship, role);
-            systemState.addCardToHand(new CardState(ship.getCardId(), message.cardId as CardType));
-
-            console.log(`[dev] ${client.sessionId} addCard ${message.cardId} to ${message.system}`);
-        });
-
-        this.onMessage('adjustTimeScale', (client, message: { timeScale: number }) => {
-            if (typeof message?.timeScale !== 'number' || !Number.isFinite(message.timeScale)) {
-                console.warn(`[dev] Rejected time scale ${String(message?.timeScale)} from ${client.sessionId}`);
-                return;
-            }
-
-            const timeScale = Math.max(minTimeScale, Math.min(maxTimeScale, message.timeScale));
-            this.state.timeScale = timeScale;
-            this.broadcastTimeScale();
-            console.log(`[dev] ${client.sessionId} adjustTimeScale to ${timeScale}`);
-        });
-
-        this.onMessage('devAutoWin', (client, message: { enabled: boolean }) => {
-            this.state.devAutoWin = message?.enabled === true;
-            console.log(`[dev] ${client.sessionId} devAutoWin ${this.state.devAutoWin ? 'on' : 'off'}`);
-        });
-
-        this.onMessage('devLoadEncounter', (client, message: { encounterId: EncounterId; elite?: boolean }) => {
-            if (client.userData?.type !== 'ship') {
-                console.error('Dev commands can only be sent by ship clients');
-                return;
-            }
-
-            if (typeof message?.encounterId !== 'string' || !hasEncounter(message.encounterId)) {
-                console.error(`[dev] Unknown encounter: ${String(message?.encounterId)}`);
-                return;
-            }
-
-            if (this.state.gameStatus === 'setup') {
-                // Skip the lobby: create the ships and start the game, then replace the first sector intro.
-                this.cancelStartCountdown();
-                this.populateScenario();
-                this.startOrResume();
-            }
-
-            const elite = message.elite === true;
-
-            if (this.state.gameStatus === 'ended' || !this.state.campaign?.devLoadEncounter(message.encounterId, elite)) {
-                console.error(`[dev] Could not load encounter ${message.encounterId}`);
-                return;
-            }
-
-            console.log(`[dev] ${client.sessionId} devLoadEncounter ${message.encounterId}${elite ? ' (elite)' : ''}`);
-        });
-    }
-
-    /**
-     * Get the ship associated with a "ship" client (not a crew client).
-     * Returns null if the client is not a ship client or has no associated ship.
-     */
-    private getShipForShipClient(client: Client<{ userData: ClientData }>): PlayerShip | null {
-        if (client.userData?.type !== 'ship') {
-            console.error('Dev commands can only be sent by ship clients');
-            return null;
-        }
-
-        const crewId = client.userData.crewId;
-        const crew = this.state.crews.get(crewId);
-        if (!crew?.ship) {
-            console.error(`No ship found for crew ${crewId}`);
-            return null;
-        }
-
-        return crew.ship;
-    }
-
-    /**
-     * Get the SystemState for any ShipSystem on a ship.
-     */
-    private getShipSystemState(ship: PlayerShip, system: ShipSystem): SystemState {
-        switch (system) {
-            case 'hull': return ship.hullState;
-            case 'reactor': return ship.reactorState;
-            case 'helm': return ship.helmState;
-            case 'science': return ship.scienceState;
-            case 'tactical': return ship.tacticalState;
-            case 'engineer': return ship.engineerState;
-            default: throw new Error(`Invalid system: ${system}`);
+        for (const [type, command] of Object.entries(this.devTools.commands)) {
+            this.onMessage(type, (client, message: unknown) => this.runDevCommand(type, command, client, message));
         }
     }
 
-    /**
-     * Get the ship associated with the given client via their crew.
-     */
-    private getShipForClient(client: Client<{ userData: ClientData }>): [null, null] | [PlayerShip, CrewRole] {
-        const crewId = client.userData?.crewId;
-        if (!crewId) {
-            return [null, null];
+    /** Carries out a dev command, if it's from a client that can send it, and its message is as it should be. */
+    private runDevCommand(type: string, command: DevCommand<unknown>, client: Client<{ userData: ClientData }>, message: unknown) {
+        if (client.userData?.type !== 'ship' && !command.fromAnyClient) {
+            console.error(`[dev] ${type} from ${client.sessionId}: only ship clients can send it`);
+            return;
         }
 
-        const crew = this.state.crews.get(crewId);
-        if (!crew || !crew.ship) {
-            return [null, null];
-        }
+        const ship = this.state.crews.get(client.userData?.crewId ?? '')?.ship ?? null;
+        const description = `[dev] ${type} ${JSON.stringify(message ?? {})} from ${client.sessionId}`;
 
-        if (client.sessionId == crew.helmClientId) {
-            return [crew.ship, ownHelmClientRole];
-        } else if (client.sessionId == crew.tacticalClientId) {
-            return [crew.ship, ownTacticalClientRole];
-        } else if (client.sessionId == crew.scienceClientId) {
-            return [crew.ship, ownScienceClientRole];
-        } else if (client.sessionId == crew.engineerClientId) {
-            return [crew.ship, ownEngineerClientRole];
+        if (!command.accepts(message) || (command.needsShip && !ship)) {
+            console.error(`Rejected ${description}`);
+        } else if (command.run({ client, ship }, message)) {
+            console.log(description);
         } else {
-            return [null, null];
+            console.error(`Could not do ${description}`);
         }
     }
 
-    /**
-     * Get the system state for a given system on a ship.
-     */
-    /** The name of the crew member a client plays, whose system is named after them. */
-    private getCrewRoleName(ship: PlayerShip, role: CrewRole): CrewRoleName {
-        return this.getSystemState(ship, role).system as CrewRoleName;
-    }
-
-    private getSystemState(ship: PlayerShip, system: typeof ownHelmClientRole): HelmState;
-    private getSystemState(ship: PlayerShip, system: typeof ownEngineerClientRole): EngineerState;
-    private getSystemState(ship: PlayerShip, system: typeof ownTacticalClientRole): TacticalState;
-    private getSystemState(ship: PlayerShip, system: typeof ownScienceClientRole): ScienceState;
-    private getSystemState(ship: PlayerShip, system: Exclude<CrewRole, typeof ownHelmClientRole | typeof ownEngineerClientRole>): CrewSystemState;
-    private getSystemState(ship: PlayerShip, system: CrewRole): CrewSystemState;
-    private getSystemState(ship: PlayerShip, system: CrewRole): HelmState | EngineerState | CrewSystemState {
-        switch (system) {
-            case ownHelmClientRole:
-                return ship.helmState;
-            case ownTacticalClientRole:
-                return ship.tacticalState;
-            case ownScienceClientRole:
-                return ship.scienceState;
-            case ownEngineerClientRole:
-                return ship.engineerState;
-            default:
-                throw new Error(`Invalid system role: ${system}`);
+    /** The ship and crew member a client plays, or null if it isn't a crew member with a role on a crew that has a ship. */
+    private getCrewMember(client: Client<{ userData: ClientData }>): { ship: PlayerShip; role: CrewRoleName } | null {
+        const crew = this.state.crews.get(client.userData?.crewId ?? '');
+        if (!crew?.ship) {
+            return null;
         }
+
+        const role = crewRoleNames.find(name => crew[`${name}ClientId`] === client.sessionId);
+        return role ? { ship: crew.ship, role } : null;
     }
 
     onAuth(_client: Client<{ userData: ClientData }>, options: JoinOptions) {
@@ -816,10 +293,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
         // Send the crew ID back to the ship client, for providing a link for crew members to join.
         client.send('joined', { crewId });
 
-        if (DEV_TOOLS_ENABLED) {
-            const encounters: DevEncounterInfo[] = getDevEncounterList();
-            client.send('devEncounterList', encounters);
-        }
+        this.devTools?.onShipClientJoined(client);
     }
 
     private onCrewJoin(client: Client<{ userData: ClientData }>, crewId: string) {
@@ -935,6 +409,17 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
         }
     }
 
+    /** Starts the game straight away, skipping the lobby and its countdown, if it hasn't started already. */
+    startNow() {
+        if (this.state.gameStatus !== 'setup') {
+            return;
+        }
+
+        this.cancelStartCountdown();
+        this.populateScenario();
+        this.startOrResume();
+    }
+
     cancelStartCountdown() {
         if (this.startCountdownRemaining !== null) {
             console.log('Start countdown cancelled');
@@ -989,9 +474,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
             crew.setShip(ship);
         }
 
-        const campaign = new Campaign(this.state);
-        this.state.campaign = campaign;
-        campaign.start();
+        this._campaign = new Campaign(this.state);
+        this._campaign.start();
     }
 
     startOrResume() {
@@ -1024,7 +508,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> {
     }
 
     /** Tells clients to re-sync their clocks at once, rather than at their next ping, after a pause, resume or change of time scale. */
-    private broadcastTimeScale() {
+    broadcastTimeScale() {
         this.broadcast('timeScale', { timeScale: this.state.timeScale });
     }
 

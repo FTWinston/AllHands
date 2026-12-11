@@ -1,9 +1,5 @@
-import { bundleVotesNeeded } from 'common-data/features/cards/utils/cardRewardCounts';
-import { canSellAtStation, getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
-import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { canSellFromDeck, cardSellPrice, getAntimatterReward, getOrderPrice, getShopCardPrice } from 'common-data/features/ships/utils/antimatter';
+import { getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
 import { getPlayerShips } from 'src/utils/shipQueries';
-import { getSynergyCardTypes } from '../cards/cardSynergies';
 import { createEncounter, getDefaultNode, hasEncounter } from '../encounters/EncounterRegistry';
 import { CardState } from '../state/CardState';
 import { EncounterSummaryState } from '../state/EncounterSummaryState';
@@ -14,39 +10,53 @@ import { SectorMapState } from '../state/SectorMapState';
 import { SectorMessageState } from '../state/SectorMessageState';
 import { Ship } from '../state/Ship';
 import { createRouteCards } from './campaignCards';
-import { createOutfitBundles, createOutfitPicks, createSalvage } from './cardRewards';
+import { Economy, type EconomyContext } from './Economy';
 import { playerShipSetup } from './playerShipSetup';
 import { generateSector } from './SectorGenerator';
 import { sectorThemes, type SectorTheme } from './sectorThemes';
-import { canOrderFor } from './workOrders';
 import type { Encounter } from '../encounters/Encounter';
 import type { GameObject } from '../state/GameObject';
 import type { GameState } from '../state/GameState';
-import type { CrewSystemState } from '../state/systems/CrewSystemState';
+import type { Departures } from '../state/World';
 import type { RemovalReason } from '../types/RemovalReason';
-import type { OrderPreview } from 'common-data/features/cards/types/OrderPreview';
 import type { GameOutcome } from 'common-data/features/sectors/types/GamePhase';
 import type { SectorInfo } from 'common-data/features/sectors/types/SectorInfo';
 import type { EncounterId, SectorNodeInfo } from 'common-data/features/sectors/types/SectorNodeInfo';
+import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 
 /**
  * Drives the game flow: sector intro -> map -> encounter -> (warp away) -> map ... -> boss -> sector outro -> next sector,
  * ending in victory after the last outro or defeat when every player ship is lost.
+ * What the crew does with their decks and antimatter along the way is up to its `economy`.
  * Methods that act on a player request return whether it was accepted; callers are responsible for checking the sender's role.
  */
-export class Campaign {
-    private sectorIndex = -1;
+export class Campaign implements Departures, EconomyContext {
+    private _sectorNumber = 0;
     private sector: SectorInfo | null = null;
     private encounter: Encounter | null = null;
     private playerShipsInEncounter = new Set<PlayerShip>();
-    /** The player ships that met a fight's objective, and so get salvage once they reach the map, with whether that fight was elite. */
-    private salvageDue = new Map<PlayerShip, boolean>();
     private tearingDown = false;
 
+    /** What the crew does with their decks and antimatter between the fights. */
+    readonly economy: Economy;
+
+    /** Takes charge of the game on the given state: it's told whenever time passes or an object leaves, and decides when ships can warp away. */
     constructor(
-        private readonly state: GameState,
+        readonly state: GameState,
         private readonly themes: readonly SectorTheme[] = sectorThemes
-    ) {}
+    ) {
+        state.ticked.addListener('campaign', deltaTime => this.tick(deltaTime));
+        state.objectRemoved.addListener('campaign', ({ object, reason }) => this.onObjectRemoved(object, reason));
+        state.departures = this;
+
+        this.economy = new Economy(state, this);
+        this.economy.rewardsChanged.addListener('campaign', ship => this.updateDeparture(ship));
+    }
+
+    /** Which sector the crew is in, counting from 1, or 0 before the campaign starts. */
+    get sectorNumber(): number {
+        return this._sectorNumber;
+    }
 
     get activeEncounter(): Encounter | null {
         return this.encounter;
@@ -67,11 +77,6 @@ export class Campaign {
         return this.isAtStation ? getShopRole(this.state.encounterKind) : null;
     }
 
-    /** Ships only simulate their systems while this is true: in an encounter, other than at a station. */
-    get isSimulatingSystems(): boolean {
-        return this.isInEncounter && !this.isAtStation;
-    }
-
     private get isEnded(): boolean {
         return this.state.gameStatus === 'ended';
     }
@@ -82,7 +87,7 @@ export class Campaign {
             return;
         }
 
-        this.enterSector(0);
+        this.enterSector(1);
 
         // Ships are created before the campaign exists, so they started card generation timers that must stop until the first encounter.
         for (const ship of getPlayerShips(this.state)) {
@@ -139,8 +144,8 @@ export class Campaign {
 
         if (phase === 'sectorIntro') {
             this.dockAtStart();
-        } else if (this.sectorIndex + 1 < this.themes.length) {
-            this.enterSector(this.sectorIndex + 1);
+        } else if (this.sectorNumber < this.themes.length) {
+            this.enterSector(this.sectorNumber + 1);
         } else {
             this.finish('victory');
         }
@@ -223,182 +228,6 @@ export class Campaign {
         });
     }
 
-    /** A crew member moves one of their deck cards to a new position, at a station. */
-    moveDeckCard(_ship: PlayerShip, system: CrewSystemState, cardId: number, toIndex: number): boolean {
-        if (!this.isAtStation) {
-            return false;
-        }
-
-        return system.moveDeckCard(cardId, toIndex);
-    }
-
-    /**
-     * A crew member sells one of their deck cards for antimatter, at a station other than the first sector's outfitting station (see `canSellAtStation`),
-     * unless that would leave their deck too small. A crew member whose deck is over its cap can also sell cards there or on the map, to make room.
-     */
-    sellDeckCard(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
-        const canSellHere = (this.isAtStation && canSellAtStation(this.state.encounterKind, this.sectorIndex))
-            || (system.excessDeckCards > 0 && (this.isAtStation || this.state.phase === 'map'));
-        if (!canSellHere || !canSellFromDeck(system.deck.length)) {
-            return false;
-        }
-
-        if (!system.removeDeckCard(cardId)) {
-            return false;
-        }
-
-        ship.addAntimatter(cardSellPrice);
-        this.updateDeparture(ship);
-        return true;
-    }
-
-    /** A crew member buys a card from their shop, at a shop station for their role. It goes to the bottom of their deck. */
-    buyShopCard(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
-        const shopCard = system.shopCards.find(card => card.id === cardId);
-        if (this.shopRole !== system.system || !shopCard || !ship.trySpendAntimatter(getShopCardPrice(shopCard.type))) {
-            return false;
-        }
-
-        system.addDeckCard(system.takeShopCard(cardId)!);
-        this.updateDeparture(ship);
-        return true;
-    }
-
-    /**
-     * A crew member looks at what a work order for one of their deck cards could deliver, before placing it.
-     * Only allowed where they could place it: at a shop station for another crew member. Returns null otherwise.
-     */
-    previewOrder(ship: PlayerShip, system: CrewSystemState, specCardId: number): OrderPreview | null {
-        const spec = this.findOrderSpec(system, specCardId);
-        if (!spec) {
-            return null;
-        }
-
-        const owned = new Set(system.deck.map(card => card.type));
-        const seen = new Set(ship.seenCardTypes);
-
-        return {
-            specCardId,
-            cards: getSynergyCardTypes(spec.type).map(type => ({ type: seen.has(type) ? type : null, owned: owned.has(type) })),
-        };
-    }
-
-    /**
-     * A crew member pays to place a work order for one of their deck cards, at a shop station for another crew member.
-     * The spec card stays in their deck, and they choose one of the matching cards delivered at the next station (see `StationEncounter`).
-     * Each crew member can only have one pending order, and each order from the same ship costs more than the last (see `getOrderPrice`).
-     */
-    placeOrder(ship: PlayerShip, system: CrewSystemState, specCardId: number): boolean {
-        const spec = this.findOrderSpec(system, specCardId);
-        if (!spec || system.pendingOrder !== null || !canOrderFor(spec.type) || !ship.trySpendAntimatter(getOrderPrice(ship.ordersPlaced))) {
-            return false;
-        }
-
-        ship.ordersPlaced++;
-        system.placeOrder(spec.type);
-        return true;
-    }
-
-    /** A deck card that the crew member could place a work order for here, or null if they can't place orders, or it isn't in their deck. */
-    private findOrderSpec(system: CrewSystemState, specCardId: number): CardState | null {
-        if (this.shopRole === null || this.shopRole === system.system) {
-            return null;
-        }
-
-        return system.deck.find(card => card.id === specCardId) ?? null;
-    }
-
-    /** A crew member takes one of the cards delivered by their work order, for free, at a station. It goes to the bottom of their deck, and the rest are discarded. */
-    takeDelivery(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
-        if (!this.isAtStation) {
-            return false;
-        }
-
-        const card = system.takeDeliveryCard(cardId);
-        if (!card) {
-            return false;
-        }
-
-        system.addDeckCard(card);
-        this.updateDeparture(ship);
-        return true;
-    }
-
-    /**
-     * The crew member choosing salvage takes one of the salvaged cards for the crew member it's for, who then chooses the next salvage.
-     * Once the salvage is settled, helm gets the route cards.
-     */
-    takeSalvage(ship: PlayerShip, chooser: CrewRoleName, cardId: number): boolean {
-        const offer = ship.salvage.find(candidate => candidate.card.id === cardId);
-        if (this.state.phase !== 'map' || !offer || ship.salvageChooser !== chooser) {
-            return false;
-        }
-
-        const { role, card } = offer;
-        ship.clearSalvage();
-        ship.lastSalvageRecipient = role;
-        // A fresh card, rather than one that was part of the salvage, which is no longer synced.
-        ship.getCrewSystem(role).addDeckCard(new CardState(card.id, card.type));
-        this.updateDeparture(ship);
-        return true;
-    }
-
-    /** The crew member choosing salvage scraps all of it, for the antimatter one card would sell for. Nobody gained a card, so they choose the next salvage too. */
-    scrapSalvage(ship: PlayerShip, chooser: CrewRoleName): boolean {
-        if (this.state.phase !== 'map' || ship.salvage.length === 0 || ship.salvageChooser !== chooser) {
-            return false;
-        }
-
-        ship.clearSalvage();
-        ship.lastSalvageRecipient = chooser;
-        ship.addAntimatter(cardSellPrice);
-        this.updateDeparture(ship);
-        return true;
-    }
-
-    /** A crew member takes one of the cards offered to them at the first sector's outfitting station. The rest are discarded. */
-    takeOutfitCard(ship: PlayerShip, role: CrewRoleName, cardId: number): boolean {
-        if (!this.isAtStation) {
-            return false;
-        }
-
-        const card = ship.takeOutfitPick(role, cardId);
-        if (!card) {
-            return false;
-        }
-
-        ship.getCrewSystem(role).addDeckCard(card);
-        this.updateDeparture(ship);
-        return true;
-    }
-
-    /**
-     * A crew member votes for one of the bundles offered at an outfitting station, replacing any earlier vote.
-     * Once enough crew vote for the same bundle (see `bundleVotesNeeded`), each crew member gains its card for them.
-     */
-    voteBundle(ship: PlayerShip, role: CrewRoleName, bundleIndex: number): boolean {
-        if (!this.isAtStation || !Number.isInteger(bundleIndex) || bundleIndex < 0 || bundleIndex >= ship.outfitBundles.length) {
-            return false;
-        }
-
-        ship.bundleVotes.set(role, bundleIndex);
-
-        const votes = [...ship.bundleVotes.values()].filter(vote => vote === bundleIndex).length;
-        if (votes >= bundleVotesNeeded) {
-            // Fresh cards, rather than ones that were part of the bundle, which is no longer synced.
-            const cards = ship.outfitBundles[bundleIndex].cards.map(offer => ({ role: offer.role, card: new CardState(offer.card.id, offer.card.type) }));
-            ship.clearOutfitBundles();
-
-            for (const { role: recipient, card } of cards) {
-                ship.getCrewSystem(recipient).addDeckCard(card);
-            }
-
-            this.updateDeparture(ship);
-        }
-
-        return true;
-    }
-
     /** Dev tools: abandon whatever is running and start the given encounter standalone with repaired ships, in its elite form if asked for and it has one. */
     devLoadEncounter(encounterId: EncounterId, elite = false): boolean {
         if (this.state.phase === null || this.isEnded || !hasEncounter(encounterId)) {
@@ -416,12 +245,13 @@ export class Campaign {
         return true;
     }
 
-    private enterSector(index: number): void {
-        const theme = this.themes[index];
-        this.sectorIndex = index;
-        this.sector = generateSector(this.state.random, theme, index);
+    /** Begins the given sector, counting from 1. */
+    private enterSector(sectorNumber: number): void {
+        const theme = this.themes[sectorNumber - 1];
+        this._sectorNumber = sectorNumber;
+        this.sector = generateSector(this.state.random, theme, sectorNumber);
 
-        this.state.map = new SectorMapState(this.sector, index, this.themes.length);
+        this.state.map = new SectorMapState(this.sector, sectorNumber, this.themes.length);
         this.state.message = new SectorMessageState({ kind: 'intro', title: this.sector.name, text: this.sector.introMessage });
         this.state.encounter = null;
         this.state.phase = 'sectorIntro';
@@ -452,17 +282,7 @@ export class Campaign {
         this.state.outcome = outcome;
         this.state.gameStatus = 'ended';
 
-        this.salvageDue.clear();
-
-        for (const ship of getPlayerShips(this.state)) {
-            ship.clearSalvage();
-            ship.clearOutfitBundles();
-            ship.clearOutfitPicks();
-
-            for (const role of crewRoleNames) {
-                ship.getCrewSystem(role).pendingOrder = null;
-            }
-        }
+        this.economy.clearAll(getPlayerShips(this.state));
     }
 
     /**
@@ -476,11 +296,9 @@ export class Campaign {
 
         for (const ship of getPlayerShips(this.state)) {
             ship.scienceState.setDestinations(nodes);
-            this.offerSalvage(ship);
+            this.economy.offerSalvage(ship);
             this.offerRoutes(ship);
         }
-
-        this.salvageDue.clear();
     }
 
     private getAvailableNodes(): SectorNodeInfo[] {
@@ -523,16 +341,12 @@ export class Campaign {
         this.encounter = createEncounter(this.state, node);
         this.state.phase = 'encounter';
 
-        // Only dev tools can start an encounter with salvage unsettled, and then it's lost.
-        this.salvageDue.clear();
-        for (const ship of getPlayerShips(this.state)) {
-            ship.clearSalvage();
-        }
+        this.economy.dropSalvage(getPlayerShips(this.state));
 
         // Before starting, as a station completes immediately, and the ship can't leave until the crew has chosen their cards.
         if (node.kind === 'outfitting') {
             for (const ship of this.playerShipsInEncounter) {
-                this.offerOutfitting(ship);
+                this.economy.offerOutfitting(ship);
             }
         }
 
@@ -545,8 +359,9 @@ export class Campaign {
         this.state.objective = encounterNode.objective ? new ObjectiveState(encounterNode.objective) : null;
 
         // Subscribe before starting, as an encounter may complete immediately.
+        const encounter = this.encounter;
         this.encounter.onComplete.addListener('campaign', () => {
-            this.awardAntimatter();
+            this.economy.awardAntimatter(encounter, this.playerShipsInEncounter);
             this.concludeEncounter();
         });
         if (this.state.devAutoWin) {
@@ -555,62 +370,6 @@ export class Campaign {
             this.encounter.start();
         }
         summary.objectiveEndTime = this.encounter.objectiveEndTime;
-    }
-
-    /**
-     * At the first sector's outfitting station, each crew member chooses one of a few cards for themselves.
-     * After that, the crew chooses one of a few bundles together, each holding a card for every crew member.
-     */
-    private offerOutfitting(ship: PlayerShip): void {
-        if (this.sectorIndex <= 0) {
-            for (const role of crewRoleNames) {
-                ship.offerOutfitPicks(role, createOutfitPicks(this.state.random, ship, role));
-            }
-        } else {
-            ship.offerOutfitBundles(createOutfitBundles(this.state.random, ship));
-        }
-    }
-
-    /** Each player ship still in a fight when its objective is met gets salvage once it reaches the map (see `offerSalvage`). */
-    private noteSalvage(): void {
-        const node = this.encounter?.node;
-        if (this.encounter?.outcome !== 'success' || node?.kind !== 'combat') {
-            return;
-        }
-
-        for (const ship of this.playerShipsInEncounter) {
-            this.salvageDue.set(ship, node.elite === true);
-        }
-    }
-
-    /**
-     * A player ship that met a fight's objective reaches the map with what it tractored in at the end: a card for each crew member
-     * but the one who received the last salvage, who chooses which one the ship takes. The first salvage of the game is chosen by a random crew member.
-     */
-    private offerSalvage(ship: PlayerShip): void {
-        const elite = this.salvageDue.get(ship);
-        if (elite === undefined) {
-            return;
-        }
-
-        const chooser = ship.lastSalvageRecipient ?? this.state.random.pick(crewRoleNames);
-        ship.offerSalvage(chooser, createSalvage(this.state.random, ship, chooser, elite));
-    }
-
-    /**
-     * Each player ship still in an encounter whose objective was met earns antimatter, according to the kind of node it was (see `antimatterRewards`),
-     * scaled by its score if it grades its outcome. A failed objective earns nothing.
-     */
-    private awardAntimatter(): void {
-        if (this.encounter?.outcome !== 'success') {
-            return;
-        }
-
-        const reward = Math.round(getAntimatterReward(this.encounter.node) * this.encounter.score);
-
-        for (const ship of this.playerShipsInEncounter) {
-            ship.addAntimatter(reward);
-        }
     }
 
     /**
@@ -624,7 +383,7 @@ export class Campaign {
 
         this.state.encounter.outcome = this.encounter.outcome;
         this.state.encounterOutcome = this.encounter.outcome;
-        this.noteSalvage();
+        this.economy.noteSalvage(this.encounter, this.playerShipsInEncounter);
 
         for (const ship of this.playerShipsInEncounter) {
             this.offerWarpAway(ship);

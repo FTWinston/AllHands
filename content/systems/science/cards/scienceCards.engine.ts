@@ -4,7 +4,7 @@ import { cards as sharedCards } from './scienceCards.shared';
 
 export const cards = defineEngineCards(sharedCards, {
     exampleNoTarget: {
-        play: (_gameState, _ship) => {
+        play: (_world, _ship) => {
             return true;
         },
     },
@@ -13,11 +13,11 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
@@ -27,12 +27,12 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             target.getSystem(targetSystem).adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
@@ -42,11 +42,11 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             target.hullState.scrambleShields(parameters.scrambleCards);
             return true;
@@ -57,12 +57,12 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             target.getSystem(targetSystem).addEffect('chronitonSaturation');
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
@@ -72,11 +72,11 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             target.getSystem(targetSystem).adjustEffectLevel('polaronBombardment', 1);
             return true;
@@ -87,11 +87,11 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             ship.scienceState.drawFromTop(2);
             return true;
@@ -102,12 +102,12 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             ship.scienceState.findVulnerability(target, targetSystem); // Also find a vulnerability, immediately.
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
@@ -117,12 +117,12 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             ship.scienceState.addEffect('reducedCardCost');
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
@@ -132,12 +132,12 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             target.getSystem(targetSystem).addEffect('polaronAccumulation');
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
@@ -147,12 +147,12 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             target.getSystem(targetSystem).adjustEffectLevel('tetryonSaturation', 30);
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
@@ -162,11 +162,11 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
 
             // Fill your hand with expendable copies of your last drawn card.
@@ -185,7 +185,7 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
 
             // Apply effect to all target systems except targetSystem.
@@ -209,7 +209,7 @@ export const cards = defineEngineCards(sharedCards, {
             }
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
@@ -219,11 +219,11 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_gameState, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
             return true;
         },
-        findVulnerability: (_gameState, ship, target, targetSystem, _parameters) => {
+        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.findVulnerability(target, targetSystem);
 
             ship.scienceState.drawFromBottom(ship.scienceState.maxHandSize);

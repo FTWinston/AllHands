@@ -2,7 +2,7 @@ import { createShipSetup, ringPosition, type ShipDesign } from '../campaign/ship
 import { AiShip } from '../state/AiShip';
 import type { AiGoalInfo, AiPriorities } from 'common-data/features/space/types/GameObjectInfo';
 import type { Position } from 'common-data/features/space/types/Position';
-import type { GameState } from 'src/state/GameState';
+import type { World } from 'src/state/World';
 
 /** An AI ship for an encounter to spawn, on whichever side it's put. */
 export interface ShipSpawn {
@@ -25,7 +25,7 @@ export interface ShipSpawn {
  * Creates the given ships, in one faction, without adding them to the game (see `Encounter.spawnShips`, which does both).
  * Those without a position are evenly spread around the player, starting from a random bearing.
  */
-export function createShips(state: GameState, faction: string, spawns: readonly ShipSpawn[]): AiShip[] {
+export function createShips(state: World, faction: string, spawns: readonly ShipSpawn[]): AiShip[] {
     const startAngle = state.random.getFloat(0, Math.PI * 2);
 
     return spawns.map((spawn, index) => new AiShip(state, createShipSetup(

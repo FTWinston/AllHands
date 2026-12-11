@@ -1,0 +1,125 @@
+import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
+import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
+import { isLeveledSystemEffectType, systemEffectDefinitions, type SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
+import { minTimeScale, maxTimeScale } from 'common-data/utils/constants';
+import { getDevEncounterList, getEncounterIds } from '../encounters/EncounterRegistry';
+import { CardState } from '../state/CardState';
+import { optional, shape } from './messageShape';
+import type { Campaign } from '../campaign/Campaign';
+import type { GameState } from '../state/GameState';
+import type { PlayerShip } from '../state/PlayerShip';
+import type { Client } from 'colyseus';
+
+/** What the dev tools need of the room. */
+export interface DevToolsHost {
+    readonly state: GameState;
+    /** Null until the game has started. */
+    readonly campaign: Campaign | null;
+    /** Starts the game straight away, skipping the lobby and its countdown, if it hasn't started already. */
+    startNow(): void;
+    /** Tells clients to re-sync their clocks, after the time scale changes. */
+    broadcastTimeScale(): void;
+}
+
+/** Who sent a dev command. */
+export interface DevCommandContext {
+    readonly client: Client;
+    /** The sender's crew's ship, or null before the game has started. */
+    readonly ship: PlayerShip | null;
+}
+
+/** Something the dev tools ask for. Only ship (viewscreen) clients can send them, unless they say otherwise. */
+export interface DevCommand<TMessage> {
+    /** Whether crew clients can send it too, as well as ship clients. */
+    readonly fromAnyClient?: boolean;
+    /** Whether it acts on the sender's ship, and so is turned down until there is one. */
+    readonly needsShip?: boolean;
+    /** Whether the message, which comes from the client and so could hold anything, is what it should be (see `shape`). */
+    accepts(message: unknown): message is TMessage;
+    /** Carries it out, returning whether it could. */
+    run(context: DevCommandContext, message: TMessage): boolean;
+}
+
+const cardTypes = Object.keys(cardDefinitions) as CardType[];
+const systemEffectTypes = Object.keys(systemEffectDefinitions) as SystemEffectType[];
+
+/** Infers a command's message from its `accepts`. */
+function devCommand<TMessage>(command: DevCommand<TMessage>): DevCommand<TMessage> {
+    return command;
+}
+
+/** Dev tools: the commands that let a ship client change the game at will, and anything else that only exists for them. */
+export class DevTools {
+    constructor(private readonly host: DevToolsHost) {}
+
+    /** Every dev command, by the type of message that sends it. */
+    readonly commands: Readonly<Record<string, DevCommand<unknown>>> = {
+        adjustHealth: devCommand({
+            needsShip: true,
+            accepts: shape({ system: shipSystems, relative: 'boolean', amount: 'number' }),
+            run: ({ ship }, { system, relative, amount }) => {
+                const systemState = ship!.getSystem(system);
+                systemState.adjustHealth(relative ? amount : amount - systemState.health);
+                return true;
+            },
+        }),
+
+        addEffect: devCommand({
+            needsShip: true,
+            accepts: shape({ system: shipSystems, effect: systemEffectTypes }),
+            run: ({ ship }, { system, effect }) => {
+                const systemState = ship!.getSystem(system);
+                if (isLeveledSystemEffectType(effect)) {
+                    systemState.adjustEffectLevel(effect, 1);
+                } else {
+                    systemState.addEffect(effect);
+                }
+                return true;
+            },
+        }),
+
+        addCard: devCommand({
+            needsShip: true,
+            accepts: shape({ system: crewRoleNames, cardId: cardTypes }),
+            run: ({ ship }, { system, cardId }) => {
+                ship!.getCrewSystem(system).addCardToHand(new CardState(ship!.getCardId(), cardId));
+                return true;
+            },
+        }),
+
+        adjustTimeScale: devCommand({
+            fromAnyClient: true,
+            accepts: shape({ timeScale: 'number' }),
+            run: (_context, { timeScale }) => {
+                this.host.state.timeScale = Math.max(minTimeScale, Math.min(maxTimeScale, timeScale));
+                this.host.broadcastTimeScale();
+                return true;
+            },
+        }),
+
+        devAutoWin: devCommand({
+            fromAnyClient: true,
+            accepts: shape({ enabled: 'boolean' }),
+            run: (_context, { enabled }) => {
+                this.host.state.devAutoWin = enabled;
+                return true;
+            },
+        }),
+
+        /** Starts the given encounter standalone, starting the game first if it's still in the lobby. */
+        devLoadEncounter: devCommand({
+            accepts: shape({ encounterId: getEncounterIds(), elite: optional('boolean') }),
+            run: (_context, { encounterId, elite }) => {
+                this.host.startNow();
+                return this.host.state.gameStatus !== 'ended'
+                    && this.host.campaign?.devLoadEncounter(encounterId, elite === true) === true;
+            },
+        }),
+    };
+
+    /** Tells a ship client that has just joined what it needs to know for the dev tools. */
+    onShipClientJoined(client: Client) {
+        client.send('devEncounterList', getDevEncounterList());
+    }
+}

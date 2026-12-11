@@ -20,8 +20,8 @@ export interface SectorMapNodeInfo {
 /** Client-facing graph and position; the engine's schema state implements this. */
 export interface SectorMapInfo {
     sectorName: string;
-    /** Zero-based index of the current sector. */
-    sectorIndex: number;
+    /** Which sector this is, counting from 1. */
+    sectorNumber: number;
     sectorCount: number;
     nodes: IArray<SectorMapNodeInfo>;
     /** Starts at the sector's start node. */

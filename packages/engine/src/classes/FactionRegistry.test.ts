@@ -63,7 +63,7 @@ describe('FactionRegistry', () => {
     });
 
     // getRelationship/areHostile take full GameObject instances (GameObject has a protected
-    // `gameState` member, so a plain `{ faction }` literal isn't structurally assignable) - use
+    // `world` member, so a plain `{ faction }` literal isn't structurally assignable) - use
     // AiShip via shipSetup, as GameObject.test.ts does.
     it('getRelationship delegates to getRelationshipBetween using each object\'s faction', () => {
         const state = createGameState();

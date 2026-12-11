@@ -9,11 +9,11 @@ import type { SectorNodeInfo } from 'common-data/features/sectors/types/SectorNo
  * what each node holds stays server-side, so players only learn it through science's long range sensors.
  */
 export class SectorMapState extends Schema implements SectorMapInfo {
-    constructor(sector: SectorInfo, sectorIndex: number, sectorCount: number) {
+    constructor(sector: SectorInfo, sectorNumber: number, sectorCount: number) {
         super();
         this.sectorId = sector.id;
         this.sectorName = sector.name;
-        this.sectorIndex = sectorIndex;
+        this.sectorNumber = sectorNumber;
         this.sectorCount = sectorCount;
         this.nodes.push(...sector.nodes.map(node => new SectorMapNodeState(node)));
         this.fullNodes = sector.nodes;
@@ -24,7 +24,7 @@ export class SectorMapState extends Schema implements SectorMapInfo {
     }
 
     @type('string') readonly sectorName: string;
-    @type('number') readonly sectorIndex: number;
+    @type('number') readonly sectorNumber: number;
     @type('number') readonly sectorCount: number;
     @type([SectorMapNodeState]) readonly nodes = new ArraySchema<SectorMapNodeState>();
     /** The sector starts with the ship already at its start node. */

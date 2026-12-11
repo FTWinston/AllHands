@@ -11,7 +11,7 @@ import type { GameState } from 'src/state/GameState';
 /**
  * No hostiles and no objective: fully repairs every player ship on arrival, and is complete straight away.
  * Every crew member's pending work order is delivered here.
- * The campaign offers the crew new cards at an outfitting station (see `Campaign.offerOutfitting`).
+ * The campaign offers the crew new cards at an outfitting station (see `Economy.offerOutfitting`).
  * A shop station also stocks a shop for the crew member of its role (see `getShopRole`) on every player ship, and lets the others place work orders.
  */
 export class StationEncounter extends Encounter {

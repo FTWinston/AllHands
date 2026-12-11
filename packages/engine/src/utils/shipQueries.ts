@@ -2,18 +2,18 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { AiShip } from 'src/state/AiShip';
 import { PlayerShip } from 'src/state/PlayerShip';
 import type { GameObject } from 'src/state/GameObject';
-import type { GameState } from 'src/state/GameState';
+import type { World } from 'src/state/World';
 
-export function getPlayerShips(state: GameState): PlayerShip[] {
+export function getPlayerShips(state: World): PlayerShip[] {
     return [...state.objects.values()].filter((object): object is PlayerShip => object instanceof PlayerShip);
 }
 
-export function isHostileShip(state: GameState, object: GameObject): object is AiShip {
+export function isHostileShip(state: World, object: GameObject): object is AiShip {
     return object instanceof AiShip
         && (state.playerFaction === null
             || state.factionRegistry.getRelationshipBetween(state.playerFaction, object.faction) === RelationshipType.Hostile);
 }
 
-export function getHostileShips(state: GameState): AiShip[] {
+export function getHostileShips(state: World): AiShip[] {
     return [...state.objects.values()].filter((object): object is AiShip => isHostileShip(state, object));
 }

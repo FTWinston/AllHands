@@ -13,19 +13,19 @@ import { EngineCardDefinition, EngineWeaponSlotCardDefinition, EngineWeaponTarge
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { CardState } from 'src/state/CardState';
 import { GameObject } from 'src/state/GameObject';
-import { GameState } from 'src/state/GameState';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from '../CrewSystemState';
 import { SubTargetState } from './SubTargetState';
 import { TargetSubTargetsState } from './TargetSubTargetsState';
 import { WeaponSlotState } from './WeaponSlotState';
+import type { World } from 'src/state/World';
 
 /** Game-time delay between each shot of a multi-shot weapon, in ms. */
 const extraShotDelay = 200;
 
 export class TacticalState extends CrewSystemState implements TacticalSystemInfo {
-    constructor(setup: TacticalSystemSetupInfo, gameState: GameState, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
-        super(setup, 'tactical', gameState, ship, scannedSystemIndex, initialPowerLevel, getCardId);
+    constructor(setup: TacticalSystemSetupInfo, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
+        super(setup, 'tactical', world, ship, scannedSystemIndex, initialPowerLevel, getCardId);
 
         for (let i = 0; i < setup.numSlots; i++) {
             this.slots.push(new WeaponSlotState(`slot${i + 1}`));
@@ -96,7 +96,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return false;
         }
 
-        if (!cardDefinition.load(this.getGameState(), this.getShip(), slot, parameters)) {
+        if (!cardDefinition.load(this.getWorld(), this.getShip(), slot, parameters)) {
             console.log('card refused to load');
             return false;
         }
@@ -134,7 +134,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             }
         }
 
-        if (!cardDefinition.prime(this.getGameState(), this.getShip(), slot, parameters)) {
+        if (!cardDefinition.prime(this.getWorld(), this.getShip(), slot, parameters)) {
             console.log('card refused to prime');
             return false;
         }
@@ -161,7 +161,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return false;
         }
 
-        slot.addCharge(found.cost, this.getGameState().currentTime);
+        slot.addCharge(found.cost, this.getWorld().currentTime);
         this.handlePlayedCard(found.card, found.cardIndex, false);
         this.scienceScanDataChanged.invoke();
         return true;
@@ -208,7 +208,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         const cardDef = getCardDefinition(cardType);
-        const currentTime = this.getGameState().currentTime;
+        const currentTime = this.getWorld().currentTime;
         const slotParameters = slot.getParameters();
         const firingSolution = getFiringSolution(this.getShip().motion, target.motion, currentTime);
         const firingState = getFiringState(firingSolution, slot.hasBeenFullyCharged, slot.charge, slotParameters, subTarget);
@@ -222,17 +222,17 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         const accuracy = this.determineAccuracy(target, subTarget, slotParameters['accuracy'] ?? 0);
         const weaponTraits = this.getWeaponTraits(cardDef, slotCard);
 
-        const gameState = this.getGameState();
+        const world = this.getWorld();
         const ship = this.getShip();
         // Every shot lands on the system aimed at, if there is one.
         const targetSystem = subTarget?.system ?? null;
-        cardDef.fire(gameState, ship, target, slotParameters, accuracy, weaponTraits, targetSystem);
+        cardDef.fire(world, ship, target, slotParameters, accuracy, weaponTraits, targetSystem);
 
         const extraShots = Math.max(0, Math.floor(slotParameters['extraShots'] ?? 0));
 
         for (let i = 1; i <= extraShots; i++) {
-            gameState.setTimeout(() => {
-                cardDef.fire(gameState, ship, target, slotParameters, accuracy, weaponTraits, targetSystem);
+            world.setTimeout(() => {
+                cardDef.fire(world, ship, target, slotParameters, accuracy, weaponTraits, targetSystem);
             }, i * extraShotDelay);
         }
 

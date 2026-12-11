@@ -12,7 +12,6 @@ import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { GameObject } from './GameObject';
-import { GameState } from './GameState';
 import { MobileObject } from './MobileObject';
 import { MotionKeyframe } from './MotionKeyframe';
 import { EngineerState } from './systems/engineer/EngineerState';
@@ -24,22 +23,23 @@ import { ScienceState } from './systems/science/ScienceState';
 import { SystemState } from './systems/SystemState';
 import { TacticalState } from './systems/tactical/TacticalState';
 import type { CrewSystemState } from './systems/CrewSystemState';
+import type { World } from './World';
 
 @entity
 export abstract class Ship extends MobileObject implements ShipInfo {
     constructor(
-        gameState: GameState,
+        world: World,
         setup: ShipSetupInfo
     ) {
         super(
-            gameState,
+            world,
             setup,
-            new MotionKeyframe(gameState.currentTime, setup.position.x, setup.position.y, setup.position.angle)
+            new MotionKeyframe(world.currentTime, setup.position.x, setup.position.y, setup.position.angle)
         );
 
         // Randomize the order of systems on the scan interface, so each ship is different.
         const scanSystemOrder = [0, 1, 2, 3];
-        gameState.random.shuffle(scanSystemOrder);
+        world.random.shuffle(scanSystemOrder);
 
         const getCardId = () => this.getCardId();
 
@@ -53,12 +53,12 @@ export abstract class Ship extends MobileObject implements ShipInfo {
             reactorPowerEngineer: initialEngineerPower,
         } = determineSystemPowerFromReactorCards(setup.reactor.cards);
 
-        this.hullState = new HullState(setup.hull, gameState, this, initialHullPower ?? 0, getCardId);
-        this.reactorState = new ReactorState(setup.reactor, gameState, this, initialReactorPower ?? 0, getCardId);
-        this.helmState = new HelmState(setup.helm, gameState, this, scanSystemOrder[0], initialHelmPower ?? 0, getCardId);
-        this.scienceState = new ScienceState(setup.science, gameState, this, scanSystemOrder[1], initialSciencePower ?? 0, getCardId);
-        this.tacticalState = new TacticalState(setup.tactical, gameState, this, scanSystemOrder[2], initialTacticalPower ?? 0, getCardId);
-        this.engineerState = new EngineerState(setup.engineer, gameState, this, scanSystemOrder[3], initialEngineerPower ?? 0, getCardId);
+        this.hullState = new HullState(setup.hull, world, this, initialHullPower ?? 0, getCardId);
+        this.reactorState = new ReactorState(setup.reactor, world, this, initialReactorPower ?? 0, getCardId);
+        this.helmState = new HelmState(setup.helm, world, this, scanSystemOrder[0], initialHelmPower ?? 0, getCardId);
+        this.scienceState = new ScienceState(setup.science, world, this, scanSystemOrder[1], initialSciencePower ?? 0, getCardId);
+        this.tacticalState = new TacticalState(setup.tactical, world, this, scanSystemOrder[2], initialTacticalPower ?? 0, getCardId);
+        this.engineerState = new EngineerState(setup.engineer, world, this, scanSystemOrder[3], initialEngineerPower ?? 0, getCardId);
 
         this.systems = new Map<ShipSystem, SystemState>([
             ['hull', this.hullState],
@@ -134,7 +134,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     public tick(deltaTime: number, currentTime: number) {
         super.tick(deltaTime, currentTime);
 
-        if (!this.gameState.isSimulatingSystems) {
+        if (!this.world.isSimulatingSystems) {
             return;
         }
 
@@ -155,13 +155,13 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         const ownPosition = this.getPosition(currentTime);
 
         for (const objectId of this._knownObjects) {
-            if (!this.gameState.objects.has(objectId)) {
+            if (!this.world.objects.has(objectId)) {
                 // Object was removed from the game, so remove from known objects.
                 this.deleteKnownObject(objectId);
             }
         }
 
-        for (const [objectId, object] of this.gameState.objects.entries()) {
+        for (const [objectId, object] of this.world.objects.entries()) {
             const objectPosition = object.getPosition(currentTime);
             const inRange = distanceSq(ownPosition, objectPosition) <= this.detectionRangeSq;
 
@@ -252,13 +252,13 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     /** The nearest friendly ship that is close enough, and has its shields extended, to take a hit meant for this one. */
     private findShieldExtender(): Ship | undefined {
-        const currentTime = this.gameState.currentTime;
+        const currentTime = this.world.currentTime;
         const ownPosition = this.getPosition(currentTime);
-        const registry = this.gameState.factionRegistry;
+        const registry = this.world.factionRegistry;
         let nearest: Ship | undefined;
         let nearestDistanceSq = extendedShieldsRange ** 2;
 
-        for (const other of this.gameState.objects.values()) {
+        for (const other of this.world.objects.values()) {
             if (other === this || !(other instanceof Ship) || !other.hasExtendedShields || registry.getRelationship(this, other) !== RelationshipType.Friendly) {
                 continue;
             }
@@ -275,13 +275,13 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     /** The nearest other ship within the given distance that this one is friendly with, if any. */
     nearestFriendlyShip(range: number): Ship | undefined {
-        const currentTime = this.gameState.currentTime;
+        const currentTime = this.world.currentTime;
         const ownPosition = this.getPosition(currentTime);
-        const registry = this.gameState.factionRegistry;
+        const registry = this.world.factionRegistry;
         let nearest: Ship | undefined;
         let nearestDistanceSq = range ** 2;
 
-        for (const other of this.gameState.objects.values()) {
+        for (const other of this.world.objects.values()) {
             if (other === this || !(other instanceof Ship) || registry.getRelationship(this, other) !== RelationshipType.Friendly) {
                 continue;
             }
@@ -301,12 +301,12 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     override destroy() {
         // Broadcast explosion effect before removal.
-        this.gameState.broadcastWeaponEffect({
+        this.world.broadcastWeaponEffect({
             type: 'explosion',
             sourceId: this.id,
             appearance: this.appearance,
-            position: this.getPosition(this.gameState.currentTime),
-            startTime: this.gameState.currentTime,
+            position: this.getPosition(this.world.currentTime),
+            startTime: this.world.currentTime,
         });
 
         // Clean up any active science scans.
@@ -317,12 +317,12 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     /** Show this ship jumping to warp, to everyone who can see it. That's all this does: whether the ship then goes anywhere is up to the caller. */
     showWarpAway() {
-        this.gameState.broadcastWeaponEffect({
+        this.world.broadcastWeaponEffect({
             type: 'warpAway',
             sourceId: this.id,
             appearance: this.appearance,
-            position: this.getPosition(this.gameState.currentTime),
-            startTime: this.gameState.currentTime,
+            position: this.getPosition(this.world.currentTime),
+            startTime: this.world.currentTime,
         });
     }
 
@@ -330,7 +330,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
      * Update the card generation timers displayed for each crew system. No cards are drawn outside an encounter, so there are no timers then.
      */
     updateCardGeneration() {
-        if (this.gameState.isSimulatingSystems) {
+        if (this.world.isSimulatingSystems) {
             this.updateCrewCardGeneration();
         } else {
             this.clearCrewCardGeneration();
@@ -385,7 +385,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         // Clearing the effects gave back the power that a reactor card damaged for good took from its system. It's still damaged, so it takes that again.
         for (const card of this.reactorState.deck) {
             if (card.hasTrait('critical')) {
-                getCardDefinition(card.type).damaged?.(this.gameState, this, card);
+                getCardDefinition(card.type).damaged?.(this.world, this, card);
             }
         }
     }
