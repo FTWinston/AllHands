@@ -127,6 +127,11 @@ export interface Section {
     readonly chords: string;
     /** The tune, in lines of bars (16 steps each): note names like `A4` or `Bb3`, `-` holds, `.` rests. The lines play one after another, and loop. */
     readonly melody?: readonly string[];
+    /**
+     * Turns the melody up or down in this section, in dB, e.g. -2.5 to keep a stage's held notes from standing out more than the others' melodies do.
+     * From -12 to 12; defaults to 0. Like a layer's trim, and brought in the same way: as the notes' velocity, so a softer melody is also a little darker.
+     */
+    readonly melodyTrim?: number;
 }
 
 /** What plays a song's melody: a recorded instrument, which can play each note as a chord for a broader sound. */

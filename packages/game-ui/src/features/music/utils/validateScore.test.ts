@@ -111,6 +111,12 @@ describe('validateScore', () => {
         expect(validateScore(testBand(), testSong({ melodyPart: { instrument: notes, lead: 15 } })).errors).toEqual(['Song "Test song", melody part: lead needs to be from 0 to 12 dB']);
     });
 
+    it('takes a melody trim for each section, from -12 to 12 dB', () => {
+        const { score } = validateScore(testBand(), testSong({ melodyPart: undefined, stages: [{ chords: 'Dm', melodyTrim: -2.5 }, { chords: 'Dm' }] }));
+        expect(score!.stages.map(stage => stage.melodyTrim)).toEqual([-2.5, 0]);
+        expect(validateScore(testBand(), testSong({ melodyPart: undefined, stages: [{ chords: 'Dm', melodyTrim: 15 }] })).errors).toEqual(['Song "Test song", stage 0: melodyTrim needs to be from -12 to 12 dB']);
+    });
+
     it('reads melodies as MIDI notes, over every line', () => {
         const { score } = validateScore(testBand(), testSong({
             stages: [{ chords: 'Dm', melody: ['| A4--- --G4- F4--- ---- |', '| D5--- .... .... .... |'] }],

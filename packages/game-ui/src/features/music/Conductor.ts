@@ -373,6 +373,8 @@ export class Conductor {
         const melodyNote = melodyAt === null ? null : section.melody.find(note => melodyAt >= note.step && melodyAt < note.step + note.length)?.pitch ?? null;
 
         const melodyLevel = this.melodyLevel();
+        // The melody's velocity, turned up or down by the section's trim.
+        const melodyVelocity = (velocity: number) => velocity * 10 ** (section.melodyTrim / 20);
         const melody: ConductorNote[] = [];
         if (melodyAt !== null) {
             for (const note of section.melody) {
@@ -386,17 +388,17 @@ export class Conductor {
                     const below = chordNotesBelow(score.key, chord, pitch, part.chordNotes);
                     if (part.lead) {
                         // The melody's own note harder than the chord's, so the tune stands out.
-                        melody.push({ offset: 0, length: note.length, velocity: 0.75 * 10 ** (part.lead / 20), pitches: [pitch], level: melodyLevel });
-                        melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: below, level: melodyLevel });
+                        melody.push({ offset: 0, length: note.length, velocity: melodyVelocity(0.75 * 10 ** (part.lead / 20)), pitches: [pitch], level: melodyLevel });
+                        melody.push({ offset: 0, length: note.length, velocity: melodyVelocity(0.75), pitches: below, level: melodyLevel });
                     } else {
-                        melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: [pitch, ...below], level: melodyLevel });
+                        melody.push({ offset: 0, length: note.length, velocity: melodyVelocity(0.75), pitches: [pitch, ...below], level: melodyLevel });
                     }
                     continue;
                 }
-                melody.push({ offset: 0, length: note.length, velocity: 0.75, pitches: [pitch], level: melodyLevel });
+                melody.push({ offset: 0, length: note.length, velocity: melodyVelocity(0.75), pitches: [pitch], level: melodyLevel });
                 // Busier encounters add a harmony a third below.
                 if (melodyLevel >= 5) {
-                    melody.push({ offset: 0, length: note.length, velocity: 0.45, pitches: [shiftInKey(score.key, pitch, -2)], level: melodyLevel });
+                    melody.push({ offset: 0, length: note.length, velocity: melodyVelocity(0.45), pitches: [shiftInKey(score.key, pitch, -2)], level: melodyLevel });
                 }
             }
         }

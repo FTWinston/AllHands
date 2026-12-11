@@ -212,10 +212,15 @@ function validateSection(section: Section, key: Key, report: (error: string) => 
         steps.push(...lineSteps);
     });
 
+    if (section.melodyTrim !== undefined && !(section.melodyTrim >= -12 && section.melodyTrim <= 12)) {
+        report(': melodyTrim needs to be from -12 to 12 dB');
+    }
+
     return {
         chords,
         melody: toEvents(steps).map(event => ({ step: event.step, pitch: noteNameToMidi(event.symbol)!, length: event.length })),
         melodyLength: steps.length,
+        melodyTrim: section.melodyTrim ?? 0,
     };
 }
 

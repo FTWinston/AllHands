@@ -79,6 +79,8 @@ export const spinMatch = defineSong({
             // The motif's fall, slowly: a note a bar, the B over F a sharpened fourth.
             chords: stageChords[0],
             melody: [line(semibreve('E5'), semibreve('D5'), semibreve('C5'), semibreve('B4'))],
+            // Held for a bar each, these ring out louder than the crotchets that follow: turned down, so the chorale grows from here.
+            melodyTrim: -2.5,
         },
         {
             // The motif in crotchets, falling the same way a bar at a time, then settling on B over E.

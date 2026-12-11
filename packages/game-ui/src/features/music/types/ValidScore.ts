@@ -40,6 +40,8 @@ export interface ValidSection {
     readonly melody: readonly MelodyNote[];
     /** In steps. Zero if it has no melody. */
     readonly melodyLength: number;
+    /** How much to turn the melody up or down, in dB. */
+    readonly melodyTrim: number;
 }
 
 export interface ValidRow {

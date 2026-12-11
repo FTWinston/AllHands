@@ -262,6 +262,14 @@ describe('Conductor', () => {
             expect(first.melody[0].velocity / first.melody[1].velocity).toBeCloseTo(10 ** (6 / 20));
         });
 
+        it('turns a section\'s melody up or down by its melodyTrim, chord notes and all', () => {
+            // Sunward's cellos, with their first stage turned down 6 dB, then the same score as written.
+            const score = scoreFor('sunward');
+            const firstNote = (stages: typeof score.stages) => run(new Conductor({ ...score, stages }), 1)[0].melody[0].velocity;
+            const turnedDown = firstNote(score.stages.map((stage, index) => index === 0 ? { ...stage, melodyTrim: -6 } : stage));
+            expect(turnedDown / firstNote(score.stages)).toBeCloseTo(10 ** (-6 / 20));
+        });
+
         it('plays Spin Match\'s chorale motif in semibreves in stage 0, then in crotchets in stage 1', () => {
             const chorale = (stage: number) => {
                 const conductor = new Conductor(scoreFor('spinMatch'));
