@@ -15,9 +15,9 @@ export class AiShip extends Ship {
     /** Game time since when this ship has been fleeing and clear of every hostile, or null while it isn't. */
     private clearSince: number | null = null;
 
-    constructor(gameState: World, setup: AiShipSetupInfo) {
-        super(gameState, setup);
-        this.ai = new ShipAi(this, gameState, setup);
+    constructor(world: World, setup: AiShipSetupInfo) {
+        super(world, setup);
+        this.ai = new ShipAi(this, world, setup);
 
         // AI ships only exist within an encounter, so they join it with their hands dealt and their shields up.
         this.dealInitialHands();
@@ -42,7 +42,7 @@ export class AiShip extends Ship {
         // Before removal, while those who can see the ship still know of it.
         this.showWarpAway();
         this.scienceState.unsubscribeFromShip();
-        this.gameState.remove(this, 'departed');
+        this.world.remove(this, 'departed');
     }
 
     /** A ship that is fleeing (or withdrawing, see `Commander.withdraw`) departs once it has kept clear of every hostile for long enough. */
@@ -60,11 +60,11 @@ export class AiShip extends Ship {
     }
 
     private isClearOfHostiles(currentTime: number): boolean {
-        const registry = this.gameState.factionRegistry;
+        const registry = this.world.factionRegistry;
         const ownPosition = this.getPosition(currentTime);
 
         for (const id of this.knownObjects) {
-            const other = this.gameState.objects.get(id);
+            const other = this.world.objects.get(id);
 
             if (other && registry.areHostile(this, other) && distanceSq(ownPosition, other.getPosition(currentTime)) < departDistance ** 2) {
                 return false;

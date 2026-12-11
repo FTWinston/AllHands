@@ -16,11 +16,11 @@ import type { World } from './World';
 @entity
 export class PlayerShip extends Ship implements PlayerShipInfo {
     /** `knownCardTypes` are those the crew has seen in earlier games (see `seenCardTypes`), which count as seen from the start. */
-    constructor(gameState: World, setup: PlayerShipSetupInfo, knownCardTypes: Iterable<CardType> = []) {
-        super(gameState, {
+    constructor(world: World, setup: PlayerShipSetupInfo, knownCardTypes: Iterable<CardType> = []) {
+        super(world, {
             ...setup,
             appearance: 'chevron',
-            faction: gameState.playerFaction ?? undefined,
+            faction: world.playerFaction ?? undefined,
         });
 
         this.markCardTypesSeen(knownCardTypes);
@@ -38,7 +38,7 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
 
         // Mirroring every system's cards for the engineer is done once per tick, rather than everywhere cards change.
         // AI ships have no engineer to see them, so don't bother.
-        if (this.gameState.isSimulatingSystems) {
+        if (this.world.isSimulatingSystems) {
             this.engineerState.mirrorSystemCards();
         }
     }

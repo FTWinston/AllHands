@@ -7,25 +7,25 @@ export const cards = defineEngineCards(sharedCards, {
         play: () => true,
     },
     hullShieldEmitter: {
-        play: (_gameState, ship) => {
+        play: (_world, ship) => {
             ship.hullState.tuneShields('shieldReinforced');
             return true;
         },
     },
     hullVolatileEmitter: {
-        play: (_gameState, ship) => {
+        play: (_world, ship) => {
             ship.hullState.tuneShields('shieldReinforced');
             return true;
         },
     },
     hullShieldTuningEnergy: {
-        play: (_gameState, ship) => {
+        play: (_world, ship) => {
             ship.hullState.tuneShields('shieldTunedEnergy');
             return true;
         },
     },
     hullShieldTuningTorpedo: {
-        play: (_gameState, ship) => {
+        play: (_world, ship) => {
             ship.hullState.tuneShields('shieldTunedTorpedo');
             return true;
         },

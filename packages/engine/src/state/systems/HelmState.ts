@@ -11,8 +11,8 @@ import type { Ship } from '../Ship';
 import type { World } from '../World';
 
 export class HelmState extends CrewSystemState implements HelmSystemInfo {
-    constructor(setup: SystemSetupInfo, gameState: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
-        super(setup, 'helm', gameState, ship, scannedSystemIndex, initialPowerLevel, getCardId);
+    constructor(setup: SystemSetupInfo, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
+        super(setup, 'helm', world, ship, scannedSystemIndex, initialPowerLevel, getCardId);
     }
 
     @type(CardCooldownState) activeManeuver: CardCooldownState | null = null;
@@ -50,7 +50,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
             return false;
         }
 
-        if (!cardDefinition.play(this.getGameState(), this.getShip(), cardInstance, cardDefinition, targetVector, parameters)) {
+        if (!cardDefinition.play(this.getWorld(), this.getShip(), cardInstance, cardDefinition, targetVector, parameters)) {
             console.log('card refused to play');
             return false;
         }

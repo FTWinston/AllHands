@@ -11,11 +11,11 @@ import type { World } from './World';
 
 export abstract class GameObject extends Schema implements GameObjectInfo {
     constructor(
-        protected readonly gameState: World,
+        protected readonly world: World,
         setup: GameObjectSetupInfo
     ) {
         super();
-        this.id = gameState.getNewId();
+        this.id = world.getNewId();
         this.scenarioId = setup.id ?? null;
         this.name = setup.name;
         this.faction = setup.faction ?? null;
@@ -47,7 +47,7 @@ export abstract class GameObject extends Schema implements GameObjectInfo {
     }
 
     public get random(): IRandom {
-        return this.gameState.random;
+        return this.world.random;
     }
 
     public tick(_deltaTime: number, _currentTime: number) {}
@@ -67,6 +67,6 @@ export abstract class GameObject extends Schema implements GameObjectInfo {
     }
 
     destroy() {
-        this.gameState.remove(this);
+        this.world.remove(this);
     }
 }

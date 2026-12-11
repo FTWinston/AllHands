@@ -49,7 +49,7 @@ function getEngagedTarget(ctx: EvaluationContext): GameObject | undefined {
     if (bb.targetId === null || bb.stance === 'withdrawing' || bb.stance === 'travelling') {
         return undefined;
     }
-    return ctx.gameState.objects.get(bb.targetId);
+    return ctx.world.objects.get(bb.targetId);
 }
 
 /**

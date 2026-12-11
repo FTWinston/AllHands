@@ -58,7 +58,7 @@ export interface CandidatePlay {
 
 export interface EvaluationContext {
     ship: Ship;
-    gameState: World;
+    world: World;
     blackboard: Blackboard;
     /** The hand/power this officer plays from. */
     system: CrewSystemState;

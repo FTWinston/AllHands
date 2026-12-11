@@ -15,8 +15,8 @@ import type { Ship } from '../Ship';
 import type { World } from '../World';
 
 export class CrewSystemState extends SystemState implements CrewSystemInfo {
-    constructor(setup: SystemSetupInfo, system: ShipSystem, gameState: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, private getCardId: () => number) {
-        super(setup, system, gameState, ship, initialPowerLevel, getCardId);
+    constructor(setup: SystemSetupInfo, system: ShipSystem, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, private getCardId: () => number) {
+        super(setup, system, world, ship, initialPowerLevel, getCardId);
 
         this.scannedSystemIndex = scannedSystemIndex;
         this.maxDeckSize = setup.maxDeckSize ?? defaultMaxDeckSize;
@@ -153,7 +153,7 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
     }
 
     updateCardGeneration() {
-        let currentTime = this.getGameState().currentTime;
+        let currentTime = this.getWorld().currentTime;
         let cardDrawTime = this.getShip().reactorState.getDrawTimeForSystemCard(this.system);
 
         if (cardDrawTime === null) {

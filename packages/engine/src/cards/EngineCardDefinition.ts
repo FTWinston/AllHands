@@ -19,42 +19,42 @@ import type { World } from 'src/state/World';
  */
 export type SharedEngineCardDefinition = {
     aiEvaluator?: CardEvaluator;
-    draw?: (gameState: World, ship: Ship, card: CardState) => void;
-    damaged?: (gameState: World, ship: Ship, card: CardState) => void;
-    repaired?: (gameState: World, ship: Ship, card: CardState) => void;
+    draw?: (world: World, ship: Ship, card: CardState) => void;
+    damaged?: (world: World, ship: Ship, card: CardState) => void;
+    repaired?: (world: World, ship: Ship, card: CardState) => void;
 };
 
 export type NoTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (gameState: World, ship: Ship, parameters: CardParameters, card: CardState) => boolean;
+    play: (world: World, ship: Ship, parameters: CardParameters, card: CardState) => boolean;
 };
 
 export type ChoiceTargetCardFunctionality = SharedEngineCardDefinition;
 
 export type WeaponSlotTargetCardFunctionality = SharedEngineCardDefinition & {
-    load: (gameState: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => boolean;
-    fire: (gameState: World, ship: Ship, target: GameObject, parameters: CardParameters, accuracy: number, weaponTraits: WeaponTrait[], targetSystem: ShipSystem | null) => boolean;
+    load: (world: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => boolean;
+    fire: (world: World, ship: Ship, target: GameObject, parameters: CardParameters, accuracy: number, weaponTraits: WeaponTrait[], targetSystem: ShipSystem | null) => boolean;
 };
 
 export type WeaponTargetCardFunctionality = SharedEngineCardDefinition & {
-    prime: (gameState: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => boolean;
+    prime: (world: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => boolean;
 };
 
 export type EnemyTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (gameState: World, ship: Ship, target: GameObject | null, targetSystem: ShipSystem | null, parameters: CardParameters) => boolean;
+    play: (world: World, ship: Ship, target: GameObject | null, targetSystem: ShipSystem | null, parameters: CardParameters) => boolean;
 };
 
 export type ScanTargetCardFunctionality = SharedEngineCardDefinition & {
-    load: (gameState: World, ship: Ship, slotId: string, parameters: CardParameters) => boolean;
-    revealSystem: (gameState: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: CardParameters) => boolean;
-    findVulnerability: (gameState: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: CardParameters) => boolean;
+    load: (world: World, ship: Ship, slotId: string, parameters: CardParameters) => boolean;
+    revealSystem: (world: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: CardParameters) => boolean;
+    findVulnerability: (world: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: CardParameters) => boolean;
 };
 
 export type SystemTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (gameState: World, ship: Ship, system: EngineerSystemTile, parameters: CardParameters) => boolean;
+    play: (world: World, ship: Ship, system: EngineerSystemTile, parameters: CardParameters) => boolean;
 };
 
 export type LocationTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (gameState: World, ship: Ship, cardInstance: CardState, cardDefinition: LocationTargetCardDefinition, location: Vector2D, parameters: CardParameters) => boolean;
+    play: (world: World, ship: Ship, cardInstance: CardState, cardDefinition: LocationTargetCardDefinition, location: Vector2D, parameters: CardParameters) => boolean;
 };
 
 export type EngineCardFunctionality = NoTargetCardFunctionality

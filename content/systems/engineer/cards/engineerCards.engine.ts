@@ -50,12 +50,12 @@ export const cards = defineEngineCards(sharedCards, {
     },
     auxPower: {
         aiEvaluator: powerBoostEvaluator('auxPower', 30, 'auxPower'),
-        play: (_gameState, _ship, system) => {
+        play: (_world, _ship, system) => {
             return system.addEffect('auxPower');
         },
     },
     swapHorizontal: {
-        play: (_gameState, ship, system) => {
+        play: (_world, ship, system) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const otherSystemIndex = systemIndex % 2 == 0 ? systemIndex + 1 : systemIndex - 1;
             const otherSystem = ship.engineerState.systems[otherSystemIndex];
@@ -65,7 +65,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     swapUp: {
-        play: (_gameState, ship, system) => {
+        play: (_world, ship, system) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             if (systemIndex < 2) {
                 return false;
@@ -79,7 +79,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     swapDown: {
-        play: (_gameState, ship, system) => {
+        play: (_world, ship, system) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             if (systemIndex >= 4) {
                 return false;
@@ -93,7 +93,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     purge: {
-        play: (_gameState, _ship, system) => {
+        play: (_world, _ship, system) => {
             const negativeEffect = system.effects.find(
                 e => getSystemEffectDefinition(e.type).category === SystemEffectCategory.Negative
             );
@@ -107,13 +107,13 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     reset: {
-        play: (_gameState, _ship, system) => {
+        play: (_world, _ship, system) => {
             system.addEffect('resetting');
             return true;
         },
     },
     extendShields: {
-        play: (_gameState, ship) => {
+        play: (_world, ship) => {
             const hull = ship.engineerState.systems.find(tile => tile.system === 'hull');
             if (!hull) {
                 return false;
@@ -125,7 +125,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     transferPower: {
-        play: (_gameState, ship) => {
+        play: (_world, ship) => {
             const hull = ship.nearestFriendlyShip(transferPowerRange)?.engineerState.systems.find(tile => tile.system === 'hull');
             if (!hull) {
                 return false;
@@ -137,7 +137,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     runQuiet: {
-        play: (_gameState, _ship, system) => {
+        play: (_world, _ship, system) => {
             // The same card brings it back.
             return system.hasEffect('runningQuiet')
                 ? system.removeEffect('runningQuiet', 'early')
@@ -145,7 +145,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     focusShields: {
-        play: (_gameState, ship, system) => {
+        play: (_world, ship, system) => {
             if (system.system === 'hull') {
                 return false;
             }
@@ -161,7 +161,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     relocateSystem: {
-        play: (_gameState, ship, system) => {
+        play: (_world, ship, system) => {
             const alreadyRelocating = ship.engineerState.systems.some(s => s.effects.some(e => e.type === 'relocating'));
             if (alreadyRelocating) {
                 return false;
@@ -173,7 +173,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     relocateHere: {
-        play: (_gameState, ship, system) => {
+        play: (_world, ship, system) => {
             if (system.effects.some(e => e.type === 'relocating')) {
                 return false;
             }
@@ -192,8 +192,8 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     sustain: {
-        play: (gameState, _ship, system) => {
-            const currentTime = gameState.currentTime;
+        play: (world, _ship, system) => {
+            const currentTime = world.currentTime;
             let restarted = false;
             for (const effect of system.effects) {
                 if (effect.progress) {
@@ -211,7 +211,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     distributePower: {
         aiEvaluator: distributePowerEvaluator('distributePower'),
-        play: (_gameState, ship, system, parameters) => {
+        play: (_world, ship, system, parameters) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const adjacent = ship.engineerState.getAdjacentSystems(systemIndex);
             const powerChange = parameters['powerChange'] ?? 1;
@@ -226,7 +226,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     drawPower: {
         aiEvaluator: powerBoostEvaluator('drawPower', 25),
-        play: (_gameState, ship, system, parameters) => {
+        play: (_world, ship, system, parameters) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const adjacent = ship.engineerState.getAdjacentSystems(systemIndex);
             const powerChange = parameters['powerChange'] ?? 1;
@@ -240,7 +240,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     divertAllPower: {
-        play: (_gameState, ship, system, parameters) => {
+        play: (_world, ship, system, parameters) => {
             const lossPerSystem = parameters['lossPerSystem'] ?? 1;
             const targetGain = parameters['targetGain'] ?? 5;
 
@@ -257,7 +257,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     divertHelm: {
-        play: (_gameState, ship, system, parameters) => {
+        play: (_world, ship, system, parameters) => {
             if (system.system === 'helm') {
                 return false;
             }
@@ -273,7 +273,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     divertScience: {
-        play: (_gameState, ship, system, parameters) => {
+        play: (_world, ship, system, parameters) => {
             if (system.system === 'science') {
                 return false;
             }
@@ -289,7 +289,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     divertTactical: {
-        play: (_gameState, ship, system, parameters) => {
+        play: (_world, ship, system, parameters) => {
             if (system.system === 'tactical') {
                 return false;
             }
@@ -306,12 +306,12 @@ export const cards = defineEngineCards(sharedCards, {
     },
     overcharge: {
         aiEvaluator: powerBoostEvaluator('overcharge', 35, 'overcharge'),
-        play: (_gameState, _ship, system) => {
+        play: (_world, _ship, system) => {
             return system.addEffect('overcharge');
         },
     },
     shunt: {
-        play: (_gameState, ship, system) => {
+        play: (_world, ship, system) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const neighborIndex = systemIndex ^ 1;
             const neighbor = ship.engineerState.systems[neighborIndex];
@@ -350,7 +350,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     drawPriority: {
-        play: (_gameState, ship, system) => {
+        play: (_world, ship, system) => {
             const cardType = getReactorCardTypeForSystem(system.system);
 
             // Before every non-expendable card in the reactor deck, add an expendable copy of this system's corresponding reactor card.

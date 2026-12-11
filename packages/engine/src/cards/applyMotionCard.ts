@@ -10,17 +10,17 @@ import { Ship } from '../state/Ship';
 import type { World } from '../state/World';
 
 export function applyMotionCard(
-    gameState: World,
+    world: World,
     ship: Ship,
     cardInstance: CardState,
     cardDefinition: LocationTargetCardDefinition,
     location: Vector2D,
     parameters: CardParameters
 ): boolean {
-    const currentPosition = ship.getPosition(gameState.currentTime);
+    const currentPosition = ship.getPosition(world.currentTime);
 
     let prevKeyframe = new MotionKeyframe(
-        gameState.currentTime,
+        world.currentTime,
         currentPosition.x,
         currentPosition.y,
         currentPosition.angle
@@ -144,7 +144,7 @@ export function applyMotionCard(
     // Record this maneuver on the ship's helm, so it can be cancelled if the helm doesn't maintain sufficient power.
     ship.helmState.setActiveManeuver(new CardCooldownState(
         cardInstance,
-        gameState.currentTime,
+        world.currentTime,
         prevKeyframe.time,
         parameters['cost']
     ));

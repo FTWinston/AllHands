@@ -29,19 +29,19 @@ export class ShipAi {
     private nextCommanderTime: number;
     private readonly nextOfficerTime = new Map<Officer, number>();
 
-    constructor(ship: Ship, gameState: World, setup: AiShipSetupInfo) {
+    constructor(ship: Ship, world: World, setup: AiShipSetupInfo) {
         const config = resolveAiConfig(setup);
         this.blackboard = createBlackboard(config.goal);
-        this.commander = new Commander(ship, gameState, config);
+        this.commander = new Commander(ship, world, config);
         this.officers = [
-            new HelmOfficer(ship, gameState, config),
-            new TacticalOfficer(ship, gameState, config),
-            new ScienceOfficer(ship, gameState, config),
-            new EngineerOfficer(ship, gameState, config),
+            new HelmOfficer(ship, world, config),
+            new TacticalOfficer(ship, world, config),
+            new ScienceOfficer(ship, world, config),
+            new EngineerOfficer(ship, world, config),
         ];
 
         // Stagger start times so multiple AI ships (and roles) don't all think on the same frame.
-        const now = gameState.currentTime;
+        const now = world.currentTime;
         this.nextCommanderTime = now + stableHash(ship.id) % COMMANDER_INTERVAL;
         for (const officer of this.officers) {
             this.nextOfficerTime.set(officer, now + stableHash(ship.id + officer.role) % OFFICER_INTERVAL);

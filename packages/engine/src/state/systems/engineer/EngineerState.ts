@@ -14,8 +14,8 @@ import type { Ship } from 'src/state/Ship';
 import type { World } from 'src/state/World';
 
 export class EngineerState extends CrewSystemState implements EngineerSystemInfo {
-    constructor(setup: SystemSetupInfo, gameState: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
-        super(setup, 'engineer', gameState, ship, scannedSystemIndex, initialPowerLevel, getCardId);
+    constructor(setup: SystemSetupInfo, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
+        super(setup, 'engineer', world, ship, scannedSystemIndex, initialPowerLevel, getCardId);
     }
 
     public initSystems() {
@@ -140,7 +140,7 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
         const systemId = targetId as ShipSystem;
         const systemTile = this.systems.find(s => s.system === systemId);
 
-        if (!systemTile || !cardDefinition.play(this.getGameState(), this.getShip(), systemTile, parameters)) {
+        if (!systemTile || !cardDefinition.play(this.getWorld(), this.getShip(), systemTile, parameters)) {
             console.log('card refused to play');
             return false;
         }

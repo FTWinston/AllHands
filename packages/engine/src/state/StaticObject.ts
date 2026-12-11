@@ -6,11 +6,11 @@ import type { World } from './World';
 
 export abstract class StaticObject extends GameObject {
     constructor(
-        gameState: World,
+        world: World,
         setup: GameObjectSetupInfo,
         position: Position
     ) {
-        super(gameState, setup);
+        super(world, setup);
 
         this.motion.push(new MotionKeyframe(0, position.x, position.y, position.angle));
     }

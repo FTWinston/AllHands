@@ -14,7 +14,7 @@ export const POWER_REQUEST_DURATION = 5000;
 export abstract class Officer {
     constructor(
         protected readonly ship: Ship,
-        protected readonly gameState: World,
+        protected readonly world: World,
         protected readonly config: ResolvedAiConfig
     ) {}
 
@@ -34,7 +34,7 @@ export abstract class Officer {
 
     think(blackboard: Blackboard, currentTime: number): void {
         const skill = this.config.skill;
-        const random = this.gameState.random;
+        const random = this.world.random;
 
         // Low-skill crews sometimes do nothing at all: forgotten repairs, missed firing windows.
         if (skill < 1 && random.getBoolean(SKILL_SKIP_CHANCE * (1 - skill))) {
@@ -44,7 +44,7 @@ export abstract class Officer {
         const system = this.getSystem();
         const ctx: EvaluationContext = {
             ship: this.ship,
-            gameState: this.gameState,
+            world: this.world,
             blackboard,
             system,
             currentTime,

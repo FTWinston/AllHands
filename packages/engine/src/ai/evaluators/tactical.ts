@@ -8,7 +8,7 @@ export function targetRange(ctx: EvaluationContext): number | null {
     if (targetId === null || !ctx.ship.knownObjects.has(targetId)) {
         return null;
     }
-    const target = ctx.gameState.objects.get(targetId);
+    const target = ctx.world.objects.get(targetId);
     if (!target) {
         return null;
     }

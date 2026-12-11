@@ -66,7 +66,7 @@ function getTargetPosition(target: GameObject | null, time: number) {
  * A target that's gone by then takes no damage: the shot just carries on to where it was.
  */
 function fireShot(
-    gameState: World,
+    world: World,
     ship: Ship,
     target: GameObject | null,
     weapon: string,
@@ -76,16 +76,16 @@ function fireShot(
     targetSystem: ShipSystem | null,
     flightTime = 0
 ) {
-    const hits = !!target && !!damageAmount && rollToHit(gameState.random, getTargetEvasion(target), accuracy);
+    const hits = !!target && !!damageAmount && rollToHit(world.random, getTargetEvasion(target), accuracy);
 
-    gameState.broadcastWeaponEffect({
+    world.broadcastWeaponEffect({
         type: 'shot',
         weapon,
         sourceId: ship.id,
         targetId: target?.id,
-        targetPosition: getTargetPosition(target, gameState.currentTime),
+        targetPosition: getTargetPosition(target, world.currentTime),
         missed: hits ? undefined : true,
-        startTime: gameState.currentTime,
+        startTime: world.currentTime,
     });
 
     if (!hits) {
@@ -93,7 +93,7 @@ function fireShot(
     }
 
     const land = () => {
-        if (gameState.objects.get(target.id) !== target) {
+        if (world.objects.get(target.id) !== target) {
             return;
         }
 
@@ -106,18 +106,18 @@ function fireShot(
         });
 
         if (isShip(target)) {
-            gameState.broadcastWeaponEffect({
+            world.broadcastWeaponEffect({
                 type: 'impact',
                 sourceId: ship.id,
                 targetId: target.id,
                 damage,
-                startTime: gameState.currentTime,
+                startTime: world.currentTime,
             });
         }
     };
 
     if (flightTime > 0) {
-        gameState.setTimeout(land, flightTime);
+        world.setTimeout(land, flightTime);
     } else {
         land();
     }
@@ -125,7 +125,7 @@ function fireShot(
 
 export const cards = defineEngineCards(sharedCards, {
     flare: {
-        play: (_gameState, ship) => {
+        play: (_world, ship) => {
             const tactical = ship.engineerState.systems.find(tile => tile.system === 'tactical');
             if (!tactical) {
                 return false;
@@ -138,57 +138,57 @@ export const cards = defineEngineCards(sharedCards, {
     },
     phaserCannon: {
         aiEvaluator: weaponLoadEvaluator('phaserCannon'),
-        load: (_gameState, _ship, _slot) => {
+        load: (_world, _ship, _slot) => {
             return true;
         },
-        fire: (gameState, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
-            fireShot(gameState, ship, target, 'phaserCannon', accuracy, parameters.damage, weaponTraits, targetSystem);
+        fire: (world, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
+            fireShot(world, ship, target, 'phaserCannon', accuracy, parameters.damage, weaponTraits, targetSystem);
             return true;
         },
     },
     phaserStrip: {
         aiEvaluator: weaponLoadEvaluator('phaserStrip'),
-        load: (_gameState, _ship, _slot) => {
+        load: (_world, _ship, _slot) => {
             return true;
         },
-        fire: (gameState, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
-            fireShot(gameState, ship, target, 'phaserStrip', accuracy, parameters.damage, weaponTraits, targetSystem);
+        fire: (world, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
+            fireShot(world, ship, target, 'phaserStrip', accuracy, parameters.damage, weaponTraits, targetSystem);
             return true;
         },
     },
     photonicCannon: {
         aiEvaluator: weaponLoadEvaluator('photonicCannon'),
-        load: (_gameState, _ship, _slot) => {
+        load: (_world, _ship, _slot) => {
             return true;
         },
-        fire: (gameState, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
-            fireShot(gameState, ship, target, 'photonicCannon', accuracy, parameters.damage, weaponTraits, targetSystem);
+        fire: (world, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
+            fireShot(world, ship, target, 'photonicCannon', accuracy, parameters.damage, weaponTraits, targetSystem);
             return true;
         },
     },
     photonTorpedo: {
         aiEvaluator: weaponLoadEvaluator('photonTorpedo'),
-        load: (_gameState, _ship, _slot) => {
+        load: (_world, _ship, _slot) => {
             return true;
         },
-        fire: (gameState, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
-            fireShot(gameState, ship, target, 'photonTorpedo', accuracy, parameters.damage, weaponTraits, targetSystem, projectileFlightTime);
+        fire: (world, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
+            fireShot(world, ship, target, 'photonTorpedo', accuracy, parameters.damage, weaponTraits, targetSystem, projectileFlightTime);
             return true;
         },
     },
     quantumTorpedo: {
         aiEvaluator: weaponLoadEvaluator('quantumTorpedo'),
-        load: (_gameState, _ship, _slot) => {
+        load: (_world, _ship, _slot) => {
             return true;
         },
-        fire: (gameState, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
-            fireShot(gameState, ship, target, 'quantumTorpedo', accuracy, parameters.damage, weaponTraits, targetSystem, projectileFlightTime);
+        fire: (world, ship, target, parameters, accuracy, weaponTraits, targetSystem) => {
+            fireShot(world, ship, target, 'quantumTorpedo', accuracy, parameters.damage, weaponTraits, targetSystem, projectileFlightTime);
             return true;
         },
     },
     lowYield: {
         aiEvaluator: weaponModifierEvaluator('lowYield'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', -(parameters.damageReduction ?? 6));
             adjustChargePerUse(slot, -(parameters.chargeReduction ?? 2));
             setTotalToOneUse(slot);
@@ -197,7 +197,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     highYield: {
         aiEvaluator: weaponModifierEvaluator('highYield'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', parameters.damageIncrease ?? 12);
             adjustChargePerUse(slot, parameters.chargeIncrease ?? 2);
             setTotalToOneUse(slot);
@@ -206,7 +206,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     extendedRange: {
         aiEvaluator: weaponModifierEvaluator('extendedRange'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', -(parameters.damageReduction ?? 2));
             slot.adjustParameter('maxRange', parameters.maxRangeIncrease ?? 5);
             slot.adjustParameter('minRange', parameters.minRangeIncrease ?? 2);
@@ -215,7 +215,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     projectileManoeuvrability: {
         aiEvaluator: weaponModifierEvaluator('projectileManoeuvrability'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             adjustChargePerUse(slot, parameters.chargeIncrease ?? 1);
             slot.adjustParameter('firingArc', parameters.firingArcIncrease ?? 0.5);
             slot.adjustParameter('accuracy', parameters.accuracyIncrease ?? 20);
@@ -224,7 +224,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     fullSpread: {
         aiEvaluator: weaponModifierEvaluator('fullSpread', 2),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', -(parameters.damageReduction ?? 4));
             const current = slot.getParameter('chargePerUse');
             adjustChargePerUse(slot, Math.round(current * (parameters.chargeMultiplier ?? 250) / 100) - current);
@@ -236,7 +236,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     highIntensity: {
         aiEvaluator: weaponModifierEvaluator('highIntensity'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', parameters.damageIncrease ?? 4);
             // Keep the arc positive so the weapon can still fire.
             const arc = slot.getParameter('firingArc');
@@ -247,7 +247,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     lensingEnhancement: {
         aiEvaluator: weaponModifierEvaluator('lensingEnhancement'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('firingArc', parameters.firingArcIncrease ?? 0.5);
             slot.adjustParameter('damage', parameters.damageIncrease ?? 2);
             adjustChargePerUse(slot, parameters.chargeIncrease ?? 1);
@@ -256,7 +256,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     precisionFocus: {
         aiEvaluator: weaponModifierEvaluator('precisionFocus'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', parameters.damageIncrease ?? 2);
             slot.adjustParameter('accuracy', parameters.accuracyIncrease ?? 20);
             adjustChargePerUse(slot, parameters.chargeIncrease ?? 1);
@@ -265,7 +265,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     subCritical: {
         aiEvaluator: weaponModifierEvaluator('subCritical', -10),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             scaleParameter(slot, 'damage', parameters.damageMultiplier ?? 75);
             adjustChargePerUse(slot, -(parameters.chargeReduction ?? 1));
             slot.adjustParameter('totalCharge', parameters.totalChargeIncrease ?? 4);
@@ -274,7 +274,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     weaponOvercharge: {
         aiEvaluator: weaponModifierEvaluator('weaponOvercharge'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', parameters.damageIncrease ?? 4);
             adjustChargePerUse(slot, parameters.chargeIncrease ?? 2);
             slot.adjustParameter('totalCharge', parameters.totalChargeIncrease ?? 4);
@@ -284,7 +284,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     rapidFire: {
         aiEvaluator: weaponModifierEvaluator('rapidFire', 2),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', -(parameters.damageReduction ?? 4));
             const current = slot.getParameter('chargePerUse');
             adjustChargePerUse(slot, Math.round(current * (parameters.chargeMultiplier ?? 350) / 100) - current);
@@ -295,7 +295,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     ionicSurge: {
         aiEvaluator: weaponModifierEvaluator('ionicSurge'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('damage', -(parameters.damageReduction ?? 2));
             adjustChargePerUse(slot, parameters.chargeIncrease ?? 2);
             slot.card?.addTrait('dampening', ExtraTraitType.RemoveOnPlay);
@@ -305,27 +305,27 @@ export const cards = defineEngineCards(sharedCards, {
     },
     extendedUse: {
         aiEvaluator: weaponModifierEvaluator('extendedUse'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameter('totalCharge', parameters.totalChargeIncrease ?? 3);
             return true;
         },
     },
     efficiency: {
         aiEvaluator: weaponModifierEvaluator('efficiency'),
-        prime: (_gameState, _ship, slot, parameters) => {
+        prime: (_world, _ship, slot, parameters) => {
             adjustChargePerUse(slot, -(parameters.chargeReduction ?? 1));
             return true;
         },
     },
     rechargeable: {
         aiEvaluator: weaponModifierEvaluator('rechargeable'),
-        prime: (_gameState, _ship, slot) => {
+        prime: (_world, _ship, slot) => {
             slot.card?.addTrait('rechargeable', ExtraTraitType.RemoveOnPlay);
             return true;
         },
     },
     exampleEnemyTarget: {
-        play: (_gameState, _ship, _target) => {
+        play: (_world, _ship, _target) => {
             console.log('played exampleEnemyTarget'); return true;
         },
     },

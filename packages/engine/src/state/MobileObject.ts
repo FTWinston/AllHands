@@ -8,11 +8,11 @@ import type { World } from './World';
 @entity
 export abstract class MobileObject extends GameObject {
     constructor(
-        gameState: World,
+        world: World,
         setup: GameObjectSetupInfo,
         ...motion: MotionKeyframe[]
     ) {
-        super(gameState, setup);
+        super(world, setup);
 
         this.motion.push(...motion);
     }
@@ -29,7 +29,7 @@ export abstract class MobileObject extends GameObject {
 
     public setMotion(...keyframes: MotionKeyframe[]) {
         // Remove future keyframes, then add the new keyframes, which should include a "now" keyframe.
-        cullFutureKeyframes(this.motion, this.gameState.currentTime);
+        cullFutureKeyframes(this.motion, this.world.currentTime);
 
         this.motion.push(...keyframes);
     }

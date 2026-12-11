@@ -17,8 +17,8 @@ const volatileCardTypes: ReadonlySet<CardType> = new Set<CardType>(['hullVolatil
  * The shields only recharge between encounters, but some hull cards tune them when played, which lasts a while.
  */
 export class HullState extends SystemState {
-    constructor(setup: NonCrewSystemSetupInfo, gameState: World, ship: Ship, initialPowerLevel: number, getCardId: () => number) {
-        super(setup, 'hull', gameState, ship, initialPowerLevel, getCardId);
+    constructor(setup: NonCrewSystemSetupInfo, world: World, ship: Ship, initialPowerLevel: number, getCardId: () => number) {
+        super(setup, 'hull', world, ship, initialPowerLevel, getCardId);
 
         this.cardAddedToHand.addListener('hull', (card) => {
             // Immediately after drawing a card, try to play it, and discard it if that fails for any reason, such as it being damaged.
