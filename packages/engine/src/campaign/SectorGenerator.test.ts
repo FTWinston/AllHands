@@ -11,10 +11,10 @@ const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
 const generatedSectors = new Map<string, SectorInfo>();
 
 /** Generating a sector takes a while, so tests share each one. None of them changes it. */
-function getSector(seed: number, sectorIndex: number): SectorInfo {
-    const key = `${sectorIndex}:${seed}`;
+function getSector(seed: number, sectorNumber: number): SectorInfo {
+    const key = `${sectorNumber}:${seed}`;
     if (!generatedSectors.has(key)) {
-        generatedSectors.set(key, generateSector(seededRandom(seed), sectorThemes[sectorIndex], sectorIndex));
+        generatedSectors.set(key, generateSector(seededRandom(seed), sectorThemes[sectorNumber - 1], sectorNumber));
     }
 
     return generatedSectors.get(key)!;
@@ -31,9 +31,9 @@ function enumeratePaths(sector: SectorInfo): string[][] {
     return walk(sector.startNodeId);
 }
 
-describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorIndex] as const))('generateSector (%s)', (_name, theme, sectorIndex) => {
+describe.each(sectorThemes.map((theme, index) => [theme.id, theme, index + 1] as const))('generateSector (%s)', (_name, theme, sectorNumber) => {
     it.each(seeds)('seed %i only holds the encounters its theme lists, with the early ones in its first few layers', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
 
         for (const node of sector.nodes.filter(node => node.kind === 'combat')) {
             const layer = Math.round(node.x * (sectorLayerCount - 1));
@@ -42,7 +42,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i satisfies the graph invariants', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const nodes = new Map(sector.nodes.map(node => [node.id, node]));
 
         expect(nodes.size).toBe(sector.nodes.length);
@@ -106,7 +106,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i puts each column on distinct rows, with no crossing links', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const nodes = new Map(sector.nodes.map(node => [node.id, node]));
 
         for (let layer = 0; layer < sectorLayerCount; layer++) {
@@ -125,7 +125,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i lines nodes up with the middle of their inputs', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const inputs = new Map(sector.nodes.map(node => [node.id, sector.nodes.filter(other => other.next.includes(node.id))]));
 
         /** Level with the middle one of an odd number of rows, or between the middle two of an even number. */
@@ -149,7 +149,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i starts every path at an outfitting station, and ends it with a repair station then the boss', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const nodes = new Map(sector.nodes.map(node => [node.id, node]));
         const paths = enumeratePaths(sector);
 
@@ -169,7 +169,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i scatters shop stations and elite encounters, never back to back', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const nodes = new Map(sector.nodes.map(node => [node.id, node]));
         const paths = enumeratePaths(sector);
         const layerOf = (id: string) => Math.round(nodes.get(id)!.x * (sectorLayerCount - 1));
@@ -180,7 +180,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
         expect(midStations.length).toBeGreaterThan(0);
         expect(midStations.length).toBeLessThanOrEqual(maxMidStationCount);
         expect(elites.length).toBeGreaterThan(0);
-        expect(elites.length).toBeLessThanOrEqual(getMaxEliteCount(sectorIndex));
+        expect(elites.length).toBeLessThanOrEqual(getMaxEliteCount(sectorNumber));
 
         for (const station of midStations) {
             expect(isShopStationKind(station.kind)).toBe(true);
@@ -205,7 +205,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i offers more shop stations than any route can visit', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const nodes = new Map(sector.nodes.map(node => [node.id, node]));
         const shopCounts = enumeratePaths(sector).map(path => path.filter(id => isShopStationKind(nodes.get(id)!.kind)).length);
         const shops = sector.nodes.filter(node => isShopStationKind(node.kind));
@@ -217,7 +217,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i gives every node coherent per-node data', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
 
         for (const node of sector.nodes) {
             expect(node.name.length).toBeGreaterThan(0);
@@ -243,7 +243,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i names each node after its kind and grid reference', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const getLayer = (node: SectorInfo['nodes'][number]) => Math.round(node.x * (sectorLayerCount - 1));
 
         for (const node of sector.nodes) {
@@ -267,7 +267,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i only offers choices that each have something the others lack, in what the map shows', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const nodes = new Map(sector.nodes.map(node => [node.id, node]));
         const symbolOf = (node: SectorInfo['nodes'][number]) => (node.elite ? 'elite' : node.kind);
 
@@ -286,7 +286,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i never offers the same encounter, or the same kind of shop, twice at one fork', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
         const nodes = new Map(sector.nodes.map(node => [node.id, node]));
 
         for (const node of sector.nodes) {
@@ -297,7 +297,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it.each(seeds)('seed %i never puts the same kind of shop twice in one column, so routes never pass the same shop at the same point', (seed) => {
-        const sector = getSector(seed, sectorIndex);
+        const sector = getSector(seed, sectorNumber);
 
         for (let layer = 0; layer < sectorLayerCount; layer++) {
             const shopKinds = sector.nodes
@@ -308,7 +308,7 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     describe('across seeds', () => {
-        const getSectors = () => seeds.map(seed => getSector(seed, sectorIndex));
+        const getSectors = () => seeds.map(seed => getSector(seed, sectorNumber));
 
         it('usually lets a route visit two or three shop stations, sometimes three', () => {
             const shopCounts = getSectors().flatMap((sector) => {
@@ -369,10 +369,10 @@ describe.each(sectorThemes.map((theme, sectorIndex) => [theme.id, theme, sectorI
     });
 
     it('is deterministic for a seed and varies between seeds', () => {
-        const first = generateSector(seededRandom(7), theme, sectorIndex);
-        expect(generateSector(seededRandom(7), theme, sectorIndex)).toEqual(first);
+        const first = generateSector(seededRandom(7), theme, sectorNumber);
+        expect(generateSector(seededRandom(7), theme, sectorNumber)).toEqual(first);
 
-        const layouts = new Set(seeds.map(seed => JSON.stringify(getSector(seed, sectorIndex).nodes)));
+        const layouts = new Set(seeds.map(seed => JSON.stringify(getSector(seed, sectorNumber).nodes)));
         expect(layouts.size).toBeGreaterThan(1);
     });
 });
@@ -388,7 +388,7 @@ describe('generateSector with plenty of encounters', () => {
     });
 
     it.each(seeds)('seed %i never meets the same encounter twice on a route', (seed) => {
-        const sector = generateSector(seededRandom(seed), theme, 0);
+        const sector = generateSector(seededRandom(seed), theme, 1);
         const nodes = new Map(sector.nodes.map(node => [node.id, node]));
 
         for (const path of enumeratePaths(sector)) {
@@ -400,13 +400,13 @@ describe('generateSector with plenty of encounters', () => {
 
 describe('generateSector across sectors', () => {
     it('puts more elites in later sectors', () => {
-        const averageElites = sectorThemes.map((_theme, sectorIndex) => {
-            const counts = seeds.map(seed => getSector(seed, sectorIndex).nodes.filter(node => node.elite).length);
+        const averageElites = sectorThemes.map((_theme, index) => {
+            const counts = seeds.map(seed => getSector(seed, index + 1).nodes.filter(node => node.elite).length);
             return counts.reduce((sum, count) => sum + count, 0) / counts.length;
         });
 
-        for (let sectorIndex = 1; sectorIndex < averageElites.length; sectorIndex++) {
-            expect(averageElites[sectorIndex]).toBeGreaterThan(averageElites[sectorIndex - 1]);
+        for (let index = 1; index < averageElites.length; index++) {
+            expect(averageElites[index]).toBeGreaterThan(averageElites[index - 1]);
         }
     });
 });

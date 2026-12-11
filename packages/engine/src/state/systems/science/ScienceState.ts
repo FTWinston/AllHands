@@ -12,7 +12,6 @@ import { EngineCardDefinition, EngineScanTargetCardDefinition, EngineEnemyTarget
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { resolveParameters } from 'src/cards/resolveParameters';
 import { CardState } from 'src/state/CardState';
-import { GameState } from 'src/state/GameState';
 import { SectorDestinationState } from 'src/state/SectorDestinationState';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from '../CrewSystemState';
@@ -24,10 +23,11 @@ import { ScannedScienceState } from './ScannedScienceState';
 import { ScannedSystemOrderState } from './ScannedSystemOrderState';
 import { ScannedSystemState } from './ScannedSystemState';
 import { ScannedTacticalState } from './ScannedTacticalState';
+import type { World } from 'src/state/World';
 
 export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
-    constructor(setup: SystemSetupInfo, gameState: GameState, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
-        super(setup, 'science', gameState, ship, scannedSystemIndex, initialPowerLevel, getCardId);
+    constructor(setup: SystemSetupInfo, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
+        super(setup, 'science', world, ship, scannedSystemIndex, initialPowerLevel, getCardId);
         this.deflectorCardId = getCardId();
         this.deflectorCard = new CardState(this.deflectorCardId, this.determineDeflectorCardType(null, null, null));
     }
@@ -314,19 +314,19 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return null;
         }
 
-        if (!cardDefinition.play(this.getGameState(), this.getShip(), target, null, parameters)) {
+        if (!cardDefinition.play(this.getWorld(), this.getShip(), target, null, parameters)) {
             console.log('deflector card refused to play');
             return null;
         }
 
-        const { x, y } = target.getPosition(this.getGameState().currentTime);
-        this.getGameState().broadcastWeaponEffect({
+        const { x, y } = target.getPosition(this.getWorld().currentTime);
+        this.getWorld().broadcastWeaponEffect({
             type: 'shot',
             weapon: this.deflectorCard.type,
             sourceId: this.getShip().id,
             targetId: target.id,
             targetPosition: { x, y },
-            startTime: this.getGameState().currentTime,
+            startTime: this.getWorld().currentTime,
         });
 
         if (target instanceof Ship) {
@@ -405,7 +405,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return false;
         }
 
-        if (!cardDefinition.revealSystem(this.getGameState(), this.getShip(), target, match[0], parameters)) {
+        if (!cardDefinition.revealSystem(this.getWorld(), this.getShip(), target, match[0], parameters)) {
             console.log('card refused to play');
             return false;
         }
@@ -420,7 +420,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return false;
         }
 
-        if (!cardDefinition.findVulnerability(this.getGameState(), this.getShip(), target, system, parameters)) {
+        if (!cardDefinition.findVulnerability(this.getWorld(), this.getShip(), target, system, parameters)) {
             console.log('card refused to play');
             return false;
         }
@@ -499,7 +499,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
                 return false;
         }
 
-        if (!cardDefinition.load(this.getGameState(), this.getShip(), slotId, parameters)) {
+        if (!cardDefinition.load(this.getWorld(), this.getShip(), slotId, parameters)) {
             console.log('card refused to load');
             return false;
         }

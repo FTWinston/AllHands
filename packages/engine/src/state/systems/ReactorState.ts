@@ -2,9 +2,9 @@ import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getReactorCardTypeForSystem } from 'src/cards/getReactorCardTypeForSystem';
 import { CooldownState } from '../CooldownState';
-import { GameState } from '../GameState';
 import { SystemState } from './SystemState';
 import type { Ship } from '../Ship';
+import type { World } from '../World';
 
 /**
  * Maps the reactor's power level to how long it takes to draw a card (ms).
@@ -12,8 +12,8 @@ import type { Ship } from '../Ship';
 export const generationDurationByReactorPower = [8_000, 4_000, 2_000, 1_000, 500, 250];
 
 export class ReactorState extends SystemState {
-    constructor(setup: SystemSetupInfo, gameState: GameState, ship: Ship, initialPowerLevel: number, getCardId: () => number) {
-        super(setup, 'reactor', gameState, ship, initialPowerLevel, getCardId);
+    constructor(setup: SystemSetupInfo, world: World, ship: Ship, initialPowerLevel: number, getCardId: () => number) {
+        super(setup, 'reactor', world, ship, initialPowerLevel, getCardId);
 
         this.cardAddedToHand.addListener('reactor', (card) => {
             // Immediately after drawing a card, try to play it, and discard it if that fails for any reason, such as it being damaged.
@@ -22,7 +22,7 @@ export class ReactorState extends SystemState {
             }
         });
 
-        this.drawProgress = new CooldownState(gameState.currentTime, gameState.currentTime + this.getDrawDuration());
+        this.drawProgress = new CooldownState(world.currentTime, world.currentTime + this.getDrawDuration());
     }
 
     override performScheduledDraw() {
@@ -42,7 +42,7 @@ export class ReactorState extends SystemState {
 
     /** Restart the card draw timer from the current game time, e.g. at the start of an encounter. */
     resetCardGeneration() {
-        const currentTime = this.getGameState().currentTime;
+        const currentTime = this.getWorld().currentTime;
         this.drawProgress = new CooldownState(currentTime, currentTime + this.getDrawDuration());
     }
 
@@ -103,7 +103,7 @@ export class ReactorState extends SystemState {
 
         if (oldPower !== newPower) {
             // Recalculate drawProgress based on the new power level, keeping percentage duration the same.
-            this.drawProgress.rescaleToDuration(this.getGameState().currentTime, this.getDrawDuration());
+            this.drawProgress.rescaleToDuration(this.getWorld().currentTime, this.getDrawDuration());
 
             this.getShip().updateCardGeneration();
         }

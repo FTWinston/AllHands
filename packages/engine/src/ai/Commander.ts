@@ -4,10 +4,10 @@ import { Position } from 'common-data/features/space/types/Position';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { distance, polarToCartesian } from 'common-data/features/space/utils/vectors';
 import { GameObject } from 'src/state/GameObject';
-import { GameState } from 'src/state/GameState';
 import { Ship } from 'src/state/Ship';
 import { getDesiredRangeFromSlots } from './evaluators/helpers';
 import { Blackboard, ResolvedAiConfig, SKILL_NOISE_SCALE, SKILL_SKIP_CHANCE } from './types';
+import type { World } from 'src/state/World';
 
 const TARGET_SWITCH_FACTOR = 1.25;
 const GUARD_LEASH = 30;
@@ -38,7 +38,7 @@ export class Commander {
 
     constructor(
         private readonly ship: Ship,
-        private readonly gameState: GameState,
+        private readonly world: World,
         private readonly config: ResolvedAiConfig
     ) {
         this.activeGoal = config.goal;
@@ -112,7 +112,7 @@ export class Commander {
         if (this.activeGoal.type === 'search-and-destroy') {
             // The same goes for the ship a hunter prefers to go after.
             const { prefer } = this.activeGoal;
-            const preferred = prefer !== undefined && !this.gameState.objects.has(prefer) ? this.gameState.getObjectByScenarioId(prefer) : undefined;
+            const preferred = prefer !== undefined && !this.world.objects.has(prefer) ? this.world.getObjectByScenarioId(prefer) : undefined;
             if (preferred) {
                 this.activeGoal = { ...this.activeGoal, prefer: preferred.id };
             }
@@ -120,11 +120,11 @@ export class Commander {
             return;
         }
 
-        if (this.activeGoal.type !== 'guard-ship' || this.gameState.objects.has(this.activeGoal.shipId)) {
+        if (this.activeGoal.type !== 'guard-ship' || this.world.objects.has(this.activeGoal.shipId)) {
             return;
         }
 
-        const ward = this.gameState.getObjectByScenarioId(this.activeGoal.shipId);
+        const ward = this.world.getObjectByScenarioId(this.activeGoal.shipId);
         if (ward) {
             this.activeGoal = { ...this.activeGoal, shipId: ward.id };
         }
@@ -143,7 +143,7 @@ export class Commander {
     update(blackboard: Blackboard, currentTime: number): void {
         const skill = this.config.skill;
         // A low-skill commander sometimes fails to reassess the situation at all.
-        if (skill < 1 && this.gameState.random.getBoolean(SKILL_SKIP_CHANCE * (1 - skill))) {
+        if (skill < 1 && this.world.random.getBoolean(SKILL_SKIP_CHANCE * (1 - skill))) {
             return;
         }
 
@@ -153,7 +153,7 @@ export class Commander {
         const hullFraction = this.ship.hullState.health / this.ship.hullState.maxHealth;
 
         // Guard whose ward has died switches goal permanently.
-        if (this.activeGoal.type === 'guard-ship' && !this.gameState.objects.has(this.activeGoal.shipId)) {
+        if (this.activeGoal.type === 'guard-ship' && !this.world.objects.has(this.activeGoal.shipId)) {
             this.activeGoal = { type: 'search-and-destroy' };
         }
 
@@ -206,9 +206,9 @@ export class Commander {
     }
 
     private getHostilesInScope(blackboard: Blackboard, currentTime: number): GameObject[] {
-        const registry = this.gameState.factionRegistry;
+        const registry = this.world.factionRegistry;
         let hostiles = [...this.ship.knownObjects]
-            .map(id => this.gameState.objects.get(id))
+            .map(id => this.world.objects.get(id))
             .filter((o): o is GameObject => o !== undefined && registry.areHostile(this.ship, o));
 
         if (blackboard.goal === 'flee') {
@@ -221,7 +221,7 @@ export class Commander {
             const radius = this.activeGoal.radius;
             hostiles = hostiles.filter(h => distance(h.getPosition(currentTime), anchor) <= radius);
         } else if (this.activeGoal.type === 'guard-ship') {
-            const ward = this.gameState.objects.get(this.activeGoal.shipId);
+            const ward = this.world.objects.get(this.activeGoal.shipId);
             if (ward) {
                 const wardPosition = ward.getPosition(currentTime);
                 hostiles = hostiles.filter(h => distance(h.getPosition(currentTime), wardPosition) <= GUARD_LEASH);
@@ -238,7 +238,7 @@ export class Commander {
         }
 
         // Perceived scores: a low-skill commander misjudges which target matters most.
-        const noise = () => (skill < 1 ? this.gameState.random.getFloat(-1, 1) * SKILL_NOISE_SCALE * (1 - skill) : 0);
+        const noise = () => (skill < 1 ? this.world.random.getFloat(-1, 1) * SKILL_NOISE_SCALE * (1 - skill) : 0);
         const preferred = this.activeGoal.type === 'search-and-destroy' ? this.activeGoal.prefer : undefined;
         const scored = new Map(hostiles.map(h => [h, 100 - distance(ownPosition, h.getPosition(currentTime)) + noise() + (h.id === preferred ? PREFER_BONUS : 0)]));
 
@@ -251,7 +251,7 @@ export class Commander {
             blackboard.targetId = best.id;
         }
 
-        const target = blackboard.targetId !== null ? this.gameState.objects.get(blackboard.targetId) : undefined;
+        const target = blackboard.targetId !== null ? this.world.objects.get(blackboard.targetId) : undefined;
         if (target) {
             const pos = target.getPosition(currentTime);
             blackboard.lastKnownTargetPosition = { x: pos.x, y: pos.y };
@@ -301,10 +301,10 @@ export class Commander {
             // Once it's been everywhere, it holds at the last of them.
             blackboard.destination = waypoints[Math.min(this.waypointIndex, waypoints.length - 1)] ?? null;
         } else if (this.activeGoal.type === 'guard-ship') {
-            const ward = this.gameState.objects.get(this.activeGoal.shipId);
+            const ward = this.world.objects.get(this.activeGoal.shipId);
             blackboard.destination = ward ? ward.getPosition(currentTime) : null;
         } else {
-            const target = blackboard.targetId !== null ? this.gameState.objects.get(blackboard.targetId) : undefined;
+            const target = blackboard.targetId !== null ? this.world.objects.get(blackboard.targetId) : undefined;
             const targetPosition = target ? target.getPosition(currentTime) : null;
 
             if (targetPosition) {
@@ -325,7 +325,7 @@ export class Commander {
                     this.wanderDestination = null;
                 } else {
                     if (!this.wanderDestination || distance(ownPosition, this.wanderDestination) <= WANDER_ARRIVAL_RADIUS) {
-                        const bearing = this.gameState.random.getFloat(-Math.PI, Math.PI);
+                        const bearing = this.world.random.getFloat(-Math.PI, Math.PI);
                         const offset = polarToCartesian(bearing, WANDER_DISTANCE);
                         this.wanderDestination = { x: ownPosition.x + offset.x, y: ownPosition.y + offset.y };
                     }
@@ -347,7 +347,7 @@ export class Commander {
         }
         if (this.focusDecidedFor !== blackboard.targetId) {
             this.focusDecidedFor = blackboard.targetId;
-            this.goingForHull = this.gameState.random.getBoolean(HULL_FOCUS_CHANCE);
+            this.goingForHull = this.world.random.getBoolean(HULL_FOCUS_CHANCE);
         }
         if (this.goingForHull) {
             return;

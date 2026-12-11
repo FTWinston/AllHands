@@ -21,7 +21,7 @@ const nodes: SectorMapNodeInfo[] = [
 
 const baseMap: SectorMapInfo = {
     sectorName: 'The Frontier',
-    sectorIndex: 0,
+    sectorNumber: 1,
     sectorCount: 3,
     nodes,
     currentNodeId: 'start',
@@ -55,7 +55,7 @@ export const MidSector: Story = {
     args: {
         map: {
             ...baseMap,
-            sectorIndex: 1,
+            sectorNumber: 2,
             currentNodeId: 'n2b',
             visitedNodeIds: ['start', 'n1b', 'n2b'],
             availableNodeIds: ['n3b', 'n3c'],
@@ -67,7 +67,7 @@ export const BossAvailable: Story = {
     args: {
         map: {
             ...baseMap,
-            sectorIndex: 2,
+            sectorNumber: 3,
             currentNodeId: 'n3c',
             visitedNodeIds: ['start', 'n1c', 'n2b', 'n3c'],
             availableNodeIds: ['boss'],

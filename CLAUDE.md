@@ -5,6 +5,9 @@ Multiplayer co-op starship bridge game. npm workspaces monorepo (TypeScript, Rea
 ## Packages (`packages/`)
 - `common-data` – shared types/data (cards, sectors, messages, `*Info` interfaces). Dependency-free; no UI.
 - `engine` – server-side simulation: `state/` (synced schema classes), `campaign/` (sector map, encounters flow), `encounters/` (the `Encounter` base class, and stations), `utils/` (e.g. `shipQueries.ts`).
+  - `GameRoom` looks after clients, crews and the lobby; what clients ask for is declared in `commands/` (`crewCommands`, and `DevTools` for dev commands), each command saying who may send it and its message's `shape`.
+  - `Campaign` (owned by the room) runs the flow, and its `economy` the decks and antimatter between fights. It listens to `GameState`'s `ticked` and `objectRemoved` events; nothing in the state refers back to it, and cards reach it only through `departures`.
+  - Game objects, systems, AI and cards take a `World` (`state/World.ts`), the part of `GameState` they may use; encounters and the campaign take the whole `GameState`.
 - `common-ui` – shared React components, labels and card UI definitions (e.g. predefined sector/faction labels).
 - `player-ui` – per-crew-station client (helm, science, tactical, engineer); `features/<name>/`.
 - `game-ui` – main viewscreen client. `game-app` – app/packaging. `renderer` – rendering.

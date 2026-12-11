@@ -43,7 +43,7 @@ export class TacticalOfficer extends Officer {
         }
 
         if (this.stuck?.targetId !== targetId) {
-            this.stuck = { targetId, unloadAt: ctx.currentTime + ctx.gameState.random.getFloat(UNLOAD_WAIT_MIN_MS, UNLOAD_WAIT_MAX_MS) };
+            this.stuck = { targetId, unloadAt: ctx.currentTime + ctx.world.random.getFloat(UNLOAD_WAIT_MIN_MS, UNLOAD_WAIT_MAX_MS) };
         }
 
         if (ctx.currentTime < this.stuck.unloadAt) {
@@ -100,7 +100,7 @@ export class TacticalOfficer extends Officer {
 
     private getTargetSolution(ctx: EvaluationContext): FiringSolution | null {
         const targetId = ctx.blackboard.targetId;
-        const target = targetId !== null && this.ship.knownObjects.has(targetId) ? ctx.gameState.objects.get(targetId) : undefined;
+        const target = targetId !== null && this.ship.knownObjects.has(targetId) ? ctx.world.objects.get(targetId) : undefined;
         return target ? getFiringSolution(this.ship.motion, target.motion, ctx.currentTime) : null;
     }
 
@@ -134,7 +134,7 @@ export class TacticalOfficer extends Officer {
         if (targetId === null || !this.ship.knownObjects.has(targetId)) {
             return out;
         }
-        const target = ctx.gameState.objects.get(targetId);
+        const target = ctx.world.objects.get(targetId);
         if (!target) {
             return out;
         }

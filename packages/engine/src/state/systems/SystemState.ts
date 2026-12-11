@@ -15,10 +15,10 @@ import { InterceptableSetter } from 'src/classes/InterceptableSetter';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { CardState } from '../CardState';
 import { GameObject } from '../GameObject';
-import { GameState } from '../GameState';
 import { SystemEffect } from './engineer/SystemEffect';
 import { SystemSummaryState } from './SystemSummaryState';
 import type { Ship } from '../Ship';
+import type { World } from '../World';
 import type { EngineerSystemTile } from './engineer/EngineerSystemTile';
 import type { EffectRemoval } from 'src/effects/EngineSystemEffectDefinition';
 
@@ -26,7 +26,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
     constructor(
         setup: SystemSetupInfo,
         readonly system: ShipSystem,
-        protected readonly _gameState: GameState,
+        protected readonly _world: World,
         protected readonly _ship: Ship,
         initialPowerLevel: number,
         getCardId: () => number
@@ -91,7 +91,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.lastDrawnCard = card;
 
         const cardDefinition = getCardDefinition(card.type);
-        cardDefinition.draw?.(this._gameState, this._ship, card);
+        cardDefinition.draw?.(this._world, this._ship, card);
 
         this._ship.markCardTypesSeen([card.type]);
         this.cardAddedToHand.triggerListeners(card);
@@ -207,8 +207,8 @@ export abstract class SystemState extends Schema implements SystemInfo {
     }
 
     /** Get the game state this system belongs to. */
-    getGameState(): GameState {
-        return this._gameState;
+    getWorld(): World {
+        return this._world;
     }
 
     /** Get the ship this system belongs to. */
@@ -293,7 +293,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
             this.damageQueue.push(card);
         }
 
-        this.getGameState().random.shuffle(this.damageQueue);
+        this.getWorld().random.shuffle(this.damageQueue);
         this.lastUnslottedIndex = this.damageQueue.length;
 
         return this.cardPool.size;
@@ -343,7 +343,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
     /** Insert a card at a random position among the not-yet-slotted section of the damage queue. */
     private insertUnslotted(card: CardState) {
-        const index = this.getGameState().random.getInt(this.lastUnslottedIndex + 1);
+        const index = this.getWorld().random.getInt(this.lastUnslottedIndex + 1);
         this.damageQueue.splice(index, 0, card);
         this.lastUnslottedIndex++;
     }
@@ -421,11 +421,11 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
             // Damaged cards go into the repair queue to be potentially repaired later.
             // (Critically damaged cards do not.)
-            this.getGameState().random.insert(this.repairQueue, card);
+            this.getWorld().random.insert(this.repairQueue, card);
         }
 
         // Trigger any "damaged" effect on the card definition.
-        getCardDefinition(card.type)?.damaged?.(this._gameState, this._ship, card);
+        getCardDefinition(card.type)?.damaged?.(this._world, this._ship, card);
 
         this.cardDamaged(card);
     }
@@ -447,7 +447,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
             }
 
             // Trigger any "repaired" effect on the card definition.
-            getCardDefinition(card.type)?.repaired?.(this._gameState, this._ship, card);
+            getCardDefinition(card.type)?.repaired?.(this._world, this._ship, card);
         }
 
         this.syncHealth();
@@ -735,7 +735,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
     }
 
     private playNoTargetCard(cardDefinition: EngineNoTargetCardDefinition, card: CardState, parameters: CardParameters): boolean {
-        if (!cardDefinition.play(this.getGameState(), this.getShip(), parameters, card)) {
+        if (!cardDefinition.play(this.getWorld(), this.getShip(), parameters, card)) {
             console.log('card refused to play');
             return false;
         }
@@ -780,7 +780,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
             return false;
         }
 
-        if (!cardDefinition.play(this.getGameState(), this.getShip(), target, null, parameters)) {
+        if (!cardDefinition.play(this.getWorld(), this.getShip(), target, null, parameters)) {
             console.log('card refused to play');
             return false;
         }
@@ -853,7 +853,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
         if (addToDeck) {
             if (randomDeckPosition) {
-                this.getGameState().random.insert(this.deck, card);
+                this.getWorld().random.insert(this.deck, card);
             } else {
                 this.deck.push(card);
             }
@@ -865,7 +865,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
             return null;
         }
 
-        return this.getGameState().objects.get(targetId) || null;
+        return this.getWorld().objects.get(targetId) || null;
     }
 
     /**

@@ -1,9 +1,11 @@
 import { Schema, type, MapSchema, view } from '@colyseus/schema';
 import { ClockTimer } from '@colyseus/timer';
 import { Random } from 'common-data/classes/Random';
+import { isStationKind } from 'common-data/features/sectors/utils/isStationKind';
 import { FactionConfig } from 'common-data/features/space/types/FactionConfig';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { IRandom } from 'common-data/types/IRandom';
+import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { IdProvider } from 'src/types/IdProvider';
 import { RemovalReason } from 'src/types/RemovalReason';
 import { FactionRegistry } from '../classes/FactionRegistry';
@@ -17,13 +19,16 @@ import { ObjectiveState } from './ObjectiveState';
 import { PromptState } from './PromptState';
 import { SectorMapState } from './SectorMapState';
 import { SectorMessageState } from './SectorMessageState';
-import type { Campaign } from '../campaign/Campaign';
+import type { Departures, World } from './World';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { SceneChange } from 'common-data/features/sectors/types/SceneChange';
 import type { EncounterId, SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
 
-export class GameState extends Schema {
+/**
+ * Everything that's synced to clients: the world that game objects are in (see `World`), and what the campaign and the crews' screens show.
+ */
+export class GameState extends Schema implements World {
     @type('string') gameStatus: GameStatus = 'setup';
     /** Whole seconds until the game starts, once every role is claimed during setup; 0 when not counting down. */
     @type('number') startCountdown = 0;
@@ -64,7 +69,15 @@ export class GameState extends Schema {
     public readonly random: IRandom;
     public readonly factionRegistry = new FactionRegistry(this.factions);
     public playerFaction: string | null = null;
-    public campaign: Campaign | null = null;
+
+    /** What decides whether a ship can leave the encounter, if anything does (see `Campaign`). */
+    public departures: Departures | null = null;
+
+    /** Fired whenever an object leaves the game, after it's been removed. */
+    readonly objectRemoved = new ListenableEvent<{ object: GameObject; reason: RemovalReason }>();
+
+    /** Fired at the end of every tick, once every object has been updated, with how much game time it took. */
+    readonly ticked = new ListenableEvent<number>();
 
     /** What's being asked over comms; null when nothing is. See `Encounter.prompt`. */
     get prompt(): PromptState | null {
@@ -141,7 +154,7 @@ export class GameState extends Schema {
 
         this.idPool.releaseId(object.id);
 
-        this.campaign?.onObjectRemoved(object, reason);
+        this.objectRemoved.triggerListeners({ object, reason });
     }
 
     /**
@@ -174,9 +187,16 @@ export class GameState extends Schema {
         return true;
     }
 
-    /** Ship systems (card draws, timers) only run during an encounter (not at a station); game time itself always advances. */
+    /**
+     * Ship systems (card draws, timers) only run during an encounter, other than at a station, of a game that has not ended; game time itself always advances.
+     * With no campaign running at all, as in many tests, they always run.
+     */
     public get isSimulatingSystems(): boolean {
-        return !this.campaign || this.campaign.isSimulatingSystems;
+        if (this.phase === null) {
+            return true;
+        }
+
+        return this.phase === 'encounter' && this.gameStatus !== 'ended' && !isStationKind(this.encounterKind);
     }
 
     public tick(deltaTime: number) {
@@ -187,7 +207,7 @@ export class GameState extends Schema {
             object.tick(scaledDelta, this.currentTime);
         }
 
-        this.campaign?.tick(scaledDelta);
+        this.ticked.triggerListeners(scaledDelta);
     }
 
     /**

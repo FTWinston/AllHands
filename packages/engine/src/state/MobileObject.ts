@@ -2,17 +2,17 @@ import { entity } from '@colyseus/schema';
 import { GameObjectSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { cullFutureKeyframes, prunePastKeyframes } from 'common-data/features/space/utils/interpolate';
 import { GameObject } from './GameObject';
-import { GameState } from './GameState';
 import { MotionKeyframe } from './MotionKeyframe';
+import type { World } from './World';
 
 @entity
 export abstract class MobileObject extends GameObject {
     constructor(
-        gameState: GameState,
+        world: World,
         setup: GameObjectSetupInfo,
         ...motion: MotionKeyframe[]
     ) {
-        super(gameState, setup);
+        super(world, setup);
 
         this.motion.push(...motion);
     }
@@ -29,7 +29,7 @@ export abstract class MobileObject extends GameObject {
 
     public setMotion(...keyframes: MotionKeyframe[]) {
         // Remove future keyframes, then add the new keyframes, which should include a "now" keyframe.
-        cullFutureKeyframes(this.motion, this.gameState.currentTime);
+        cullFutureKeyframes(this.motion, this.world.currentTime);
 
         this.motion.push(...keyframes);
     }

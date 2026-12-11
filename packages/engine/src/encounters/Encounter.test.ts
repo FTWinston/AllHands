@@ -113,7 +113,7 @@ describe('devLoadEncounter', () => {
 
     it('clears the route cards and destinations when loaded from the map', () => {
         const { state, campaign, ships } = createCampaign();
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         expect(ships[0].helmState.nonEncounterCards.length).toBeGreaterThan(0);
         expect(ships[0].scienceState.destinations.length).toBeGreaterThan(0);
 
@@ -133,7 +133,7 @@ describe('devLoadEncounter', () => {
         }
 
         expect(state.encounter!.outcome).toBe('success');
-        settleRewards(state);
+        settleRewards(campaign);
         expect(campaign.warpAway(ships[0])).toBe(true);
         expect(state.phase).toBe('map');
     });
@@ -174,7 +174,7 @@ describe('objectives', () => {
         state.currentTime += 1;
         campaign.tick(0);
         expect(state.encounter!.outcome).toBe('success');
-        settleRewards(state);
+        settleRewards(campaign);
         expect(hasWarpCard(ships[0])).toBe(true);
         expect(getHostileShips(state).length).toBeGreaterThan(0);
 
@@ -272,7 +272,7 @@ describe('what the viewscreen is told', () => {
         expect(state.objective).toMatchObject({ type: 'clear' });
         expect(state.encounterOutcome).toBe('success');
 
-        settleRewards(state);
+        settleRewards(campaign);
         campaign.warpAway(ships[0]);
         expect(state.objective).toBeNull();
         expect(state.encounterOutcome).toBeNull();
@@ -314,7 +314,7 @@ describe('what the viewscreen is told', () => {
         }
         expect(state.hail).not.toBeNull();
 
-        settleRewards(state);
+        settleRewards(campaign);
         campaign.warpAway(ships[0]);
         expect(state.hail).toBeNull();
     });
@@ -353,7 +353,7 @@ describe('warping away', () => {
         }
 
         const effects = vi.spyOn(state, 'broadcastWeaponEffect');
-        settleRewards(state);
+        settleRewards(campaign);
         expect(campaign.warpAway(ships[0])).toBe(true);
 
         expect(effects).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
@@ -397,7 +397,7 @@ describe('encounter factions', () => {
         for (const hostile of getHostileShips(state)) {
             hostile.destroy();
         }
-        settleRewards(state);
+        settleRewards(campaign);
         campaign.warpAway(ships[0]);
 
         expect(playerRelations.size).toBe(0);

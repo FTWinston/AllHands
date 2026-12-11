@@ -66,10 +66,10 @@ async function claimAllRoles(shipOptions: object = {}) {
 async function leaveStart(room: GameRoom, state: GameRoom['state'], clients: Record<RoleName, TestClient>) {
     await send(room, clients.tactical, 'dismissMessage');
     expect(state.encounterKind).toBe('outfitting');
-    settleRewards(state);
+    settleRewards(room.campaign!);
 
     // Directly, rather than by playing the card: with no scene change delay, the played card would land in the deck after it's been reset for the map.
-    expect(state.campaign!.warpAway(getPlayerShips(state)[0])).toBe(true);
+    expect(room.campaign!.warpAway(getPlayerShips(state)[0])).toBe(true);
     expect(state.phase).toBe('map');
 }
 
@@ -192,8 +192,8 @@ describe('GameRoom campaign messages', () => {
         }
         // Survive and boss objectives are not met by clearing hostiles, so finish those directly.
         if (state.encounter!.outcome === null) {
-            state.currentTime += state.campaign!.activeEncounter!.objectiveEndTime;
-            state.campaign!.tick(0);
+            state.currentTime += room.campaign!.activeEncounter!.objectiveEndTime;
+            room.campaign!.tick(0);
         }
 
         const warpCard = ship.helmState.hand.find(card => card.type === 'warpAway')!;
@@ -205,8 +205,8 @@ describe('GameRoom campaign messages', () => {
     });
 
     it('tells every client on the crew when one of them plays a card in an encounter, but not when they discard one', async () => {
-        const { room, state, ship, shipClient, clients } = await startGame();
-        state.campaign!.devLoadEncounter('skirmish');
+        const { room, ship, shipClient, clients } = await startGame();
+        room.campaign!.devLoadEncounter('skirmish');
 
         const toShip: unknown[] = [];
         const toHelm: unknown[] = [];
@@ -240,7 +240,7 @@ describe('GameRoom campaign messages', () => {
         await send(room, clients.helm, 'moveDeckCard', { cardId: helmOrder[1], toIndex: 0 });
         expect(ship.helmState.deck.map(card => card.id)).toEqual(helmOrder);
 
-        expect(state.campaign!.devLoadEncounter('repairStation')).toBe(true);
+        expect(room.campaign!.devLoadEncounter('repairStation')).toBe(true);
 
         await send(room, clients.helm, 'moveDeckCard', { cardId: helmOrder[1], toIndex: 0 });
         expect(ship.helmState.deck.map(card => card.id)).toEqual([helmOrder[1], helmOrder[0], ...helmOrder.slice(2)]);
@@ -276,9 +276,9 @@ describe('GameRoom campaign messages', () => {
     });
 
     it('sends an order preview only to the crew member who asked for it', async () => {
-        const { room, state, ship, clients } = await startGame();
+        const { room, ship, clients } = await startGame();
         await send(room, clients.tactical, 'dismissMessage');
-        expect(state.campaign!.devLoadEncounter('navigationBeacon')).toBe(true);
+        expect(room.campaign!.devLoadEncounter('navigationBeacon')).toBe(true);
 
         const tacticalPreviews: unknown[] = [];
         const helmPreviews: unknown[] = [];
@@ -332,7 +332,7 @@ describe('GameRoom encounter factions', () => {
         });
 
         await send(room, clients.tactical, 'dismissMessage');
-        expect(state.campaign!.devLoadEncounter('skirmish')).toBe(true);
+        expect(room.campaign!.devLoadEncounter('skirmish')).toBe(true);
 
         const [faction] = [...state.factions.keys()].filter(id => id !== playerFactionId);
         expect(faction).toBeDefined();
@@ -348,8 +348,8 @@ describe('GameRoom encounter factions', () => {
         for (const hostile of getHostileShips(state)) {
             hostile.destroy();
         }
-        settleRewards(state);
-        expect(state.campaign!.warpAway(ship)).toBe(true);
+        settleRewards(room.campaign!);
+        expect(room.campaign!.warpAway(ship)).toBe(true);
 
         await vi.waitFor(() => {
             for (const client of [shipClient, clients.helm, clients.tactical]) {
@@ -365,7 +365,7 @@ describe('GameRoom viewscreen readouts', () => {
         const getState = () => shipClient.state as GameRoom['state'];
 
         await send(room, clients.tactical, 'dismissMessage');
-        expect(state.campaign!.devLoadEncounter('tollCollectors')).toBe(true);
+        expect(room.campaign!.devLoadEncounter('tollCollectors')).toBe(true);
 
         await vi.waitFor(() => {
             expect(getState().objective).toMatchObject({ type: 'clear' });
@@ -380,7 +380,7 @@ describe('GameRoom viewscreen readouts', () => {
         // Whoever asked for help has the last word, once everything else has been read.
         for (let lines = 0; lines < 5 && state.hail?.speaker !== 'Hauler Local 12'; lines++) {
             state.currentTime += getHailDuration(state.hail!.text);
-            state.campaign!.tick(0);
+            room.campaign!.tick(0);
         }
 
         await vi.waitFor(() => {
@@ -388,8 +388,8 @@ describe('GameRoom viewscreen readouts', () => {
             expect(getState().hail).toMatchObject({ speaker: 'Hauler Local 12' });
         });
 
-        settleRewards(state);
-        expect(state.campaign!.warpAway(ship)).toBe(true);
+        settleRewards(room.campaign!);
+        expect(room.campaign!.warpAway(ship)).toBe(true);
 
         await vi.waitFor(() => {
             expect(getState().objective ?? null).toBeNull();
@@ -408,10 +408,10 @@ describe('GameRoom comms prompts', () => {
         // The elite form of Slow Boat, whose harriers make an offer a minute in.
         await send(room, clients.tactical, 'dismissMessage');
         // (Loaded directly, rather than with the devLoadEncounter message, which only works in dev tools builds.)
-        expect(state.campaign!.devLoadEncounter('slowBoat', true)).toBe(true);
+        expect(room.campaign!.devLoadEncounter('slowBoat', true)).toBe(true);
         expect(state.encounter).toMatchObject({ encounterId: 'slowBoat' });
         state.currentTime += offerAtMs;
-        state.campaign!.tick(0);
+        room.campaign!.tick(0);
         expect(state.prompt).not.toBeNull();
 
         await vi.waitFor(() => {
@@ -764,7 +764,7 @@ describe('GameRoom card rewards', () => {
     it('shows salvage to the viewscreen and every crew member, and only the chooser can take or scrap it', async () => {
         const { room, state, ship, shipClient, clients } = await startGame();
         await leaveStart(room, state, clients);
-        expect(state.campaign!.devLoadEncounter('skirmish')).toBe(true);
+        expect(room.campaign!.devLoadEncounter('skirmish')).toBe(true);
         for (const hostile of getHostileShips(state)) {
             hostile.destroy();
         }

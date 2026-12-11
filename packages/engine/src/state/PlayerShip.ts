@@ -10,19 +10,19 @@ import { CardState } from './CardState';
 import { CommsState } from './CommsState';
 import { CrewState } from './CrewState';
 import { GameObject } from './GameObject';
-import { GameState } from './GameState';
 import { Ship } from './Ship';
 import { SystemSummariesState } from './systems/SystemSummaryState';
 import { ViewState } from './systems/ViewState';
+import type { World } from './World';
 
 @entity
 export class PlayerShip extends Ship implements PlayerShipInfo {
     /** `knownCardTypes` are those the crew has seen in earlier games (see `seenCardTypes`), which count as seen from the start. */
-    constructor(gameState: GameState, setup: PlayerShipSetupInfo, knownCardTypes: Iterable<CardType> = []) {
-        super(gameState, {
+    constructor(world: World, setup: PlayerShipSetupInfo, knownCardTypes: Iterable<CardType> = []) {
+        super(world, {
             ...setup,
             appearance: 'chevron',
-            faction: gameState.playerFaction ?? undefined,
+            faction: world.playerFaction ?? undefined,
         });
 
         this.markCardTypesSeen(knownCardTypes);
@@ -40,7 +40,7 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
 
         // Mirroring every system's cards for the engineer is done once per tick, rather than everywhere cards change.
         // AI ships have no engineer to see them, so don't bother.
-        if (this.gameState.isSimulatingSystems) {
+        if (this.world.isSimulatingSystems) {
             this.engineerState.mirrorSystemCards();
         }
     }
@@ -247,7 +247,7 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
      * The reactor and hull play their own cards, which never count.
      */
     crewPlayedCard(system: ShipSystem) {
-        if (isCrewRoleName(system) && this.gameState.campaign?.isSimulatingSystems) {
+        if (isCrewRoleName(system) && this.world.isSimulatingSystems) {
             this.crew?.sendCardPlayed({ system });
         }
     }

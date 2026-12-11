@@ -5,9 +5,9 @@ import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { AiGoalInfo, AiGoalType, AiShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { CardState } from 'src/state/CardState';
-import type { GameState } from 'src/state/GameState';
 import type { Ship } from 'src/state/Ship';
 import type { CrewSystemState } from 'src/state/systems/CrewSystemState';
+import type { World } from 'src/state/World';
 
 export type AiRole = 'helm' | 'tactical' | 'science' | 'engineer';
 /** How the helm should fly. A ship that's travelling keeps to its route, and one that's withdrawing runs: neither manoeuvres against its target. */
@@ -58,7 +58,7 @@ export interface CandidatePlay {
 
 export interface EvaluationContext {
     ship: Ship;
-    gameState: GameState;
+    world: World;
     blackboard: Blackboard;
     /** The hand/power this officer plays from. */
     system: CrewSystemState;
