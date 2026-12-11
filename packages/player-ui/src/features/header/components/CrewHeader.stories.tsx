@@ -55,6 +55,7 @@ export const AtStation: Story = {
                     isOpen,
                     setOpen,
                     atStation: false,
+                    canSell: false,
                     moveCard: fn(),
                     sellCard: fn(),
                 }}

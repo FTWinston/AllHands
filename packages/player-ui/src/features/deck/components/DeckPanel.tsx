@@ -7,50 +7,52 @@ import type { Snapshot } from '@colyseus/react';
 
 type Props = {
     cards: Snapshot<CardInstance[]>;
-    /** At a station, cards can be re-ordered and sold. */
+    /** At a station, cards can be re-ordered. */
     atStation: boolean;
+    /** Whether cards can be sold here, at a station (see `DeckViewModel.canSell`). */
+    canSell: boolean;
     moveCard: (cardId: number, toIndex: number) => void;
     sellCard: (cardId: number) => void;
 };
 
-/** The content of the "my deck" view: the deck's cards, which at a station can be re-ordered and sold. Can be shown beside other panels, e.g. a shop. */
-export const DeckPanel: FC<Props> = ({ cards, atStation, moveCard, sellCard }) => {
-    const canSell = canSellFromDeck(cards.length);
+/** The content of the "my deck" view: the deck's cards, which at a station can be re-ordered, and at most stations, sold. Can be shown beside other panels, e.g. a shop. */
+export const DeckPanel: FC<Props> = ({ cards, atStation, canSell, moveCard, sellCard }) => {
+    const hasCardsToSpare = canSellFromDeck(cards.length);
 
     return (
         <section className={styles.panel} aria-label="Deck cards">
             <p className={styles.instructions}>
-                {atStation
-                    ? (
-                        <>
-                            Drag cards to change the order you draw them in, or sell cards for
-                            {' '}
-                            {cardSellPrice}
-                            {' '}
-                            antimatter each.
-                            {!canSell && (
-                                <>
+                {atStation && !canSell && 'Drag cards to change the order you draw them in. Cards can be sold at later stations.'}
+                {atStation && canSell && (
+                    <>
+                        Drag cards to change the order you draw them in, or sell cards for
+                        {' '}
+                        {cardSellPrice}
+                        {' '}
+                        antimatter each.
+                        {!hasCardsToSpare && (
+                            <>
+                                {' '}
+                                <strong className={styles.blocked}>
+                                    No more cards can be sold: your deck can&apos;t have fewer than
                                     {' '}
-                                    <strong className={styles.blocked}>
-                                        No more cards can be sold: your deck can&apos;t have fewer than
-                                        {' '}
-                                        {minDeckSize}
-                                        {' '}
-                                        cards.
-                                    </strong>
-                                </>
-                            )}
-                        </>
-                    )
-                    : 'Cards are drawn in this order. They can be re-ordered or sold at a station.'}
+                                    {minDeckSize}
+                                    {' '}
+                                    cards.
+                                </strong>
+                            </>
+                        )}
+                    </>
+                )}
+                {!atStation && 'Cards are drawn in this order. They can be re-ordered or sold at a station.'}
             </p>
 
             <DeckCardList
                 cards={cards}
                 onMoveCard={atStation ? moveCard : undefined}
-                onSellCard={atStation ? sellCard : undefined}
+                onSellCard={atStation && canSell ? sellCard : undefined}
                 sellPrice={cardSellPrice}
-                sellDisabled={!canSell}
+                sellDisabled={!hasCardsToSpare}
             />
         </section>
     );

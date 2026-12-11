@@ -12,10 +12,15 @@ import { useRootClassName } from 'src/hooks/useRootClassName';
 import { CrewHeader } from '../../header';
 import { DeliveryPanel } from '../../orders/components/DeliveryPanel';
 import { OrderPanel } from '../../orders/components/OrderPanel';
+import { BundleVotePanel } from '../../rewards/components/BundleVotePanel';
+import { DeckOverCapPanel } from '../../rewards/components/DeckOverCapPanel';
+import { OutfitPicksPanel } from '../../rewards/components/OutfitPicksPanel';
+import { SalvagePrompt } from '../../rewards/components/SalvagePrompt';
 import { ShopPanel } from '../../shop/components/ShopPanel';
 import styles from './NonEncounterDisplay.module.css';
 import { NonEncounterHand } from './NonEncounterHand';
 import type { OrdersModel } from '../../orders/types/OrdersModel';
+import type { RewardsModel, SalvageModel } from '../../rewards/types/RewardsModel';
 import type { ShopModel } from '../../shop/types/ShopModel';
 import type { Snapshot } from '@colyseus/react';
 
@@ -31,6 +36,10 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'power'> & {
     shop?: ShopModel | null;
     /** The crew member's work orders: placing one at a shop station for another crew member, a pending one, and a delivery to choose from. */
     orders?: OrdersModel | null;
+    /** Cards the crew member is gaining: their outfitting card or bundle to choose, and cards to sell from a deck over its cap. */
+    rewards?: RewardsModel | null;
+    /** The salvage from the fight the ship just left, for the crew member choosing who gets it, on the map. It covers everything else. */
+    salvage?: SalvageModel | null;
     /** Rendered within the display, e.g. science's long range sensors or tactical's sector message prompt. */
     children?: ReactNode;
 };
@@ -40,9 +49,13 @@ const noHand: Snapshot<CardInstance[]> = [];
 
 /** Replaces a crew's display outside of an encounter, and at a station: a plain background with the usual header, any cards on offer, and any shop. */
 export const NonEncounterDisplay = (props: Props) => {
-    const { cards = noCards, playCard, hand = noHand, playHandCard, shop, orders, children, ...headerProps } = props;
+    const { cards = noCards, playCard, hand = noHand, playHandCard, shop, orders, rewards, salvage, children, ...headerProps } = props;
     const hasDelivery = !!orders && orders.deliveryCards.length > 0;
     const showOrderPanel = !!orders && (orders.pendingOrder !== null || orders.canOrder);
+    const isOverCap = !!rewards && rewards.deckCards.length > rewards.maxDeckSize;
+    const hasOutfitCards = !!rewards && rewards.outfitCards.length > 0;
+    const hasBundles = !!rewards && rewards.bundles.length > 0;
+    const hasPanels = !!shop || hasDelivery || showOrderPanel || isOverCap || hasOutfitCards || hasBundles;
 
     useRootClassName(crewStyles[headerProps.crew]);
 
@@ -62,8 +75,11 @@ export const NonEncounterDisplay = (props: Props) => {
                 {/* Antimatter is only spent at a station. Elsewhere, it's shown on the main viewscreen. */}
                 <CrewHeader {...headerProps} antimatter={headerProps.deckView?.atStation ? orders?.antimatter ?? shop?.antimatter : undefined} />
 
-                {(shop || hasDelivery || showOrderPanel) && (
+                {hasPanels && (
                     <div className={styles.shop}>
+                        {hasOutfitCards && <OutfitPicksPanel cards={rewards.outfitCards} takeOutfitCard={rewards.takeOutfitCard} />}
+                        {hasBundles && <BundleVotePanel bundles={rewards.bundles} vote={rewards.vote} votesNeeded={rewards.votesNeeded} voteBundle={rewards.voteBundle} />}
+                        {isOverCap && <DeckOverCapPanel deckCards={rewards.deckCards} maxDeckSize={rewards.maxDeckSize} sellDeckCard={rewards.sellDeckCard} />}
                         {hasDelivery && <DeliveryPanel cards={orders.deliveryCards} takeDelivery={orders.takeDelivery} />}
                         {/* A crew member can place a work order only at another crew member's shop, so this never shows alongside their own. */}
                         {showOrderPanel && <OrderPanel {...orders} />}
@@ -77,6 +93,8 @@ export const NonEncounterDisplay = (props: Props) => {
                 <CardHand cards={hand} availablePower={0} />
 
                 {children}
+
+                {salvage && <SalvagePrompt {...salvage} />}
             </DragCardProvider>
         </Screen>
     );

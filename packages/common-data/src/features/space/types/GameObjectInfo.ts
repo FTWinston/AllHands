@@ -1,9 +1,11 @@
 import { IArray, IMap } from '@colyseus/react';
 import { CardInstance } from 'src/features/cards/types/CardInstance';
+import { OutfitBundleInfo, RoleCardInfo, SalvageCardInfo } from 'src/features/cards/types/CardRewardInfo';
 import { NonEncounterCardInfo } from 'src/features/cards/types/NonEncounterCardInfo';
 import { CardType, EnemyTargetedCardType, UntargetedCardType } from 'src/features/cards/utils/cardDefinitions';
 import { CommsInfo } from 'src/features/sectors/types/CommsInfo';
 import { SectorDestinationInfo } from 'src/features/sectors/types/SectorDestinationInfo';
+import { CrewRoleName } from 'src/features/ships/types/CrewRole';
 import { ShipSystem } from 'src/features/ships/types/ShipSystem';
 import { SystemEffectInstance } from 'src/features/ships/types/SystemEffectDefinition';
 import { CardCooldown, Cooldown } from 'src/types/Cooldown';
@@ -63,7 +65,7 @@ export interface CrewSystemInfo extends SystemInfo {
     cardGeneration: Cooldown | null;
     /** Shown instead of the system's display while outside an encounter; empty during one (see `NonEncounterCardInfo`). */
     nonEncounterCards: IArray<NonEncounterCardInfo>;
-    /** Cards on sale to this crew member at a shop station for their role (see `getShopRole`), each for `shopCardPrice`. Empty elsewhere. */
+    /** Cards on sale to this crew member at a shop station for their role (see `getShopRole`), each for its price (see `getShopCardPrice`). Empty elsewhere. */
     shopCards: IArray<CardInstance>;
     /** The type of the deck card this crew member placed a work order for, which is delivered at the next station. Null when there's none. */
     pendingOrder: CardType | null;
@@ -71,6 +73,11 @@ export interface CrewSystemInfo extends SystemInfo {
     orderableCardIds: IArray<number>;
     /** Cards delivered by this crew member's work order, to choose one of for free. Lost on leaving the station. Empty when there's no delivery. */
     deliveryCards: IArray<CardInstance>;
+    /**
+     * The most cards this system's deck can hold, which also caps its health (see `SystemSetupInfo.maxDeckSize`).
+     * A card gained when it's full still goes into the deck, and the crew member sells cards until it's back down to this.
+     */
+    maxDeckSize: number;
 }
 
 export interface HelmSystemInfo extends CrewSystemInfo {
@@ -249,18 +256,38 @@ export interface PlayerShipInfo extends ShipInfo {
 
     /** What's coming in over comms that the crew has to deal with. Only synced to the ship's game client and tactical. */
     comms: CommsInfo;
-
+    
     /**
      * The power and health of all six systems, kept up to date as they change, e.g. for the music to follow.
      * Only synced to the ship's game client, which isn't sent the helm, engineer or reactor systems themselves.
      */
     systemSummaries: SystemSummariesInfo;
+
+    /** Cards salvaged after a successful fight, one for each of three crew members, until one is taken or they're scrapped. Synced to the ship's game client and crew. */
+    salvage: IArray<SalvageCardInfo>;
+
+    /** The crew member who chooses which salvaged card the ship takes, while there's salvage, otherwise empty. Synced like `salvage`. */
+    salvageChooser: CrewRoleName | '';
+
+    /** Whether the chooser is holding the salvage out of the way, so the viewscreen can show the sector map behind it. Synced to the ship's game client. */
+    salvageHidden: boolean;
+
+    /** Bundles offered at an outfitting station after the first sector, until the crew agree on one. Synced like `salvage`. */
+    outfitBundles: IArray<OutfitBundleInfo>;
+
+    /** The index into `outfitBundles` that each crew member has voted for, keyed by their role. Synced like `salvage`. */
+    bundleVotes: IMap<string, number>;
+
+    /** The cards offered at the first sector's outfitting station, for each crew member to choose one of their own, until they have. Synced like `salvage`. */
+    outfitPicks: IArray<RoleCardInfo>;
 }
 
 export interface SystemSetupInfo {
     cards: CardType[];
     initialHandSize: number;
     maxPowerLevel: number;
+    /** The most cards a crew system's deck can hold, which also caps its health. Defaults to `defaultMaxDeckSize`. */
+    maxDeckSize?: number;
 }
 
 export interface NonCrewSystemSetupInfo extends SystemSetupInfo {

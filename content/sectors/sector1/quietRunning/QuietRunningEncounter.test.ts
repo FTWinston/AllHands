@@ -224,7 +224,7 @@ describe('QuietRunningEncounter', () => {
         });
 
         it('turns the Wardens hostile and every picket hunting, and the one that saw says so, then the keeper', () => {
-            const run = createRun();
+            const run = createRun({ seed: 1 });
             const { state, ship, encounter } = run;
             const [one, two] = encounter.pickets;
             setSensors(encounter, [[one, 5]]);

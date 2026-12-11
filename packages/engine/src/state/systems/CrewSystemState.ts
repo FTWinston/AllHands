@@ -1,6 +1,7 @@
 import { ArraySchema, type } from '@colyseus/schema';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { defaultMaxDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { SystemSetupInfo, CrewSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { EngineCardDefinition } from 'src/cards/EngineCardDefinition';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -18,6 +19,7 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
         super(setup, system, gameState, ship, initialPowerLevel, getCardId);
 
         this.scannedSystemIndex = scannedSystemIndex;
+        this.maxDeckSize = setup.maxDeckSize ?? defaultMaxDeckSize;
     }
 
     /** Emitted whenever state that is relevant to a science scan changes. */
@@ -49,7 +51,18 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
     /** Cards delivered by this crew member's work order, to choose one of. Cleared once one is taken, or on leaving the station. */
     @type([CardState]) deliveryCards = new ArraySchema<CardState>();
 
+    /**
+     * The most cards this system's deck can hold, which also caps its health. A card gained when it's full still goes into the deck,
+     * but then this crew member has to sell cards until it's back down to this before the ship can move on (see `excessDeckCards`).
+     */
+    @type('uint8') readonly maxDeckSize: number;
+
     override readonly maxHandSize = 5;
+
+    /** How many cards over `maxDeckSize` the deck (including any cards in the hand) is, which this crew member has to sell before the ship moves on. */
+    get excessDeckCards(): number {
+        return Math.max(0, this.maxHealth - this.maxDeckSize);
+    }
 
     /** Stocks this crew member's shop with the given cards, replacing any already on offer. */
     stockShop(cards: readonly CardState[]) {

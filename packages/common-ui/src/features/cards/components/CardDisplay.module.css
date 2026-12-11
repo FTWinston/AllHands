@@ -11,6 +11,9 @@
 }
 
 .image {
+  /* Placed explicitly, so the rarity marker can share its grid cell. */
+  grid-row: 1;
+  grid-column: 1;
   background-color: var(--grey-darkest);
   overflow: hidden;
   border: solid var(--grey-darkest) 0.1em;
@@ -116,6 +119,35 @@
   width: 1.6em;
   height: 1.6em;
 }
+
+/* Sits in the picture's grid cell, centred on its bottom edge, so it covers as little of the picture as possible. */
+.rarity {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: end;
+  justify-self: center;
+  translate: 0 50%;
+  position: relative;
+  z-index: 2;
+  padding: 0 0.5em;
+  font-size: 0.9em;
+  line-height: 1.2em;
+  letter-spacing: 0.15em;
+  background-color: var(--grey-darkest);
+  border: solid var(--grey-mid) 0.08em;
+  border-radius: 0.6em;
+  pointer-events: none;
+}
+
+.uncommon {
+  color: var(--grey-lightest);
+}
+
+.rare {
+  color: var(--energy-light);
+  border-color: var(--energy-mid);
+}
+
 
 .insufficientPower .cost {
   color: var(--danger-light);

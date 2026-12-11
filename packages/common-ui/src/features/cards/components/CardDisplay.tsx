@@ -1,4 +1,5 @@
 import { CardParametersBase } from 'common-data/features/cards/types/CardParameters';
+import { CardRarity } from 'common-data/features/cards/types/CardRarity';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { FC, Fragment, useCallback, useMemo, useState } from 'react';
@@ -53,6 +54,8 @@ export const CardDisplay: FC<Props> = (props) => {
 
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 
+                {props.slotted || !props.rarity || props.rarity === 'common' ? null : <RarityMarker rarity={props.rarity} />}
+
                 <RestrictedHeightText className={styles.description}>
                     {descriptionContent}
                 </RestrictedHeightText>
@@ -62,6 +65,18 @@ export const CardDisplay: FC<Props> = (props) => {
         </CardParametersContext.Provider>
     );
 };
+
+const rarityLabels: Record<Exclude<CardRarity, 'common'>, string> = {
+    uncommon: 'Uncommon',
+    rare: 'Rare',
+};
+
+/** Marks an uncommon card with one diamond, and a rare one with two, at the foot of its picture. Common cards have no marker. */
+const RarityMarker: FC<{ rarity: Exclude<CardRarity, 'common'> }> = ({ rarity }) => (
+    <div className={classNames(styles.rarity, styles[rarity])} role="img" aria-label={rarityLabels[rarity]} title={rarityLabels[rarity]}>
+        {rarity === 'rare' ? '◆◆' : '◆'}
+    </div>
+);
 
 function useCardDescription(props: Props, extraTraits: Props['extraTraits']) {
     // Memoized so that re-renders which don't change the description or extraTraits

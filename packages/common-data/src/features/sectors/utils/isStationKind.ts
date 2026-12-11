@@ -11,7 +11,7 @@ export const shopStationRoles: Readonly<Record<ShopStationKind, CrewRoleName>> =
 
 export const shopStationKinds = Object.keys(shopStationRoles) as ShopStationKind[];
 
-export const stationKinds: readonly StationKind[] = ['repair', ...shopStationKinds];
+export const stationKinds: readonly StationKind[] = ['repair', 'outfitting', ...shopStationKinds];
 
 /**
  * Whether the given kind of node is a station, where every crew member can view, re-order and sell from their deck.
@@ -24,6 +24,15 @@ export function isStationKind(kind: SectorNodeKind | null | undefined): kind is 
 /** Whether the given kind of node is a station with a shop, selling cards to one crew member. */
 export function isShopStationKind(kind: SectorNodeKind | null | undefined): kind is ShopStationKind {
     return (shopStationKinds as readonly (SectorNodeKind | null | undefined)[]).includes(kind);
+}
+
+/**
+ * Whether crew can sell cards from their decks at the given kind of node, in the given sector (0 for the first): at any station
+ * but the first sector's outfitting station, where the crew are only just setting out with their starter decks.
+ * A deck over its cap can be sold down anywhere outside of a fight, though (see `Campaign.sellDeckCard`).
+ */
+export function canSellAtStation(kind: SectorNodeKind | null | undefined, sectorIndex: number): boolean {
+    return isStationKind(kind) && !(kind === 'outfitting' && sectorIndex === 0);
 }
 
 /** The crew member a station's shop sells cards to, or null if it isn't a shop station. */
