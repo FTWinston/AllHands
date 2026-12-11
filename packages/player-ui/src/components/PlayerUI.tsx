@@ -3,11 +3,11 @@ import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
 import { useWakeLock } from 'common-ui/hooks/useWakeLock';
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { CrewGameEnded } from '../features/gameEnded/CrewGameEnded';
 import { GameLobby } from '../features/lobby/GameLobby';
 import { useRoomConnection } from '../hooks/useRoomConnection';
-import { CrewUI } from './CrewUI';
+import { LazyCrewUI, preloadCrewUI } from './LazyCrewUI';
 
 export const PlayerUI = () => {
     const [connectionState, setConnectionState]
@@ -18,17 +18,24 @@ export const PlayerUI = () => {
     useWakeLock();
     useDevTimeHotkeys(room, devTools, serverState);
 
+    // Fetch the in-game UI while the lobby is showing.
+    useEffect(() => {
+        preloadCrewUI();
+    }, []);
+
     if (connectionState === 'connected') {
         // With dev tools, the crew can still reach their cards while paused.
         if (serverState === 'active' || (devTools && serverState === 'paused')) {
             if (room && shipId && role && timeProvider) {
                 return (
                     <TimeProviderContext.Provider value={timeProvider}>
-                        <CrewUI
-                            room={room}
-                            shipId={shipId}
-                            role={role}
-                        />
+                        <Suspense fallback={<Screen centered>loading...</Screen>}>
+                            <LazyCrewUI
+                                room={room}
+                                shipId={shipId}
+                                role={role}
+                            />
+                        </Suspense>
                         {serverState === 'paused' && (
                             <div
                                 style={{
