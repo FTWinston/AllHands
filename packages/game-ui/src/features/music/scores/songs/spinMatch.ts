@@ -111,8 +111,13 @@ export const spinMatch = defineSong({
         melody: [line(crotchets('D5 C5 D5 A4'), crotchets('B4 C5 B4 G#4'), semibreve('A4'))],
     },
 
+    // The band's layers, with trims that even them out for this song's patterns, key and tempo, at every stage (from the Balance check story).
     // The band's timpani ring louder in A than in the other songs' keys: turned down to sit as far back as they do there.
-    layers: { reactor: { ...orchestraBand.layers.reactor, volume: 1.6 } },
+    layers: {
+        reactor: { ...orchestraBand.layers.reactor, volume: 1.6, trim: [-1, 0.5, -0.5, 0, -1.5, -1.5, -3] },
+        helm: { ...orchestraBand.layers.helm, trim: [1, -0.5, -1.5, -2, -0.5, 1, 2.5] },
+        engineer: { ...orchestraBand.layers.engineer, trim: [-5, -3, 0, 3, 2, 1.5, 2.5] },
+    },
 
     // The harp and violins play only this song's patterns, in every stage, and the trumpet in the last (all keeping the band's end rows).
     replaceRows: { helm: '0+', science: '0+', tactical: '4' },
@@ -138,10 +143,11 @@ export const spinMatch = defineSong({
             { levels: '5+', stages: '3', vel: 0.4, grid: together(climbing) },
             { levels: '5+', stages: '4', vel: 0.4, grid: together(summit) },
         ],
-        // The trumpet's own calls, until it's intense in the last stage: then it plays along with the chorale instead.
+        // The trumpet's own calls, until it's intense in the last stage: then it plays along with the chorale instead, as loud as its calls would have been.
         tactical: [
             ...orchestraBand.layers.tactical.rows.filter(row => ['1', '2', '3', '4'].includes(row.levels)).map(row => ({ ...row, stages: '4' as const })),
-            { levels: '5+', stages: '4', vel: 0.55, grid: together(summit) },
+            { levels: '5-6', stages: '4', vel: 0.8, grid: together(summit) },
+            { levels: '7', stages: '4', vel: 1.1, grid: together(summit) },
         ],
         // A soft tick on every beat while the ships line up, giving way to the snare once the hull's own patterns bring it in.
         hull: [

@@ -18,14 +18,15 @@ const lineColors: Record<string, string> = {
 };
 
 /**
- * Plays every layer through intensities 1 to 7 (rendered offline, so it's silent), measures each one's loudness (as BS.1770 does, with its reverb and echo),
- * and shows it against the target curve, with the `trim` that would put each crew layer on it. `npm run test:music-balance` checks the same.
+ * Plays every layer through intensities 1 to 7 at each progress stage in turn (rendered offline, so it's silent), measures each one's loudness (as BS.1770 does, with its reverb and echo),
+ * and shows it against the target curve, with the `trim` that would put each crew layer on it at that stage. `npm run test:music-balance` checks the same for each band.
  */
 export const BalanceCheck: FC = () => {
     useSyncExternalStore(subscribeToMusic, getMusicVersion);
     const [songId, setSongId] = useState('firstWords');
-    const [report, setReport] = useState<BalanceReport | null>(null);
-    const [measuring, setMeasuring] = useState(false);
+    const [reports, setReports] = useState<readonly BalanceReport[]>([]);
+    const [shownStage, setShownStage] = useState(0);
+    const [measuring, setMeasuring] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const measure = async () => {
@@ -37,41 +38,63 @@ export const BalanceCheck: FC = () => {
             return;
         }
         setError(null);
-        setMeasuring(true);
+        setReports([]);
+        const measured: BalanceReport[] = [];
         try {
-            setReport(await measureBalance(validation.score));
+            for (let stage = 0; stage < validation.score.stages.length; stage++) {
+                setMeasuring(`Measuring stage ${stage + 1} of ${validation.score.stages.length}…`);
+                measured.push(await measureBalance(validation.score, { stage }));
+            }
+            setReports(measured);
+            // Show the first stage that's out of balance, if any is.
+            setShownStage(Math.max(0, measured.findIndex(report => balanceProblems(report).length)));
         } catch (failure) {
             setError(`Couldn't measure it: ${String(failure)}`);
         } finally {
-            setMeasuring(false);
+            setMeasuring(null);
         }
     };
 
-    const problems = report ? balanceProblems(report) : [];
+    const problems = reports.map(balanceProblems);
+    const outOfBalance = problems.reduce((total, stageProblems) => total + stageProblems.length, 0);
+    const report = reports[shownStage] as BalanceReport | undefined;
 
     return (
         <div className={styles.balance}>
             <h1>Balance check</h1>
             <p>
-                {`Each crew layer should be within ${crewTolerance} dB of the target curve at every intensity, and the reactor and hull ${backgroundRange.min} to ${backgroundRange.max} dB under it. `}
+                {`Each crew layer should be within ${crewTolerance} dB of the target curve at every intensity and progress stage, and the reactor and hull ${backgroundRange.min} to ${backgroundRange.max} dB under it. `}
                 Each layer plays on its own at each intensity, with the build-up off, and is measured with its reverb and echo, in LUFS, as broadcast loudness is (ITU-R BS.1770).
                 The target rises by the band's dynamics from intensity 1 to 7. The reactor and hull only go up to 5, so at 6 and 7 they're measured against 5's target.
+                As a song can change its layers' patterns from stage to stage, every stage is measured, each with its own suggested trims:
+                where they differ, set the trims for the stages where a layer plays the band's patterns, and the velocities of the song's own rows for the rest.
                 It renders offline, so you won't hear it.
             </p>
 
             <div className={styles.controls}>
                 <span>Song</span>
                 <RadioGroup value={songId} setValue={setSongId} options={getSongs().map(([id, song]) => ({ id, label: song.name }))} />
-                <Button palette="energy" onClick={() => void measure()} disabled={measuring}>{measuring ? 'Measuring…' : 'Measure'}</Button>
+                <Button palette="energy" onClick={() => void measure()} disabled={measuring !== null}>{measuring ?? 'Measure'}</Button>
             </div>
 
             {error && <p className={styles.bad} role="alert">{error}</p>}
 
             {report && (
                 <>
-                    <p className={classNames(styles.summary, problems.length ? styles.bad : styles.good)} role="status">
-                        {problems.length ? `${problems.length} out of balance: ${problems.join('; ')}.` : `${report.bandName} is in balance, with ${report.songName}.`}
+                    <p className={classNames(styles.summary, outOfBalance ? styles.bad : styles.good)} role="status">
+                        {outOfBalance
+                            ? `${outOfBalance} out of balance, at ${problems.filter(stageProblems => stageProblems.length).length} of ${reports.length} stages.`
+                            : `${report.bandName} is in balance at every stage, with ${report.songName}.`}
                     </p>
+                    <div className={styles.controls}>
+                        <span>Stage</span>
+                        <RadioGroup
+                            value={String(shownStage)}
+                            setValue={stage => setShownStage(Number(stage))}
+                            options={problems.map((stageProblems, stage) => ({ id: String(stage), label: `${stage}: ${stageProblems.length ? `${stageProblems.length} off` : 'ok'}` }))}
+                        />
+                    </div>
+                    {problems[shownStage].length > 0 && <p className={styles.bad}>{`At stage ${shownStage}: ${problems[shownStage].join('; ')}.`}</p>}
                     <BalanceChart report={report} />
                     <table className={styles.table}>
                         <thead>

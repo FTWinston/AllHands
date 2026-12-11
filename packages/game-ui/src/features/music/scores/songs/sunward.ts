@@ -116,14 +116,14 @@ export const sunward = defineSong({
         melody: ['| E5--- ---- ---- ---- |'],
     },
 
-    // The band's layers, with trims that even them out for this song's patterns, key and tempo, measured at every stage (from the Balance check story's measurement),
+    // The band's layers, with trims that even them out for this song's patterns, key and tempo, measured at every stage (from the Balance check story),
     // as its stages differ more than most. Each layer's trims fit the stages where it plays the band's patterns, and the velocities of the rows this song adds fit the rest.
     layers: {
-        reactor: { ...orchestraBand.layers.reactor, trim: [-1, 0.5, 0.5, 0.5, -1.5, -1.5, -3] },
+        reactor: { ...orchestraBand.layers.reactor, trim: [-1.5, 0, 0.5, 0.5, -1.5, -1.5, -3] },
         helm: { ...orchestraBand.layers.helm, trim: [1.5, 0, -3.5, -2, -1, 0, 1.5] },
         science: { ...orchestraBand.layers.science, trim: [-7.5, -5.5, -4.5, -3, -1, 0.5, 1] },
-        engineer: { ...orchestraBand.layers.engineer, trim: [-6, -3.5, -1.5, 2, 1.5, 1, 2] },
-        hull: { ...orchestraBand.layers.hull, trim: [4.5, 0, -1.5, -0.5, 0.5, 0.5, 0.5] },
+        engineer: { ...orchestraBand.layers.engineer, trim: [-6, -3.5, -1.5, 1.5, 1.5, 1, 2] },
+        hull: { ...orchestraBand.layers.hull, trim: [4.5, -0.5, -1.5, -0.5, 0.5, 0.5, 0.5] },
     },
 
     // Added to the band's own patterns. At the same intensity, each stage hands the rhythm to another section and adds to the excitement:

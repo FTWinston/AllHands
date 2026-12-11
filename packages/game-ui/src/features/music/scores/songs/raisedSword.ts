@@ -60,10 +60,10 @@ export const raisedSword = defineSong({
 
     // The band's layers, with trims that even them out for this song's patterns, key and tempo (from the Balance check story).
     layers: {
-        reactor: { ...orchestraBand.layers.reactor, trim: [0.5, 1, -4.5, -2.5, -4, -4, -4] },
+        reactor: { ...orchestraBand.layers.reactor, trim: [-0.5, 1.5, -2.5, -2.5, -4, -4, -4] },
         helm: { ...orchestraBand.layers.helm, trim: [0.5, -2, -3, -2, -1.5, 0, 1] },
         tactical: { ...orchestraBand.layers.tactical, trim: [-1, 0.5, 0.5, 0, 0.5, 2.5, 2] },
-        science: { ...orchestraBand.layers.science, trim: [-1.5, -2, -0.5, 0.5, 1, 0.5, 2] },
+        science: { ...orchestraBand.layers.science, trim: [-1.5, -1.5, 0.5, 0.5, 1, 0.5, 2] },
         engineer: { ...orchestraBand.layers.engineer, trim: [-5.5, -3.5, -0.5, 2.5, 0.5, 0.5, 1.5] },
         hull: { ...orchestraBand.layers.hull, trim: [4.5, -2.5, -4, -3.5, -4, -4, -4] },
     },

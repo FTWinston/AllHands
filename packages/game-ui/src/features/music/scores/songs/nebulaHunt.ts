@@ -59,8 +59,8 @@ export const nebulaHunt = defineSong({
     // The band's layers, with trims that even them out for this song's patterns, key and tempo (from the Balance check story),
     // and low, driving drums for the hull.
     layers: {
-        reactor: { ...orchestraBand.layers.reactor, trim: [0, 3, 2.5, 1, -2, -2, -2] },
-        helm: { ...orchestraBand.layers.helm, trim: [-4.5, -1.5, 0.5, 1.5, 2, 3, 6.5] },
+        reactor: { ...orchestraBand.layers.reactor, trim: [0, 2, 1.5, 1, -2, -2, -2] },
+        helm: { ...orchestraBand.layers.helm, trim: [-2, 0, 0.5, 1.5, 3, 3, 6] },
         tactical: { ...orchestraBand.layers.tactical, trim: [-1.5, -1.5, 0.5, 1, 2, 3, 3.5] },
         science: { ...orchestraBand.layers.science, trim: [-1, 0, 1.5, 2.5, 4, 5, 7.5] },
         engineer: { ...orchestraBand.layers.engineer, trim: [-3.5, -2, 0, 0, 0, 2, 4] },

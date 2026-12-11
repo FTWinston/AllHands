@@ -68,7 +68,7 @@ export const droneChase = defineSong({
 
     // The band's layers, with trims that even them out for this song's patterns, key and tempo (from the Balance check story).
     layers: {
-        reactor: { ...orchestraBand.layers.reactor, trim: [-3, 1, 1, -1, -3, -2.5, -4] },
+        reactor: { ...orchestraBand.layers.reactor, trim: [-1.5, 1, 0.5, 0.5, -3, -2.5, -4] },
         helm: { ...orchestraBand.layers.helm, trim: [-2, -2.5, -0.5, -1.5, 0.5, 2.5, 4.5] },
         tactical: { ...orchestraBand.layers.tactical, trim: [-3, 0, -0.5, 1.5, 1, 3.5, 4] },
         science: { ...orchestraBand.layers.science, trim: [-4, -2, -0.5, 4, 6, 4.5, 4] },

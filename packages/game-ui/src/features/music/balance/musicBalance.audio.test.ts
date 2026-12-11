@@ -31,10 +31,12 @@ describe('music balance', () => {
         player.dispose();
     });
 
-    it.each(getBands())('keeps band %s on the target curve', async (_id, band) => {
+    it.each(getBands())('keeps band %s on the target curve at every stage', async (_id, band) => {
         const { score, errors } = validateScore(band, getSong(referenceSong)!);
         expect(errors).toEqual([]);
-        const report = await measureBalance(score!);
-        expect(balanceProblems(report), `${band.name}, in dB:\n${formatBalance(report)}\n`).toEqual([]);
-    });
+        for (let stage = 0; stage < score!.stages.length; stage++) {
+            const report = await measureBalance(score!, { stage });
+            expect(balanceProblems(report), `${band.name}, at stage ${stage}, in dB:\n${formatBalance(report)}\n`).toEqual([]);
+        }
+    }, 300_000);
 });

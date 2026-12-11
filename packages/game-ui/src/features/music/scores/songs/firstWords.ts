@@ -60,7 +60,7 @@ export const firstWords = defineSong({
 
     // The band's layers, with trims that even them out for this song's patterns, key and tempo (from the Balance check story).
     layers: {
-        reactor: { ...orchestraBand.layers.reactor, trim: [-1, 3.5, 3, 0.5, -1.5, -0.5, -3.5] },
+        reactor: { ...orchestraBand.layers.reactor, trim: [0, 2.5, 2.5, 1.5, -1.5, -0.5, -3.5] },
         tactical: { ...orchestraBand.layers.tactical, trim: [-3.5, -1.5, -1, 1, 1, 3.5, 5] },
         science: { ...orchestraBand.layers.science, trim: [-1, 1, 2.5, 2.5, 3.5, 5, 6] },
         engineer: { ...orchestraBand.layers.engineer, trim: [-4.5, -2.5, -1, -0.5, 1.5, 2.5, 4.5] },

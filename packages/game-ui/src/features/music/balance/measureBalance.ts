@@ -9,7 +9,7 @@ import type { Score } from '../types/ValidScore';
  * (the reactor and hull up to their power limit of 5), with the build-up off.
  * Each layer is rendered on its own, with its reverb and echo, and measured as ITU-R BS.1770 measures a programme's loudness:
  * K-weighted, in 400 ms blocks, leaving out blocks more than 10 dB under their average (so a sparse part is measured by how loud it is when it plays),
- * over two bars. That's measured twice: on full-range speakers, and on small ones (a laptop or TV) that play next to nothing below about 200 Hz.
+ * over four bars, a whole chord progression, so it's as loud as it is over the song and not just on some of its chords. That's measured twice: on full-range speakers, and on small ones (a laptop or TV) that play next to nothing below about 200 Hz.
  * A layer's loudness is the average of the two, so it's balanced on both; low parts need enough overtones to still be heard on small speakers.
  */
 
@@ -67,8 +67,8 @@ const isBackground = (id: ChannelId) => id === 'reactor' || id === 'hull';
 /** The intensity a layer plays at, when measuring the given level: the reactor and hull's power only goes up to 5, and they don't play cards. */
 const levelFor = (id: LayerId, level: number) => isCrew(id) ? level : Math.min(level, 5);
 
-/** A bar for each level to settle, then two to measure. */
-const barsPerLevel = 3;
+/** A bar for each level to settle, then four to measure: a whole progression, so every chord is heard at every level, whichever stage is measured. */
+const barsPerLevel = 5;
 
 /** Render the score offline at every intensity, and measure each layer. Takes a few seconds; needs a browser. */
 export async function measureBalance(score: Score, { stage = 2, sampleRate = 44100 } = {}): Promise<BalanceReport> {
