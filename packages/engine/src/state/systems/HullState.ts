@@ -4,9 +4,9 @@ import { Damage } from 'common-data/features/space/types/Damage';
 import { NonCrewSystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getShieldCapacity, resolveShieldHit } from 'src/utils/hullShields';
 import { CardState } from '../CardState';
-import { GameState } from '../GameState';
 import { SystemState } from './SystemState';
 import type { Ship } from '../Ship';
+import type { World } from '../World';
 import type { HullSystemTile } from './engineer/HullSystemTile';
 
 /** Hull cards that are all damaged together, whenever any one of them is damaged, or the shields are knocked out. */
@@ -17,7 +17,7 @@ const volatileCardTypes: ReadonlySet<CardType> = new Set<CardType>(['hullVolatil
  * The shields only recharge between encounters, but some hull cards tune them when played, which lasts a while.
  */
 export class HullState extends SystemState {
-    constructor(setup: NonCrewSystemSetupInfo, gameState: GameState, ship: Ship, initialPowerLevel: number, getCardId: () => number) {
+    constructor(setup: NonCrewSystemSetupInfo, gameState: World, ship: Ship, initialPowerLevel: number, getCardId: () => number) {
         super(setup, 'hull', gameState, ship, initialPowerLevel, getCardId);
 
         this.cardAddedToHand.addListener('hull', (card) => {

@@ -2,9 +2,9 @@ import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getReactorCardTypeForSystem } from 'src/cards/getReactorCardTypeForSystem';
 import { CooldownState } from '../CooldownState';
-import { GameState } from '../GameState';
 import { SystemState } from './SystemState';
 import type { Ship } from '../Ship';
+import type { World } from '../World';
 
 /**
  * Maps the reactor's power level to how long it takes to draw a card (ms).
@@ -12,7 +12,7 @@ import type { Ship } from '../Ship';
 export const generationDurationByReactorPower = [8_000, 4_000, 2_000, 1_000, 500, 250];
 
 export class ReactorState extends SystemState {
-    constructor(setup: SystemSetupInfo, gameState: GameState, ship: Ship, initialPowerLevel: number, getCardId: () => number) {
+    constructor(setup: SystemSetupInfo, gameState: World, ship: Ship, initialPowerLevel: number, getCardId: () => number) {
         super(setup, 'reactor', gameState, ship, initialPowerLevel, getCardId);
 
         this.cardAddedToHand.addListener('reactor', (card) => {

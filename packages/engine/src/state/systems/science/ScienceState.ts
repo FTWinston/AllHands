@@ -12,7 +12,6 @@ import { EngineCardDefinition, EngineScanTargetCardDefinition, EngineEnemyTarget
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { resolveParameters } from 'src/cards/resolveParameters';
 import { CardState } from 'src/state/CardState';
-import { GameState } from 'src/state/GameState';
 import { SectorDestinationState } from 'src/state/SectorDestinationState';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from '../CrewSystemState';
@@ -24,9 +23,10 @@ import { ScannedScienceState } from './ScannedScienceState';
 import { ScannedSystemOrderState } from './ScannedSystemOrderState';
 import { ScannedSystemState } from './ScannedSystemState';
 import { ScannedTacticalState } from './ScannedTacticalState';
+import type { World } from 'src/state/World';
 
 export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
-    constructor(setup: SystemSetupInfo, gameState: GameState, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
+    constructor(setup: SystemSetupInfo, gameState: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
         super(setup, 'science', gameState, ship, scannedSystemIndex, initialPowerLevel, getCardId);
         this.deflectorCardId = getCardId();
         this.deflectorCard = new CardState(this.deflectorCardId, this.determineDeflectorCardType(null, null, null));

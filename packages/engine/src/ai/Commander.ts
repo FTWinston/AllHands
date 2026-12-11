@@ -4,10 +4,10 @@ import { Position } from 'common-data/features/space/types/Position';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { distance, polarToCartesian } from 'common-data/features/space/utils/vectors';
 import { GameObject } from 'src/state/GameObject';
-import { GameState } from 'src/state/GameState';
 import { Ship } from 'src/state/Ship';
 import { getDesiredRangeFromSlots } from './evaluators/helpers';
 import { Blackboard, ResolvedAiConfig, SKILL_NOISE_SCALE, SKILL_SKIP_CHANCE } from './types';
+import type { World } from 'src/state/World';
 
 const TARGET_SWITCH_FACTOR = 1.25;
 const GUARD_LEASH = 30;
@@ -38,7 +38,7 @@ export class Commander {
 
     constructor(
         private readonly ship: Ship,
-        private readonly gameState: GameState,
+        private readonly gameState: World,
         private readonly config: ResolvedAiConfig
     ) {
         this.activeGoal = config.goal;

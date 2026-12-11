@@ -1,4 +1,3 @@
-import { GameState } from 'src/state/GameState';
 import { Ship } from 'src/state/Ship';
 import { Commander } from './Commander';
 import { EngineerOfficer } from './officers/EngineerOfficer';
@@ -8,6 +7,7 @@ import { ScienceOfficer } from './officers/ScienceOfficer';
 import { TacticalOfficer } from './officers/TacticalOfficer';
 import { Blackboard, createBlackboard, resolveAiConfig } from './types';
 import type { AiShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
+import type { World } from 'src/state/World';
 
 export const COMMANDER_INTERVAL = 500;
 export const OFFICER_INTERVAL = 1000;
@@ -29,7 +29,7 @@ export class ShipAi {
     private nextCommanderTime: number;
     private readonly nextOfficerTime = new Map<Officer, number>();
 
-    constructor(ship: Ship, gameState: GameState, setup: AiShipSetupInfo) {
+    constructor(ship: Ship, gameState: World, setup: AiShipSetupInfo) {
         const config = resolveAiConfig(setup);
         this.blackboard = createBlackboard(config.goal);
         this.commander = new Commander(ship, gameState, config);

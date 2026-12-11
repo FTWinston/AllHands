@@ -5,12 +5,12 @@ import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { clampAngle, distance, getAnglesBetween, getVectorsBetween, perpendicular, unit } from 'common-data/features/space/utils/vectors';
 import { CardState } from 'src/state/CardState';
 import { CardCooldownState } from '../state/CardCooldownState';
-import { GameState } from '../state/GameState';
 import { MotionKeyframe } from '../state/MotionKeyframe';
 import { Ship } from '../state/Ship';
+import type { World } from '../state/World';
 
 export function applyMotionCard(
-    gameState: GameState,
+    gameState: World,
     ship: Ship,
     cardInstance: CardState,
     cardDefinition: LocationTargetCardDefinition,

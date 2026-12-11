@@ -7,9 +7,9 @@ import { defineEngineCards } from 'engine/content/EngineContent';
 import { GameObject } from 'engine/state/GameObject';
 import { cards as sharedCards } from './tacticalCards.shared';
 import type { IRandom } from 'common-data/types/IRandom';
-import type { GameState } from 'engine/state/GameState';
 import type { Ship } from 'engine/state/Ship';
 import type { WeaponSlotState } from 'engine/state/systems/tactical/WeaponSlotState';
+import type { World } from 'engine/state/World';
 
 function isShip(object: GameObject): object is Ship {
     return 'helmState' in object;
@@ -66,7 +66,7 @@ function getTargetPosition(target: GameObject | null, time: number) {
  * A target that's gone by then takes no damage: the shot just carries on to where it was.
  */
 function fireShot(
-    gameState: GameState,
+    gameState: World,
     ship: Ship,
     target: GameObject | null,
     weapon: string,

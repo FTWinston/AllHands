@@ -1,12 +1,12 @@
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { defineEngineCards } from 'engine/content/EngineContent';
 import { cards as sharedCards } from './quarantineGateCards.shared';
-import type { GameState } from 'engine/state/GameState';
 import type { Ship } from 'engine/state/Ship';
+import type { World } from 'engine/state/World';
 
 /** A Shutdown Key's play: the key is turned on its own station's system, for a while. Playing it again while it's turned starts its time over. */
 function turnKey(role: CrewRoleName) {
-    return (_gameState: GameState, ship: Ship) => {
+    return (_gameState: World, ship: Ship) => {
         const tile = ship.engineerState.systems.find(candidate => candidate.system === role);
         return tile ? tile.addEffect('keyTurned') : false;
     };

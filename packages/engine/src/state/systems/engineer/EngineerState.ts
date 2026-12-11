@@ -7,14 +7,14 @@ import { SystemSetupInfo, EngineerSystemInfo } from 'common-data/features/space/
 import { EngineCardDefinition, EngineSystemTargetCardDefinition } from 'src/cards/EngineCardDefinition';
 import { getReactorCardTypeForSystem } from 'src/cards/getReactorCardTypeForSystem';
 import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
-import { GameState } from 'src/state/GameState';
 import { CrewSystemState } from '../CrewSystemState';
 import { EngineerSystemTile } from './EngineerSystemTile';
 import { HullSystemTile } from './HullSystemTile';
 import type { Ship } from 'src/state/Ship';
+import type { World } from 'src/state/World';
 
 export class EngineerState extends CrewSystemState implements EngineerSystemInfo {
-    constructor(setup: SystemSetupInfo, gameState: GameState, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
+    constructor(setup: SystemSetupInfo, gameState: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
         super(setup, 'engineer', gameState, ship, scannedSystemIndex, initialPowerLevel, getCardId);
     }
 

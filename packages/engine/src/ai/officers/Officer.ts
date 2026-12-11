@@ -1,11 +1,11 @@
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { CardState } from 'src/state/CardState';
-import { GameState } from 'src/state/GameState';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from 'src/state/systems/CrewSystemState';
 import { getCardEvaluator, warnMissingEvaluator } from '../evaluators';
 import { AiRole, Blackboard, CandidateAction, CandidatePlay, EvaluationContext, ResolvedAiConfig, SKILL_NOISE_SCALE, SKILL_SKIP_CHANCE } from '../types';
+import type { World } from 'src/state/World';
 
 export const PLAY_THRESHOLD = 20;
 export const SWITCHING_COST = 15;
@@ -14,7 +14,7 @@ export const POWER_REQUEST_DURATION = 5000;
 export abstract class Officer {
     constructor(
         protected readonly ship: Ship,
-        protected readonly gameState: GameState,
+        protected readonly gameState: World,
         protected readonly config: ResolvedAiConfig
     ) {}
 

@@ -6,12 +6,12 @@ import { ObjectAppearance } from 'common-data/features/space/types/ObjectAppeara
 import { Position } from 'common-data/features/space/types/Position';
 import { interpolatePosition } from 'common-data/features/space/utils/interpolate';
 import { IRandom } from 'common-data/types/IRandom';
-import { GameState } from './GameState';
 import { MotionKeyframe } from './MotionKeyframe';
+import type { World } from './World';
 
 export abstract class GameObject extends Schema implements GameObjectInfo {
     constructor(
-        protected readonly gameState: GameState,
+        protected readonly gameState: World,
         setup: GameObjectSetupInfo
     ) {
         super();

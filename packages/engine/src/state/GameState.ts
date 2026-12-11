@@ -19,13 +19,16 @@ import { ObjectiveState } from './ObjectiveState';
 import { PromptState } from './PromptState';
 import { SectorMapState } from './SectorMapState';
 import { SectorMessageState } from './SectorMessageState';
-import type { Ship } from './Ship';
+import type { Departures, World } from './World';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { SceneChange } from 'common-data/features/sectors/types/SceneChange';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
 
-export class GameState extends Schema {
+/**
+ * Everything that's synced to clients: the world that game objects are in (see `World`), and what the campaign and the crews' screens show.
+ */
+export class GameState extends Schema implements World {
     @type('string') gameStatus: GameStatus = 'setup';
     /** Whole seconds until the game starts, once every role is claimed during setup; 0 when not counting down. */
     @type('number') startCountdown = 0;
@@ -218,10 +221,4 @@ export class GameState extends Schema {
             }
         }
     }
-}
-
-/** What decides whether a ship can leave the encounter (see `GameState.departures`). */
-export interface Departures {
-    /** The ship warps away, if it can. Returns whether it did. */
-    warpAway(ship: Ship): boolean;
 }

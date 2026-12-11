@@ -9,14 +9,14 @@ import { CardState } from './CardState';
 import { CommsState } from './CommsState';
 import { CrewState } from './CrewState';
 import { GameObject } from './GameObject';
-import { GameState } from './GameState';
 import { Ship } from './Ship';
 import { ViewState } from './systems/ViewState';
+import type { World } from './World';
 
 @entity
 export class PlayerShip extends Ship implements PlayerShipInfo {
     /** `knownCardTypes` are those the crew has seen in earlier games (see `seenCardTypes`), which count as seen from the start. */
-    constructor(gameState: GameState, setup: PlayerShipSetupInfo, knownCardTypes: Iterable<CardType> = []) {
+    constructor(gameState: World, setup: PlayerShipSetupInfo, knownCardTypes: Iterable<CardType> = []) {
         super(gameState, {
             ...setup,
             appearance: 'chevron',

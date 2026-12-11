@@ -13,18 +13,18 @@ import { EngineCardDefinition, EngineWeaponSlotCardDefinition, EngineWeaponTarge
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { CardState } from 'src/state/CardState';
 import { GameObject } from 'src/state/GameObject';
-import { GameState } from 'src/state/GameState';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from '../CrewSystemState';
 import { SubTargetState } from './SubTargetState';
 import { TargetSubTargetsState } from './TargetSubTargetsState';
 import { WeaponSlotState } from './WeaponSlotState';
+import type { World } from 'src/state/World';
 
 /** Game-time delay between each shot of a multi-shot weapon, in ms. */
 const extraShotDelay = 200;
 
 export class TacticalState extends CrewSystemState implements TacticalSystemInfo {
-    constructor(setup: TacticalSystemSetupInfo, gameState: GameState, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
+    constructor(setup: TacticalSystemSetupInfo, gameState: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
         super(setup, 'tactical', gameState, ship, scannedSystemIndex, initialPowerLevel, getCardId);
 
         for (let i = 0; i < setup.numSlots; i++) {

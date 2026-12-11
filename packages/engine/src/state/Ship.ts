@@ -12,7 +12,6 @@ import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { GameObject } from './GameObject';
-import { GameState } from './GameState';
 import { MobileObject } from './MobileObject';
 import { MotionKeyframe } from './MotionKeyframe';
 import { EngineerState } from './systems/engineer/EngineerState';
@@ -24,11 +23,12 @@ import { ScienceState } from './systems/science/ScienceState';
 import { SystemState } from './systems/SystemState';
 import { TacticalState } from './systems/tactical/TacticalState';
 import type { CrewSystemState } from './systems/CrewSystemState';
+import type { World } from './World';
 
 @entity
 export abstract class Ship extends MobileObject implements ShipInfo {
     constructor(
-        gameState: GameState,
+        gameState: World,
         setup: ShipSetupInfo
     ) {
         super(

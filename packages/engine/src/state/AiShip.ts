@@ -1,8 +1,8 @@
 import { entity } from '@colyseus/schema';
 import { distanceSq } from 'common-data/features/space/utils/vectors';
 import { ShipAi } from 'src/ai/ShipAi';
-import { GameState } from './GameState';
 import { Ship } from './Ship';
+import type { World } from './World';
 import type { AiShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 
 /** A fleeing ship leaves the encounter once it has been at least this far from every hostile it knows of, for `departDelayMs`. */
@@ -15,7 +15,7 @@ export class AiShip extends Ship {
     /** Game time since when this ship has been fleeing and clear of every hostile, or null while it isn't. */
     private clearSince: number | null = null;
 
-    constructor(gameState: GameState, setup: AiShipSetupInfo) {
+    constructor(gameState: World, setup: AiShipSetupInfo) {
         super(gameState, setup);
         this.ai = new ShipAi(this, gameState, setup);
 

@@ -15,9 +15,9 @@ import { InterceptableSetter } from 'src/classes/InterceptableSetter';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { CardState } from '../CardState';
 import { GameObject } from '../GameObject';
-import { GameState } from '../GameState';
 import { SystemEffect } from './engineer/SystemEffect';
 import type { Ship } from '../Ship';
+import type { World } from '../World';
 import type { EngineerSystemTile } from './engineer/EngineerSystemTile';
 import type { EffectRemoval } from 'src/effects/EngineSystemEffectDefinition';
 
@@ -25,7 +25,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
     constructor(
         setup: SystemSetupInfo,
         readonly system: ShipSystem,
-        protected readonly _gameState: GameState,
+        protected readonly _gameState: World,
         protected readonly _ship: Ship,
         initialPowerLevel: number,
         getCardId: () => number
@@ -202,7 +202,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
     }
 
     /** Get the game state this system belongs to. */
-    getGameState(): GameState {
+    getGameState(): World {
         return this._gameState;
     }
 

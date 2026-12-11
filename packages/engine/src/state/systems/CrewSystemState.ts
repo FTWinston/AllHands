@@ -9,13 +9,13 @@ import { InterceptableAction } from 'src/classes/InterceptableAction';
 import { canOrderFor } from '../../campaign/workOrders';
 import { CardState } from '../CardState';
 import { CooldownState } from '../CooldownState';
-import { GameState } from '../GameState';
 import { NonEncounterCardState } from '../NonEncounterCardState';
 import { SystemState } from './SystemState';
 import type { Ship } from '../Ship';
+import type { World } from '../World';
 
 export class CrewSystemState extends SystemState implements CrewSystemInfo {
-    constructor(setup: SystemSetupInfo, system: ShipSystem, gameState: GameState, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, private getCardId: () => number) {
+    constructor(setup: SystemSetupInfo, system: ShipSystem, gameState: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, private getCardId: () => number) {
         super(setup, system, gameState, ship, initialPowerLevel, getCardId);
 
         this.scannedSystemIndex = scannedSystemIndex;

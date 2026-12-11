@@ -5,13 +5,13 @@ import { parseVector } from 'common-data/features/space/utils/vectors';
 import { EngineLocationTargetCardDefinition } from 'src/cards/EngineCardDefinition';
 import { CardCooldownState } from '../CardCooldownState';
 import { CardState } from '../CardState';
-import { GameState } from '../GameState';
 import { MotionKeyframe } from '../MotionKeyframe';
 import { CrewSystemState } from './CrewSystemState';
 import type { Ship } from '../Ship';
+import type { World } from '../World';
 
 export class HelmState extends CrewSystemState implements HelmSystemInfo {
-    constructor(setup: SystemSetupInfo, gameState: GameState, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
+    constructor(setup: SystemSetupInfo, gameState: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
         super(setup, 'helm', gameState, ship, scannedSystemIndex, initialPowerLevel, getCardId);
     }
 
