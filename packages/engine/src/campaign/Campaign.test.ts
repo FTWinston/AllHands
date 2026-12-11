@@ -549,7 +549,7 @@ describe('Campaign stations', () => {
         const deck = ship.helmState.deck;
         const lastCard = deck[deck.length - 1];
 
-        expect(campaign.moveDeckCard(ship, ship.helmState, lastCard.id, 0)).toBe(true);
+        expect(campaign.economy.moveDeckCard(ship, ship.helmState, lastCard.id, 0)).toBe(true);
         expect(deck[0]).toBe(lastCard);
         const order = handIds(deck);
 
@@ -566,7 +566,7 @@ describe('Campaign stations', () => {
         const deck = ship.helmState.deck;
         const order = handIds(deck);
 
-        expect(campaign.moveDeckCard(ship, ship.helmState, deck[deck.length - 1].id, 0)).toBe(false);
+        expect(campaign.economy.moveDeckCard(ship, ship.helmState, deck[deck.length - 1].id, 0)).toBe(false);
         expect(handIds(deck)).toEqual(order);
     });
 
@@ -575,7 +575,7 @@ describe('Campaign stations', () => {
         const deck = ship.tacticalState.deck;
         const card = deck[3];
 
-        expect(campaign.sellDeckCard(ship, ship.tacticalState, card.id)).toBe(true);
+        expect(campaign.economy.sellDeckCard(ship, ship.tacticalState, card.id)).toBe(true);
 
         expect(deck.includes(card)).toBe(false);
         expect(deck.length).toBe(playerShipSetup.tactical.cards.length - 1);
@@ -587,10 +587,10 @@ describe('Campaign stations', () => {
         const deck = ship.tacticalState.deck;
 
         while (deck.length > minDeckSize) {
-            expect(campaign.sellDeckCard(ship, ship.tacticalState, deck[0].id)).toBe(true);
+            expect(campaign.economy.sellDeckCard(ship, ship.tacticalState, deck[0].id)).toBe(true);
         }
 
-        expect(campaign.sellDeckCard(ship, ship.tacticalState, deck[0].id)).toBe(false);
+        expect(campaign.economy.sellDeckCard(ship, ship.tacticalState, deck[0].id)).toBe(false);
         expect(deck.length).toBe(minDeckSize);
         expect(ship.antimatter).toBe((playerShipSetup.tactical.cards.length - minDeckSize) * cardSellPrice);
     });
@@ -598,10 +598,10 @@ describe('Campaign stations', () => {
     it('rejects selling cards that are not in the deck, or away from a station', () => {
         const { campaign, ships: [ship] } = createAtStation();
 
-        expect(campaign.sellDeckCard(ship, ship.tacticalState, 9999)).toBe(false);
+        expect(campaign.economy.sellDeckCard(ship, ship.tacticalState, 9999)).toBe(false);
 
         expect(campaign.warpAway(ship)).toBe(true);
-        expect(campaign.sellDeckCard(ship, ship.tacticalState, ship.tacticalState.deck[0].id)).toBe(false);
+        expect(campaign.economy.sellDeckCard(ship, ship.tacticalState, ship.tacticalState.deck[0].id)).toBe(false);
         expect(ship.antimatter).toBe(0);
     });
 });
@@ -657,7 +657,7 @@ describe('Campaign shop stations', () => {
         const deckSize = helm.deck.length;
         const maxHealth = helm.maxHealth;
 
-        expect(campaign.buyShopCard(ship, helm, card.id)).toBe(true);
+        expect(campaign.economy.buyShopCard(ship, helm, card.id)).toBe(true);
 
         expect(ship.antimatter).toBe(50 - getShopCardPrice(card.type));
         expect(helm.deck.length).toBe(deckSize + 1);
@@ -677,7 +677,7 @@ describe('Campaign shop stations', () => {
         const helm = ship.helmState;
         const deckSize = helm.deck.length;
 
-        expect(campaign.buyShopCard(ship, helm, helm.shopCards[0].id)).toBe(false);
+        expect(campaign.economy.buyShopCard(ship, helm, helm.shopCards[0].id)).toBe(false);
 
         expect(ship.antimatter).toBe(shopCardPrices.common - 1);
         expect(helm.deck.length).toBe(deckSize);
@@ -687,8 +687,8 @@ describe('Campaign shop stations', () => {
     it('rejects buying cards the crew member\'s shop does not offer', () => {
         const { campaign, ships: [ship] } = createAtShop('navigationBeacon', 100);
 
-        expect(campaign.buyShopCard(ship, ship.helmState, 9999)).toBe(false);
-        expect(campaign.buyShopCard(ship, ship.tacticalState, ship.helmState.shopCards[0].id)).toBe(false);
+        expect(campaign.economy.buyShopCard(ship, ship.helmState, 9999)).toBe(false);
+        expect(campaign.economy.buyShopCard(ship, ship.tacticalState, ship.helmState.shopCards[0].id)).toBe(false);
         expect(ship.antimatter).toBe(100);
     });
 
@@ -698,7 +698,7 @@ describe('Campaign shop stations', () => {
         expect(campaign.devLoadEncounter('skirmish')).toBe(true);
         expect(state.encounterKind).toBe('combat');
         expect(ship.scienceState.shopCards.length).toBe(0);
-        expect(campaign.buyShopCard(ship, ship.scienceState, 1)).toBe(false);
+        expect(campaign.economy.buyShopCard(ship, ship.scienceState, 1)).toBe(false);
     });
 });
 
@@ -807,7 +807,7 @@ describe('Campaign work orders', () => {
         const spec = deckCard(tactical, 'photonTorpedo');
         const deckSize = tactical.deck.length;
 
-        expect(campaign.placeOrder(ship, tactical, spec.id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, spec.id)).toBe(true);
 
         expect(ship.antimatter).toBe(500 - baseOrderPrice);
         expect(ship.ordersPlaced).toBe(1);
@@ -820,7 +820,7 @@ describe('Campaign work orders', () => {
         for (const encounterId of ['armsDealer', 'repairStation'] as const) {
             const { campaign, ship, tactical } = createAtShop(encounterId);
 
-            expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(false);
+            expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(false);
             expect(tactical.orderableCardIds.length).toBe(0);
             expect(ship.antimatter).toBe(500);
         }
@@ -829,7 +829,7 @@ describe('Campaign work orders', () => {
     it('refuses an order without enough antimatter', () => {
         const { campaign, ship, tactical } = createAtShop('navigationBeacon', baseOrderPrice - 1);
 
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(false);
         expect(tactical.pendingOrder).toBeNull();
         expect(ship.antimatter).toBe(baseOrderPrice - 1);
     });
@@ -837,24 +837,24 @@ describe('Campaign work orders', () => {
     it('refuses an order for a card with no matches, or one that isn\'t in the deck', () => {
         const { campaign, ship, tactical } = createAtShop();
 
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'exampleEnemyTarget').id)).toBe(false);
-        expect(campaign.placeOrder(ship, tactical, 9999)).toBe(false);
-        expect(campaign.placeOrder(ship, tactical, ship.helmState.deck[0].id)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'exampleEnemyTarget').id)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, 9999)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, ship.helmState.deck[0].id)).toBe(false);
         expect(ship.antimatter).toBe(500);
     });
 
     it('refuses a second order while one is pending', () => {
         const { campaign, ship, tactical } = createAtShop();
 
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'phaserCannon').id)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'phaserCannon').id)).toBe(false);
         expect(ship.antimatter).toBe(500 - baseOrderPrice);
     });
 
     it('delivers at the next station rather than the one where it was placed, and the next order costs more', () => {
         const { campaign, ship, tactical } = createAtShop();
 
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
         expect(tactical.deliveryCards.length).toBe(0);
 
         expect(campaign.devLoadEncounter('researchOutpost')).toBe(true);
@@ -866,13 +866,13 @@ describe('Campaign work orders', () => {
             expect(ship.seenCardTypes).toContain(card.type);
         }
 
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'phaserCannon').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'phaserCannon').id)).toBe(true);
         expect(ship.antimatter).toBe(500 - getOrderPrice(0) - getOrderPrice(1));
     });
 
     it('carries a pending order through a combat encounter, delivering at any kind of station', () => {
         const { state, campaign, ship, tactical } = createAtShop();
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
 
         expect(campaign.devLoadEncounter('skirmish')).toBe(true);
         expect(state.encounterKind).toBe('combat');
@@ -884,27 +884,27 @@ describe('Campaign work orders', () => {
 
     it('puts the chosen delivered card at the bottom of the deck for free, and discards the other two', () => {
         const { campaign, ship, tactical } = createAtShop();
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
         expect(campaign.devLoadEncounter('repairStation')).toBe(true);
 
         const [, chosen, other] = tactical.deliveryCards;
         const antimatter = ship.antimatter;
         const deckSize = tactical.deck.length;
 
-        expect(campaign.takeDelivery(ship, tactical, chosen.id)).toBe(true);
+        expect(campaign.economy.takeDelivery(ship, tactical, chosen.id)).toBe(true);
 
         expect(tactical.deck.length).toBe(deckSize + 1);
         expect(tactical.deck[tactical.deck.length - 1]).toBe(chosen);
         expect(tactical.deliveryCards.length).toBe(0);
         expect(ship.antimatter).toBe(antimatter);
 
-        expect(campaign.takeDelivery(ship, tactical, other.id)).toBe(false);
+        expect(campaign.economy.takeDelivery(ship, tactical, other.id)).toBe(false);
         expect(tactical.deck.includes(other)).toBe(false);
     });
 
     it('loses an uncollected delivery, and its order, on leaving the station', () => {
         const { campaign, ship, tactical } = createAtShop();
-        expect(campaign.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
         expect(campaign.devLoadEncounter('repairStation')).toBe(true);
         const [delivered] = tactical.deliveryCards;
 
@@ -912,14 +912,14 @@ describe('Campaign work orders', () => {
 
         expect(tactical.deliveryCards.length).toBe(0);
         expect(tactical.pendingOrder).toBeNull();
-        expect(campaign.takeDelivery(ship, tactical, delivered.id)).toBe(false);
+        expect(campaign.economy.takeDelivery(ship, tactical, delivered.id)).toBe(false);
     });
 
     it('updates the orderable cards as the deck changes', () => {
         const { campaign, ship, tactical } = createAtShop();
         const torpedo = deckCard(tactical, 'photonTorpedo');
 
-        expect(campaign.sellDeckCard(ship, tactical, torpedo.id)).toBe(true);
+        expect(campaign.economy.sellDeckCard(ship, tactical, torpedo.id)).toBe(true);
 
         expect([...tactical.orderableCardIds]).not.toContain(torpedo.id);
     });
@@ -929,7 +929,7 @@ describe('Campaign work orders', () => {
         const spec = deckCard(tactical, 'photonTorpedo');
         ship.markCardTypesSeen(['extendedRange']);
 
-        const preview = campaign.previewOrder(ship, tactical, spec.id);
+        const preview = campaign.economy.previewOrder(ship, tactical, spec.id);
 
         expect(preview?.specCardId).toBe(spec.id);
         expect(preview?.cards).toHaveLength(getSynergyCardTypes('photonTorpedo').length);
@@ -941,7 +941,7 @@ describe('Campaign work orders', () => {
     it('refuses a preview where an order couldn\'t be placed', () => {
         const { campaign, ship, tactical } = createAtShop('armsDealer');
 
-        expect(campaign.previewOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBeNull();
+        expect(campaign.economy.previewOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBeNull();
     });
 
     it('clears pending orders when the game ends', () => {

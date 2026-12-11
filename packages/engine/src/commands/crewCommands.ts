@@ -144,24 +144,24 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
 
     moveDeckCard: crewCommand({
         accepts: shape({ cardId: 'integer', toIndex: 'integer' }),
-        run: ({ campaign, ship, system }, { cardId, toIndex }) => campaign?.moveDeckCard(ship, system, cardId, toIndex) === true,
+        run: ({ campaign, ship, system }, { cardId, toIndex }) => campaign?.economy.moveDeckCard(ship, system, cardId, toIndex) === true,
     }),
 
     sellDeckCard: crewCommand({
         accepts: deckCard,
-        run: ({ campaign, ship, system }, { cardId }) => campaign?.sellDeckCard(ship, system, cardId) === true,
+        run: ({ campaign, ship, system }, { cardId }) => campaign?.economy.sellDeckCard(ship, system, cardId) === true,
     }),
 
     buyShopCard: crewCommand({
         accepts: deckCard,
-        run: ({ campaign, ship, system }, { cardId }) => campaign?.buyShopCard(ship, system, cardId) === true,
+        run: ({ campaign, ship, system }, { cardId }) => campaign?.economy.buyShopCard(ship, system, cardId) === true,
     }),
 
     /** Replies with what a work order for the given deck card could deliver. */
     previewOrder: crewCommand({
         accepts: deckCard,
         run: ({ campaign, client, ship, system }, { cardId }) => {
-            const preview = campaign?.previewOrder(ship, system, cardId);
+            const preview = campaign?.economy.previewOrder(ship, system, cardId);
             if (!preview) {
                 return false;
             }
@@ -173,22 +173,22 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
 
     placeOrder: crewCommand({
         accepts: deckCard,
-        run: ({ campaign, ship, system }, { cardId }) => campaign?.placeOrder(ship, system, cardId) === true,
+        run: ({ campaign, ship, system }, { cardId }) => campaign?.economy.placeOrder(ship, system, cardId) === true,
     }),
 
     takeDelivery: crewCommand({
         accepts: deckCard,
-        run: ({ campaign, ship, system }, { cardId }) => campaign?.takeDelivery(ship, system, cardId) === true,
+        run: ({ campaign, ship, system }, { cardId }) => campaign?.economy.takeDelivery(ship, system, cardId) === true,
     }),
 
     takeSalvage: crewCommand({
         accepts: deckCard,
-        run: ({ campaign, ship, role }, { cardId }) => campaign?.takeSalvage(ship, role, cardId) === true,
+        run: ({ campaign, ship, role }, { cardId }) => campaign?.economy.takeSalvage(ship, role, cardId) === true,
     }),
 
     scrapSalvage: crewCommand({
         accepts: anyMessage,
-        run: ({ campaign, ship, role }) => campaign?.scrapSalvage(ship, role) === true,
+        run: ({ campaign, ship, role }) => campaign?.economy.scrapSalvage(ship, role) === true,
     }),
 
     /** The crew member choosing salvage holds it out of the way, or brings it back. */
@@ -199,11 +199,11 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
 
     takeOutfitCard: crewCommand({
         accepts: deckCard,
-        run: ({ campaign, ship, role }, { cardId }) => campaign?.takeOutfitCard(ship, role, cardId) === true,
+        run: ({ campaign, ship, role }, { cardId }) => campaign?.economy.takeOutfitCard(ship, role, cardId) === true,
     }),
 
     voteBundle: crewCommand({
         accepts: shape({ bundleIndex: 'integer' }),
-        run: ({ campaign, ship, role }, { bundleIndex }) => campaign?.voteBundle(ship, role, bundleIndex) === true,
+        run: ({ campaign, ship, role }, { bundleIndex }) => campaign?.economy.voteBundle(ship, role, bundleIndex) === true,
     }),
 };

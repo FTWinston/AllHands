@@ -123,25 +123,25 @@ export function startCampaign(state: GameState, shipCount = 1, themes: readonly 
 export function settleRewards(campaign: Campaign, ships: readonly PlayerShip[] = getPlayerShips(campaign.state)) {
     for (const ship of ships) {
         if (ship.salvageChooser) {
-            campaign.takeSalvage(ship, ship.salvageChooser, ship.salvage[0].card.id);
+            campaign.economy.takeSalvage(ship, ship.salvageChooser, ship.salvage[0].card.id);
         }
 
         if (ship.outfitBundles.length > 0) {
             for (const role of crewRoleNames) {
-                campaign.voteBundle(ship, role, 0);
+                campaign.economy.voteBundle(ship, role, 0);
             }
         }
 
         for (const role of crewRoleNames) {
             const offer = ship.outfitPicks.find(candidate => candidate.role === role);
             if (offer) {
-                campaign.takeOutfitCard(ship, role, offer.card.id);
+                campaign.economy.takeOutfitCard(ship, role, offer.card.id);
             }
         }
 
         for (const role of crewRoleNames) {
             const system = ship.getCrewSystem(role);
-            while (system.excessDeckCards > 0 && campaign.sellDeckCard(ship, system, system.deck[0].id)) {
+            while (system.excessDeckCards > 0 && campaign.economy.sellDeckCard(ship, system, system.deck[0].id)) {
                 // Keep selling.
             }
         }

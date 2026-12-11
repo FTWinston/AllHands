@@ -97,7 +97,7 @@ describe('Deck cap', () => {
         }
 
         const { role, card } = ship.salvage[0];
-        expect(campaign.takeSalvage(ship, ship.salvageChooser as never, card.id)).toBe(true);
+        expect(campaign.economy.takeSalvage(ship, ship.salvageChooser as never, card.id)).toBe(true);
         const recipient = ship.getCrewSystem(role);
         expect(recipient.deck.at(-1)!.type).toBe(card.type);
         expect(recipient.excessDeckCards).toBe(1);
@@ -106,15 +106,15 @@ describe('Deck cap', () => {
 
         // Selling is only for a deck that's over its cap, away from a station.
         const other = ship.getCrewSystem(crewRoleNames.find(candidate => candidate !== role)!);
-        expect(campaign.sellDeckCard(ship, other, other.deck[0].id)).toBe(false);
+        expect(campaign.economy.sellDeckCard(ship, other, other.deck[0].id)).toBe(false);
 
         // The new card can be the one that goes.
         const antimatter = ship.antimatter;
-        expect(campaign.sellDeckCard(ship, recipient, recipient.deck.at(-1)!.id)).toBe(true);
+        expect(campaign.economy.sellDeckCard(ship, recipient, recipient.deck.at(-1)!.id)).toBe(true);
         expect(recipient.deck.length).toBe(12);
         expect(ship.antimatter).toBe(antimatter + cardSellPrice);
         expect(ship.helmState.nonEncounterCards.length).toBe(state.map!.availableNodeIds.length);
-        expect(campaign.sellDeckCard(ship, recipient, recipient.deck[0].id)).toBe(false);
+        expect(campaign.economy.sellDeckCard(ship, recipient, recipient.deck[0].id)).toBe(false);
     });
 
     it('takes back Warp Away when a card bought at a shop takes a deck over its cap, until a card is sold', () => {
@@ -126,12 +126,12 @@ describe('Deck cap', () => {
         const tactical = fillDeck(ship);
         const bought = tactical.shopCards[0];
 
-        expect(campaign.buyShopCard(ship, tactical, bought.id)).toBe(true);
+        expect(campaign.economy.buyShopCard(ship, tactical, bought.id)).toBe(true);
         expect(tactical.deck.at(-1)).toBe(bought);
         expect(hasWarpCard(ship)).toBe(false);
         expect(campaign.warpAway(ship)).toBe(false);
 
-        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
+        expect(campaign.economy.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
         expect(hasWarpCard(ship)).toBe(true);
     });
 
@@ -142,7 +142,7 @@ describe('Deck cap', () => {
         const helm = fillDeck(ship, 'helm');
         helm.addDeckCard(new CardState(ship.getCardId(), 'sweep'));
 
-        expect(campaign.sellDeckCard(ship, helm, helm.deck[0].id)).toBe(false);
+        expect(campaign.economy.sellDeckCard(ship, helm, helm.deck[0].id)).toBe(false);
         expect(helm.excessDeckCards).toBe(1);
         expect(state.phase).toBe('encounter');
     });
@@ -193,9 +193,9 @@ describe('Salvage', () => {
         const other = crewRoleNames.find(candidate => candidate !== chooser)!;
         const deckSize = ship.getCrewSystem(role).deck.length;
 
-        expect(campaign.takeSalvage(ship, other, card.id)).toBe(false);
-        expect(campaign.takeSalvage(ship, chooser as never, 9999)).toBe(false);
-        expect(campaign.takeSalvage(ship, chooser as never, card.id)).toBe(true);
+        expect(campaign.economy.takeSalvage(ship, other, card.id)).toBe(false);
+        expect(campaign.economy.takeSalvage(ship, chooser as never, 9999)).toBe(false);
+        expect(campaign.economy.takeSalvage(ship, chooser as never, card.id)).toBe(true);
 
         expect(ship.salvage.length).toBe(0);
         expect(ship.salvageChooser).toBe('');
@@ -219,12 +219,12 @@ describe('Salvage', () => {
         const antimatter = ship.antimatter;
         const other = crewRoleNames.find(candidate => candidate !== chooser)!;
 
-        expect(campaign.scrapSalvage(ship, other)).toBe(false);
-        expect(campaign.scrapSalvage(ship, chooser)).toBe(true);
+        expect(campaign.economy.scrapSalvage(ship, other)).toBe(false);
+        expect(campaign.economy.scrapSalvage(ship, chooser)).toBe(true);
         expect(ship.salvage.length).toBe(0);
         expect(ship.antimatter).toBe(antimatter + cardSellPrice);
         expect(ship.helmState.nonEncounterCards.length).toBe(state.map!.availableNodeIds.length);
-        expect(campaign.scrapSalvage(ship, chooser)).toBe(false);
+        expect(campaign.economy.scrapSalvage(ship, chooser)).toBe(false);
 
         winSkirmishAndLeave(campaign, ship);
         expect(ship.salvageChooser).toBe(chooser);
@@ -246,7 +246,7 @@ describe('Salvage', () => {
         expect(ship.salvageHidden).toBe(false);
 
         ship.hideSalvage(chooser, true);
-        expect(campaign.scrapSalvage(ship, chooser)).toBe(true);
+        expect(campaign.economy.scrapSalvage(ship, chooser)).toBe(true);
         expect(ship.salvageHidden).toBe(false);
         expect(ship.hideSalvage(chooser, true)).toBe(false);
     });
@@ -295,7 +295,7 @@ describe('Outfitting', () => {
 
         // Nobody can leave until everyone has picked, and nobody can take another crew member's card.
         const [helmCard] = picksFor('helm');
-        expect(campaign.takeOutfitCard(ship, 'science', helmCard.id)).toBe(false);
+        expect(campaign.economy.takeOutfitCard(ship, 'science', helmCard.id)).toBe(false);
 
         for (const role of crewRoleNames) {
             expect(hasWarpCard(ship)).toBe(false);
@@ -303,8 +303,8 @@ describe('Outfitting', () => {
             const [picked] = picksFor(role);
             const deckSize = system.deck.length;
 
-            expect(campaign.takeOutfitCard(ship, role, 9999)).toBe(false);
-            expect(campaign.takeOutfitCard(ship, role, picked.id)).toBe(true);
+            expect(campaign.economy.takeOutfitCard(ship, role, 9999)).toBe(false);
+            expect(campaign.economy.takeOutfitCard(ship, role, picked.id)).toBe(true);
             expect(picksFor(role).length).toBe(0);
             expect(system.deck.length).toBe(deckSize + 1);
             expect(system.deck.at(-1)!.type).toBe(picked.type);
@@ -322,14 +322,14 @@ describe('Outfitting', () => {
         expect(state.encounterKind).toBe('outfitting');
         const tactical = ship.tacticalState;
 
-        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(false);
-        expect(campaign.moveDeckCard(ship, tactical, tactical.deck[0].id, 2)).toBe(true);
+        expect(campaign.economy.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(false);
+        expect(campaign.economy.moveDeckCard(ship, tactical, tactical.deck[0].id, 2)).toBe(true);
 
         fillDeck(ship);
         tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserCannon'));
-        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
+        expect(campaign.economy.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
         expect(tactical.excessDeckCards).toBe(0);
-        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(false);
+        expect(campaign.economy.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(false);
     });
 
     /** Plays through the first sector with dev auto win, settling every reward, then docks at the second sector's outfitting station. */
@@ -388,18 +388,18 @@ describe('Outfitting', () => {
         const newestCard = (role: CrewRoleName) => ship.getCrewSystem(role).deck.at(-1);
         const cardCounts = crewRoleNames.map(cardCount);
 
-        expect(campaign.voteBundle(ship, 'helm', 3)).toBe(false);
-        expect(campaign.voteBundle(ship, 'helm', -1)).toBe(false);
+        expect(campaign.economy.voteBundle(ship, 'helm', 3)).toBe(false);
+        expect(campaign.economy.voteBundle(ship, 'helm', -1)).toBe(false);
 
         // Two votes aren't enough, and changing a vote moves it.
-        expect(campaign.voteBundle(ship, 'helm', 1)).toBe(true);
-        expect(campaign.voteBundle(ship, 'science', 0)).toBe(true);
-        expect(campaign.voteBundle(ship, 'tactical', 1)).toBe(true);
+        expect(campaign.economy.voteBundle(ship, 'helm', 1)).toBe(true);
+        expect(campaign.economy.voteBundle(ship, 'science', 0)).toBe(true);
+        expect(campaign.economy.voteBundle(ship, 'tactical', 1)).toBe(true);
         expect(ship.bundleVotes.get('science')).toBe(0);
         expect(ship.outfitBundles.length).toBe(outfitBundleCount);
 
         expect(bundleVotesNeeded).toBe(3);
-        expect(campaign.voteBundle(ship, 'science', 1)).toBe(true);
+        expect(campaign.economy.voteBundle(ship, 'science', 1)).toBe(true);
 
         expect(ship.outfitBundles.length).toBe(0);
         expect(ship.bundleVotes.size).toBe(0);
@@ -410,7 +410,7 @@ describe('Outfitting', () => {
 
         // Unless a deck went over its cap.
         expect(hasWarpCard(ship)).toBe(!ship.hasUnsettledRewards);
-        expect(campaign.voteBundle(ship, 'engineer', 1)).toBe(false);
+        expect(campaign.economy.voteBundle(ship, 'engineer', 1)).toBe(false);
     });
 
     it('lets cards be sold at later sectors\' outfitting stations', () => {
@@ -418,7 +418,7 @@ describe('Outfitting', () => {
         const tactical = ship.tacticalState;
         const antimatter = ship.antimatter;
 
-        expect(campaign.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
+        expect(campaign.economy.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
         expect(ship.antimatter).toBe(antimatter + cardSellPrice);
     });
 
