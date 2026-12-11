@@ -7,7 +7,7 @@ import { cards as sharedCards } from './helmCards.shared';
 export const cards = defineEngineCards(sharedCards, {
     warpAway: {
         play: (gameState, ship) => {
-            return gameState.campaign?.warpAway(ship) === true;
+            return gameState.departures?.warpAway(ship) === true;
         },
     },
     slowAndSteady: {

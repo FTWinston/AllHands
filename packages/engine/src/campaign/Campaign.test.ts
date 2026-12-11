@@ -12,17 +12,18 @@ import { playerShipSetup } from './playerShipSetup';
 import { sectorThemes } from './sectorThemes';
 import { shopCardCount } from './stationShop';
 import { deliveryCardCount } from './workOrders';
-import type { GameState } from 'src/state/GameState';
+import type { Campaign } from './Campaign';
 import type { HullSystemTile } from 'src/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
 /** Takes the gate's master's shields down, turns the keys beside it, and has the keepers' boat dock and stay docked, as a crew that knew what it was doing would. */
-function openQuarantineGate(state: GameState, encounter: QuarantineGateEncounter) {
+function openQuarantineGate(campaign: Campaign, encounter: QuarantineGateEncounter) {
+    const { state } = campaign;
     const master = encounter.master!;
     const at = master.getPosition(state.currentTime);
     (master.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile).setShield(0);
-    state.campaign!.tick(0);
+    campaign.tick(0);
 
     for (const ship of [...state.objects.values()].filter((object): object is PlayerShip => object instanceof PlayerShip)) {
         ship.setMotion(new MotionKeyframe(state.currentTime, at.x, at.y, 0));
@@ -30,12 +31,12 @@ function openQuarantineGate(state: GameState, encounter: QuarantineGateEncounter
             tile.addEffect('keyTurned');
         }
     }
-    state.campaign!.tick(0);
+    campaign.tick(0);
 
     encounter.keepersBoat!.setMotion(new MotionKeyframe(state.currentTime, at.x, at.y, 0));
-    state.campaign!.tick(0);
+    campaign.tick(0);
     state.currentTime += boardingMs;
-    state.campaign!.tick(0);
+    campaign.tick(0);
 }
 
 function createCampaign(shipCount = 1, seed = 11) {
@@ -44,8 +45,9 @@ function createCampaign(shipCount = 1, seed = 11) {
 }
 
 /** Meets whatever objective the running encounter has. */
-function completeEncounter(state: GameState) {
-    const encounter = state.campaign!.activeEncounter!;
+function completeEncounter(campaign: Campaign) {
+    const { state } = campaign;
+    const encounter = campaign.activeEncounter!;
 
     switch (encounter.node.objective?.type) {
         case 'boss':
@@ -58,11 +60,11 @@ function completeEncounter(state: GameState) {
             break;
         case 'survive':
             state.currentTime += encounter.objectiveEndTime;
-            state.campaign!.tick(0);
+            campaign.tick(0);
             break;
         default:
             if (encounter instanceof QuarantineGateEncounter) {
-                openQuarantineGate(state, encounter);
+                openQuarantineGate(campaign, encounter);
             } else {
                 // These tests are about the campaign, not how each encounter is won, and which encounters a route meets depends on the seed.
                 (encounter as unknown as { complete(outcome: 'success'): void }).complete('success');
@@ -71,24 +73,24 @@ function completeEncounter(state: GameState) {
     }
 
     expect(state.encounter!.outcome).toBe('success');
-    settleRewards(state);
+    settleRewards(campaign);
 }
 
 /** Dismisses the intro, leaves the outfitting station, then flies the first available route to the boss. Leaves the game at the sector outro. */
-function playSector(state: GameState, ship: PlayerShip) {
-    const campaign = state.campaign!;
+function playSector(campaign: Campaign, ship: PlayerShip) {
+    const { state } = campaign;
     expect(state.phase).toBe('sectorIntro');
     expect(campaign.dismissMessage()).toBe(true);
     expect(state.encounterKind).toBe('outfitting');
-    settleRewards(state);
+    settleRewards(campaign);
     expect(campaign.warpAway(ship)).toBe(true);
 
     while (state.phase === 'map') {
         expect(campaign.selectRoute(ship, state.map!.availableNodeIds[0])).toBe(true);
         expect(state.phase).toBe('encounter');
-        completeEncounter(state);
+        completeEncounter(campaign);
         expect(campaign.warpAway(ship)).toBe(true);
-        settleRewards(state);
+        settleRewards(campaign);
     }
 
     expect(state.phase).toBe('sectorOutro');
@@ -131,8 +133,8 @@ describe('Campaign phase flow', () => {
     });
 
     it('offers each of the next nodes as a helm route card and a science long range sensor reading', () => {
-        const { state, ships } = createCampaign();
-        leaveSectorStart(state);
+        const { state, campaign, ships } = createCampaign();
+        leaveSectorStart(campaign);
 
         const available = [...state.map!.availableNodeIds];
         const [ship] = ships;
@@ -161,7 +163,7 @@ describe('Campaign phase flow', () => {
 
     it('rejects route selections that are not currently available', () => {
         const { state, campaign, ships } = createCampaign();
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
 
         const available = new Set(state.map!.availableNodeIds);
         const unavailable = state.map!.nodes.find(node => !available.has(node.id))!;
@@ -175,7 +177,7 @@ describe('Campaign phase flow', () => {
     it('stops ship systems on the map, and starts them again in the encounter', () => {
         const { state, campaign, ships } = createCampaign();
         const [ship] = ships;
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
 
         const startTime = state.currentTime;
         const hand = handIds(ship.helmState.hand);
@@ -205,14 +207,14 @@ describe('Campaign phase flow', () => {
         const timers = () => crewSystems.map(system => system.cardGeneration);
 
         expect(timers()).toEqual([null, null, null, null]);
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         state.tick(5000);
         expect(timers()).toEqual([null, null, null, null]);
 
         campaign.selectRoute(ship, state.map!.availableNodeIds[0]);
         expect(timers().some(timer => timer !== null)).toBe(true);
 
-        completeEncounter(state);
+        completeEncounter(campaign);
         campaign.warpAway(ship);
         expect(state.phase).toBe('map');
         expect(timers()).toEqual([null, null, null, null]);
@@ -221,7 +223,7 @@ describe('Campaign phase flow', () => {
 
     it('selecting a route starts the encounter and narrows the next choices', () => {
         const { state, campaign, ships } = createCampaign();
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
 
         const nodeId = state.map!.availableNodeIds[0];
         const node = state.map!.getNode(nodeId)!;
@@ -241,10 +243,10 @@ describe('Campaign phase flow', () => {
     it('offers Warp Away only once the objective is met, and it returns to the map', () => {
         const { state, campaign, ships } = createCampaign();
         const [ship] = ships;
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         campaign.selectRoute(ship, state.map!.availableNodeIds[0]);
 
-        const objectiveKind = state.campaign!.activeEncounter!.node.objective?.type;
+        const objectiveKind = campaign.activeEncounter!.node.objective?.type;
         expect(objectiveKind).toBeDefined();
         const hasWarpCard = () => ship.helmState.hand.some(card => card.type === 'warpAway');
 
@@ -252,7 +254,7 @@ describe('Campaign phase flow', () => {
         expect(campaign.warpAway(ship)).toBe(false);
         expect(state.phase).toBe('encounter');
 
-        completeEncounter(state);
+        completeEncounter(campaign);
         expect(hasWarpCard()).toBe(true);
         expect(ship.scienceState.hand.some(card => card.type === 'warpAway')).toBe(false);
 
@@ -270,16 +272,16 @@ describe('Campaign phase flow', () => {
         // Helm gets the route cards once the salvage is settled.
         expect(ship.salvage).toHaveLength(3);
         expect(handIds(ship.helmState.nonEncounterCards)).toHaveLength(0);
-        settleRewards(state);
+        settleRewards(campaign);
         expect(handIds(ship.helmState.nonEncounterCards)).toHaveLength(next.length);
         expect(campaign.warpAway(ship)).toBe(false);
     });
 
     it('ignores warp attempts from a ship that was not given the card', () => {
         const { state, campaign, ships } = createCampaign(2);
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         campaign.selectRoute(ships[0], state.map!.availableNodeIds[0]);
-        completeEncounter(state);
+        completeEncounter(campaign);
 
         const stranger = new PlayerShip(state, playerShipSetup);
         expect(campaign.warpAway(stranger)).toBe(false);
@@ -289,7 +291,7 @@ describe('Campaign phase flow', () => {
     it('playing a helm route card starts that encounter', () => {
         const { state, campaign, ships } = createCampaign();
         const [ship] = ships;
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
 
         const routeCard = ship.helmState.nonEncounterCards[0];
         const { nodeId } = routeCard.route!;
@@ -307,7 +309,7 @@ describe('Campaign phase flow', () => {
         for (let sector = 0; sector < sectorThemes.length; sector++) {
             expect(state.map!.sectorIndex).toBe(sector);
             mapIds.push(state.map!.sectorId);
-            playSector(state, ships[0]);
+            playSector(campaign, ships[0]);
 
             expect(state.message).toMatchObject({ kind: 'outro', title: sectorThemes[sector].name });
             expect(state.map!.currentNodeId).toBe(state.map!.bossNodeId);
@@ -336,7 +338,7 @@ describe('Campaign phase flow', () => {
         const { state, campaign, ships } = createCampaign();
         const [ship] = ships;
         state.devAutoWin = true;
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
 
         while (state.phase === 'map') {
             expect(campaign.selectRoute(ship, state.map!.availableNodeIds[0])).toBe(true);
@@ -345,7 +347,7 @@ describe('Campaign phase flow', () => {
             expect([...state.objects.values()].every(object => object instanceof PlayerShip)).toBe(true);
             expect(ship.helmState.hand.some(card => card.type === 'warpAway')).toBe(true);
             expect(campaign.warpAway(ship)).toBe(true);
-            settleRewards(state);
+            settleRewards(campaign);
         }
 
         expect(state.phase).toBe('sectorOutro');
@@ -353,7 +355,7 @@ describe('Campaign phase flow', () => {
 
     it('is defeated when the last player ship is destroyed', () => {
         const { state, campaign, ships } = createCampaign();
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         campaign.selectRoute(ships[0], state.map!.availableNodeIds[0]);
 
         ships[0].destroy();
@@ -367,7 +369,7 @@ describe('Campaign phase flow', () => {
 
     it('keeps playing while at least one player ship survives', () => {
         const { state, campaign, ships } = createCampaign(2);
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         campaign.selectRoute(ships[0], state.map!.availableNodeIds[0]);
 
         ships[1].destroy();
@@ -389,7 +391,7 @@ describe('Campaign scene changes', () => {
 
     it('fades out before travelling from the map to an encounter, ignoring further routes meanwhile', async () => {
         const { state, campaign, ships: [ship] } = createCampaign();
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         state.sceneChangeDelay = 20;
 
         const [first, second] = state.map!.availableNodeIds;
@@ -407,9 +409,9 @@ describe('Campaign scene changes', () => {
 
     it('fades out before warping away from a completed encounter', async () => {
         const { state, campaign, ships: [ship] } = createCampaign();
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         campaign.selectRoute(ship, state.map!.availableNodeIds[0]);
-        completeEncounter(state);
+        completeEncounter(campaign);
         state.sceneChangeDelay = 20;
 
         expect(campaign.warpAway(ship)).toBe(true);
@@ -436,12 +438,12 @@ describe('Campaign antimatter rewards', () => {
         ['bossA', antimatterRewards.boss],
         ['repairStation', 0],
     ])('awards each ship the right amount for completing %s, once', (encounterId, reward) => {
-        const { state, campaign, ships } = createCampaign(2);
+        const { campaign, ships } = createCampaign(2);
         campaign.dismissMessage();
         expect(campaign.devLoadEncounter(encounterId)).toBe(true);
 
         expect(ships.map(ship => ship.antimatter)).toEqual([0, 0]);
-        completeEncounter(state);
+        completeEncounter(campaign);
         expect(ships.map(ship => ship.antimatter)).toEqual([reward, reward]);
 
         // Nothing more on leaving.
@@ -454,7 +456,7 @@ describe('Campaign antimatter rewards', () => {
 
     it('awards more for elite encounters, accumulating across a sector', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         // Selling down a deck that a gained card took over its cap pays too, so count from what that's paid.
         let expected = ship.antimatter;
         let elitesVisited = 0;
@@ -466,14 +468,14 @@ describe('Campaign antimatter rewards', () => {
             campaign.selectRoute(ship, nodeId);
             expect(state.encounterKind).toBe(node.kind);
 
-            completeEncounter(state);
+            completeEncounter(campaign);
             expected += getAntimatterReward(node);
             elitesVisited += node.elite ? 1 : 0;
             expect(ship.antimatter).toBe(expected);
 
             campaign.warpAway(ship);
             const beforeSettling = ship.antimatter;
-            settleRewards(state);
+            settleRewards(campaign);
             expected += ship.antimatter - beforeSettling;
             expect(state.encounterKind).toBeNull();
         }
@@ -629,7 +631,7 @@ describe('Campaign shop stations', () => {
     it('still stocks the shop and repairs the ship when dev auto win is on', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         state.devAutoWin = true;
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
         ship.hullState.adjustHealth(-2);
 
         expect(campaign.devLoadEncounter('armsDealer')).toBe(true);
@@ -750,7 +752,7 @@ describe('Campaign station departure', () => {
         campaign.dismissMessage();
         campaign.devLoadEncounter('skirmish');
 
-        completeEncounter(state);
+        completeEncounter(campaign);
         expect(campaign.warpAway(first)).toBe(true);
         expect(state.phase).toBe('encounter');
 
@@ -759,11 +761,11 @@ describe('Campaign station departure', () => {
     });
 
     it('leaves combat encounters unchanged: Warp Away once the objective is met', () => {
-        const { state, campaign, ships: [ship] } = createCampaign();
+        const { campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
         campaign.devLoadEncounter('skirmish');
 
-        completeEncounter(state);
+        completeEncounter(campaign);
         expect(hasWarpCard(ship)).toBe(true);
         expect(campaign.warpAway(ship)).toBe(true);
     });
@@ -946,7 +948,7 @@ describe('Campaign work orders', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
 
         for (let sector = 0; sector < sectorThemes.length; sector++) {
-            playSector(state, ship);
+            playSector(campaign, ship);
 
             if (sector < sectorThemes.length - 1) {
                 expect(campaign.dismissMessage()).toBe(true);

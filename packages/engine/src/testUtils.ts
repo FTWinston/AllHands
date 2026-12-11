@@ -110,7 +110,6 @@ export function startCampaign(state: GameState, shipCount = 1, themes: readonly 
     }
 
     const campaign = new Campaign(state, themes);
-    state.campaign = campaign;
     campaign.start();
 
     return { campaign, ships };
@@ -121,9 +120,7 @@ export function startCampaign(state: GameState, shipCount = 1, themes: readonly 
  * the first salvaged card is taken, each crew member takes the first of their outfitting cards, the crew votes for the first outfitting bundle,
  * and each crew member whose deck went over its cap sells its first cards.
  */
-export function settleRewards(state: GameState, ships: readonly PlayerShip[] = getPlayerShips(state)) {
-    const campaign = state.campaign!;
-
+export function settleRewards(campaign: Campaign, ships: readonly PlayerShip[] = getPlayerShips(campaign.state)) {
     for (const ship of ships) {
         if (ship.salvageChooser) {
             campaign.takeSalvage(ship, ship.salvageChooser, ship.salvage[0].card.id);
@@ -152,12 +149,11 @@ export function settleRewards(state: GameState, ships: readonly PlayerShip[] = g
 }
 
 /** Dismisses the sector intro, then settles the outfitting choices and warps every player ship away from the start station, onto the sector map. */
-export function leaveSectorStart(state: GameState) {
-    const campaign = state.campaign!;
+export function leaveSectorStart(campaign: Campaign) {
     campaign.dismissMessage();
-    settleRewards(state);
+    settleRewards(campaign);
 
-    for (const ship of getPlayerShips(state)) {
+    for (const ship of getPlayerShips(campaign.state)) {
         campaign.warpAway(ship);
     }
 }
@@ -186,7 +182,7 @@ export function shipSetup(faction: string | undefined, x = 0, y = 0): ShipSetupI
 
 /**
  * Lets game time pass in small steps, as the campaign would see it, and returns everything said over comms in that time, in order.
- * Only the campaign is ticked, not the objects in the game, so nothing moves.
+ * Only what listens for the state's ticks (the campaign) is told, not the objects in the game, so nothing moves.
  */
 export function listenToHails(state: GameState, durationMs: number, stepMs = 100): { speaker: string; text: string }[] {
     const heard: { speaker: string; text: string }[] = [];
@@ -194,7 +190,7 @@ export function listenToHails(state: GameState, durationMs: number, stepMs = 100
 
     for (let elapsed = 0; elapsed < durationMs; elapsed += stepMs) {
         state.currentTime += stepMs;
-        state.campaign?.tick(stepMs);
+        state.ticked.triggerListeners(stepMs);
 
         if (state.hail && state.hail !== current) {
             heard.push({ speaker: state.hail.speaker, text: state.hail.text });

@@ -6,7 +6,7 @@ import { CardState } from 'src/state/CardState';
 import { leaveSectorStart, seededRandom, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips } from 'src/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
-import type { GameState } from 'src/state/GameState';
+import type { Campaign } from './Campaign';
 import type { PlayerShip } from 'src/state/PlayerShip';
 
 const rooms = setupGameRoom();
@@ -37,8 +37,9 @@ function hasWarpCard(ship: PlayerShip) {
 }
 
 /** Loads a skirmish from the map, and destroys every hostile to meet its objective. */
-function winSkirmish(state: GameState) {
-    expect(state.campaign!.devLoadEncounter('skirmish')).toBe(true);
+function winSkirmish(campaign: Campaign) {
+    const { state } = campaign;
+    expect(campaign.devLoadEncounter('skirmish')).toBe(true);
     for (const hostile of getHostileShips(state)) {
         hostile.destroy();
     }
@@ -46,10 +47,10 @@ function winSkirmish(state: GameState) {
 }
 
 /** Wins a skirmish, then warps away to the map, where the salvage is offered. */
-function winSkirmishAndLeave(state: GameState, ship: PlayerShip) {
-    winSkirmish(state);
-    expect(state.campaign!.warpAway(ship)).toBe(true);
-    expect(state.phase).toBe('map');
+function winSkirmishAndLeave(campaign: Campaign, ship: PlayerShip) {
+    winSkirmish(campaign);
+    expect(campaign.warpAway(ship)).toBe(true);
+    expect(campaign.state.phase).toBe('map');
 }
 
 /** Fills a crew member's deck up to its cap with copies of its first card. */
@@ -90,7 +91,7 @@ describe('Deck cap', () => {
     it('holds back the route cards until a crew member whose salvage took their deck over its cap sells a card on the map', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
-        winSkirmishAndLeave(state, ship);
+        winSkirmishAndLeave(campaign, ship);
         for (const role of crewRoleNames) {
             fillDeck(ship, role);
         }
@@ -149,9 +150,9 @@ describe('Deck cap', () => {
 
 describe('Salvage', () => {
     it('offers nothing during the fight: Warp Away comes as soon as the objective is met', () => {
-        const { state, campaign, ships: [ship] } = createCampaign();
+        const { campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
-        winSkirmish(state);
+        winSkirmish(campaign);
 
         expect(ship.salvage.length).toBe(0);
         expect(ship.salvageChooser).toBe('');
@@ -161,7 +162,7 @@ describe('Salvage', () => {
     it('offers a card for each crew member but the chooser on reaching the map, holding back the route cards until it\'s settled', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
-        winSkirmishAndLeave(state, ship);
+        winSkirmishAndLeave(campaign, ship);
 
         const chooser = ship.salvageChooser;
         expect(chooser).not.toBe('');
@@ -184,7 +185,7 @@ describe('Salvage', () => {
     it('lets only the chooser take a card, which goes to its crew member, who chooses the next salvage', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
-        winSkirmishAndLeave(state, ship);
+        winSkirmishAndLeave(campaign, ship);
 
         const chooser = ship.salvageChooser;
         const offer = ship.salvage[0];
@@ -204,7 +205,7 @@ describe('Salvage', () => {
         expect(ship.helmState.nonEncounterCards.length).toBe(state.map!.availableNodeIds.length);
 
         // The recipient chooses the next salvage, and so can't benefit from it.
-        winSkirmishAndLeave(state, ship);
+        winSkirmishAndLeave(campaign, ship);
         expect(ship.salvageChooser).toBe(role);
         expect(ship.salvage.some(next => next.role === role)).toBe(false);
     });
@@ -212,7 +213,7 @@ describe('Salvage', () => {
     it('scraps all of it for the price of one card, and the same crew member chooses next time', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
-        winSkirmishAndLeave(state, ship);
+        winSkirmishAndLeave(campaign, ship);
 
         const chooser = ship.salvageChooser as typeof crewRoleNames[number];
         const antimatter = ship.antimatter;
@@ -225,14 +226,14 @@ describe('Salvage', () => {
         expect(ship.helmState.nonEncounterCards.length).toBe(state.map!.availableNodeIds.length);
         expect(campaign.scrapSalvage(ship, chooser)).toBe(false);
 
-        winSkirmishAndLeave(state, ship);
+        winSkirmishAndLeave(campaign, ship);
         expect(ship.salvageChooser).toBe(chooser);
     });
 
     it('lets only the chooser hide the salvage from the viewscreen, until it\'s settled', () => {
-        const { state, campaign, ships: [ship] } = createCampaign();
+        const { campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
-        winSkirmishAndLeave(state, ship);
+        winSkirmishAndLeave(campaign, ship);
 
         const chooser = ship.salvageChooser as typeof crewRoleNames[number];
         const other = crewRoleNames.find(candidate => candidate !== chooser)!;
@@ -267,9 +268,9 @@ describe('Salvage', () => {
     });
 
     it('withdraws salvage that wasn\'t settled when dev tools load another encounter', () => {
-        const { state, campaign, ships: [ship] } = createCampaign();
+        const { campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
-        winSkirmishAndLeave(state, ship);
+        winSkirmishAndLeave(campaign, ship);
         expect(ship.salvage.length).toBeGreaterThan(0);
 
         expect(campaign.devLoadEncounter('repairStation')).toBe(true);
@@ -336,11 +337,11 @@ describe('Outfitting', () => {
         const created = createCampaign();
         const { state, campaign, ships: [ship] } = created;
         state.devAutoWin = true;
-        leaveSectorStart(state);
+        leaveSectorStart(campaign);
 
         while (state.phase === 'map') {
             campaign.selectRoute(ship, state.map!.availableNodeIds[0]);
-            settleRewards(state);
+            settleRewards(campaign);
             campaign.warpAway(ship);
         }
 

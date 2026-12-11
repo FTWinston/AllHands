@@ -126,7 +126,7 @@ describe('SlowBoatEncounter', () => {
             moveMarrow(state, marrow, waypoint);
         }
         campaign.tick(0);
-        settleRewards(state);
+        settleRewards(campaign);
         expect(campaign.warpAway(ship)).toBe(true);
 
         expect(hasExtendShields(ship)).toBe(false);

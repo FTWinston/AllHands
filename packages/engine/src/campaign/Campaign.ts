@@ -21,7 +21,7 @@ import { sectorThemes, type SectorTheme } from './sectorThemes';
 import { canOrderFor } from './workOrders';
 import type { Encounter } from '../encounters/Encounter';
 import type { GameObject } from '../state/GameObject';
-import type { GameState } from '../state/GameState';
+import type { Departures, GameState } from '../state/GameState';
 import type { CrewSystemState } from '../state/systems/CrewSystemState';
 import type { RemovalReason } from '../types/RemovalReason';
 import type { OrderPreview } from 'common-data/features/cards/types/OrderPreview';
@@ -34,7 +34,7 @@ import type { EncounterId, SectorNodeInfo } from 'common-data/features/sectors/t
  * ending in victory after the last outro or defeat when every player ship is lost.
  * Methods that act on a player request return whether it was accepted; callers are responsible for checking the sender's role.
  */
-export class Campaign {
+export class Campaign implements Departures {
     private sectorIndex = -1;
     private sector: SectorInfo | null = null;
     private encounter: Encounter | null = null;
@@ -43,10 +43,15 @@ export class Campaign {
     private salvageDue = new Map<PlayerShip, boolean>();
     private tearingDown = false;
 
+    /** Takes charge of the game on the given state: it's told whenever time passes or an object leaves, and decides when ships can warp away. */
     constructor(
-        private readonly state: GameState,
+        readonly state: GameState,
         private readonly themes: readonly SectorTheme[] = sectorThemes
-    ) {}
+    ) {
+        state.ticked.addListener('campaign', deltaTime => this.tick(deltaTime));
+        state.objectRemoved.addListener('campaign', ({ object, reason }) => this.onObjectRemoved(object, reason));
+        state.departures = this;
+    }
 
     get activeEncounter(): Encounter | null {
         return this.encounter;
@@ -65,11 +70,6 @@ export class Campaign {
     /** The crew member whose shop is here, at a shop station, or null anywhere else. */
     get shopRole(): CrewRoleName | null {
         return this.isAtStation ? getShopRole(this.state.encounterKind) : null;
-    }
-
-    /** Ships only simulate their systems while this is true: in an encounter, other than at a station. */
-    get isSimulatingSystems(): boolean {
-        return this.isInEncounter && !this.isAtStation;
     }
 
     private get isEnded(): boolean {

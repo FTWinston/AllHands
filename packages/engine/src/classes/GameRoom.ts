@@ -40,10 +40,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     private startCountdownRemaining: number | null = null;
     /** Null unless dev tools are enabled. */
     private devTools: DevTools | null = null;
+    private _campaign: Campaign | null = null;
 
-    /** Null until the game has started. */
+    /** Runs the game, once it has started; null until then. */
     get campaign(): Campaign | null {
-        return this.state.campaign;
+        return this._campaign;
     }
 
     getCrewId() {
@@ -167,7 +168,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
             return;
         }
 
-        const context: CrewCommandContext = { state: this.state, campaign: this.state.campaign, client, ship, role, system: ship.getCrewSystem(role) };
+        const context: CrewCommandContext = { state: this.state, campaign: this.campaign, client, ship, role, system: ship.getCrewSystem(role) };
         if (command.run(context, message)) {
             console.log(description);
         } else {
@@ -473,9 +474,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
             crew.setShip(ship);
         }
 
-        const campaign = new Campaign(this.state);
-        this.state.campaign = campaign;
-        campaign.start();
+        this._campaign = new Campaign(this.state);
+        this._campaign.start();
     }
 
     startOrResume() {
