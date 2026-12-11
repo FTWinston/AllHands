@@ -107,7 +107,7 @@ describe('Campaign phase flow', () => {
         expect(state.phase).toBe('sectorIntro');
         expect(state.outcome).toBeNull();
         expect(state.message).toMatchObject({ kind: 'intro', title: sectorThemes[0].name });
-        expect(state.map!.sectorIndex).toBe(0);
+        expect(state.map!.sectorNumber).toBe(1);
         expect(state.map!.sectorCount).toBe(3);
         expect(state.map!.currentNodeId).toBe(state.map!.startNodeId);
         expect([...state.map!.visitedNodeIds]).toEqual([state.map!.startNodeId]);
@@ -307,7 +307,7 @@ describe('Campaign phase flow', () => {
         const mapIds: string[] = [];
 
         for (let sector = 0; sector < sectorThemes.length; sector++) {
-            expect(state.map!.sectorIndex).toBe(sector);
+            expect(state.map!.sectorNumber).toBe(sector + 1);
             mapIds.push(state.map!.sectorId);
             playSector(campaign, ships[0]);
 

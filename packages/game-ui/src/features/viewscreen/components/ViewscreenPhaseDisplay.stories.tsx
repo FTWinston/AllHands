@@ -55,7 +55,7 @@ export const SectorMapWithAntimatter: Story = {
         antimatter: 40,
         map: {
             sectorName: 'The Frontier',
-            sectorIndex: 0,
+            sectorNumber: 1,
             sectorCount: 3,
             nodes: [
                 { id: 'start', kind: 'repair', name: 'Waypoint Station', gridReference: 'A1', x: 0, y: 0.5, elite: false, next: ['a', 'b'] },

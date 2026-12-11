@@ -60,7 +60,7 @@ interface EliteLimits {
     max: Range;
 }
 
-/** Elite encounters go in any encounter layer but the first. Each sector has more than the last; any beyond these use the last limits. */
+/** Elite encounters go in any encounter layer but the first. Each sector has more than the last, starting from sector 1; any beyond these use the last limits. */
 const eliteLimitsBySector: readonly EliteLimits[] = [
     { initial: { min: 1, max: 2 }, max: { min: 2, max: 4 } },
     { initial: { min: 2, max: 3 }, max: { min: 3, max: 5 } },
@@ -68,12 +68,12 @@ const eliteLimitsBySector: readonly EliteLimits[] = [
 ];
 
 /** The most elites a sector can have. */
-export function getMaxEliteCount(sectorIndex: number): number {
-    return getEliteLimits(sectorIndex).max.max;
+export function getMaxEliteCount(sectorNumber: number): number {
+    return getEliteLimits(sectorNumber).max.max;
 }
 
-function getEliteLimits(sectorIndex: number): EliteLimits {
-    return eliteLimitsBySector[Math.min(sectorIndex, eliteLimitsBySector.length - 1)];
+function getEliteLimits(sectorNumber: number): EliteLimits {
+    return eliteLimitsBySector[Math.min(sectorNumber, eliteLimitsBySector.length) - 1];
 }
 
 function pickInRange(random: IRandom, { min, max }: Range): number {
@@ -117,11 +117,11 @@ const arrangementJitter = 0.5;
  * and every path ends with a repair station then the single boss node. Shop stations sit on parallel branches in between, so most routes visit two or three
  * but the map offers more to choose from, with elite encounters scattered among them. Every choice of route offers something the others don't.
  */
-export function generateSector(random: IRandom, theme: SectorTheme, sectorIndex: number): SectorInfo {
+export function generateSector(random: IRandom, theme: SectorTheme, sectorNumber: number): SectorInfo {
     // Removing meaningless choices can leave few real ones, so make several graphs and keep the one with the most.
     let best: SectorGraph | undefined;
     for (let attempt = 0; attempt < graphAttempts; attempt++) {
-        const graph = generateGraph(random, theme, getEliteLimits(sectorIndex));
+        const graph = generateGraph(random, theme, getEliteLimits(sectorNumber));
         if (!best || scoreChoices(graph) > scoreChoices(best)) {
             best = graph;
         }

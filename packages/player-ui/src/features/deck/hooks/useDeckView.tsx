@@ -20,14 +20,14 @@ import type { GameState } from 'engine/state/GameState';
 export function useDeckView(room: Room<unknown, GameState>, system: Snapshot<CrewSystemInfo> | undefined): DeckViewModel | null {
     const phase = (useRoomState(room, state => state.phase) ?? null) as GamePhase | null;
     const encounterKind = (useRoomState(room, state => state.encounterKind) ?? null) as SectorNodeKind | null;
-    const sectorIndex = useRoomState(room, state => state.map?.sectorIndex) ?? 0;
+    const sectorNumber = useRoomState(room, state => state.map?.sectorNumber) ?? 1;
 
     const atStation = phase === 'encounter' && isStationKind(encounterKind);
     const available = isOutsideEncounter(phase, encounterKind);
     const atShopStation = atStation && getShopRole(encounterKind) !== null;
     const hasDelivery = (system?.deliveryCards?.length ?? 0) > 0;
     const openOnArrival = atStation && !atShopStation && encounterKind !== 'outfitting' && !hasDelivery;
-    const canSell = atStation && canSellAtStation(encounterKind, sectorIndex);
+    const canSell = atStation && canSellAtStation(encounterKind, sectorNumber);
 
     const [isOpen, setOpen] = useState(openOnArrival);
 

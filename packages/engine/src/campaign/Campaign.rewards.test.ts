@@ -348,7 +348,7 @@ describe('Outfitting', () => {
         expect(state.phase).toBe('sectorOutro');
         campaign.dismissMessage();
         campaign.dismissMessage();
-        expect(state.map!.sectorIndex).toBe(1);
+        expect(state.map!.sectorNumber).toBe(2);
         expect(state.encounterKind).toBe('outfitting');
         return created;
     }

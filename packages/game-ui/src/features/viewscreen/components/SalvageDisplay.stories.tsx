@@ -5,7 +5,7 @@ import type { SectorMapInfo } from 'common-data/features/sectors/types/SectorMap
 
 const map: SectorMapInfo = {
     sectorName: 'The Frontier',
-    sectorIndex: 0,
+    sectorNumber: 1,
     sectorCount: 3,
     nodes: [
         { id: 'start', kind: 'outfitting', name: 'Outfitting Station', gridReference: 'A1', x: 0, y: 0.5, elite: false, next: ['a', 'b'] },

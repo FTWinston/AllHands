@@ -19,8 +19,8 @@ export interface EconomyContext {
     readonly isAtStation: boolean;
     /** The crew member whose shop is here, at a shop station, or null anywhere else. */
     readonly shopRole: CrewRoleName | null;
-    /** Which sector the crew is in, counting from 0. */
-    readonly sectorIndex: number;
+    /** Which sector the crew is in, counting from 1. */
+    readonly sectorNumber: number;
 }
 
 /**
@@ -57,8 +57,8 @@ export class Economy {
      * unless that would leave their deck too small. A crew member whose deck is over its cap can also sell cards there or on the map, to make room.
      */
     sellDeckCard(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
-        const { isAtStation, sectorIndex } = this.context;
-        const canSellHere = (isAtStation && canSellAtStation(this.state.encounterKind, sectorIndex))
+        const { isAtStation, sectorNumber } = this.context;
+        const canSellHere = (isAtStation && canSellAtStation(this.state.encounterKind, sectorNumber))
             || (system.excessDeckCards > 0 && (isAtStation || this.state.phase === 'map'));
         if (!canSellHere || !canSellFromDeck(system.deck.length)) {
             return false;
@@ -226,7 +226,7 @@ export class Economy {
      * After that, the crew chooses one of a few bundles together, each holding a card for every crew member.
      */
     offerOutfitting(ship: PlayerShip): void {
-        if (this.context.sectorIndex <= 0) {
+        if (this.context.sectorNumber <= 1) {
             for (const role of crewRoleNames) {
                 ship.offerOutfitPicks(role, createOutfitPicks(this.state.random, ship, role));
             }

@@ -31,7 +31,7 @@ import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
  * Methods that act on a player request return whether it was accepted; callers are responsible for checking the sender's role.
  */
 export class Campaign implements Departures, EconomyContext {
-    private _sectorIndex = -1;
+    private _sectorNumber = 0;
     private sector: SectorInfo | null = null;
     private encounter: Encounter | null = null;
     private playerShipsInEncounter = new Set<PlayerShip>();
@@ -53,9 +53,9 @@ export class Campaign implements Departures, EconomyContext {
         this.economy.rewardsChanged.addListener('campaign', ship => this.updateDeparture(ship));
     }
 
-    /** Which sector the crew is in, counting from 0, or -1 before the campaign starts. */
-    get sectorIndex(): number {
-        return this._sectorIndex;
+    /** Which sector the crew is in, counting from 1, or 0 before the campaign starts. */
+    get sectorNumber(): number {
+        return this._sectorNumber;
     }
 
     get activeEncounter(): Encounter | null {
@@ -87,7 +87,7 @@ export class Campaign implements Departures, EconomyContext {
             return;
         }
 
-        this.enterSector(0);
+        this.enterSector(1);
 
         // Ships are created before the campaign exists, so they started card generation timers that must stop until the first encounter.
         for (const ship of getPlayerShips(this.state)) {
@@ -144,8 +144,8 @@ export class Campaign implements Departures, EconomyContext {
 
         if (phase === 'sectorIntro') {
             this.dockAtStart();
-        } else if (this.sectorIndex + 1 < this.themes.length) {
-            this.enterSector(this.sectorIndex + 1);
+        } else if (this.sectorNumber < this.themes.length) {
+            this.enterSector(this.sectorNumber + 1);
         } else {
             this.finish('victory');
         }
@@ -245,12 +245,13 @@ export class Campaign implements Departures, EconomyContext {
         return true;
     }
 
-    private enterSector(index: number): void {
-        const theme = this.themes[index];
-        this._sectorIndex = index;
-        this.sector = generateSector(this.state.random, theme, index);
+    /** Begins the given sector, counting from 1. */
+    private enterSector(sectorNumber: number): void {
+        const theme = this.themes[sectorNumber - 1];
+        this._sectorNumber = sectorNumber;
+        this.sector = generateSector(this.state.random, theme, sectorNumber);
 
-        this.state.map = new SectorMapState(this.sector, index, this.themes.length);
+        this.state.map = new SectorMapState(this.sector, sectorNumber, this.themes.length);
         this.state.message = new SectorMessageState({ kind: 'intro', title: this.sector.name, text: this.sector.introMessage });
         this.state.encounter = null;
         this.state.phase = 'sectorIntro';

@@ -160,7 +160,7 @@ export const SectorMapDisplay: FC<Props> = ({ map, antimatter, showMenu }) => {
     return (
         <section className={styles.root} aria-label={`Sector map: ${map.sectorName}`}>
             <SceneTopBar
-                subtitle={`Sector ${map.sectorIndex + 1} of ${map.sectorCount}`}
+                subtitle={`Sector ${map.sectorNumber} of ${map.sectorCount}`}
                 title={map.sectorName}
                 antimatter={antimatter}
                 showMenu={showMenu}
