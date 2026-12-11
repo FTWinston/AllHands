@@ -7,8 +7,10 @@ export type DeckViewModel = {
     cards: Snapshot<CardInstance[]>;
     isOpen: boolean;
     setOpen: (open: boolean) => void;
-    /** At a station, cards can be re-ordered and sold, and the view opens automatically on arrival. */
+    /** At a station, cards can be re-ordered, and the view opens automatically on arrival at one without a choice of cards to make first. */
     atStation: boolean;
+    /** Cards can be sold here: at a station, except the first sector's outfitting station (see `canSellAtStation`). */
+    canSell: boolean;
     moveCard: (cardId: number, toIndex: number) => void;
     sellCard: (cardId: number) => void;
 };
