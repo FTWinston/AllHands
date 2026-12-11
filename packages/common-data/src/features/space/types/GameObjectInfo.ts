@@ -8,6 +8,7 @@ import { SectorDestinationInfo } from 'src/features/sectors/types/SectorDestinat
 import { CrewRoleName } from 'src/features/ships/types/CrewRole';
 import { ShipSystem } from 'src/features/ships/types/ShipSystem';
 import { SystemEffectInstance } from 'src/features/ships/types/SystemEffectDefinition';
+import { SystemSide } from 'src/features/ships/types/SystemSide';
 import { CardCooldown, Cooldown } from 'src/types/Cooldown';
 import { ReadonlyKeyframes } from './Keyframes';
 import { ObjectAppearance } from './ObjectAppearance';
@@ -47,6 +48,11 @@ export interface GameObjectInfo {
     /** Faction id, or null for unaffiliated objects (e.g. asteroids). */
     faction: string | null;
     motion: ReadonlyKeyframes<Position>;
+    /**
+     * True for a sensor ghost: a false contact that looks like a ship, but has nothing behind it.
+     * It's only sent to those who aren't fooled by it (its own side), so it's absent for everyone else, who take it for a real ship.
+     */
+    isSensorGhost?: boolean;
 }
 
 export interface SystemInfo {
@@ -79,6 +85,16 @@ export interface CrewSystemInfo extends SystemInfo {
 
 export interface HelmSystemInfo extends CrewSystemInfo {
     activeManeuver: CardCooldown | null;
+    /** How many levels of Momentum the helm holds: the level of the `momentum` effect on the helm system. */
+    momentumLevel: number;
+    /** When the ship next loses a level of Momentum, as it has been still for a while. Null while it's moving, or has none. */
+    momentumFade: Cooldown | null;
+    /** The window in which starting a maneuver would add a level of Momentum. Null outside it, e.g. while a maneuver is being flown, or after one was cut short. */
+    followOn: Cooldown | null;
+    /** How much harder the ship is to hit just now, in percentage points: what an enemy's hit roll subtracts. Nothing like as much with no maneuver being flown. */
+    currentEvasion: number;
+    /** Whether the maneuver being flown is a Gun Platform one, which Hold Fast can extend. */
+    flyingSteadyPlatform: boolean;
 }
 
 export interface WeaponSlotInfo {
@@ -91,6 +107,16 @@ export interface WeaponSlotInfo {
     modified: boolean;
     /** Whether the weapon has reached full charge since it was slotted. It can't fire before this. */
     hasBeenFullyCharged: boolean;
+    /**
+     * The id of the target a weapon with a `drainPerSecond` parameter is active on, having been fired at it. Empty (or absent) while it isn't active.
+     * While it's active, it loses charge steadily (shown by `decay`) and can't be fired again. It ends when its charge runs out.
+     */
+    activeTargetId?: string;
+    /**
+     * For a cumbersome weapon: when each ship it could fire at was last brought into its firing arc and range, which it has to have stayed in since (see `cumbersomeAimTime`).
+     * Keyed by the ship's id. A ship that isn't there isn't in position.
+     */
+    aimStartTimes?: IMap<string, number>;
 }
 
 export interface ScannedWeaponSlotInfo {
@@ -106,7 +132,17 @@ export interface SubTargetInfo {
     /** Unique key for this sub-target. System targets use just the system name; vulnerability targets use 'system:vulnerabilityId'. */
     id: string;
     system: ShipSystem;
+    /**
+     * The aspect (see `FiringSolution.targetAspect`) the target ship has to be seen from to see this straight on: the side of it the system is on (see `getSideAspect`).
+     * It can be hit from most angles, but not from the far side of the ship (see `isFacingSubTarget`). Null for one that can be hit from anywhere.
+     * A vulnerability can be on a different side to its system.
+     */
     aspect: number | null;
+    /**
+     * How far round from that aspect it can be hit from, in radians, either way (see `isFacingSubTarget`). Left out, that of a system (`subTargetFacingArc`).
+     * A vulnerability's is narrower (`vulnerabilityFacingArc`), so it can only be hit from off its own side.
+     */
+    arc?: number;
 }
 
 export interface TargetSubTargets {
@@ -116,6 +152,28 @@ export interface TargetSubTargets {
 export interface TacticalSystemInfo extends CrewSystemInfo {
     subTargetsByTarget: IMap<string, TargetSubTargets>;
     slots: IArray<WeaponSlotInfo>;
+    /** The id of the ship that Lock is held against. Empty while there's no Lock. */
+    lockTargetId: string;
+    /** How many levels of Lock are held against that ship: the level of the `lock` effect on the tactical system. */
+    lockLevel: number;
+    /** The id of the object that tactical's client is showing as its target, which the rest of the crew's screens mark. Empty if none. */
+    selectedTargetId?: string;
+    /** Whether weapons can't fire just now, as the Hold Fire card says. */
+    holdingFire?: boolean;
+    /** Whether the helm is holding the ship steady, so that cumbersome weapons don't have to hold their aim. */
+    aimSteadied?: boolean;
+    /** Percentage points that the way the helm is flying the ship adds to the chance of its weapons hitting: positive while it's holding steady, negative while it's flying an evasive pattern. */
+    helmAccuracy?: number;
+    /** The id of the ship whose evasion the weapons ignore, as the helm is shadowing it from within its rear arc. Empty if there's none. */
+    helmEvasionIgnoredId?: string;
+    /** The power that the helm's Attack Run is adding to the tactical system. Zero if it isn't. */
+    helmAttackRunPower?: number;
+    /** The id of the ship whose side the helm is working, while the ship is off that side (see the Work the Angle cards). Empty if there's none. */
+    helmWorkedSideTargetId?: string;
+    /** Which side of that ship it is, or empty. */
+    helmWorkedSide?: SystemSide | '';
+    /** The percentage points added to the accuracy of shots at systems on that side. */
+    helmWorkedSideAccuracy?: number;
 }
 
 export interface ScannedManeuverInfo {
@@ -132,6 +190,7 @@ export interface ScannedEngineerTileInfo {
 }
 
 export interface ScannedSystemOrderInfo {
+    /** The index in `shipSystems` of the system in each of a target's four scan slots, or 0 for a slot not yet identified (the hull is never scanned). */
     order: IArray<number>;
 }
 
@@ -194,13 +253,25 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     scannedEngineer: ScannedEngineerInfo | null;
     /** Long range sensor readings of the nodes the ship can travel to next; empty except on the sector map. */
     destinations: IArray<SectorDestinationInfo>;
+    /** How much Insight science holds, which some of its cards spend. */
+    insight: number;
+    /** The game time at which science last found a sensor ghost where it expected a ship, or 0 if it never has. */
+    ghostExposedTime?: number;
 }
 
 export interface EngineerSystemTileInfo {
     system: ShipSystem;
     power: number;
+    /** How many of the system's cards work, including stabilised ones. */
     health: number;
+    /** How many cards the system has, other than expendable ones: health, plus damaged and critically damaged cards. */
     maxHealth: number;
+    /** How much of the system's health is from stabilised cards, which are critically damaged if they're damaged again. */
+    stabilised: number;
+    /** How many of the system's cards are damaged, and so can be repaired. */
+    damaged: number;
+    /** How many of the system's cards are critically damaged, and so can't be repaired. */
+    critical: number;
     effects: IArray<SystemEffectInstance>;
     generating: boolean;
     /** The system's own hand, so the engineer can see it. Hull and reactor cards only pass through their hand as they're played. */
@@ -254,6 +325,18 @@ export interface PlayerShipInfo extends ShipInfo {
     /** What's coming in over comms that the crew has to deal with. Only synced to the ship's game client and tactical. */
     comms: CommsInfo;
 
+    /**
+     * A short, distinct label for each other object this ship's crew has known of, by object id, such as "Alpha": what the crew calls it, as names can be shared.
+     * Synced to the ship's game client, helm, science and tactical, so every screen labels a contact the same.
+     */
+    contactLabels?: IMap<string, string>;
+
+    /** The id of the object that tactical is aiming at, or empty. Synced to the ship's game client and helm, which can't see tactical's own state. */
+    tacticalTargetId?: string;
+
+    /** The id of the ship that science is scanning, or empty. Synced to the ship's game client and helm, which can't see science's own state. */
+    scienceTargetId?: string;
+
     /** Cards salvaged after a successful fight, one for each of three crew members, until one is taken or they're scrapped. Synced to the ship's game client and crew. */
     salvage: IArray<SalvageCardInfo>;
 
@@ -277,6 +360,8 @@ export interface SystemSetupInfo {
     cards: CardType[];
     initialHandSize: number;
     maxPowerLevel: number;
+    /** Which side of the ship a crew system is on, if not where it usually is (see `defaultSystemSides`). The hull and reactor are on no side. */
+    side?: SystemSide;
     /** The most cards a crew system's deck can hold, which also caps its health. Defaults to `defaultMaxDeckSize`. */
     maxDeckSize?: number;
 }

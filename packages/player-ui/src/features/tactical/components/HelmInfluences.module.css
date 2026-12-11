@@ -1,0 +1,27 @@
+.influences {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.15em 0.3em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    /* Never in the way of a tap on the target. */
+    pointer-events: none;
+}
+
+/* Each is a badge in the colours of whether it helps or hinders, along the lines of the shot toasts. */
+.influence {
+    padding: 0 0.6em;
+    font-family: var(--readout-font-family);
+    font-size: 0.65em;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-lightest);
+    /* Translucent, so the drawing behind stays visible. */
+    background-color: color-mix(in oklch, var(--color-darkest) 65%, transparent);
+    border: solid var(--color-mid) 0.15em;
+    border-radius: 0 0.8em 0 0.8em;
+    corner-shape: bevel;
+}

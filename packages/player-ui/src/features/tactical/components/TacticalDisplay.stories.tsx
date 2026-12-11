@@ -3,6 +3,7 @@ import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefin
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
+import { getChargeValue } from '../utils/weaponCards';
 import { TacticalDisplay as Component } from './TacticalDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -35,7 +36,7 @@ const meta: Meta<typeof Component> = {
                     default:
                         return {
                             id,
-                            type: 'exampleEnemyTarget',
+                            type: 'acquireLock',
                         };
                 }
             },
@@ -54,19 +55,22 @@ const meta: Meta<typeof Component> = {
 
                     if (targetType === 'any' as string && targetId.startsWith('charge:')) {
                         const card = cards.find(c => c.id === cardId);
-                        const cardCost = card ? getCardDefinition(card.type).parameters.cost ?? 0 : 0;
+                        const chargeValue = card ? getChargeValue(card) : 0;
                         setSlots(prevSlots => prevSlots.map((slot) => {
                             if (slot.id !== targetId.substring('charge:'.length) || !slot.card) {
                                 return slot;
                             }
                             const totalCharge = getCardDefinition(slot.card.type).parameters.totalCharge ?? 0;
-                            const charge = Math.min(totalCharge, slot.charge + cardCost);
+                            const charge = Math.min(totalCharge, slot.charge + chargeValue);
                             return { ...slot, charge, hasBeenFullyCharged: slot.hasBeenFullyCharged || charge >= totalCharge };
                         }));
                     } else if (targetType === 'weapon-slot') {
                         const card = cards.find(c => c.id === cardId) || null;
                         if (card) {
-                            setSlots(prevSlots => prevSlots.map(slot => slot.id === targetId ? { ...slot, card, modified: false, hasBeenFullyCharged: false, charge: 0 } : slot));
+                            // An energised weapon comes in fully charged.
+                            const definition = getCardDefinition(card.type);
+                            const charge = definition.traits?.includes('energised') ? definition.parameters.totalCharge ?? 0 : 0;
+                            setSlots(prevSlots => prevSlots.map(slot => slot.id === targetId ? { ...slot, card, modified: false, hasBeenFullyCharged: charge > 0, charge, activeTargetId: '' } : slot));
                         }
                     } else if (targetType === 'weapon') {
                         setSlots(prevSlots => prevSlots.map(slot => slot.id === targetId ? { ...slot, modified: true } : slot));
@@ -74,7 +78,7 @@ const meta: Meta<typeof Component> = {
                 }}
                 ejectWeapon={(slotId) => {
                     console.log(`ejected weapon from ${slotId}`);
-                    setSlots(prevSlots => prevSlots.map(slot => slot.id === slotId ? { ...slot, card: null, modified: false, hasBeenFullyCharged: false, charge: 0 } : slot));
+                    setSlots(prevSlots => prevSlots.map(slot => slot.id === slotId ? { ...slot, card: null, modified: false, hasBeenFullyCharged: false, charge: 0, activeTargetId: '' } : slot));
                 }}
                 slots={slots}
             />
@@ -201,5 +205,125 @@ export const UI: Story = {
             { time: 0, x: 0, y: 0, angle: 0 },
             { time: 1000, x: 0, y: 0, angle: 0 },
         ],
+        lockTargetId: '',
+        lockLevel: 0,
+    },
+};
+
+/**
+ * Lock held on the first target, and cards in hand that can only be spent as charge (Power Cell adds 5), alongside modifiers that can go on the untouched Photonic Cannon.
+ * The Phaser Cannon is modified, so it's charging: any card dropped anywhere on its slot charges it.
+ */
+export const LockAndChargeCards: Story = {
+    args: {
+        ...UI.args,
+        cards: [
+            { id: 1, type: 'powerCell' },
+            { id: 2, type: 'hotSwap' },
+            { id: 3, type: 'precisionFocus' },
+            { id: 4, type: 'acquireLock' },
+            { id: 5, type: 'alphaStrike' },
+            { id: 6, type: 'tractorBeam' },
+        ],
+        slots: [
+            {
+                id: 'slot1',
+                modified: true,
+                hasBeenFullyCharged: false,
+                charge: 2,
+                card: { id: 7, type: 'phaserCannon' },
+            },
+            {
+                id: 'slot2',
+                modified: false,
+                hasBeenFullyCharged: false,
+                charge: 0,
+                card: { id: 8, type: 'photonicCannon' },
+            },
+        ],
+        lockTargetId: 'target1',
+        lockLevel: 3,
+    },
+};
+
+/** A Tractor Beam active on the first target, draining its charge, with cards in hand to keep it up by dropping them on its meter. */
+export const ActiveTractorBeam: Story = {
+    args: {
+        ...UI.args,
+        cards: [
+            { id: 1, type: 'powerCell' },
+            { id: 2, type: 'phaserStrip' },
+            { id: 3, type: 'precisionFocus' },
+            { id: 4, type: 'photonTorpedo' },
+        ],
+        slots: [
+            {
+                id: 'slot1',
+                modified: false,
+                hasBeenFullyCharged: true,
+                charge: 5,
+                card: { id: 7, type: 'tractorBeam' },
+                activeTargetId: 'target1',
+                decay: {
+                    startTime: Date.now(),
+                    endTime: Date.now() + 1000,
+                },
+            },
+            {
+                id: 'slot2',
+                modified: false,
+                hasBeenFullyCharged: true,
+                charge: 8,
+                card: { id: 8, type: 'phaserCannon' },
+            },
+        ],
+        lockTargetId: 'target1',
+        lockLevel: 1,
+    },
+};
+
+/** Shot results over the target display: a quick volley of hits on a system, one that the shields absorbed, and a miss at another target, which is named. */
+export const ShotResults: Story = {
+    args: {
+        ...UI.args,
+        persistentShotResults: true,
+        shotResults: [
+            { id: 1, outcome: 'hit', targetId: 'target1', system: 'helm', count: 3, expiresAt: Infinity },
+            { id: 2, outcome: 'absorbed', targetId: 'target1', count: 1, expiresAt: Infinity },
+            { id: 3, outcome: 'miss', targetId: 'target2', count: 1, expiresAt: Infinity },
+        ],
+    },
+};
+
+/** The helm is flying an evasive pattern, which makes the weapons less accurate, and an Attack Run adds power: badges over the target's drawing, with the weapon slots staying put. */
+export const HelmHindersAccuracy: Story = {
+    args: {
+        ...ShotResults.args,
+        persistentShotResults: false,
+        shotResults: [],
+        helmAccuracy: -25,
+        helmAttackRunPower: 1,
+    },
+};
+
+/** The helm is holding steady facing the target, and shadowing it from within its rear arc, so its evasion is ignored. */
+export const HelmHelpsAccuracy: Story = {
+    args: {
+        ...ShotResults.args,
+        persistentShotResults: false,
+        shotResults: [],
+        helmAccuracy: 20,
+        helmEvasionIgnoredId: 'target1',
+    },
+};
+
+/** Every helm badge at once, which must fit over the target at phone width, clear of its sub-targets and Lock. */
+export const HelmEverything: Story = {
+    args: {
+        ...HelmHelpsAccuracy.args,
+        helmAttackRunPower: 1,
+        helmWorkedSideTargetId: 'target1',
+        helmWorkedSide: 'port',
+        helmWorkedSideAccuracy: 15,
     },
 };

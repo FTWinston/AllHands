@@ -2,7 +2,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { IRandom } from 'common-data/types/IRandom';
 import { AiShip } from 'src/state/AiShip';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
-import { shipSetup, setupGameRoom } from 'src/testUtils';
+import { shipSetup, setupGameRoom, TestRandom } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
 import { Commander, HULL_FOCUS_CHANCE, PREFER_BONUS } from './Commander';
 import { createBlackboard, resolveAiConfig } from './types';
@@ -16,21 +16,6 @@ function createWorld(random?: IRandom) {
         { id: 'raiders', relations: { player: RelationshipType.Hostile } },
     ], 'player');
     return state;
-}
-
-/** Deterministic IRandom: getFloat always returns 0 (bearing 0 -> wander point at +x). */
-function fixedRandom(): IRandom {
-    return {
-        getFloat: () => 0,
-        getBoolean: () => false,
-        getInt: () => 0,
-        pick: values => values[0],
-        insert: (array, value) => {
-            (array as unknown as unknown[]).push(value);
-        },
-        delete: values => (values as unknown as unknown[]).pop() as never,
-        shuffle: () => {},
-    };
 }
 
 /** IRandom that throws if any randomness is consumed — proves a code path is deterministic. */
@@ -48,6 +33,11 @@ function throwingRandom(): IRandom {
         delete: values => (values as unknown as unknown[]).pop() as never,
         shuffle: () => {},
     };
+}
+
+/** Draws the middle of every float range, so a wander bearing is 0 (the point is at +x) and there's no noise. */
+function middleRandom() {
+    return new TestRandom().floats((min, max) => (min + max) / 2);
 }
 
 function aiSetup(extra: Partial<Parameters<typeof resolveAiConfig>[0]> = {}) {
@@ -227,7 +217,7 @@ describe('Commander', () => {
     });
 
     it('wanders to a random point when search-and-destroy has no known hostiles', () => {
-        const state = createWorld(fixedRandom());
+        const state = createWorld(middleRandom());
         const ai = new AiShip(state, aiSetup());
         state.add(ai);
         ai.updateKnownObjects(0);
@@ -241,7 +231,7 @@ describe('Commander', () => {
     });
 
     it('keeps a stable wander destination across updates until it is reached', () => {
-        const state = createWorld(fixedRandom());
+        const state = createWorld(middleRandom());
         const ai = new AiShip(state, aiSetup());
         state.add(ai);
         ai.updateKnownObjects(0);
@@ -279,7 +269,7 @@ describe('Commander', () => {
     });
 
     it('clears lastKnownTargetPosition and starts patrol-wandering once the ship arrives there with no target reacquired', () => {
-        const state = createWorld(fixedRandom());
+        const state = createWorld(middleRandom());
         const ai = new AiShip(state, aiSetup());
         state.add(ai);
         const foe = new AiShip(state, { ...shipSetup('player', 3, 0), goal: { type: 'search-and-destroy' }, skill: 1 });

@@ -1,5 +1,5 @@
 import { defineCards } from 'common-data/content/SharedContent';
-import { keyPowerDuration, keyTurnedDuration } from 'content/sectors/sector1/quarantineGate/effects/quarantineGateEffects.shared';
+import { keyPowerDuration, keyPowerGain, keyTurnedDuration } from 'content/sectors/sector1/quarantineGate/effects/quarantineGateEffects.shared';
 
 export const cards = defineCards({
     // The quarantine gate's Shutdown Keys, one for each station, as every card belongs to one system. They're only ever handed out by the gate's keepers.
@@ -32,6 +32,6 @@ export const cards = defineCards({
         targetType: 'system',
         system: 'engineer',
         traits: ['priority'],
-        parameters: { cost: 1, powerGain: 1, duration: keyPowerDuration / 1000 },
+        parameters: { cost: 1, powerGain: keyPowerGain, duration: keyPowerDuration / 1000 },
     },
 });

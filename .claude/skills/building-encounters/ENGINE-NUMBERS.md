@@ -30,7 +30,7 @@ What a spec's numbers come to in the engine, how AI ships behave, and what each 
 
 - A system's baseline power is how many of its `reactorPower<System>` cards the reactor deck holds. The player ship has 3 everywhere. The most is 5.
 - **A card's cost is a level, not a price.** It can be played if its system's power is at least its cost, and playing it doesn't lower the power. "Costs more than the station normally has" means 4 or 5.
-- **A ship stops if its helm's power falls below the cost of the manoeuvre it's flying.** Speed doesn't otherwise change with power.
+- **A ship stops if its helm's power falls below the cost of the manoeuvre it's flying.** Each level of helm power above a manoeuvre's cost makes it 10% faster, at moving and turning. Card speeds are what a ship on 2 helm power flies them at, so the crew, on 3, flies a cost-1 card 10% faster than that.
 - `adjustPowerLevel` keeps an underlying value, so a boost and a cut can overlap and each come off cleanly.
 - **Aux Power is only ever on one system.** Playing it takes it off whichever system had it, so it can't get two systems over their usual power at once.
 - **Effects are taken off when an encounter ends, and on a full repair, each undoing what it did** as if it had worn off (`EngineerSystemTile.clearEffects`): nothing moves elsewhere, and a reactor breach doesn't go off. A reactor card damaged for good takes its level off again afterwards.

@@ -45,10 +45,10 @@
     position: absolute;
     bottom: 25em;
     right: 1em;
-    padding: 1em;
+    padding: 0.5em 0.25em;
     min-width: 3em;
+    min-height: 3em;
     box-sizing: border-box;
-    aspect-ratio: 1 / 1;
     transition: transform 0.2s ease-out, opacity 0.2s ease-out;
     transform: scale(1);
     opacity: 1;
@@ -67,13 +67,20 @@
     }
 }
 
-.activeManeuverIcon {
-    position: absolute;
-    top: 0;
-    bottom: 0.25em;
-    left: 0;
-    right: 0;
+/* All the button shows: small enough to leave it about as wide as the ones around it. */
+.activeManeuverEvasion {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.1em;
+    font-size: 0.9em;
+    font-family: monospace;
+    font-weight: bold;
+    line-height: 1;
+}
+
+.activeManeuverEvasionIcon {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
 }

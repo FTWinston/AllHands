@@ -28,10 +28,9 @@ describe('getShopCardTypes', () => {
         }
     });
 
-    it('excludes campaign, placeholder and choice option cards', () => {
+    it('excludes campaign and choice option cards', () => {
         const helm = getShopCardTypes('helm');
         expect(helm).not.toContain('warpAway');
-        expect(helm).not.toContain('exampleNoTarget');
         expect(helm).not.toContain('sweepLeft');
         expect(helm).toContain('sweep');
     });
@@ -100,8 +99,8 @@ describe('pickShopCardTypes', () => {
 
 describe('getShopCardPrice', () => {
     it('prices cards by rarity', () => {
-        expect(getShopCardPrice('smokeScreen')).toBe(shopCardPrices.common);
-        expect(getShopCardPrice('shunt')).toBe(shopCardPrices.rare);
+        expect(getShopCardPrice('trickleCharge')).toBe(shopCardPrices.common);
+        expect(getShopCardPrice('extremeMeasures')).toBe(shopCardPrices.rare);
         expect(shopCardPrices.common).toBeLessThan(shopCardPrices.uncommon);
         expect(shopCardPrices.uncommon).toBeLessThan(shopCardPrices.rare);
     });

@@ -1,3 +1,8 @@
+import {
+    annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
+    resonatingFeedbackDamage,
+} from 'common-data/features/cards/utils/weaponTraitStats';
+import { overloadingDrainPercent, phasingAbsorptionPercent } from 'common-data/features/ships/utils/shieldStats';
 import { DisplayableTrait } from './getTraitDisplayName';
 
 export const getTraitDescription = (trait: DisplayableTrait): string => {
@@ -15,35 +20,55 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'unstable':
             return 'Card shuffles back into the deck when played, instead of going on the end.';
         case 'rechargeable':
-            return 'Weapon can be topped up with one more card after being fully charged. Doing so removes this trait.';
+            return 'Weapon can go on being charged after being fully charged, any number of times, even while it\'s active.';
+        case 'energised':
+            return 'Weapon is fully charged as soon as it\'s loaded, so it can\'t be modified.';
         case 'priority':
             return 'Cannot be discarded otherwise used, except by playing it.';
         case 'unplayable':
             return 'This card cannot be played.';
+        case 'caught':
+            return 'Your ship is in a tractor beam. Manoeuvre with high power to break free.';
 
         // Weapon traits
         case 'energyWeapon':
             return 'A weapon that fires a beam or pulse of energy';
         case 'torpedoWeapon':
             return 'A weapon that fires a projectile';
-        case 'area':
-            return 'Damage nearby targets';
+        case 'blast':
+            return `Other ships within ${blastRadius} of the target, apart from the one firing, take ${blastDamagePercent}% of the damage.`;
         case 'cumbersome':
             return 'Needs to hold aim for 2 seconds';
         case 'draining':
-            return 'Adds a power draining effect on target system';
-        case 'dampening':
-            return 'Extra reduction to shield power';
-        case 'persistent':
-            return 'Adds a damage over time effect to target system';
-        case 'disabling':
-            return 'Adds an effect that prevents the target system from playing cards';
-        case 'penetrating':
-            return 'Partly bypasses shields';
+            return `The system hit loses ${drainingPowerLoss} power for a while.`;
+        case 'overloading':
+            return `Drains the target's shields by ${overloadingDrainPercent - 100}% more than usual.`;
+        case 'irradiating':
+            return `The system hit takes ${irradiationDamagePerTick} damage every few seconds for a while.`;
+        case 'hacking':
+            return 'The crew system hit can\'t play cards for a while.';
+        case 'phasing':
+            return `The target's shields absorb only ${phasingAbsorptionPercent}% of their usual share of the damage.`;
+        case 'jolting':
+            return `The ship hit is ${joltingAccuracyLoss}% less accurate for a moment.`;
+        case 'telemetry':
+            return 'Science sees the system hit, as a scan would show it.';
+        case 'scrambling':
+            return 'Shuffles the deck of the system hit.';
+        case 'glitching':
+            return 'Puts a Glitch card in the hand of the crew system hit. It can only be got rid of by playing it, which damages that system.';
+        case 'corrupting':
+            return `The next ${corruptingCardCount} cards the system hit would draw become unstable.`;
         case 'disrupting':
-            return 'Adds a disrupted card to target system hand. Card deals damage when played.';
-        case 'destabilizing':
-            return 'Adds an unstable effect to cards in the target system\'s hand.';
+            return `The system hit skips its next ${disruptingDrawsSkipped} card draws.`;
+        case 'resonating':
+            return `The system hit takes ${resonatingFeedbackDamage} damage each time it draws a card, for a while.`;
+        case 'annihilating':
+            return `The system hit takes ${annihilatingDamageIncrease}% more damage from everything, for a while.`;
+        case 'marking':
+            return `Shots aimed at the system hit are ${markingAccuracyIncrease}% more accurate, for a while.`;
+        case 'ensnaring':
+            return `The ship hit's manoeuvres are ${ensnaringSlowdown}% slower for a while, wherever the hit lands.`;
 
         // Deflector effects
         case 'Phased':

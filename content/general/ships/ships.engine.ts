@@ -28,7 +28,12 @@ export const designs = defineDesigns({
         tactical: { ...system(['lowYield', 'lowYield', 'photonTorpedo']), numSlots: 1 },
         fleeThreshold: 0.4,
     },
-    fighter: { name: 'Fighter', ...fighterTemplate },
+    fighter: {
+        name: 'Fighter',
+        ...fighterTemplate,
+        // A Plasma Torpedo rather than a Photon Torpedo: less damage, but it irradiates the system it hits.
+        tactical: { ...system(['plasmaTorpedo', 'lowYield', 'fullSpread']), numSlots: 1 },
+    },
     bulwark: {
         name: 'Heavy Cruiser',
         ...fighterTemplate,
@@ -39,7 +44,8 @@ export const designs = defineDesigns({
             'hullBare', 'hullShieldEmitter', 'hullBare', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter',
         ], 0),
         reactor: system(reactorCards(2, 'reactorPowerTactical', 'reactorPowerHull', 'reactorPowerEngineer'), 0),
-        tactical: { ...system(['photonTorpedo', 'lowYield', 'fullSpread', 'photonTorpedo', 'lowYield']), numSlots: 2 },
+        // A Tetryon Pulse marks a system for its torpedoes, and a Viral Torpedo hacks the crew system it hits.
+        tactical: { ...system(['photonTorpedo', 'tetryonPulse', 'fullSpread', 'viralTorpedo', 'lowYield']), numSlots: 2 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower']),
         fleeThreshold: 0,
     },
@@ -53,7 +59,8 @@ export const designs = defineDesigns({
             'hullShieldTuningTorpedo', 'hullBare', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter',
         ], 0),
         reactor: system(reactorCards(3, 'reactorPowerTactical', 'reactorPowerHull'), 0),
-        tactical: { ...system(['photonTorpedo', 'lowYield', 'fullSpread', 'photonTorpedo', 'lowYield', 'fullSpread']), numSlots: 3 },
+        // A Disruptor Cannon stops the system it hits drawing, and an Antiproton Beam leaves it taking more damage, for its torpedo to finish.
+        tactical: { ...system(['photonTorpedo', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'lowYield', 'fullSpread']), numSlots: 3 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower', 'distributePower']),
         fleeThreshold: 0,
     },

@@ -2,9 +2,10 @@ import { CardParametersBase } from 'common-data/features/cards/types/CardParamet
 import { CardRarity } from 'common-data/features/cards/types/CardRarity';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
-import { FC, Fragment, useCallback, useMemo, useState } from 'react';
+import { FC, Fragment, useCallback, useContext, useMemo, useState } from 'react';
 import { RestrictedHeightText } from '../../../components/RestrictedHeightText';
 import crewStyles from '../../../CrewColors.module.css';
+import { default as EvasionIcon } from '../../../icons/evasion.svg?react';
 import { classNames } from '../../../utils/classNames';
 import { CardTargetIcon } from '../assets/cardTargetTypes';
 import { UICardDefinition } from '../types/UICardDefinition';
@@ -18,6 +19,8 @@ type Props = UICardDefinition & {
     className?: string;
     slotted?: boolean;
     disabled?: boolean;
+    /** A card that can't be played just now, for a reason other than its cost: shown as normal, but with a glowing red outline. */
+    blocked?: boolean;
     highlighted?: boolean;
     sufficientPower?: boolean;
     modifiers?: CardParametersBase;
@@ -40,6 +43,7 @@ export const CardDisplay: FC<Props> = (props) => {
                 styles.card,
                 crewStyles[props.system],
                 props.disabled ? styles.disabled : undefined,
+                props.blocked && !props.disabled ? styles.blocked : undefined,
                 props.sufficientPower === false ? styles.insufficientPower : undefined,
                 props.highlighted ? styles.highlighted : undefined,
                 isDamaged ? styles.damaged : undefined,
@@ -52,6 +56,10 @@ export const CardDisplay: FC<Props> = (props) => {
 
                 {props.slotted ? null : <div className={styles.cost}><Parameter name="cost" /></div>}
 
+                {props.slotted || props.parameters['insightCost'] === undefined ? null : <InsightCost />}
+
+                {props.slotted || props.parameters['evasion'] === undefined ? null : <EvasionStat />}
+
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 
                 {props.slotted || !props.rarity || props.rarity === 'common' ? null : <RarityMarker rarity={props.rarity} />}
@@ -63,6 +71,45 @@ export const CardDisplay: FC<Props> = (props) => {
                 {traitDescriptions}
             </CardBase>
         </CardParametersContext.Provider>
+    );
+};
+
+/**
+ * The Insight a card spends when played, as well as its power cost, shown on the top border beside that cost.
+ * It's a lit pip like those of science's Insight meter, so the two read as the same thing.
+ */
+const InsightCost: FC = () => {
+    const { parameters, modifiers } = useContext(CardParametersContext);
+    const base = parameters?.['insightCost'];
+    const insightCost = (typeof base === 'number' ? base : 0) + (modifiers?.['insightCost'] ?? 0);
+
+    return (
+        <div className={styles.insightCost} role="img" aria-label={`Costs ${insightCost} Insight`} title={`Costs ${insightCost} Insight`}>
+            <Parameter name="insightCost" />
+        </div>
+    );
+};
+
+/** Reads a numeric card parameter, with any modifier on it, or undefined if the card doesn't have it. */
+function useParameterValue(name: string): number | undefined {
+    const { parameters, modifiers } = useContext(CardParametersContext);
+    const base = parameters?.[name];
+    return typeof base === 'number' ? base + (modifiers?.[name] ?? 0) : undefined;
+}
+
+/**
+ * The evasion of a maneuver, at the foot of the left of its picture: how much less likely an enemy's shots are to hit the ship while it's flown.
+ * It's shown even when it's 0, as that's what tells a card that doesn't dodge from one that does.
+ */
+const EvasionStat: FC = () => {
+    const evasion = useParameterValue('evasion') ?? 0;
+    const label = `Evasion ${evasion}`;
+
+    return (
+        <div className={styles.evasion} role="img" aria-label={label} title={label}>
+            <EvasionIcon className={styles.evasionIcon} aria-hidden="true" />
+            <Parameter name="evasion" />
+        </div>
     );
 };
 

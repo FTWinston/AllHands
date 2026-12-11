@@ -28,6 +28,30 @@
         0 0 1em color-mix(in oklch, var(--color-light) 22%, transparent);
 }
 
+/* A weapon that's active on its target (one that drains its charge once fired): its glow pulses for as long as it holds. */
+.active {
+    animation: activePulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes activePulse {
+    from {
+        box-shadow: inset 0 0 0.75em color-mix(in oklch, var(--color-light) 12%, transparent);
+    }
+
+    to {
+        box-shadow:
+            inset 0 0 1.75em color-mix(in oklch, var(--color-light) 30%, transparent),
+            0 0 1em color-mix(in oklch, var(--color-light) 30%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .active {
+        animation: none;
+        box-shadow: inset 0 0 1.75em color-mix(in oklch, var(--color-light) 22%, transparent);
+    }
+}
+
 .body {
     display: flex;
     gap: 0.375em;
@@ -61,6 +85,10 @@
 .actualCard:focus {
     /* Shift by the slot's border and padding (0.594em of the slot, i.e. 0.89em at this card's 0.667em font size), so the zoomed card lines up with the slot's outer edge. */
     transform: translate(-0.89em, -0.89em) scale(1.5);
+}
+
+/* The zoomed card goes over the rest of the slot, and the slot beside it: its wrapper is what's positioned, so that's what's raised, above the eject button (which is positioned too). */
+.cardWrapper:focus-within {
     z-index: 10;
 }
 
@@ -100,6 +128,19 @@
     --drop-outline-width: 0.167em;
 }
 
+/* While a weapon is charging, the whole slot takes cards as charge (see `WeaponSlot`), but it's the meter that's outlined, as that's where they go. */
+.chargeArea.chargeArea.chargeArea {
+    outline: none;
+}
+
+.couldCharge .chargeTarget {
+    outline: solid var(--primary-mid) var(--drop-outline-width);
+}
+
+.willCharge .chargeTarget {
+    outline: solid var(--grey-lightest) var(--drop-outline-width);
+}
+
 .progress {
     /* Unlit cells are just outlined, so the lit ones stand out. */
     --energy-dark: transparent;
@@ -130,6 +171,8 @@
 }
 
 .status {
+    /* The card and meter decide how wide the slot is; a long hint is cut short rather than widening it, which would push the other slot off a phone screen. */
+    contain: inline-size;
     flex-grow: 1;
     display: flex;
     align-items: center;
@@ -178,6 +221,10 @@ As wide as the charge meter, and lined up beneath it: the body's padding is 0.12
 
 .statusCharging {
     --status-color: var(--energy-light);
+}
+
+.statusActive {
+    --status-color: var(--color-light);
 }
 
 .statusTitle {

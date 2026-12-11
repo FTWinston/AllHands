@@ -4,7 +4,8 @@ import { WeaponEffect, projectileFlightTime } from 'common-data/features/space/t
 import { IRandom } from 'common-data/types/IRandom';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
-import { seededRandom, setupGameRoom, shipSetup } from 'engine/testUtils';
+import { CardState } from 'engine/state/CardState';
+import { seededRandom, setupGameRoom, shipSetup, TestRandom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import type { EngineWeaponSlotCardDefinition } from 'engine/cards/EngineCardDefinition';
 
@@ -23,8 +24,8 @@ function createFight(random?: IRandom) {
     const target = new AiShip(state, {
         ...setup,
         hull: { ...setup.hull, cards: Array(10).fill('hullBare') },
-        helm: { ...setup.helm, cards: Array(10).fill('exampleNoTarget') },
-        tactical: { ...setup.tactical, cards: Array(10).fill('exampleNoTarget') },
+        helm: { ...setup.helm, cards: Array(10).fill('patternAlpha') },
+        tactical: { ...setup.tactical, cards: Array(10).fill('holdFire') },
     });
     state.add(ship);
     state.add(target);
@@ -80,6 +81,20 @@ describe('firing weapons', () => {
         expect(effects.map(effect => effect.type)).toContain('impact');
     });
 
+    it('tells clients which system an aimed or unaimed hit landed on', () => {
+        const { state, effects, fire } = createFight();
+
+        fire('phaserCannon', 100, 'tactical');
+        vi.spyOn(state.random, 'pick').mockReturnValueOnce('helm');
+        fire('phaserCannon', 100);
+
+        const impacts = effects.filter(effect => effect.type === 'impact');
+        expect(impacts).toEqual([
+            expect.objectContaining({ system: 'tactical' }),
+            expect.objectContaining({ system: 'helm' }),
+        ]);
+    });
+
     it('does no damage when a projectile arrives at a target that has gone', () => {
         const { target, effects, damage, fire, landProjectile } = createFight();
 
@@ -89,6 +104,22 @@ describe('firing weapons', () => {
 
         expect(damage).not.toHaveBeenCalled();
         expect(effects.map(effect => effect.type)).toEqual(['shot', 'explosion']);
+    });
+
+    it('hits as often as its accuracy says, without taking the evasion of a maneuvering target off again', () => {
+        const { state, target, fire } = createFight();
+        target.startEncounter();
+        target.helmState.adjustPowerLevel(5);
+        const pattern = new CardState(target.getCardId(), 'patternAlpha');
+        target.helmState.addCardToHand(pattern);
+        expect(target.helmState.playCard(pattern.id, 'patternAlpha', 'no-target', '')).not.toBeNull();
+        expect(target.helmState.evasion).toBeGreaterThan(0);
+        const roll = vi.spyOn(state.random, 'getBoolean');
+
+        // The accuracy tactical fires with already allows for the target's evasion.
+        fire('phaserCannon', 70);
+
+        expect(roll).toHaveBeenCalledWith(0.7);
     });
 
     it('never lands a shot that missed, and says that it missed', () => {
@@ -116,8 +147,8 @@ describe('firing weapons', () => {
     });
 
     it('leaves an unaimed shot to land on a system picked at random', () => {
-        const { state, target, fire } = createFight();
-        const pick = vi.spyOn(state.random, 'pick').mockReturnValueOnce('helm');
+        const { state, target, fire } = createFight(new TestRandom().picking<ShipSystem>(system => system === 'helm'));
+        const pick = vi.spyOn(state.random, 'pick');
 
         fire('phaserCannon', 100);
 

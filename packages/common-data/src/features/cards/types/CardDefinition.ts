@@ -12,6 +12,10 @@ interface CommonCardDefinition {
     traits?: CardTrait[];
     /** How seldom shops offer this card, and how much it costs there. Common when not given. */
     rarity?: CardRarity;
+    /** Whether only an encounter ever deals this card (see `Encounter.keepInHand`), as it's only any use there, so shops never offer it. */
+    encounterOnly?: boolean;
+    /** Whether only enemy ships ever carry this card (in their ship designs' decks), so the crew is never given it, and shops never offer it. */
+    enemyOnly?: boolean;
 }
 
 export type NoTargetCardDefinition = CommonCardDefinition & {
@@ -26,8 +30,10 @@ export type ChoiceCardDefinition<TCardKey extends string = CardType> = CommonCar
 export type WeaponSlotTargetCardDefinition = CommonCardDefinition & {
     targetType: 'weapon-slot';
     parameters: CardParameters & {
-        chargePerUse: number;
+        /** How much charge it takes to load it. */
         totalCharge: number;
+        /** How much of its charge each shot uses: a full load gives it as many shots as that fits into its total charge, and any left over is spare (see `getShotsLeft`). */
+        chargePerShot: number;
         maxRange: number;
         firingArc: number;
         damage: number;
@@ -37,6 +43,11 @@ export type WeaponSlotTargetCardDefinition = CommonCardDefinition & {
 export type WeaponTargetCardDefinition = CommonCardDefinition & {
     targetType: 'weapon';
     requiredWeaponTrait?: CardTrait;
+    /**
+     * Whether the card can only be spent on a weapon's charge meter, rather than played on the weapon as its modifier.
+     * Such a card can do more than add its charge as it's spent (see its engine definition's `charged`).
+     */
+    chargeOnly?: boolean;
 };
 
 export type EnemyTargetCardDefinition = CommonCardDefinition & {
@@ -66,6 +77,15 @@ export type SystemTargetCardDefinition = CommonCardDefinition & {
     targetType: 'system';
 };
 
+/** Which other ships a ship-targeted card can be played on, by how the playing ship's faction regards theirs. */
+export type ShipTargetRelationship = 'hostile' | 'friendly' | 'any';
+
+export type ShipTargetCardDefinition = CommonCardDefinition & {
+    targetType: 'ship';
+    /** Which other ships this card can be played on. Any other ship when not given. */
+    targetRelationship?: ShipTargetRelationship;
+};
+
 export enum CardMotionSegmentFacing {
     /** Keep the current angle, don't change facing */
     Current,
@@ -76,6 +96,64 @@ export enum CardMotionSegmentFacing {
     /** Face towards the final destination */
     FinalVector,
 }
+
+/** Which way a ship turns: left is anticlockwise (an increasing angle), right is clockwise. */
+export type TurnDirection = 'left' | 'right';
+
+/**
+ * The route a location card flies, when it isn't a straight line. All distances are in world units.
+ * See `calculateMotionPath` for how each is flown.
+ */
+export type CardMotionPath
+    = | {
+        shape: 'zigZag';
+        /** The distance along the line to the target covered by each leg, so longer moves get more legs, not wider ones. */
+        legLength: number;
+        /** How far the ship swings out to each side of the line. */
+        width: number;
+    }
+    | {
+        shape: 'sweep';
+        /** Left curves anticlockwise (the path bulges out to the right of the line to the target), right clockwise. */
+        turn: TurnDirection;
+        /** How far to the bulging side of the line to the target the ship is facing when it sets off, in radians. */
+        startOffset: number;
+        /** How far the ship turns during the sweep, in radians. */
+        turnAngle: number;
+        /** What fraction of the route the turn takes: the rest is a straight final leg. */
+        turnFraction: number;
+        /** If given, the fraction of the route at the end over which the ship swings round, without changing the route, to finish facing the closest hostile ship (as it is when the maneuver starts), if there is one. */
+        faceHostileFraction?: number;
+    }
+    | {
+        /** Flies straight on the way the ship is facing, without turning first, then turns hard onto the target and flies straight to it. */
+        shape: 'sharpTurn';
+        /** How far the ship flies straight on before it turns. */
+        lead: number;
+        /** How tight the turn is: the radius of the curve it flies. */
+        radius: number;
+    }
+    | {
+        /** Flies at the closest hostile ship, swings round its far side, and flies out to the target. */
+        shape: 'slingshot';
+        /** How close to the hostile ship it swings round. */
+        radius: number;
+    }
+    | {
+        /** Moves straight, turning side-on towards the closest hostile ship half way along, then straightening up to face the way it's going. */
+        shape: 'broadside';
+    }
+    | {
+        /**
+         * Gets under way the way the ship is facing, without turning on the spot first: slowly at first, coming round onto the target as it goes,
+         * speeding up as it does, then flying straight to it. Turns at the card's rotation speed, and gets up to the card's speed once it's on course.
+         */
+        shape: 'getUnderway';
+        /** How fast it sets off (and comes round, when the target is well off to the side or behind), as a fraction of the card's speed. */
+        startSpeed: number;
+        /** How long it takes to speed up from that to the card's full speed, in seconds. */
+        accelerationTime: number;
+    };
 
 export type LocationTargetCardDefinition = CommonCardDefinition & {
     targetType: 'location';
@@ -99,10 +177,19 @@ export type LocationTargetCardDefinition = CommonCardDefinition & {
     baseSpeed: number;
     baseRotationSpeed: number;
     /**
-     * Explicit lateral offsets at intermediate points, scaled by total distance.
-     * Positive values offset to the right of the movement direction, negative to the left.
+     * Which way to turn, both when rotating to startFacing before moving and for any turning during the movement.
+     * The shortest way round if not given, which is ambiguous for a turn of about 180 degrees: give it where that matters.
      */
-    perpendicularPositionOffsets?: number[];
+    turnDirection?: TurnDirection;
+    /** The route to fly, if it isn't a straight line to the target. Shapes that set the ship's facing themselves ignore startFacing and endFacing. */
+    path?: CardMotionPath;
+    /**
+     * How much of the turn the ship makes before it moves (towards startFacing, or the way a path sets off) it can leave to do while moving, in radians.
+     * The rest it turns on the spot first. If not given, it does all of that turn on the spot.
+     */
+    turnWhileMoving?: number;
+    /** How far to either side of the way the ship is facing the target can be, in radians. Anywhere, if not given. */
+    maxBearing?: number;
     minDistance?: number;
     maxDistance?: number;
 
@@ -119,4 +206,5 @@ export type CardDefinition<TCardKey extends string = CardType> = NoTargetCardDef
     | EnemyTargetCardDefinition
     | ScanTargetCardDefinition
     | SystemTargetCardDefinition
-    | LocationTargetCardDefinition;
+    | LocationTargetCardDefinition
+    | ShipTargetCardDefinition;

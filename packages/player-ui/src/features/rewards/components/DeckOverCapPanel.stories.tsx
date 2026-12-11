@@ -11,12 +11,12 @@ const deck: Snapshot<CardInstance>[] = [
     { id: 4, type: 'photonTorpedo' },
     { id: 5, type: 'efficiency' },
     { id: 6, type: 'highYield' },
-    { id: 7, type: 'subCritical' },
-    { id: 8, type: 'rapidFire' },
+    { id: 7, type: 'powerCell' },
+    { id: 8, type: 'acquireLock' },
     { id: 9, type: 'lowYield' },
     { id: 10, type: 'extendedRange' },
     { id: 11, type: 'fullSpread' },
-    { id: 12, type: 'weaponOvercharge' },
+    { id: 12, type: 'siegeLance' },
     // Just gained.
     { id: 601, type: 'quantumTorpedo' },
 ];
@@ -40,7 +40,7 @@ export const SellOne: Story = {
         await expect(canvas.getByText(/Your deck holds 12 cards. Sell one of these/)).toBeInTheDocument();
         await expect(within(canvas.getByRole('list', { name: 'Deck cards' })).getAllByRole('listitem')).toHaveLength(13);
 
-        await userEvent.click(canvas.getByText('Overcharge'));
+        await userEvent.click(canvas.getByText('Siege Lance'));
         await userEvent.click(canvas.getByRole('button', { name: 'Sell for 10' }));
         await expect(args.sellDeckCard).toHaveBeenCalledWith(12);
     },

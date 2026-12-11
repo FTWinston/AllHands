@@ -1,7 +1,7 @@
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { PlayerShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { IRandom } from 'common-data/types/IRandom';
-import { seededRandom, setupGameRoom, shipSetup } from 'src/testUtils';
+import { seededRandom, setupGameRoom, shipSetup, TestRandom } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
 import { AiShip } from '../AiShip';
 import { CardState } from '../CardState';
@@ -121,20 +121,20 @@ describe('SystemState addDeckCard', () => {
     it('adds the card to the bottom of the deck, raising health and max health', () => {
         const { ship, system } = createDeck();
 
-        system.addDeckCard(new CardState(ship.getCardId(), 'rapidFire'));
+        system.addDeckCard(new CardState(ship.getCardId(), 'fullSpread'));
 
-        expect(deckTypes(system.deck)).toEqual([...cards, 'rapidFire']);
+        expect(deckTypes(system.deck)).toEqual([...cards, 'fullSpread']);
         expect(system.maxHealth).toBe(6);
         expect(system.health).toBe(6);
 
         ship.cleanupAfterEncounter();
-        expect(deckTypes(system.deck)).toEqual([...cards, 'rapidFire']);
+        expect(deckTypes(system.deck)).toEqual([...cards, 'fullSpread']);
     });
 
     it('does not add expendable cards to the pool', () => {
         const { ship, system } = createDeck();
 
-        system.addDeckCard(CardState.createExpendable('rapidFire', ship.getCardId()));
+        system.addDeckCard(CardState.createExpendable('fullSpread', ship.getCardId()));
 
         expect(system.deck.length).toBe(6);
         expect(system.maxHealth).toBe(5);
@@ -191,6 +191,37 @@ describe('SystemState between encounters', () => {
     });
 });
 
+describe('The engineer\'s tile for a system', () => {
+    function tileCounts(ship: PlayerShip) {
+        const tile = ship.engineerState.systems.find(tile => tile.system === 'tactical')!;
+        const { health, maxHealth, stabilised, damaged, critical } = tile;
+        return { health, maxHealth, stabilised, damaged, critical };
+    }
+
+    it('counts the system\'s stabilised, damaged and critically damaged cards as they change', () => {
+        const { ship, system } = createDeck();
+        expect(tileCounts(ship)).toEqual({ health: 5, maxHealth: 5, stabilised: 0, damaged: 0, critical: 0 });
+
+        system.adjustHealth(-2);
+        expect(tileCounts(ship)).toEqual({ health: 3, maxHealth: 5, stabilised: 0, damaged: 2, critical: 0 });
+
+        // Damaged cards are stabilised between encounters.
+        ship.cleanupAfterEncounter();
+        expect(tileCounts(ship)).toEqual({ health: 5, maxHealth: 5, stabilised: 2, damaged: 0, critical: 0 });
+
+        // Once every card is damaged, the stabilised ones are critically damaged, and the others can be repaired.
+        system.adjustHealth(-5);
+        expect(tileCounts(ship)).toEqual({ health: 0, maxHealth: 5, stabilised: 0, damaged: 3, critical: 2 });
+
+        // Repairing a damaged card stabilises it.
+        system.adjustHealth(1);
+        expect(tileCounts(ship)).toEqual({ health: 1, maxHealth: 5, stabilised: 1, damaged: 2, critical: 2 });
+
+        system.fullyRepair();
+        expect(tileCounts(ship)).toEqual({ health: 5, maxHealth: 5, stabilised: 0, damaged: 0, critical: 0 });
+    });
+});
+
 describe('SystemState damage', () => {
     function damageOrder(random: IRandom) {
         const { system } = createDeck(random);
@@ -203,7 +234,7 @@ describe('SystemState damage', () => {
     }
 
     it('damages cards in an order the game\'s random picks, not the order they\'re listed and drawn in', () => {
-        const reversing = Object.assign(seededRandom(1), { shuffle: (items: unknown[]) => items.reverse() });
+        const reversing = new TestRandom().shuffling(items => items.reverse());
 
         expect(damageOrder(reversing)).toEqual([...cards].reverse());
     });

@@ -57,7 +57,7 @@ export const PartlyCharged: Story = {
     args: {
         id: 'slot2',
         hasBeenFullyCharged: false,
-        charge: 6,
+        charge: 3,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -70,7 +70,7 @@ export const Modified: Story = {
         id: 'slot2',
         modified: true,
         hasBeenFullyCharged: false,
-        charge: 6,
+        charge: 3,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -82,13 +82,13 @@ export const ModifiedWithExtraTraits: Story = {
     args: {
         id: 'slot2',
         modified: true,
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
             extraTraits: {
-                dampening: ExtraTraitType.RemoveOnPlay,
-                disabling: ExtraTraitType.RemoveOnPlay,
+                overloading: ExtraTraitType.RemoveOnPlay,
+                hacking: ExtraTraitType.RemoveOnPlay,
             },
         },
         decay,
@@ -98,7 +98,7 @@ export const ModifiedWithExtraTraits: Story = {
 export const Charged: Story = {
     args: {
         id: 'slot2',
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -122,10 +122,23 @@ export const Rechargeable: Story = {
     },
 };
 
+/** A Phaser Cannon (2 charge per shot) that has lost a point of charge since it was loaded: its meter shows 3 shots, and a point to spare. */
+export const SpareCharge: Story = {
+    args: {
+        id: 'slot2',
+        charge: 7,
+        card: {
+            id: 5,
+            type: 'phaserCannon',
+        },
+        decay,
+    },
+};
+
 export const CantFire: Story = {
     args: {
         id: 'slot2',
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -136,5 +149,69 @@ export const CantFire: Story = {
             relativeBearing: 0,
             targetAspect: 0,
         },
+    },
+};
+
+/** An energised weapon, just loaded: already fully charged, and unable to take a modifier. */
+export const Energised: Story = {
+    args: {
+        id: 'slot2',
+        charge: 8,
+        card: {
+            id: 5,
+            type: 'tractorBeam',
+        },
+        decay,
+    },
+};
+
+/** A Tractor Beam that has been fired, active on its target: its charge drains a point a second, and as it's rechargeable, cards can still be dropped on its meter. */
+export const Active: Story = {
+    args: {
+        id: 'slot2',
+        charge: 5,
+        card: {
+            id: 5,
+            type: 'tractorBeam',
+        },
+        activeTargetId: 'target1',
+        decay: {
+            startTime: Date.now(),
+            endTime: Date.now() + 1000,
+        },
+    },
+};
+
+/** A cumbersome weapon that's in position, but hasn't held its aim for long enough to fire yet. */
+export const Aiming: Story = {
+    args: {
+        id: 'slot2',
+        charge: 10,
+        card: {
+            id: 5,
+            type: 'siegeLance',
+        },
+        decay,
+        targetId: 'target1',
+        aimStartTimes: {},
+        firingSolution: {
+            range: 5,
+            relativeBearing: 0,
+            targetAspect: 0,
+        },
+    },
+};
+
+/** Weapons that can't fire, as the Hold Fire card says. */
+export const HoldingFire: Story = {
+    args: {
+        id: 'slot2',
+        charge: 6,
+        card: {
+            id: 5,
+            type: 'phaserStrip',
+        },
+        decay,
+        holdingFire: true,
     },
 };
