@@ -50,21 +50,23 @@ describe('SystemState power', () => {
         expect(ship.tacticalState.powerLevel).toBe(3);
     });
 
-    it('stays a level down for each of its reactor cards that is damaged for good, and comes back for those that are repaired', () => {
+    it('comes back for each of its reactor cards once the encounter ends, whether they were damaged or critically damaged', () => {
         const { ship } = createShip();
         const helmCards = [...ship.reactorState.deck].filter(card => card.type === 'reactorPowerHelm');
         const critical = helmCards[0];
         critical.addTrait('stabilised', ExtraTraitType.Normal);
-        // Damage the stabilised one and another: it's damaged for good, and the other can be repaired.
+        // Damage the stabilised one and the rest: it's critically damaged, and the others can be repaired.
         ship.reactorState.adjustHealth(-ship.reactorState.health);
         expect(critical.hasTrait('critical')).toBe(true);
         expect(ship.helmState.powerLevel).toBe(0);
 
         ship.cleanupAfterEncounter();
 
-        expect(ship.helmState.powerLevel).toBe(2);
+        expect(critical.hasTrait('critical')).toBe(false);
+        expect(critical.hasTrait('stabilised')).toBe(true);
+        expect(ship.helmState.powerLevel).toBe(3);
         expect(ship.hullState.powerLevel).toBe(3);
-        expect(ship.engineerState.systems.find(tile => tile.system === 'helm')!.getEffectLevel('reducedPower')).toBe(1);
+        expect(ship.engineerState.systems.find(tile => tile.system === 'helm')!.hasEffect('reducedPower')).toBe(false);
     });
 
     it('goes back to what the reactor gives it after a full repair, which clears every effect', () => {

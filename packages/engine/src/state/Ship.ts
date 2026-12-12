@@ -9,7 +9,6 @@ import { ShipInfo, ShipSetupInfo } from 'common-data/features/space/types/GameOb
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distanceSq } from 'common-data/features/space/utils/vectors';
 import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
-import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { GameObject } from './GameObject';
 import { MobileObject } from './MobileObject';
@@ -380,13 +379,6 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
         for (const system of this.systems.values()) {
             system.cleanupAfterEncounter();
-        }
-
-        // Clearing the effects gave back the power that a reactor card damaged for good took from its system. It's still damaged, so it takes that again.
-        for (const card of this.reactorState.deck) {
-            if (card.hasTrait('critical')) {
-                getCardDefinition(card.type).damaged?.(this.world, this, card);
-            }
         }
     }
 

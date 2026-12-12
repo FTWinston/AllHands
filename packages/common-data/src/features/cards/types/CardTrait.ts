@@ -29,8 +29,8 @@ export type WeaponTrait
  * Traits that can be assigned to cards, giving them unique behavior.
  * Includes all @see WeaponTrait values, plus:
  * - damaged: Card cannot be used.
- * - stabilised: Card functionality has been restored after being damaged.
- * - critical: Card cannot be used and cannot be stabilised.
+ * - stabilised: Card functionality has been restored after being damaged. Damaging it again makes it critical. Only a station removes this.
+ * - critical: Card cannot be used, and cannot be repaired during the encounter. It's stabilised once the encounter is over.
  * - primary: Card returns to hand when played, or when it's used up from a slot, rather than going to the deck.
  *   Not if another primary card of the same type is already in the hand, though: then it goes to the deck as normal.
  *   An encounter can deal one that's also expendable, to keep it in a crew member's hand for as long as the encounter lasts.

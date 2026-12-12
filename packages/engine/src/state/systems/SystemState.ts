@@ -455,7 +455,14 @@ export abstract class SystemState extends Schema implements SystemInfo {
             this.markCardUnslotted(card);
         }
 
-        // Damaged cards are stabilised between encounters, as if they were repaired. Critically damaged cards stay that way.
+        // Damaged and critically damaged cards are all stabilised between encounters, as if they were repaired, so every encounter starts with a working deck.
+        // Only a station repairs stabilised cards fully.
+        for (const card of this.cardPool) {
+            if (card.hasTrait('critical')) {
+                card.removeTrait('critical');
+                this.repairQueue.push(card);
+            }
+        }
         this.repairCards(this.repairQueue.length);
 
         // Restore the deck from the card pool. Clear down modifiers, but don't clean up extra card traits.

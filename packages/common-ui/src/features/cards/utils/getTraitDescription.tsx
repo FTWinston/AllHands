@@ -5,9 +5,9 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'damaged':
             return 'Card cannot be used.';
         case 'stabilised':
-            return 'Card functionality has been restored, but additional damage will make it critically damaged.';
+            return 'Card works again, but damaging it again makes it critically damaged. A station repairs it fully.';
         case 'critical':
-            return 'Card cannot be used and cannot be stabilised.';
+            return 'Card cannot be used, and cannot be repaired until this encounter is over, when it is stabilised.';
         case 'primary':
             return 'Card returns to hand when played, unless another copy of it is already there.';
         case 'expendable':
