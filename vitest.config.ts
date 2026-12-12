@@ -13,7 +13,7 @@ export default defineConfig({
                 test: {
                     name: 'unit',
                     include: ['packages/*/src/**/*.test.{js,ts,jsx,tsx}', 'content/**/*.test.{ts,tsx}'],
-                    exclude: ['**/*.data.test.ts', '**/*.balance.test.ts'],
+                    exclude: ['**/*.data.test.ts', '**/*.balance.test.ts', '**/*.audio.test.ts'],
                     setupFiles: ['vitest.setup.ts'],
                     environment: 'node',
                     // Colyseus calls process.send(), which breaks vitest's child-process (forks) pool.
@@ -29,6 +29,21 @@ export default defineConfig({
                     setupFiles: ['vitest.setup.ts'],
                     environment: 'node',
                     pool: 'threads',
+                },
+            },
+            {
+                // Renders the music offline in a real browser to check how loud each layer is. Slow, and fails whenever the music's sound changes, so isn't run on CI.
+                ...viteConfig,
+                test: {
+                    name: 'music-balance',
+                    include: ['packages/*/src/**/*.audio.test.ts'],
+                    testTimeout: 180000,
+                    browser: {
+                        enabled: true,
+                        headless: true,
+                        instances: [{ browser: 'chromium' }],
+                        provider: playwright(),
+                    },
                 },
             },
             {

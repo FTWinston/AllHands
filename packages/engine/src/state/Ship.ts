@@ -212,7 +212,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
             : damage);
 
         // Before applying the damage, as that could destroy the ship.
-        this.wasHit({ damage: remainingAmount });
+        this.wasHit({ damage: remainingAmount, system: damage.targetSystem });
         this.hitReceived.triggerListeners({ damage, passedThrough: remainingAmount });
 
         let targetSystemDamage: number;

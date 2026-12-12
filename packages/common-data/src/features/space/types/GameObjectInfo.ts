@@ -56,6 +56,9 @@ export interface SystemInfo {
     maxHealth: number;
 }
 
+/** Every system's power and health, without its cards (see `PlayerShipInfo.systemSummaries`). */
+export type SystemSummariesInfo = Record<ShipSystem, SystemInfo>;
+
 export interface CrewSystemInfo extends SystemInfo {
     hand: IArray<CardInstance>;
     deck: IArray<CardInstance>;
@@ -253,6 +256,12 @@ export interface PlayerShipInfo extends ShipInfo {
 
     /** What's coming in over comms that the crew has to deal with. Only synced to the ship's game client and tactical. */
     comms: CommsInfo;
+    
+    /**
+     * The power and health of all six systems, kept up to date as they change, e.g. for the music to follow.
+     * Only synced to the ship's game client, which isn't sent the helm, engineer or reactor systems themselves.
+     */
+    systemSummaries: SystemSummariesInfo;
 
     /** Cards salvaged after a successful fight, one for each of three crew members, until one is taken or they're scrapped. Synced to the ship's game client and crew. */
     salvage: IArray<SalvageCardInfo>;

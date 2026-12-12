@@ -1,5 +1,6 @@
 import { toggleSoundEnabled, useSoundEnabled } from 'common-ui/features/sound/soundSettings';
 import { FC } from 'react';
+import { cycleMusicVolume, maxMusicVolume, useMusicVolume } from '../../music/musicSettings';
 import { toggleCombatLabels, toggleShakeAndFlashes, useCombatLabels, useShakeAndFlashes } from '../../viewscreen/utils/combatEffectSettings';
 import { Menu } from './Menu';
 import { MenuItem } from './MenuItem';
@@ -10,6 +11,7 @@ type Props = {
 
 export const SettingsMenu: FC<Props> = (props) => {
     const soundEnabled = useSoundEnabled();
+    const musicVolume = useMusicVolume();
     const combatLabels = useCombatLabels();
     const shakeAndFlashes = useShakeAndFlashes();
 
@@ -23,22 +25,29 @@ export const SettingsMenu: FC<Props> = (props) => {
             />
 
             <MenuItem
+                text="Music"
+                value={{ text: musicVolume ? `${musicVolume}/${maxMusicVolume}` : 'Off', on: musicVolume > 0 }}
+                number={2}
+                onClick={cycleMusicVolume}
+            />
+
+            <MenuItem
                 text="Combat labels"
                 toggledOn={combatLabels}
-                number={2}
+                number={3}
                 onClick={toggleCombatLabels}
             />
 
             <MenuItem
                 text="Shake and flashes"
                 toggledOn={shakeAndFlashes}
-                number={3}
+                number={4}
                 onClick={toggleShakeAndFlashes}
             />
 
             <MenuItem
                 text="Go back"
-                number={4}
+                number={5}
                 onClick={props.back}
             />
         </Menu>

@@ -445,6 +445,8 @@ export const lastShuttleOutDefinition: EncounterDefinition = {
     name: 'Last Shuttle Out',
     kind: 'combat',
     objective: { type: 'protect', subject: 'the shuttles' },
+    // The last shuttle launches after 220 seconds, then has its lane to cross.
+    expectedDurationMs: 240_000,
     defaultEnvironment: 'asteroidField',
     request: {
         from: station,

@@ -1,6 +1,7 @@
 import { UntargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { PlayerShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
-import { shipSetup, setupGameRoom } from 'src/testUtils';
+import { shipSetup, setupGameRoom, startCampaign } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
 import { CardState } from './CardState';
 import { CrewState } from './CrewState';
@@ -33,7 +34,15 @@ describe('PlayerShip hits', () => {
 
         ship.damage({ amount: 3, traits: [], targetSystem: 'tactical' });
 
-        expect(sendShipHit).toHaveBeenCalledExactlyOnceWith({ damage: 3 });
+        expect(sendShipHit).toHaveBeenCalledExactlyOnceWith({ damage: 3, system: 'tactical' });
+    });
+
+    it('tells the crew which system an unaimed hit landed on', () => {
+        const { ship, sendShipHit } = createShipWithCrew();
+
+        ship.damage({ amount: 1, traits: [] });
+
+        expect(sendShipHit).toHaveBeenCalledExactlyOnceWith({ damage: 1, system: expect.toBeOneOf(shipSystems) });
     });
 
     it('syncs the damage taken as system health', () => {
@@ -44,6 +53,99 @@ describe('PlayerShip hits', () => {
         // 60% of 3, rounded up, goes to the targeted system, and the rest to the hull.
         expect(ship.tacticalState.health).toBe(ship.tacticalState.maxHealth - 2);
         expect(ship.hullState.health).toBe(ship.hullState.maxHealth - 1);
+    });
+});
+
+describe('PlayerShip system summaries', () => {
+    it('start with every system\'s power and health, the reactor included', () => {
+        const { ship } = createShipWithCrew();
+
+        for (const system of shipSystems) {
+            const { powerLevel, health, maxHealth } = ship.getSystem(system);
+            expect(ship.systemSummaries[system]).toEqual(expect.objectContaining({ powerLevel, health, maxHealth }));
+        }
+        expect(ship.systemSummaries.hull.maxHealth).toBe(8);
+    });
+
+    it('follow changes in power', () => {
+        const { ship } = createShipWithCrew();
+        const powerLevel = ship.helmState.powerLevel;
+
+        ship.helmState.adjustPowerLevel(1);
+        ship.reactorState.adjustPowerLevel(2);
+
+        expect(ship.systemSummaries.helm.powerLevel).toBe(powerLevel + 1);
+        expect(ship.systemSummaries.reactor.powerLevel).toBe(ship.reactorState.powerLevel);
+    });
+
+    it('follow damage and repairs', () => {
+        const { ship } = createShipWithCrew();
+
+        ship.damage({ amount: 3, traits: [], targetSystem: 'tactical' });
+
+        expect(ship.systemSummaries.tactical.health).toBe(ship.tacticalState.maxHealth - 2);
+        expect(ship.systemSummaries.hull.health).toBe(ship.hullState.maxHealth - 1);
+
+        ship.fullyRepair();
+
+        expect(ship.systemSummaries.tactical.health).toBe(ship.tacticalState.maxHealth);
+    });
+
+    it('follow cards joining or leaving a deck, which changes max health', () => {
+        const { ship } = createShipWithCrew();
+        const maxHealth = ship.engineerState.maxHealth;
+
+        const card = new CardState(ship.getCardId(), 'purge');
+        ship.engineerState.addDeckCard(card);
+
+        expect(ship.systemSummaries.engineer).toEqual(expect.objectContaining({ health: maxHealth + 1, maxHealth: maxHealth + 1 }));
+
+        ship.engineerState.removeDeckCard(card.id);
+
+        expect(ship.systemSummaries.engineer.maxHealth).toBe(maxHealth);
+    });
+});
+
+describe('PlayerShip card plays', () => {
+    function createShipInCampaign() {
+        const state = rooms.createState();
+        const { campaign, ships: [ship] } = startCampaign(state);
+
+        const sendCardPlayed = vi.fn();
+        ship.crew = { sendCardPlayed } as unknown as CrewState;
+
+        return { campaign, ship, sendCardPlayed };
+    }
+
+    it('tell the crew which crew system played a card, during an encounter', () => {
+        const { campaign, ship, sendCardPlayed } = createShipInCampaign();
+        campaign.devLoadEncounter('skirmish');
+
+        ship.crewPlayedCard('science');
+
+        expect(sendCardPlayed).toHaveBeenCalledExactlyOnceWith({ system: 'science' });
+    });
+
+    it('never count for the reactor or hull', () => {
+        const { campaign, ship, sendCardPlayed } = createShipInCampaign();
+        campaign.devLoadEncounter('skirmish');
+
+        ship.crewPlayedCard('reactor');
+        ship.crewPlayedCard('hull');
+
+        expect(sendCardPlayed).not.toHaveBeenCalled();
+    });
+
+    it('aren\'t told outside an encounter, or at a station', () => {
+        const { campaign, ship, sendCardPlayed } = createShipInCampaign();
+
+        // The campaign starts in the sector intro.
+        ship.crewPlayedCard('helm');
+
+        campaign.devLoadEncounter('repairStation');
+        ship.crewPlayedCard('helm');
+
+        expect(sendCardPlayed).not.toHaveBeenCalled();
     });
 });
 
