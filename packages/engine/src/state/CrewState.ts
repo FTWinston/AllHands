@@ -1,6 +1,7 @@
 import { ClientArray } from '@colyseus/core';
 import { Schema, type, view, ArraySchema } from '@colyseus/schema';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { CardPlayed } from 'common-data/features/ships/types/CardPlayed';
 import { CrewRole, ownHelmClientRole, ownScienceClientRole as scienceClientRole, ownTacticalClientRole, ownEngineerClientRole, ownShipClientRole, otherShipClientRole, otherHelmClientRole, otherTacticalClientRole, otherScienceClientRole } from 'common-data/features/ships/types/CrewRole';
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
@@ -299,6 +300,11 @@ export class CrewState extends Schema {
     /** Tell every client on this crew that their ship has been hit. */
     sendShipHit(hit: ShipHit) {
         this.sendToAllClients('shipHit', hit);
+    }
+
+    /** Tell every client on this crew that one of them has played a card. */
+    sendCardPlayed(played: CardPlayed) {
+        this.sendToAllClients('cardPlayed', played);
     }
 
     private sendToAllClients(type: string, message: unknown) {

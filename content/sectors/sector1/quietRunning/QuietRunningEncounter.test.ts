@@ -615,3 +615,15 @@ describe('QuietRunningEncounter', () => {
         });
     });
 });
+
+describe('Quiet Running music progress', () => {
+    it('follows how much of the way to the relay the crew has come', () => {
+        const run = createRun();
+        const { state, campaign, ship } = run;
+
+        place(state, ship, { x: relayDistance / 5, y: 0 });
+        campaign.tick(0);
+
+        expect(state.musicProgress).toBe(0.2);
+    });
+});

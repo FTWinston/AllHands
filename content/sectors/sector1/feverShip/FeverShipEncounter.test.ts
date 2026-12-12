@@ -410,3 +410,14 @@ describe('FeverShipEncounter', () => {
         });
     });
 });
+
+describe('Fever Ship music progress', () => {
+    it('follows how much of Ostler\'s crew systems are out', () => {
+        const { state, campaign, ostler } = createFeverShip({ infected: 'helm' });
+
+        putOut(ostler, 'science');
+        campaign.tick(0);
+
+        expect(state.musicProgress).toBe(0.25);
+    });
+});

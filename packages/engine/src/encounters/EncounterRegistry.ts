@@ -43,7 +43,12 @@ export function getEncounterIds(): EncounterId[] {
 }
 
 export function createEncounter(state: GameState, node: SectorNodeInfo): Encounter {
-    return getEncounterDefinition(node.encounterId).create(state, node);
+    const definition = getEncounterDefinition(node.encounterId);
+    const encounter = definition.create(state, node);
+    if (definition.expectedDurationMs !== undefined) {
+        encounter.expectedDurationMs = definition.expectedDurationMs;
+    }
+    return encounter;
 }
 
 /** Whether the encounter has an elite form: every request does, and no station or boss. */
