@@ -1,6 +1,5 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
-import { ShotCount } from 'common-ui/features/cards/components/ShotCount';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { cards as sharedCards } from './tacticalCards.shared';
@@ -25,17 +24,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="energyWeapon" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -51,17 +48,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="energyWeapon" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -77,17 +72,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="torpedoWeapon" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -98,6 +91,12 @@ export const cards = defineUiCards(sharedCards, {
     highYield: {
         name: 'High Yield',
         description: <>
+            A
+            {' '}
+            <Trait trait="torpedoWeapon" external />
+            {' '}
+            does
+            {' '}
             <Parameter name="damageIncrease" />
             {' '}
             more damage a shot, but each shot uses
@@ -125,7 +124,11 @@ export const cards = defineUiCards(sharedCards, {
     lensingEnhancement: {
         name: 'Lensing Enhancement',
         description: <>
-            Widens a weapon's field of fire by about 30 degrees.
+            Widens the field of fire of an
+            {' '}
+            <Trait trait="energyWeapon" external />
+            {' '}
+            by about 30 degrees.
         </>,
         image: <ExampleIcon />,
     },
@@ -262,17 +265,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="jolting" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -292,17 +293,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="rechargeable" />
             : keep feeding it and it keeps firing.
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -441,17 +440,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="phasing" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -475,17 +472,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="phasing" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -533,17 +528,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="draining" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -563,17 +556,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="scrambling" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -597,17 +588,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="glitching" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -682,17 +671,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="disrupting" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -712,17 +699,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="resonating" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -742,17 +727,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="annihilating" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -772,17 +755,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="marking" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -802,17 +783,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="ensnaring" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -832,17 +811,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="irradiating" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -862,17 +839,15 @@ export const cards = defineUiCards(sharedCards, {
             <Trait trait="hacking" />
             .
             {' '}
-            <Parameter name="totalCharge" />
-            {' '}
-            charge,
+            Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
-            per shot:
+            of
             {' '}
-            <ShotCount />
+            <Parameter name="totalCharge" />
             {' '}
-            ×
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}

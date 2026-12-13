@@ -598,7 +598,7 @@ The station is in a faction of its own so that nothing shoots at it.
 
 - **`miningStation`:** inert. Appearance `drydock-tender`. Hull of 30 bare.
 - **`shuttle`:** appearance `ring-courier`. One shield emitter and 3 bare, so 15 shield over a hull of 4. Reactor `reactorCards(2)` plus two more hull cards, so hull power 4. Helm `slowAndSteady` × 4. `priorities: { tactical: 0, science: 0 }`. `fleeThreshold: 0`. Skill 1, so it flies straight.
-- **`gridFragment`:** appearance `sentry-drone`. One emitter and 2 bare, so 15 shield over a hull of 3. Helm `zigZag`, `strafe`, `slowAndSteady` × 2. Tactical `phaserCannon` × 3, one slot. `fleeThreshold: 0`. Skill 0.6.
+- **`gridFragment`:** appearance `sentry-drone`. One emitter and 2 bare, so 15 shield over a hull of 3. Helm `zigZag`, `strafe`, `slowAndSteady` × 2. Tactical `gridCannon` × 3, one slot: the encounter's own cannon, the Phaser Cannon as it was when this was tuned (57° either side, where the Phaser Cannon now has 34°), so a fragment gets its shot at a shuttle crossing its bow. `fleeThreshold: 0`. Skill 0.6.
 
 A fragment is spawned **live** or **dead**. A live one hunts: `search-and-destroy`, preferring the shuttle it arrived with. A dead one drifts: `travel-route` straight across the lane and out the other side, with `priorities: { tactical: 0 }`, so it never loads its gun. They're the same design, with the same shape and the same kind of name.
 
@@ -608,7 +608,7 @@ That's the clue. Scanning a fragment's tactical system shows its weapon slot: a 
 
 ### What a hit does
 
-A fragment's cannon does 20 and reaches 10 units.
+A fragment's Grid Cannon does 20 and reaches 10 units.
 
 - **A shuttle alone** survives one hit and dies to the second.
 - **A shuttle under the crew's extended shields**, at their usual hull power of 3, takes nothing to its hull, and loses 3 of its own 15 shield. Each hit costs the crew 13 of their 120. That's nine covered hits across the whole evacuation, and ten with the hull at full power, which also spares the shuttle's own shields.

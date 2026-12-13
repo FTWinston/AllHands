@@ -1,4 +1,5 @@
-import { CardType, WeaponSlotTargetedCardType, WeaponTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { CardDefinition, WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
+import { CardType, cardDefinitions, WeaponSlotTargetedCardType, WeaponTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { WeaponSlotState } from 'src/state/systems/tactical/WeaponSlotState';
 import { CandidatePlay, CardEvaluator, EvaluationContext } from '../types';
@@ -56,11 +57,17 @@ export function weaponLoadEvaluator(cardType: WeaponSlotTargetedCardType, scoreO
 }
 
 export function weaponModifierEvaluator(cardType: WeaponTargetedCardType, primeBias = 0): CardEvaluator {
+    // Some modifiers only go on one kind of weapon (e.g. High Yield on a torpedo).
+    const { requiredWeaponTrait } = cardDefinitions[cardType] as WeaponTargetCardDefinition;
+
     return (card, ctx) => {
         const cost = card.getParameter('cost');
         const out: CandidatePlay[] = [];
         for (const slot of ctx.ship.tacticalState.slots) {
             if (!slot.card || slot.modified) {
+                continue;
+            }
+            if (requiredWeaponTrait && !(cardDefinitions[slot.card.type] as CardDefinition).traits?.includes(requiredWeaponTrait)) {
                 continue;
             }
             const action = { kind: 'playCard' as const, cardId: card.id, cardType: cardType as CardType, targetType: 'weapon' as const, targetId: slot.id };

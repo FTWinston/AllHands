@@ -548,7 +548,7 @@ describe('LastShuttleOutEncounter', () => {
             play(state, 5000);
             const science = ship.scienceState;
             science.subscribeToSystem(live, 'tactical');
-            expect(science.scannedTactical!.weaponSlots[0].card?.type).toBe('phaserCannon');
+            expect(science.scannedTactical!.weaponSlots[0].card?.type).toBe('gridCannon');
 
             for (let elapsed = 0; elapsed < 120_000 && dead.some(fragment => state.objects.has(fragment.id)); elapsed += 1000) {
                 for (const fragment of dead.filter(drifting => state.objects.has(drifting.id))) {

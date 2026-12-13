@@ -89,7 +89,8 @@ describe('Plasma Warhead', () => {
         const slot = load('phaserCannon', 0);
 
         expect(play('plasmaWarhead', slot.id)).toBe(true);
-        expect(slot.getParameter('damage')).toBe(20 / 2);
+        // Half of 15, rounded.
+        expect(slot.getParameter('damage')).toBe(8);
         expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'irradiating']));
     });
 });

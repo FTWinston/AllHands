@@ -241,7 +241,7 @@ describe('Alpha Strike', () => {
 
         expect(play('alphaStrike')).toBe(true);
 
-        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([20 + 15, 10 + 15]);
+        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([15 + 15, 12 + 15]);
         // The cannon had charge for more shots, but the volley empties it.
         expect(cannon.card).toBeNull();
         expect(cannon.charge).toBe(0);
@@ -356,7 +356,7 @@ describe('Hot Swap', () => {
 
         expect(spend('hotSwap', photonic.id)).toBe(true);
 
-        expect(photonic.charge).toBe(7);
+        expect(photonic.charge).toBe(5);
         expect(strip.card).toBeNull();
         expect(tactical.deck.at(-2)?.type).toBe('phaserStrip');
     });
@@ -732,7 +732,7 @@ describe('Exploit', () => {
         tactical.playWeapon(slot, 'phaserCannon', `${enemy.id}:science`);
         tactical.playWeapon(slot, 'phaserCannon', enemy.id);
 
-        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([20 + 6 * 2, 20, 20]);
+        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([15 + 6 * 2, 15, 15]);
     });
 });
 

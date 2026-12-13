@@ -138,8 +138,8 @@ function fireShot(
     }
 }
 
-/** What every weapon card does in the engine: it loads with no fuss, and each shot it fires is a plain shot of the given kind. */
-function weapon(type: WeaponSlotTargetedCardType, flightTime = 0) {
+/** What every weapon card does in the engine: it loads with no fuss, and each shot it fires is a plain shot of the given kind. Encounters' own weapons use it too. */
+export function weapon(type: WeaponSlotTargetedCardType, flightTime = 0) {
     return {
         aiEvaluator: weaponLoadEvaluator(type),
         load: () => true,
@@ -187,7 +187,7 @@ export const cards = defineEngineCards(sharedCards, {
     precisionFocus: {
         aiEvaluator: weaponModifierEvaluator('precisionFocus'),
         prime: (_world, _ship, slot, parameters) => {
-            slot.adjustParameter('accuracy', parameters.accuracyIncrease ?? 20);
+            slot.adjustParameter('accuracy', parameters.accuracyIncrease ?? 30);
             return true;
         },
     },

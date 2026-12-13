@@ -24,7 +24,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'energised':
             return 'Weapon is fully charged as soon as it\'s loaded, so it can\'t be modified.';
         case 'priority':
-            return 'Cannot be discarded otherwise used, except by playing it.';
+            return 'Cannot be discarded or otherwise used, except by playing it.';
         case 'unplayable':
             return 'This card cannot be played.';
         case 'caught':

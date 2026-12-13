@@ -20,13 +20,13 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['energyWeapon'],
-        parameters: { cost: 2, totalCharge: 6, chargePerShot: 3, maxRange: 6, firingArc: 3, damage: 10 },
+        parameters: { cost: 2, totalCharge: 4, chargePerShot: 2, maxRange: 6, firingArc: 3, damage: 12 },
     },
     phaserCannon: {
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['energyWeapon'],
-        parameters: { cost: 3, totalCharge: 8, chargePerShot: 2, maxRange: 10, firingArc: 1, damage: 20 },
+        parameters: { cost: 3, totalCharge: 8, chargePerShot: 2, maxRange: 10, firingArc: 0.6, damage: 15 },
     },
     photonTorpedo: {
         targetType: 'weapon-slot',
@@ -35,20 +35,22 @@ export const cards = defineCards({
         parameters: { cost: 3, totalCharge: 4, chargePerShot: 3, maxRange: 20, firingArc: 0.5, damage: 40 },
     },
 
-    // Basic modifiers: stat changes that suit any style.
+    // Basic modifiers: stat changes that suit any style. High Yield is only for torpedoes, and Lensing Enhancement only for energy weapons: on any other weapon, they can only be spent as charge.
     highYield: {
         targetType: 'weapon',
         system: 'tactical',
+        requiredWeaponTrait: 'torpedoWeapon',
         parameters: { cost: 3, damageIncrease: 12, chargePerShotIncrease: 1, loadIncrease: 2 },
     },
     precisionFocus: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 3, accuracyIncrease: 20 },
+        parameters: { cost: 3, accuracyIncrease: 30 },
     },
     lensingEnhancement: {
         targetType: 'weapon',
         system: 'tactical',
+        requiredWeaponTrait: 'energyWeapon',
         parameters: { cost: 2, firingArcIncrease: 0.5 },
     },
     extendedRange: {

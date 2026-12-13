@@ -52,7 +52,11 @@ const canSpendOnCharge = (card: ActiveCardInfo) => {
     return !definition.traits?.includes('expendable') || (definition.targetType === 'weapon' && !!definition.chargeOnly);
 };
 
-function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, fullyCharged: boolean, canModify: boolean, active: boolean) {
+/**
+ * The slotted card, which takes a modifier while `canModify`.
+ * While a card is dragged that it can't take, it doesn't react to the pointer, so that it doesn't light up as if it would.
+ */
+function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, fullyCharged: boolean, canModify: boolean, active: boolean, ignorePointer: boolean) {
     const { card, modifiers } = props;
 
     if (!card || !cardDefinition) {
@@ -82,7 +86,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
             id={props.id}
             disabled={!canModify}
         >
-            <div className={styles.cardWrapper}>
+            <div className={classNames(styles.cardWrapper, ignorePointer ? styles.ignorePointer : null)}>
                 <CardDisplay
                     {...cardDefinition}
                     parameters={parameters}
@@ -92,7 +96,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                     slotted={true}
                 />
             </div>
-            <div className={styles.cardWrapper}>
+            <div className={classNames(styles.cardWrapper, ignorePointer ? styles.ignorePointer : null)}>
                 <DraggableCard
                     index={0}
                     className={classNames(styles.card, styles.actualCard, fullyCharged ? styles.chargedCard : null)}
@@ -160,6 +164,12 @@ export const WeaponSlot = (props: Props) => {
     // so anything dropped anywhere on the slot goes on its meter.
     const isUnmodified = canBeCharged && charge === 0 && !modified && !hasBeenFullyCharged;
     const isCharging = firingState === FiringState.NotCharged && canBeCharged && !isUnmodified;
+    const canTakeModifier = canModify && !isCharging;
+
+    // Only an undamaged weapon-target card can go on the slotted card. Dragging the slotted card itself (to fire it) is left alone.
+    const cardTakesActiveCard = activeCard?.targetType === 'weapon' && !activeCard.isDamaged && canTakeModifier;
+    const isDraggingSlottedCard = !!card && activeCard?.id === card.id && activeCard.cardType === card.type;
+    const ignoreCardPointer = !!activeCard && !cardTakesActiveCard && !isDraggingSlottedCard;
 
     let statusTitle: string;
     let statusHint: string;
@@ -259,7 +269,7 @@ export const WeaponSlot = (props: Props) => {
                 title="Charge progress"
                 value={charge ?? 0}
                 maxValue={totalCharge}
-                groupSize={getChargePerShot(slotParameters)}
+                highlightLast={hasBeenFullyCharged && !isActive && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : 0}
                 vertical={true}
                 outlineInactiveBlocks={true}
                 decay={decay}
@@ -270,7 +280,7 @@ export const WeaponSlot = (props: Props) => {
     const content = (
         <>
             <div className={styles.body}>
-                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canModify && !isCharging, isActive)}
+                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive, ignoreCardPointer)}
 
                 {isCharging
                     ? <div className={styles.chargeTarget} ref={chargeTargetRef}>{meter}</div>

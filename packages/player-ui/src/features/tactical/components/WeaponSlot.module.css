@@ -72,6 +72,11 @@
     position: relative;
 }
 
+/* While a card is dragged that the slotted card can't take (see `WeaponSlot`), so it doesn't light up on hover. */
+.ignorePointer {
+    pointer-events: none;
+}
+
 .card {
     transition: transform 0.33s ease-in-out;
     transform-origin: top left;

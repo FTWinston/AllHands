@@ -156,7 +156,7 @@ Brace moved to engineer, as Brace for Impact. Hard Brake, Hold Steady (merged in
 
 Tactical's job is deciding what gets shot, with what, and when. Ships have two weapon slots, and holding a target in a firing arc for long takes a good helmsman, so nothing here depends on that.
 
-**Shots.** Every weapon loads with some charge, and each shot uses a whole number of it: "8 charge, 2 per shot: 4 × 20 damage". Any charge left over once it's short of another shot is spare. A loaded weapon loses a point of charge for every 30s it goes without firing, so its meter (a cell per point of charge, with a gap after each shot's worth) always shows just what it has. A weapon that fires only one shot loads with a point to spare, so it can wait a little longer for its shot. A loaded weapon is discarded as soon as it hasn't enough charge for another shot, decay included, unless it's rechargeable, as that can still be topped up (the AI ejects one of those, as it never recharges a weapon). Modifiers work on any weapon, and change its charge per shot or what it takes to load, or both, so some do more for one weapon than another: Efficiency takes a Phaser Cannon from 4 shots to 8, but a Phaser Strip only from 2 to 3. A modifier played on a weapon that's already loaded, leaving it short of a shot, sets it loading again, so it can be topped up. A ready weapon's slot says how many shots it has left.
+**Shots.** Every weapon loads with some charge, and each shot uses a whole number of it, which its card gives along with its total: "Shots use 2 of 8 total charge, dealing 15 damage". The card leaves the number of shots for the player to work out, as that's one number too many, and a modifier's effect on it is clearest from the charge per shot. Any charge left over once it's short of another shot is spare. A loaded weapon loses a point of charge for every 30s it goes without firing, so its meter (a cell per point of charge, the cells its next shot will use lit green once it can fire) always shows just what it has. A weapon that fires only one shot loads with a point to spare, so it can wait a little longer for its shot. A loaded weapon is discarded as soon as it hasn't enough charge for another shot, decay included, unless it's rechargeable, as that can still be topped up (the AI ejects one of those, as it never recharges a weapon). Modifiers work on any weapon, apart from High Yield (torpedoes only) and Lensing Enhancement (energy weapons only), and change its charge per shot or what it takes to load, or both, so some do more for one weapon than another: Weapon Overcharge turns a Phaser Cannon's 4 shots into one of 75, but only adds a quarter to a Photon Torpedo's single shot. High Yield and Lensing Enhancement on the wrong kind of weapon are still worth their cost as charge, so the choice is between priming the weapon they suit and charging the one that's loaded. A modifier played on a weapon that's already loaded, leaving it short of a shot, sets it loading again, so it can be topped up. A ready weapon's slot says how many shots it has left.
 
 **Spending cards as charge.** Any weapon or weapon slot card can be spent on a weapon's charge meter, for its cost in charge. A weapon takes one modifier, played on its card, and anything else dropped on it goes on its meter. Some cards can only be spent as charge (`chargeOnly`), and may do something more as they are: Power Cell, Hot Swap, and science's Calculated Shot.
 
@@ -198,12 +198,12 @@ The starter weapons and stat modifiers belong to no style.
 
 | Card | Cost | Effect |
 |---|---|---|
-| Phaser Strip | 2 | Short range, wide arc. 6 charge, 3 per shot: 2 shots of 10. |
-| Phaser Cannon | 3 | Medium range, narrow arc. 8 charge, 2 per shot: 4 shots of 20. |
+| Phaser Strip | 2 | Short range, all round. 4 charge, 2 per shot: 2 shots of 12. Quick to ready, and needs no aiming, but little damage for its charge. |
+| Phaser Cannon | 3 | Medium range, narrow arc (34° either side). 8 charge, 2 per shot: 4 shots of 15. More damage for its charge than the Strip, if the helm keeps it pointed. |
 | Photon Torpedo | 3 | Long range. 4 charge, 3 per shot: 1 shot of 40, and a point to spare. |
-| High Yield | 3 | 12 more damage a shot, but a point more charge a shot, and 2 more to load: a Phaser Cannon gets 3 shots of 32 from 10 charge. |
-| Precision Focus | 3 | 20% more accurate. |
-| Lensing Enhancement | 2 | A wider field of fire, by about 30 degrees. |
+| High Yield | 3 | Torpedoes only. 12 more damage a shot, but a point more charge a shot, and 2 more to load: a Photon Torpedo gets 1 shot of 52 from 6 charge. |
+| Precision Focus | 3 | 30% more accurate: enough to all but cancel a target's evasion. |
+| Lensing Enhancement | 2 | Energy weapons only. A wider field of fire, by about 30 degrees. |
 | Extended Range | 2 | Reaches 5 further. |
 | Proximity Fuse | 3 | Blast, and 15% more accurate. |
 
@@ -274,7 +274,7 @@ The Fighter carries a Plasma Torpedo in place of its Photon Torpedo, the Heavy C
 
 ### Cut and moved
 
-High Intensity went into High Yield, Projectile Manoeuvrability into Precision Focus and Lensing Enhancement, Extended Use into Efficiency, and Rapid Fire into Full Spread. Tracer Round is now Telemetry Round. Flare is only dealt by Quiet Running, so shops no longer sell it (cards marked `encounterOnly`). Modifiers no longer need a torpedo or an energy weapon, and `energyWeapon` and `torpedoWeapon` are only traits now (shields can be tuned against them), not synergy tags.
+High Intensity went into High Yield, Projectile Manoeuvrability into Precision Focus and Lensing Enhancement, Extended Use into Efficiency, and Rapid Fire into Full Spread. Tracer Round is now Telemetry Round. Flare is only dealt by Quiet Running, so shops no longer sell it (cards marked `encounterOnly`). Most modifiers no longer need a torpedo or an energy weapon (High Yield and Lensing Enhancement got the restriction back, as a card that can't prime the loaded weapon still charges it), and `energyWeapon` and `torpedoWeapon` are only traits now (shields can be tuned against them), not synergy tags.
 
 ## Science
 
