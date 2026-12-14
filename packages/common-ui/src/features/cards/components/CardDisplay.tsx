@@ -62,7 +62,7 @@ export const CardDisplay: FC<Props> = (props) => {
 
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 
-                {props.slotted || !props.rarity || props.rarity === 'common' ? null : <RarityMarker rarity={props.rarity} />}
+                {props.slotted || props.enemyOnly || props.encounterOnly ? null : <RarityMarker rarity={props.rarity ?? 'common'} />}
 
                 <RestrictedHeightText className={styles.description}>
                     {descriptionContent}
@@ -75,7 +75,7 @@ export const CardDisplay: FC<Props> = (props) => {
 };
 
 /**
- * The Insight a card spends when played, as well as its power cost, shown on the top border beside that cost.
+ * The Insight a card spends when played, as well as its power cost, shown on the left border just below that cost.
  * It's a lit pip like those of science's Insight meter, so the two read as the same thing.
  */
 const InsightCost: FC = () => {
@@ -113,15 +113,24 @@ const EvasionStat: FC = () => {
     );
 };
 
-const rarityLabels: Record<Exclude<CardRarity, 'common'>, string> = {
+const rarityLabels: Record<CardRarity, string> = {
+    common: 'Common',
     uncommon: 'Uncommon',
     rare: 'Rare',
 };
 
-/** Marks an uncommon card with one diamond, and a rare one with two, at the foot of its picture. Common cards have no marker. */
-const RarityMarker: FC<{ rarity: Exclude<CardRarity, 'common'> }> = ({ rarity }) => (
+const rarityPips: Record<CardRarity, number> = {
+    common: 1,
+    uncommon: 2,
+    rare: 3,
+};
+
+/** Three pips on the card's top border: one bronze one lit for a common card, two silver for an uncommon one, three gold for a rare one. */
+const RarityMarker: FC<{ rarity: CardRarity }> = ({ rarity }) => (
     <div className={classNames(styles.rarity, styles[rarity])} role="img" aria-label={rarityLabels[rarity]} title={rarityLabels[rarity]}>
-        {rarity === 'rare' ? '◆◆' : '◆'}
+        {[1, 2, 3].map(pip => (
+            <span key={pip} className={classNames(styles.pip, pip <= rarityPips[rarity] ? styles.lit : undefined)} />
+        ))}
     </div>
 );
 

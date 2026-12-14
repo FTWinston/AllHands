@@ -64,25 +64,36 @@ export const CriticalTactical: Story = {
     },
 };
 
-/** An uncommon card is marked with one diamond. */
+/** A common card has one bronze pip lit of the three on its top border. */
+export const CommonTactical: Story = {
+    args: {
+        type: 'lowYield',
+    },
+    play: async ({ canvasElement }) => {
+        const marker = within(canvasElement).getByRole('img', { name: 'Common' });
+        await expect(marker.children).toHaveLength(3);
+    },
+};
+
+/** An uncommon card has two silver pips lit. */
 export const UncommonTactical: Story = {
     args: {
         type: 'tractorBeam',
     },
     play: async ({ canvasElement }) => {
         const marker = within(canvasElement).getByRole('img', { name: 'Uncommon' });
-        await expect(marker).toHaveTextContent('◆');
+        await expect(marker.children).toHaveLength(3);
     },
 };
 
-/** A rare card is marked with two diamonds. */
+/** A rare card has all three pips lit, in gold. */
 export const RareTactical: Story = {
     args: {
         type: 'alphaStrike',
     },
     play: async ({ canvasElement }) => {
         const marker = within(canvasElement).getByRole('img', { name: 'Rare' });
-        await expect(marker).toHaveTextContent('◆◆');
+        await expect(marker.children).toHaveLength(3);
     },
 };
 
