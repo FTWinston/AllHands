@@ -1,5 +1,7 @@
 import { DndContext, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent, useSensor, PointerSensor, useSensors, pointerWithin, CollisionDetection, getClientRect } from '@dnd-kit/core';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
+import { CardTrait } from 'common-data/features/cards/types/CardTrait';
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
 import { sounds } from 'common-ui/features/sound/sounds';
@@ -15,6 +17,10 @@ export type ActiveCardInfo = {
     isAlternateDrag?: boolean;
     isDamaged?: boolean;
     isPriority?: boolean;
+    /** Traits this card has gained, on top of its definition's. */
+    extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
+    /** How much power this card costs, with any modifiers. */
+    cost?: number;
     /** Whether there isn't enough power to play this card. */
     isUnaffordable?: boolean;
     /** Whether this card can't be played now, for reasons other than its cost (see CardUI's `isCardPlayable`). */
@@ -132,6 +138,8 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
                 isAlternateDrag: data.isAlternateDrag,
                 isDamaged: data.isDamaged,
                 isPriority: data.isPriority,
+                extraTraits: data.extraTraits,
+                cost: data.cost,
                 isUnaffordable: data.isUnaffordable,
                 isBlocked: data.isBlocked,
                 definition: data.definition,

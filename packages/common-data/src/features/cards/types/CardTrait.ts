@@ -51,12 +51,12 @@ export type WeaponTrait
  * - primary: Card returns to hand when played, or when it's used up from a slot, rather than going to the deck.
  *   Not if another primary card of the same type is already in the hand, though: then it goes to the deck as normal.
  *   An encounter can deal one that's also expendable, to keep it in a crew member's hand for as long as the encounter lasts.
- * - expendable: Card is destroyed when played (not added to the deck).
+ * - expendable: Card is destroyed when played, or spent on charging or repairs (not added to the deck).
  * - unstable: Card shuffles back into the deck when played, instead of going on the end.
  * - rechargeable: A weapon with this trait can go on being charged after it has been fully charged, any number of times, including while it's active on a target.
  * - energised: A weapon with this trait enters its slot already fully charged, so it can't be given a modifier. (Instant cards can still be played on it.)
  *   These two are how a weapon behaves in its slot, not on hitting a target, so they aren't @see WeaponTrait values.
- * - priority: Cannot be discarded or used for charging, can only be played.
+ * - priority: Cannot be discarded, or spent on charging or repairs. It can only be played.
  * - unplayable: Card cannot be played or discarded.
  * - caught: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
  *   A manoeuvre started with more helm power than the holder has tactical power breaks free.

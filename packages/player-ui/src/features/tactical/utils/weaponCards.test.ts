@@ -1,7 +1,8 @@
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
+import { hasCardTrait } from 'src/features/cardui/utils/cardTraits';
 import { describe, expect, it } from 'vitest';
 import { getLockPips, maxLockLevel } from './lockPips';
-import { canChargeWeapon, canPlayOnWeapon, getAimedFor, getChargeValue, hasCardTrait, isWeaponActive } from './weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, getChargeValue, isWeaponActive } from './weaponCards';
 
 const cannon = { type: 'phaserCannon' as const };
 const torpedo = { type: 'photonTorpedo' as const };
@@ -16,20 +17,12 @@ describe('canPlayOnWeapon', () => {
         expect(canPlayOnWeapon(modifier, { card: null, modified: false })).toBe(false);
     });
 
-    it('never lets a card that can only be spent as charge be played on a weapon', () => {
-        const chargeOnly = cardDefinitions.powerCell;
-        expect(chargeOnly.chargeOnly).toBe(true);
-
-        expect(canPlayOnWeapon(chargeOnly, { card: cannon, modified: false })).toBe(false);
-        expect(canPlayOnWeapon(chargeOnly, { card: cannon, modified: true })).toBe(false);
-        expect(canPlayOnWeapon(cardDefinitions.hotSwap, { card: cannon, modified: false })).toBe(false);
-    });
-
     it('still needs the weapon to have the trait the card requires', () => {
         // Tactical's modifiers all work on any weapon now, but the rule is there for a card that needs one kind.
         expect(canPlayOnWeapon(cardDefinitions.precisionFocus, { card: torpedo, modified: false })).toBe(true);
         expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: torpedo, modified: false })).toBe(false);
         expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: cannon, modified: false })).toBe(true);
+        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: { ...torpedo, extraTraits: { energyWeapon: 0 } }, modified: false })).toBe(true);
     });
 });
 
@@ -67,6 +60,26 @@ describe('canChargeWeapon', () => {
     it('lets a Tractor Beam be charged once it has lost charge, active or not, as it\'s rechargeable', () => {
         expect(canChargeWeapon({ card: tractorBeam, charge: 8, hasBeenFullyCharged: true }, 8)).toBe(false);
         expect(canChargeWeapon({ card: tractorBeam, charge: 3, hasBeenFullyCharged: true }, 8)).toBe(true);
+    });
+});
+
+describe('canSpendOnCharge', () => {
+    it('takes weapons and weapon modifiers, but no other card', () => {
+        expect(canSpendOnCharge({ type: 'photonTorpedo' })).toBe(true);
+        expect(canSpendOnCharge({ type: 'precisionFocus' })).toBe(true);
+        expect(canSpendOnCharge({ type: 'powerCell' })).toBe(true);
+        expect(canSpendOnCharge({ type: 'acquireLock' })).toBe(false);
+    });
+
+    it('doesn\'t take one that is damaged or priority, even if it only became so', () => {
+        for (const trait of ['damaged', 'critical', 'priority'] as const) {
+            expect(canSpendOnCharge({ type: 'precisionFocus', extraTraits: { [trait]: 0 } })).toBe(false);
+        }
+    });
+
+    it('takes an expendable card', () => {
+        expect(canSpendOnCharge({ type: 'firingSolutionShot' })).toBe(true);
+        expect(canSpendOnCharge({ type: 'precisionFocus', extraTraits: { expendable: 0 } })).toBe(true);
     });
 });
 

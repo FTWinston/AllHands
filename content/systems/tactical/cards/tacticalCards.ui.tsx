@@ -191,18 +191,22 @@ export const cards = defineUiCards(sharedCards, {
     powerCell: {
         name: 'Power Cell',
         description: <>
-            Spend on a weapon's charge meter, worth
+            A weapon gains
+            {' '}
+            <Parameter name="chargeGain" />
+            {' '}
+            charge. Worth
             {' '}
             <Parameter name="chargeValue" />
             {' '}
-            charge.
+            on its charge meter.
         </>,
         image: <ExampleIcon />,
     },
     hotSwap: {
         name: 'Hot Swap',
         description: <>
-            Spend on a weapon's charge meter: it also takes all the charge from your other weapon, as far as it can hold it.
+            A weapon takes all the charge from your other weapon, as far as it can hold it.
         </>,
         image: <ExampleIcon />,
     },

@@ -168,7 +168,7 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
 
     /**
      * Validate that a hand card can be spent to refill a capacity meter (repair, charge): it must be usable,
-     * not expendable (unless it can only be spent as charge), and affordable at this system's power level. Does not remove it from the hand.
+     * not priority, and affordable at this system's power level. Does not remove it from the hand.
      */
     protected findCardForCapacity(cardId: number): { card: CardState; cardIndex: number; cost: number; definition: EngineCardDefinition } | null {
         const cardIndex = this.hand.findIndex(card => card.id === cardId);
@@ -178,13 +178,8 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
         }
 
         const card = this.hand[cardIndex];
-        if (card.isDamaged) {
-            return null;
-        }
-
-        // An expendable card isn't to be spent for anything else, unless spending it is all it's for (see `chargeOnly`).
-        const definition = getCardDefinition(card.type);
-        if ((definition.traits ?? []).includes('expendable') && !(definition.targetType === 'weapon' && definition.chargeOnly)) {
+        // A priority card is only ever for playing.
+        if (card.isDamaged || card.hasTrait('priority')) {
             return null;
         }
 
@@ -194,7 +189,7 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
             return null;
         }
 
-        return { card, cardIndex, cost, definition };
+        return { card, cardIndex, cost, definition: getCardDefinition(card.type) };
     }
 
     /**

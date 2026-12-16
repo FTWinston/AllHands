@@ -1,5 +1,4 @@
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
-import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { CardState } from 'src/state/CardState';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from 'src/state/systems/CrewSystemState';
@@ -117,7 +116,7 @@ export abstract class Officer {
         let worst: CardState | null = null;
         let worstScore = Infinity;
         for (const card of ctx.system.hand) {
-            if (card.isDamaged || (getCardDefinition(card.type).traits ?? []).includes('expendable') || (filter && !filter(card))) {
+            if (card.isDamaged || card.hasTrait('priority') || (filter && !filter(card))) {
                 continue;
             }
             const evaluator = getCardEvaluator(card.type);

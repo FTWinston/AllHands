@@ -1,49 +1,33 @@
 import { CardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { CardType, cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
+import { canSpendCard, CardWithTraits, hasCardTrait } from 'src/features/cardui/utils/cardTraits';
 
 /** What a weapon-target card says about which weapons it can be played on. */
 type WeaponTargetRules = {
     targetType: 'weapon';
     requiredWeaponTrait?: CardTrait;
-    chargeOnly?: boolean;
-};
-
-/** A weapon card in a slot: its type, and any traits it has gained. */
-type SlotCard = {
-    type: CardType;
-    extraTraits?: Partial<Record<CardTrait, unknown>> | null;
 };
 
 /** The parts of a weapon slot that say whether a card can be played on it. */
 type SlotState = {
-    card: SlotCard | null;
+    card: CardWithTraits | null;
     modified: boolean;
 };
 
 /** The parts of a weapon slot that say whether it can be charged. */
 type ChargeableSlotState = {
-    card: SlotCard | null;
+    card: CardWithTraits | null;
     charge: number;
     hasBeenFullyCharged: boolean;
 };
 
-/** Whether a card has a trait, either from its definition or gained since. Mirrors the server's `CardState.hasTrait`. */
-export function hasCardTrait(card: SlotCard, trait: CardTrait): boolean {
-    return (cardDefinitions[card.type] as CardDefinition).traits?.includes(trait)
-        || card.extraTraits?.[trait] !== undefined;
-}
-
 /**
  * Whether a weapon-target card can be played on a weapon slot, as its modifier: it needs a weapon loaded, with the trait the card requires,
- * that doesn't yet have a modifier and isn't energised. A card that can only be spent as charge never can. Mirrors the server's `TacticalState.playWeaponCard`.
+ * that doesn't yet have a modifier and isn't energised. Mirrors the server's `TacticalState.playWeaponCard`.
  */
 export function canPlayOnWeapon(rules: WeaponTargetRules, slot: SlotState): boolean {
-    if (!slot.card || rules.chargeOnly) {
-        return false;
-    }
-
-    if (slot.modified || hasCardTrait(slot.card, 'energised')) {
+    if (!slot.card || slot.modified || hasCardTrait(slot.card, 'energised')) {
         return false;
     }
 
@@ -52,7 +36,7 @@ export function canPlayOnWeapon(rules: WeaponTargetRules, slot: SlotState): bool
         return true;
     }
 
-    return (cardDefinitions[slot.card.type] as CardDefinition).traits?.includes(requiredWeaponTrait) ?? false;
+    return hasCardTrait(slot.card, requiredWeaponTrait);
 }
 
 /**
@@ -60,7 +44,7 @@ export function canPlayOnWeapon(rules: WeaponTargetRules, slot: SlotState): bool
  * Undefined for any other weapon, and for any while the helm is holding the ship steady. Mirrors the server's `TacticalState.getAimedFor`.
  */
 export function getAimedFor(
-    slot: { card: SlotCard | null; aimStartTimes?: Partial<Record<string, number>> | null },
+    slot: { card: CardWithTraits | null; aimStartTimes?: Partial<Record<string, number>> | null },
     targetId: string | null,
     currentTime: number,
     aimSteadied: boolean
@@ -88,6 +72,15 @@ export function canChargeWeapon(slot: ChargeableSlotState, totalCharge: number):
     }
 
     return !slot.hasBeenFullyCharged || hasCardTrait(slot.card, 'rechargeable');
+}
+
+/**
+ * Whether a card from the hand can be spent on a weapon's charge meter: only weapon and weapon slot cards can, and only those that can be spent at all.
+ * Mirrors the server's `TacticalState.chargeWeaponSlot`.
+ */
+export function canSpendOnCharge(card: CardWithTraits): boolean {
+    const { targetType } = cardDefinitions[card.type];
+    return (targetType === 'weapon' || targetType === 'weapon-slot') && getChargeValue({ type: card.type }) > 0 && canSpendCard(card);
 }
 
 /**

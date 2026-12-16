@@ -373,9 +373,10 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     firingSolutionShot: {
-        // Spent as charge, so it doesn't take the weapon's modifier slot, and it's taken back as the weapon fires.
-        charged: (_world, _ship, slot, parameters) => {
+        // It's taken back as the weapon fires, though the weapon can't take another modifier.
+        prime: (_world, _ship, slot, parameters) => {
             slot.adjustParameterForNextShot('accuracy', parameters.accuracyIncrease ?? sharedCards.firingSolutionShot.parameters.accuracyIncrease);
+            return true;
         },
     },
     plottedCourse: {

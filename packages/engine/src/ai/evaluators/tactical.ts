@@ -1,4 +1,4 @@
-import { CardDefinition, WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
+import { WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import { CardType, cardDefinitions, WeaponSlotTargetedCardType, WeaponTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { WeaponSlotState } from 'src/state/systems/tactical/WeaponSlotState';
@@ -67,7 +67,7 @@ export function weaponModifierEvaluator(cardType: WeaponTargetedCardType, primeB
             if (!slot.card || slot.modified) {
                 continue;
             }
-            if (requiredWeaponTrait && !(cardDefinitions[slot.card.type] as CardDefinition).traits?.includes(requiredWeaponTrait)) {
+            if (requiredWeaponTrait && !slot.card.hasTrait(requiredWeaponTrait)) {
                 continue;
             }
             const action = { kind: 'playCard' as const, cardId: card.id, cardType: cardType as CardType, targetType: 'weapon' as const, targetId: slot.id };

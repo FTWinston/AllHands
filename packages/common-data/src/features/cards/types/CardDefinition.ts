@@ -43,11 +43,6 @@ export type WeaponSlotTargetCardDefinition = CommonCardDefinition & {
 export type WeaponTargetCardDefinition = CommonCardDefinition & {
     targetType: 'weapon';
     requiredWeaponTrait?: CardTrait;
-    /**
-     * Whether the card can only be spent on a weapon's charge meter, rather than played on the weapon as its modifier.
-     * Such a card can do more than add its charge as it's spent (see its engine definition's `charged`).
-     */
-    chargeOnly?: boolean;
 };
 
 export type EnemyTargetCardDefinition = CommonCardDefinition & {

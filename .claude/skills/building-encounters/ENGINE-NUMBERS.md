@@ -82,7 +82,7 @@ How often things happen, which no table of amounts shows. It can only be measure
 - **Charging spends other weapon cards from the hand**, so a design with as many slots as weapon cards loads them all and never fires.
 - **Its science officer scans only to reveal a system**, and stops once it has found all four. Scan cards that mark what they reveal land in the first minute and then stop.
 - **Its engineer only plays a power card when another officer has asked for power**, which happens when that officer holds a card it can't afford.
-- **Its engineer repairs for free, every second**, once a system is a fifth damaged, from a capacity of 50. To stop repairs alone, set `engineerState.repairCapacity` and `maxRepairCapacity` to 0. `priorities: { engineer: 0 }` stops its cards as well.
+- **Its engineer repairs for free, every second**, once a system is a fifth damaged, from a capacity of 12. With a full hand, it tops that up by spending its least useful card, which adds as much as the power it costs. To stop repairs alone, set `engineerState.repairCapacity` and `maxRepairCapacity` to 0. `priorities: { engineer: 0 }` stops its cards as well.
 - **An officer with priority 0 never acts.** All four at 0 is an inert ship, which stands in for an object (`inertTemplate` in `shipDesigns.ts`).
 - Read a card's effect definition as well as its card definition. Overcharge damages what it boosts.
 

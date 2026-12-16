@@ -1,4 +1,8 @@
 import { ClockTimer } from '@colyseus/timer';
+import { CardTrait } from 'common-data/features/cards/types/CardTrait';
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { CardState } from 'src/state/CardState';
 import { GameState } from 'src/state/GameState';
 import { PlayerShip } from 'src/state/PlayerShip';
 import { Ship } from 'src/state/Ship';
@@ -97,5 +101,61 @@ describe('EngineerState generation priority', () => {
             advanceTime(gameState, clock, ship, slotDuration);
             expect(generated).toEqual(['hull', 'helm', 'tactical', 'engineer', 'science', 'reactor']);
         });
+    });
+});
+
+describe('EngineerState repair meter', () => {
+    it('takes a card, expendable or not, unless it is priority', () => {
+        const { ship } = createTestShip();
+        const engineer = ship.engineerState;
+        engineer.adjustPowerLevel(engineer.maxPowerLevel);
+
+        /** Whether the repair meter takes a card that has gained this trait. */
+        const takes = (trait?: CardTrait) => {
+            engineer.repairCapacity = 0;
+            const card = new CardState(ship.getCardId(), 'sustain');
+            if (trait) {
+                card.addTrait(trait, ExtraTraitType.Normal);
+            }
+            engineer.addCardToHand(card);
+
+            const played = engineer.playCard(card.id, 'sustain', 'system', 'repair') !== null;
+            expect(engineer.repairCapacity > 0).toBe(played);
+            expect(engineer.hand.includes(card)).toBe(!played);
+            return played;
+        };
+
+        expect(takes()).toBe(true);
+        expect(takes('expendable')).toBe(true);
+        expect(takes('priority')).toBe(false);
+    });
+
+    it('gains as much as each card costs, up to its maximum, and refuses one that is free', () => {
+        const { ship } = createTestShip();
+        const engineer = ship.engineerState;
+        engineer.adjustPowerLevel(engineer.maxPowerLevel);
+
+        /** Spends a card on an empty repair meter, and returns how much that adds. */
+        const spend = (cardType: CardType) => {
+            engineer.repairCapacity = 0;
+            const card = new CardState(ship.getCardId(), cardType);
+            engineer.addCardToHand(card);
+            engineer.playCard(card.id, cardType, 'system', 'repair');
+            return engineer.repairCapacity;
+        };
+
+        expect(spend('trickleCharge')).toBe(1);
+        expect(spend('sustain')).toBe(2);
+        expect(spend('swapSystems')).toBe(3); // A choice card
+        expect(spend('relocateSystem')).toBe(5);
+
+        expect(spend('auxPower')).toBe(0);
+        expect(engineer.hand.some(card => card.type === 'auxPower')).toBe(true);
+
+        engineer.repairCapacity = engineer.maxRepairCapacity - 1;
+        const card = new CardState(ship.getCardId(), 'sustain');
+        engineer.addCardToHand(card);
+        engineer.playCard(card.id, 'sustain', 'system', 'repair');
+        expect(engineer.repairCapacity).toBe(engineer.maxRepairCapacity);
     });
 });

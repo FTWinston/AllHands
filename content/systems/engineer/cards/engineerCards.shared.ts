@@ -64,7 +64,8 @@ export const cards = defineCards({
         targetType: 'system',
         system: 'engineer',
         traits: ['expendable'],
-        parameters: { cost: 1, powerGain: 1 },
+        // Free, so that the steady supply of these from the reactor can't be spent on repairs.
+        parameters: { cost: 0, powerGain: 1 },
     },
     swapSystems: {
         targetType: 'choice',

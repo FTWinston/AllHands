@@ -2,7 +2,7 @@ import { ArraySchema, MapSchema, type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
-import { CardType, WeaponSlotTargetedCardType, cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
+import { CardType, WeaponSlotTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
@@ -431,25 +431,16 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return false;
         }
 
-        // A card that can only be spent as charge can't be played on a weapon.
-        const { requiredWeaponTrait, prime } = cardDefinition;
-        if (cardDefinition.chargeOnly || !prime) {
-            console.warn('card can only be spent as charge');
-            return false;
-        }
-
         // The card becomes the weapon's modifier, which it can only take one of, and an energised weapon none.
         if (!slot.canBeModified()) {
             console.log('weapon is already modified, or is energised');
             return false;
         }
 
-        if (requiredWeaponTrait) {
-            const weaponCardDef = cardDefinitions[slot.card.type] as EngineWeaponSlotCardDefinition;
-            if (!weaponCardDef.traits?.includes(requiredWeaponTrait)) {
-                console.warn(`card requires weapon with trait: ${requiredWeaponTrait}`);
-                return false;
-            }
+        const { requiredWeaponTrait, prime } = cardDefinition;
+        if (requiredWeaponTrait && !slot.card.hasTrait(requiredWeaponTrait)) {
+            console.warn(`card requires weapon with trait: ${requiredWeaponTrait}`);
+            return false;
         }
 
         if (!prime(this.getWorld(), this.getShip(), slot, parameters)) {
@@ -473,7 +464,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /**
      * Spend a hand card to charge a weapon slot by the card's power cost, or by its `chargeValue` parameter if it has one.
-     * Only weapon and weapon slot cards can be spent this way, and a card can then do more besides (see `charged`).
+     * Only weapon and weapon slot cards can be spent this way, and only their charge counts, not what they do when played.
      */
     chargeWeaponSlot(cardId: number, slotId: string): boolean {
         const slot = this.resolveWeaponSlot(slotId);
@@ -497,9 +488,6 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         slot.addCharge(chargeValue, this.getWorld().currentTime);
-        if (definition.targetType === 'weapon') {
-            definition.charged?.(this.getWorld(), this.getShip(), slot, found.card.getParameters());
-        }
         this.handlePlayedCard(found.card, found.cardIndex, false);
         this.scienceScanDataChanged.invoke();
         return true;

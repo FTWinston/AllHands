@@ -158,7 +158,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 
 **Shots.** Every weapon loads with some charge, and each shot uses a whole number of it, which its card gives along with its total: "Shots use 2 of 8 total charge, dealing 15 damage". The card leaves the number of shots for the player to work out, as that's one number too many, and a modifier's effect on it is clearest from the charge per shot. Any charge left over once it's short of another shot is spare. A loaded weapon loses a point of charge for every 30s it goes without firing, so its meter (a cell per point of charge, the cells its next shot will use lit green once it can fire) always shows just what it has. A weapon that fires only one shot loads with a point to spare, so it can wait a little longer for its shot. A loaded weapon is discarded as soon as it hasn't enough charge for another shot, decay included, unless it's rechargeable, as that can still be topped up (the AI ejects one of those, as it never recharges a weapon). Modifiers work on any weapon, apart from High Yield (torpedoes only) and Lensing Enhancement (energy weapons only), and change its charge per shot or what it takes to load, or both, so some do more for one weapon than another: Weapon Overcharge turns a Phaser Cannon's 4 shots into one of 75, but only adds a quarter to a Photon Torpedo's single shot. High Yield and Lensing Enhancement on the wrong kind of weapon are still worth their cost as charge, so the choice is between priming the weapon they suit and charging the one that's loaded. A modifier played on a weapon that's already loaded, leaving it short of a shot, sets it loading again, so it can be topped up. A ready weapon's slot says how many shots it has left.
 
-**Spending cards as charge.** Any weapon or weapon slot card can be spent on a weapon's charge meter, for its cost in charge. A weapon takes one modifier, played on its card, and anything else dropped on it goes on its meter. Some cards can only be spent as charge (`chargeOnly`), and may do something more as they are: Power Cell, Hot Swap, and science's Calculated Shot.
+**Spending cards as charge.** Any weapon or weapon slot card can be spent on a weapon's charge meter, for its cost in charge. A weapon takes one modifier, played on its card, and anything else dropped on it goes on its meter. So every modifier is a choice: played on the weapon it does what it says, and on the meter it's only charge. A few are worth something other than their cost there (`chargeValue`): Power Cell, and science's Calculated Shot.
 
 | Style | Feel | Resource | Synergy tag | Risk |
 |---|---|---|---|---|
@@ -214,8 +214,8 @@ The starter weapons and stat modifiers belong to no style.
 | Efficiency | Builder | Each shot uses a point less charge (at least 1). |
 | Sub-Critical | Builder | Each shot uses half the charge (rounded up), and does half the damage. |
 | Low Yield | Builder | A single quick shot, loading with half (rounded up) the charge of one of its shots, doing 6 less damage. Enemies use it a lot. |
-| Power Cell | Builder | Can only be spent as charge, for 5: more than its cost of 1. |
-| Hot Swap | Builder | Can only be spent as charge: as well as its own, the weapon takes all the other weapon's charge. The AI won't use it to empty a loaded weapon. |
+| Power Cell | Builder | The weapon gains 10 charge at once, even if it has already been fully charged. On a meter it's worth 5: more than its cost of 1. |
+| Hot Swap | Builder | The weapon takes all the other weapon's charge, as far as it can hold it. The AI only spends it as charge. |
 | Rechargeable | Builder | The weapon can be charged again and again. |
 | Steady Fire | Payoff | Uncommon. Each shot is 5% more accurate than the last, up to 20%. |
 | Ionic Surge | Payoff | The weapon is Overloading. |
@@ -296,7 +296,7 @@ Insight is gained whenever science reveals a system (+1), reads a hand (+1) or f
 | Eureka | Payoff | Spend 3 Insight: find a vulnerability on the system being scanned. |
 | Predictive Model | Payoff | Spend 2 Insight: the scanned ship's shots are less accurate for 8s. |
 | Cross-reference | Builder | A scan card: +1 extra Insight for revealing a system that has been revealed before. |
-| Firing Solution | Payoff | Spend 2 Insight: tactical gets an expendable card (Calculated Shot), spent as 1 charge, that makes that weapon's next shot 40% more accurate. |
+| Firing Solution | Payoff | Spend 2 Insight: tactical gets an expendable card (Calculated Shot), a free modifier that makes a weapon's next shot 40% more accurate. On a meter it's worth 1 charge. |
 | Plotted Course | Payoff | Spend 2 Insight, with a ship scanned: helm gets an expendable, fast, high-evasion manoeuvre. |
 
 Existing cards that fit: Passive Scan, Coherent Beam Scan, Inverted Pulse Scan, Phased Burst Scan.

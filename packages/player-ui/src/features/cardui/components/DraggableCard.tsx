@@ -40,15 +40,16 @@ export const DraggableCard: FC<Props> = (props) => {
 
     const targetType = props.targetType ?? definition.targetType;
 
-    const isDamaged = props.extraTraits?.['damaged'] !== undefined || props.extraTraits?.['critical'] !== undefined;
-    const isUnplayable = props.extraTraits?.['unplayable'] !== undefined;
-    const isPriority = definition.traits?.includes('priority') || props.extraTraits?.['priority'] !== undefined;
+    const hasTrait = (trait: CardTrait) => definition.traits?.includes(trait) || props.extraTraits?.[trait] !== undefined;
+    const isDamaged = hasTrait('damaged') || hasTrait('critical');
+    const isUnplayable = hasTrait('unplayable');
+    const isPriority = hasTrait('priority');
     const isBlocked = props.playable === false;
 
     const { attributes, listeners, setNodeRef, transform } = useDraggable({
         id: props.elementId ?? props.id.toString(),
         disabled: isUnplayable,
-        data: { id: props.id, targetType, cardType: props.type, isDamaged, isPriority, isUnaffordable: !props.slotted && props.availablePower < resolvedCost, isBlocked, definition: props.definition },
+        data: { id: props.id, targetType, cardType: props.type, isDamaged, isPriority, extraTraits: props.extraTraits, cost: resolvedCost, isUnaffordable: !props.slotted && props.availablePower < resolvedCost, isBlocked, definition: props.definition },
     });
 
     const dragDisplayMode = useDragDisplayMode();

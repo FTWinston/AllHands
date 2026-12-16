@@ -301,98 +301,114 @@ describe('Power Cell', () => {
         expect(tactical.chargeWeaponSlot(cell.id, slot.id)).toBe(true);
 
         expect(slot.charge).toBe(5);
+        expect(slot.modified).toBe(false);
         expect(tactical.hand).not.toContain(cell);
     });
 
-    it('can only be spent as charge, not played on a weapon', () => {
-        const { tactical, play } = createFight(['phaserCannon', 'powerCell']);
-        const slot = tactical.slots[0];
-        play('phaserCannon', slot.id);
+    it('played on a weapon, charges it by twice as much, as its modifier', () => {
+        const { play, load } = createFight(['siegeLance']);
+        const slot = load('siegeLance', 0, 0);
+        slot.adjustParameter('totalCharge', 2);
 
-        expect(play('powerCell', slot.id)).toBe(false);
-        expect(slot.charge).toBe(0);
-        expect(slot.modified).toBe(false);
-        expect(tactical.hand.some(card => card.type === 'powerCell')).toBe(true);
+        expect(play('powerCell', slot.id)).toBe(true);
+
+        expect(slot.charge).toBe(10);
+        expect(slot.hasBeenFullyCharged).toBe(false);
+        expect(slot.modifierCard).toBe('powerCell');
+        expect(play('precisionFocus', slot.id)).toBe(false);
     });
 
-    it('can\'t be spent on a weapon that can\'t be charged', () => {
-        const { tactical, spend, load } = createFight(['phaserCannon']);
+    it('played on a weapon, gives it no more than it can hold, and gets it ready to fire', () => {
+        const { play, load } = createFight(['phaserCannon']);
+        const slot = load('phaserCannon', 0, 0);
+
+        expect(play('powerCell', slot.id)).toBe(true);
+
+        expect(slot.charge).toBe(8);
+        expect(slot.hasBeenFullyCharged).toBe(true);
+        expect(slot.decay).not.toBeNull();
+    });
+
+    it('tops up a weapon that has been fully charged only when played on it, and is refused once it\'s full', () => {
+        const { tactical, play, spend, load } = createFight(['phaserCannon']);
         const slot = load('phaserCannon', 0);
 
         expect(spend('powerCell', slot.id)).toBe(false);
+        expect(play('powerCell', slot.id)).toBe(false);
+        expect(slot.modified).toBe(false);
         expect(tactical.hand.some(card => card.type === 'powerCell')).toBe(true);
+
+        slot.charge = 2;
+        expect(spend('powerCell', slot.id)).toBe(false);
+        expect(play('powerCell', slot.id)).toBe(true);
+        expect(slot.charge).toBe(8);
     });
 });
 
 describe('Hot Swap', () => {
-    it('can only be spent as charge, not played on a weapon', () => {
-        const { play, load } = createFight(['phaserCannon', 'photonicCannon']);
-        load('phaserCannon', 0, 5);
-        const photonic = load('photonicCannon', 1, 2);
+    it('moves all the charge from the other weapon onto the one it\'s played on, as its modifier', () => {
+        const { tactical, play, load } = createFight(['phaserCannon', 'photonicCannon']);
+        const cannon = load('phaserCannon', 0, 5);
+        const photonic = load('photonicCannon', 1, 1);
 
-        expect(play('hotSwap', photonic.id)).toBe(false);
-        expect(photonic.charge).toBe(2);
+        expect(play('hotSwap', photonic.id)).toBe(true);
+
+        expect(photonic.charge).toBe(6);
+        expect(photonic.modifierCard).toBe('hotSwap');
+        // The cannon was never fully charged, so it stays loaded, with nothing in it.
+        expect(cannon.card?.type).toBe('phaserCannon');
+        expect(cannon.charge).toBe(0);
+        expect(cannon.modified).toBe(false);
+        expect(tactical.hand.some(card => card.type === 'hotSwap')).toBe(false);
     });
 
-    it('spent as charge, adds its own, and moves all the charge from the other weapon onto the one it\'s spent on', () => {
-        const { tactical, spend, load } = createFight(['phaserCannon', 'photonicCannon']);
+    it('spent as charge, only adds its own', () => {
+        const { spend, load } = createFight(['phaserCannon', 'photonicCannon']);
         const cannon = load('phaserCannon', 0, 5);
         const photonic = load('photonicCannon', 1, 1);
 
         expect(spend('hotSwap', photonic.id)).toBe(true);
 
-        expect(photonic.charge).toBe(7);
+        expect(photonic.charge).toBe(2);
         expect(photonic.modified).toBe(false);
-        // The cannon was never fully charged, so it stays loaded, with nothing in it.
-        expect(cannon.card?.type).toBe('phaserCannon');
-        expect(cannon.charge).toBe(0);
-        expect(tactical.hand.some(card => card.type === 'hotSwap')).toBe(false);
+        expect(cannon.charge).toBe(5);
     });
 
     it('uses up a weapon that had been fully charged, when all its charge is moved', () => {
-        const { tactical, spend, load } = createFight(['phaserStrip', 'photonicCannon']);
+        const { tactical, play, load } = createFight(['phaserStrip', 'photonicCannon']);
         const strip = load('phaserStrip', 0);
         const photonic = load('photonicCannon', 1, 0);
 
-        expect(spend('hotSwap', photonic.id)).toBe(true);
+        expect(play('hotSwap', photonic.id)).toBe(true);
 
-        expect(photonic.charge).toBe(5);
+        expect(photonic.charge).toBe(4);
         expect(strip.card).toBeNull();
-        expect(tactical.deck.at(-2)?.type).toBe('phaserStrip');
+        expect(tactical.deck.some(card => card.type === 'phaserStrip')).toBe(true);
     });
 
-    it('moves only what fits, which can top up a rechargeable weapon that has already been fully charged', () => {
-        const { spend, load } = createFight(['phaserCannon', 'photonicCannon']);
+    it('moves only what fits, which can top up a weapon that has already been fully charged', () => {
+        const { play, load } = createFight(['phaserCannon', 'photonicCannon']);
         const cannon = load('phaserCannon', 0);
         const photonic = load('photonicCannon', 1);
         photonic.charge = 3;
 
-        expect(spend('hotSwap', photonic.id)).toBe(true);
+        expect(play('hotSwap', photonic.id)).toBe(true);
 
         expect(photonic.charge).toBe(8);
-        expect(cannon.charge).toBe(4);
+        expect(cannon.charge).toBe(3);
         expect(cannon.card).not.toBeNull();
     });
 
-    it('just adds its own charge with no other weapon loaded', () => {
-        const { spend, load } = createFight(['phaserCannon']);
+    it('is refused, and kept, with no charge to take', () => {
+        const { tactical, play, load } = createFight(['phaserCannon', 'photonicCannon']);
         const cannon = load('phaserCannon', 0, 0);
 
-        expect(spend('hotSwap', cannon.id)).toBe(true);
-        expect(cannon.charge).toBe(1);
-    });
+        expect(play('hotSwap', cannon.id)).toBe(false);
+        load('photonicCannon', 1, 0);
+        expect(play('hotSwap', cannon.id)).toBe(false);
 
-    it('isn\'t spent by the AI while the other weapon is loaded and ready, as that would empty it', () => {
-        const { ship, load } = createFight(['phaserCannon', 'phaserStrip']);
-        const cannon = load('phaserCannon', 0, 0);
-        const strip = load('phaserStrip', 1, 2);
-        const { worthSpendingOn } = getCardDefinition('hotSwap');
-
-        expect(worthSpendingOn?.(ship, cannon)).toBe(true);
-
-        strip.addCharge(6, 0);
-        expect(strip.hasBeenFullyCharged).toBe(true);
-        expect(worthSpendingOn?.(ship, cannon)).toBe(false);
+        expect(cannon.modified).toBe(false);
+        expect(tactical.hand.some(card => card.type === 'hotSwap')).toBe(true);
     });
 });
 

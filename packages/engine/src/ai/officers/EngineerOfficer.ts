@@ -3,7 +3,7 @@ import { priorityFor } from '../evaluators/helpers';
 import { CandidatePlay, EvaluationContext } from '../types';
 import { Officer } from './Officer';
 
-const REPAIR_TRIGGER_CAPACITY = 4; // One card's worth of capacity (EngineerState.repairCapacityPerCard), half a crew station's health.
+const REPAIR_TRIGGER_CAPACITY = 4; // A third of a full meter, or half a crew station's health.
 const CYCLE_SCORE = 25;
 
 export class EngineerOfficer extends Officer {
@@ -31,10 +31,10 @@ export class EngineerOfficer extends Officer {
             }
         }
 
-        // Hand pressure: convert the least useful card into repair capacity rather than clogging the hand.
+        // Hand pressure: convert the least useful card into repair capacity rather than clogging the hand. One that costs nothing adds none.
         const system = ctx.system;
         if (system.hand.length >= system.maxHandSize && engineer.repairCapacity < engineer.maxRepairCapacity) {
-            const worst = this.findWorstCard(ctx);
+            const worst = this.findWorstCard(ctx, card => card.getParameter('cost') > 0);
             if (worst) {
                 out.push({
                     score: CYCLE_SCORE,

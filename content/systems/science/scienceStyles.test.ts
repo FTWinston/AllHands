@@ -603,8 +603,8 @@ describe('Firing Solution', () => {
         const fire = vi.spyOn(getCardDefinition('phaserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
         const shoot = () => tactical.playWeapon(slot, 'phaserCannon', target.id) !== null;
         const shotCards = () => tactical.hand.filter(card => card.type === 'firingSolutionShot');
-        /** Spends the card that tactical was given on a weapon's charge meter, and says whether it was spent. */
-        const playShot = (slotId = slot.id) => tactical.chargeWeaponSlot(shotCards()[0].id, slotId);
+        /** Plays the card that tactical was given on a weapon, and says whether it was played. */
+        const playShot = () => tactical.playCard(shotCards()[0].id, 'firingSolutionShot', 'weapon', slot.id) !== null;
 
         return { ...world, tactical, slot, fire, shoot, shotCards, playShot };
     }
@@ -613,7 +613,7 @@ describe('Firing Solution', () => {
         vi.restoreAllMocks();
     });
 
-    it('spends 2 Insight to give tactical an expendable card that\'s spent on a weapon\'s charge meter', () => {
+    it('spends 2 Insight to give tactical an expendable card that\'s played on a weapon', () => {
         const { science, play, shotCards } = createGunnery();
         science.gainInsight(3);
 
@@ -622,7 +622,7 @@ describe('Firing Solution', () => {
         expect(science.insight).toBe(1);
         expect(shotCards().length).toBe(1);
         expect(cardDefinitions.firingSolution).toMatchObject({ rarity: 'uncommon', parameters: { cost: 1, insightCost: 2 } });
-        expect(cardDefinitions.firingSolutionShot).toMatchObject({ targetType: 'weapon', system: 'science', chargeOnly: true, traits: ['expendable'], parameters: { cost: 0, chargeValue: 1, accuracyIncrease: 40 } });
+        expect(cardDefinitions.firingSolutionShot).toMatchObject({ targetType: 'weapon', system: 'science', traits: ['expendable'], parameters: { cost: 0, chargeValue: 1, accuracyIncrease: 40 } });
     });
 
     it('can\'t be played without 2 Insight, and gives tactical nothing', () => {
@@ -648,16 +648,18 @@ describe('Firing Solution', () => {
         expect(shotCards().length).toBe(1);
     });
 
-    it('charges the weapon by 1, and makes its next shot 40 points more accurate, and only that shot', () => {
+    it('makes the weapon\'s next shot 40 points more accurate, and only that shot, without charging it', () => {
         const { science, slot, fire, shoot, play, playShot, shotCards } = createGunnery();
         science.gainInsight(2);
         play('firingSolution');
+        const { charge } = slot;
 
         expect(playShot()).toBe(true);
-        expect(slot.charge).toBe(slot.getParameter('totalCharge'));
+        expect(slot.charge).toBe(charge);
         expect(slot.getParameter('accuracy')).toBe(-10);
         expect(shotCards().length).toBe(0);
 
+        slot.addCharge(1, 0);
         expect(shoot()).toBe(true);
         expect(shoot()).toBe(true);
 
@@ -665,29 +667,31 @@ describe('Firing Solution', () => {
         expect(slot.getParameter('accuracy')).toBe(-50);
     });
 
-    it('doesn\'t take the weapon\'s modifier slot, so it can be modified as well', () => {
-        const { scanner, science, tactical, slot, play, playShot } = createGunnery();
+    it('is the weapon\'s modifier, even once its shot has been fired', () => {
+        const { scanner, science, tactical, slot, shoot, play, playShot } = createGunnery();
         science.gainInsight(2);
         play('firingSolution');
-
         expect(playShot()).toBe(true);
+        expect(slot.modifierCard).toBe('firingSolutionShot');
 
-        expect(slot.modified).toBe(false);
-        expect(slot.modifierCard).toBeNull();
+        slot.addCharge(1, 0);
+        expect(shoot()).toBe(true);
         const modifier = new CardState(scanner.getCardId(), 'precisionFocus');
         tactical.addCardToHand(modifier);
-        expect(tactical.playCard(modifier.id, 'precisionFocus', 'weapon', slot.id)).not.toBeNull();
-        expect(slot.modified).toBe(true);
+        expect(tactical.playCard(modifier.id, 'precisionFocus', 'weapon', slot.id)).toBeNull();
     });
 
-    it('can\'t be played on a weapon as its modifier', () => {
+    it('can be spent as 1 charge instead, though it\'s free, which is all it then does', () => {
         const { science, tactical, slot, play, shotCards } = createGunnery();
         science.gainInsight(2);
         play('firingSolution');
 
-        expect(tactical.playCard(shotCards()[0].id, 'firingSolutionShot', 'weapon', slot.id)).toBeNull();
-        expect(shotCards().length).toBe(1);
+        expect(tactical.chargeWeaponSlot(shotCards()[0].id, slot.id)).toBe(true);
+
+        expect(slot.charge).toBe(slot.getParameter('totalCharge'));
+        expect(slot.modified).toBe(false);
         expect(slot.getParameter('accuracy')).toBe(-50);
+        expect(shotCards().length).toBe(0);
     });
 
     it('is refused by a slot with no weapon in it, and kept', () => {

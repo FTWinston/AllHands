@@ -325,18 +325,6 @@ describe('modifiers', () => {
         slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
         expect(play('lensingEnhancement', slot.id)).toBe(false);
     });
-
-    it('never include a card that can only be spent as charge, which can\'t be played on a weapon at all', () => {
-        const { tactical, play } = createFight();
-        const slot = tactical.slots[0];
-        expect(play('phaserCannon', slot.id)).toBe(true);
-
-        for (const type of ['powerCell', 'hotSwap'] as const) {
-            expect(cardDefinitions[type]).toMatchObject({ targetType: 'weapon', chargeOnly: true });
-            expect(play(type, slot.id)).toBe(false);
-        }
-        expect(slot.modified).toBe(false);
-    });
 });
 
 describe('the style weapons', () => {

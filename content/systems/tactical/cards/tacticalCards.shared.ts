@@ -83,18 +83,16 @@ export const cards = defineCards({
         // One quick shot, which loads with this much (in percent) of the charge one of the weapon's shots usually takes, rounded up.
         parameters: { cost: 1, damageReduction: 6, loadMultiplier: 50 },
     },
-    // Only spent as charge, worth much more than its cost.
+    // Charge, worth much more than its cost on a weapon's meter, and twice that as its modifier.
     powerCell: {
         targetType: 'weapon',
         system: 'tactical',
-        chargeOnly: true,
-        parameters: { cost: 1, chargeValue: 5 },
+        parameters: { cost: 1, chargeValue: 5, chargeGain: 10 },
     },
-    // Only spent as charge: as well as its own, the weapon takes all the other weapon's charge.
+    // The weapon takes all the other weapon's charge.
     hotSwap: {
         targetType: 'weapon',
         system: 'tactical',
-        chargeOnly: true,
         parameters: { cost: 1 },
     },
     rechargeable: {

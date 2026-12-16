@@ -243,21 +243,19 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    // These two can only be spent as charge, which is all the AI does with any card it doesn't play, so they need no evaluators.
+    // No evaluators for these two: the AI only spends them as charge.
     powerCell: {
         synergy: { provides: ['weaponCharge'] },
+        // Refused by a weapon with no room for any more.
+        prime: (world, _ship, slot, parameters) => slot.receiveCharge(parameters.chargeGain ?? 10, world.currentTime) > 0,
     },
     hotSwap: {
         synergy: { provides: ['weaponCharge'] },
-        // As well as its own charge, the weapon it's spent on takes all the other weapon's charge, as far as it can hold it.
-        charged: (_world, ship, slot) => {
+        // The weapon takes all the other weapon's charge, as far as it can hold it. Refused if there's none to take, or no room for any.
+        prime: (_world, ship, slot) => {
             const source = ship.tacticalState.getOtherLoadedSlot(slot.id);
-            if (source) {
-                ship.tacticalState.moveCharge(source.id, slot.id);
-            }
+            return !!source && ship.tacticalState.moveCharge(source.id, slot.id);
         },
-        // The AI won't empty a weapon that's loaded, as it couldn't tell whether this one would be the better to fire.
-        worthSpendingOn: (ship, slot) => !ship.tacticalState.getOtherLoadedSlot(slot.id)?.hasBeenFullyCharged,
     },
     rechargeable: {
         synergy: { provides: ['weaponCharge'] },

@@ -33,8 +33,8 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     /** Sized against systems' max health (8 for a crew station, 12 for the hull, 18 for the reactor), so a full meter is a lot of repair, but not all of it. */
     @type('uint8') maxRepairCapacity = 12;
 
-    /** How much capacity a card played onto the "repair" target adds: a third of a full meter, or half a crew station's health. */
-    static readonly repairCapacityPerCard = 4;
+    /** How much capacity a card played onto the "repair" target adds, for each point of power it costs. One that costs nothing can't be spent this way. */
+    static readonly repairCapacityPerCost = 1;
 
     /**
      * How much to repair when repairing a system. Consumed when repairing, and recharged by playing cards onto the "repair" (fake) system target.
@@ -129,11 +129,11 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     override playCard(cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string): EngineCardDefinition | null {
         if (targetType === 'system' && targetId === 'repair') {
             const found = this.findCardForCapacity(cardId);
-            if (!found) {
+            if (!found || found.cost <= 0) {
                 return null;
             }
 
-            this.repairCapacity = Math.min(this.repairCapacity + EngineerState.repairCapacityPerCard, this.maxRepairCapacity);
+            this.repairCapacity = Math.min(this.repairCapacity + found.cost * EngineerState.repairCapacityPerCost, this.maxRepairCapacity);
 
             this.handlePlayedCard(found.card, found.cardIndex, false);
 

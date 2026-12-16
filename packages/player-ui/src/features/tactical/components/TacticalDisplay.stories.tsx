@@ -211,7 +211,7 @@ export const UI: Story = {
 };
 
 /**
- * Lock held on the first target, and cards in hand that can only be spent as charge (Power Cell adds 5), alongside modifiers that can go on the untouched Photonic Cannon.
+ * Lock held on the first target, and modifiers in hand that can go on the untouched Photonic Cannon, or be spent as charge (Power Cell adds 5).
  * The Phaser Cannon is modified, so it's charging: any card dropped anywhere on its slot charges it.
  */
 export const LockAndChargeCards: Story = {

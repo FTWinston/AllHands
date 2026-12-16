@@ -91,7 +91,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     /** What has been added to each parameter for the next shot only (see `adjustParameterForNextShot`). */
     private readonly nextShotAdjustments = new Map<string, number>();
 
-    /** Adjust a parameter until the weapon's next shot is fired (see `endNextShot`), without it counting as a modifier card. */
+    /** Adjust a parameter until the weapon's next shot is fired (see `endNextShot`). */
     adjustParameterForNextShot(parameter: string, adjustment: number) {
         this.adjustParameter(parameter, adjustment);
         this.nextShotAdjustments.set(parameter, (this.nextShotAdjustments.get(parameter) ?? 0) + adjustment);
@@ -151,7 +151,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     }
 
     /**
-     * Take in charge moved from another weapon (up to the weapon's total charge), and return how much of it fitted.
+     * Take in charge from another weapon or a modifier (up to the weapon's total charge), and return how much of it fitted.
      * Unlike charging with a card, this works on a weapon that has been fully charged, whether it's rechargeable or not.
      */
     receiveCharge(amount: number, currentTime: number): number {

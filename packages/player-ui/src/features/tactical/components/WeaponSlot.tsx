@@ -25,7 +25,7 @@ import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
 import { mergeModifiers } from '../utils/mergeModifiers';
-import { canChargeWeapon, canPlayOnWeapon, getAimedFor, getChargeValue, isWeaponActive } from '../utils/weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, isWeaponActive } from '../utils/weaponCards';
 import styles from './WeaponSlot.module.css';
 
 type Props = Snapshot<WeaponSlotInfo> & {
@@ -42,15 +42,9 @@ type Props = Snapshot<WeaponSlotInfo> & {
     onEject?: () => void;
 };
 
-// Only weapon and weapon slot cards can be spent as charge, and damaged cards can't be used. An expendable card can't, unless spending it is all it's for.
-const canSpendOnCharge = (card: ActiveCardInfo) => {
-    if (card.isDamaged || (card.targetType !== 'weapon' && card.targetType !== 'weapon-slot') || getChargeValue({ type: card.cardType }) <= 0) {
-        return false;
-    }
-
-    const definition = getCardDefinition(card.cardType);
-    return !definition.traits?.includes('expendable') || (definition.targetType === 'weapon' && !!definition.chargeOnly);
-};
+/** Whether the card being dragged can be dropped on the charge meter. The card in the slot can't: dragging that is firing it, so its target type isn't its own. */
+const canChargeWith = (card: ActiveCardInfo) => (card.targetType === 'weapon' || card.targetType === 'weapon-slot')
+    && canSpendOnCharge({ type: card.cardType, extraTraits: card.extraTraits });
 
 /**
  * The slotted card, which takes a modifier while `canModify`.
@@ -289,7 +283,7 @@ export const WeaponSlot = (props: Props) => {
                             className={styles.chargeTarget}
                             targetType="any"
                             id={`charge:${id}`}
-                            canAcceptCard={canSpendOnCharge}
+                            canAcceptCard={canChargeWith}
                             disabled={!canBeCharged}
                         >
                             {meter}
@@ -324,7 +318,7 @@ export const WeaponSlot = (props: Props) => {
                 className={classNames(slotClassName, styles.chargeArea)}
                 targetType="any"
                 id={`charge:${id}`}
-                canAcceptCard={canSpendOnCharge}
+                canAcceptCard={canChargeWith}
                 arrowTargetRef={chargeTargetRef}
                 couldDropClassName={styles.couldCharge}
                 droppingClassName={styles.willCharge}

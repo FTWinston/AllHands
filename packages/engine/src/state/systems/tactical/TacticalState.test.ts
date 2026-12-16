@@ -77,6 +77,41 @@ describe('TacticalState weapon slot charging', () => {
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'weaponOvercharge').id, slot.id)).toBe(false);
     });
 
+    it('refuses to spend a card that has become priority', () => {
+        const { tactical } = createTactical(['phaserCannon', 'precisionFocus']);
+        const slot = loadWeapon(tactical);
+        const card = handCard(tactical, 'precisionFocus');
+        card.addTrait('priority', ExtraTraitType.Normal);
+
+        expect(tactical.chargeWeaponSlot(card.id, slot.id)).toBe(false);
+        expect(slot.charge).toBe(0);
+        expect(tactical.hand.includes(card)).toBe(true);
+
+        // It can still be played.
+        expect(tactical.playCard(card.id, 'precisionFocus', 'weapon', slot.id)).not.toBeNull();
+    });
+
+    it('spends an expendable card, which is then gone', () => {
+        const { tactical } = createTactical(['phaserCannon', 'precisionFocus']);
+        const slot = loadWeapon(tactical);
+        const card = handCard(tactical, 'precisionFocus');
+        card.addTrait('expendable', ExtraTraitType.Normal);
+
+        expect(tactical.chargeWeaponSlot(card.id, slot.id)).toBe(true);
+        expect(slot.charge).toBe(card.getParameter('cost'));
+        expect([...tactical.hand, ...tactical.deck].includes(card)).toBe(false);
+    });
+
+    it('takes a modifier that needs a trait the weapon has only gained', () => {
+        const { tactical } = createTactical(['phaserCannon', 'highYield']);
+        const slot = loadWeapon(tactical);
+        const card = handCard(tactical, 'highYield');
+        expect(tactical.playCard(card.id, 'highYield', 'weapon', slot.id)).toBeNull();
+
+        slot.card!.addTrait('torpedoWeapon', ExtraTraitType.Normal);
+        expect(tactical.playCard(card.id, 'highYield', 'weapon', slot.id)).not.toBeNull();
+    });
+
     it('does not decay or allow firing until the weapon is fully charged', () => {
         const { state, tactical } = createTactical(['phaserCannon', 'lowYield']);
         const slot = loadWeapon(tactical);
