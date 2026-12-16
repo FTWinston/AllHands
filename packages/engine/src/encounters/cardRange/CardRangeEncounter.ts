@@ -218,7 +218,8 @@ export class CardRangeEncounter extends Encounter {
     }
 
     /**
-     * Puts a copy of the card where it can be played: in its crew member's hand, where it's expendable, so it never joins the deck, and priority, so it isn't discarded.
+     * Puts a copy of the card where it can be played: in its crew member's hand, where it's expendable, so it never joins the deck.
+     * It isn't priority, as then it couldn't be spent on charging or repairs.
      * The hull and reactor's cards play themselves as they're drawn, so the card goes to the top of that system's deck instead, and is drawn.
      */
     private deal(ship: PlayerShip, cardType: CardType): void {
@@ -236,9 +237,8 @@ export class CardRangeEncounter extends Encounter {
 
         const system = ship.getCrewSystem(definition.system);
         card.addTrait('expendable', ExtraTraitType.Normal);
-        card.addTrait('priority', ExtraTraitType.Normal);
 
-        this.makeRoom(system);
+        this.makeRoom(system, cardType);
         this.ensurePower(system, card.getParameter('cost'));
         system.addCardToHand(card);
     }
@@ -267,7 +267,7 @@ export class CardRangeEncounter extends Encounter {
         const weapon = new CardState(ship.getCardId(), weaponType);
         weapon.addTrait('expendable', ExtraTraitType.Normal);
 
-        this.makeRoom(tactical);
+        this.makeRoom(tactical, weaponType);
         this.ensurePower(tactical, weapon.getParameter('cost'));
         tactical.addCardToHand(weapon);
 
@@ -276,9 +276,20 @@ export class CardRangeEncounter extends Encounter {
         }
     }
 
-    private makeRoom(system: SystemState): void {
-        if (system.hand.length >= system.maxHandSize) {
-            system.discard();
+    /**
+     * Makes room in a full hand for a card of this type, by discarding one of the crew's own, or failing that, one that there'll be another copy of.
+     * Otherwise, the cards that were dealt are kept, as they're there to be used together.
+     */
+    private makeRoom(system: SystemState, cardType: CardType): void {
+        if (system.hand.length < system.maxHandSize) {
+            return;
+        }
+
+        const discardable = system.hand.filter(card => !card.hasTrait('priority'));
+        const unwanted = discardable.find(card => !card.hasTrait('expendable'))
+            ?? discardable.find(card => card.type === cardType || discardable.some(other => other !== card && other.type === card.type));
+        if (unwanted) {
+            system.discardCard(unwanted.id);
         }
     }
 

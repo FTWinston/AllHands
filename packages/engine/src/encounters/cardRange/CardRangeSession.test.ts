@@ -154,7 +154,8 @@ describe('Card range', () => {
         const card = ship.tacticalState.hand.find(candidate => candidate.type === 'photonicCannon')!;
         expect(card).toBeDefined();
         expect(card.hasTrait('expendable')).toBe(true);
-        expect(card.hasTrait('priority')).toBe(true);
+        // Or it couldn't be spent on charging or repairs.
+        expect(card.hasTrait('priority')).toBe(false);
         expect(ship.tacticalState.powerLevel).toBeGreaterThanOrEqual(Math.min(card.getParameter('cost'), ship.tacticalState.maxPowerLevel));
     });
 
@@ -240,13 +241,63 @@ describe('Card range', () => {
     it('loads a cannon for a modifier, and deals tactical enough to charge it as well as the modifier, with room in the hand for all of them', () => {
         const { ship, session } = createSession();
 
-        session.start('highYield');
+        session.start('extendedRange');
         const tactical = ship.tacticalState;
         expect(tactical.slots[0].card?.type).toBe('phaserCannon');
-        for (const cardType of ['highYield', 'photonTorpedo', 'powerCell', 'precisionFocus'] as const) {
+        for (const cardType of ['extendedRange', 'photonTorpedo', 'powerCell', 'precisionFocus'] as const) {
             expect(handCount(tactical.hand, cardType)).toBe(1);
         }
         expect(tactical.hand.length).toBeLessThanOrEqual(tactical.maxHandSize);
+    });
+
+    it('deals cards that can be spent to charge the weapon, enough to load it', () => {
+        const { ship, session } = createSession();
+
+        for (const cardType of ['siegeLance', 'subCritical', 'powerCell'] as const) {
+            session.start(cardType);
+            const tactical = ship.tacticalState;
+            const slot = tactical.slots[0];
+            if (cardType === 'siegeLance') {
+                expect(tactical.playCard(tactical.hand.find(card => card.type === cardType)!.id, cardType, 'weapon-slot', slot.id)).not.toBeNull();
+            }
+
+            for (const helper of getCardRangeExtras(cardType).helpers.slice(0, 3)) {
+                if (!slot.hasBeenFullyCharged) {
+                    expect(tactical.chargeWeaponSlot(tactical.hand.find(card => card.type === helper)!.id, slot.id)).toBe(true);
+                }
+            }
+            expect(slot.hasBeenFullyCharged).toBe(true);
+        }
+
+        // The card being tried can be spent too.
+        session.start('powerCell');
+        const { hand, slots } = ship.tacticalState;
+        expect(ship.tacticalState.chargeWeaponSlot(hand.find(card => card.type === 'powerCell')!.id, slots[0].id)).toBe(true);
+    });
+
+    it('deals again what was spent on replay, without overfilling the hand or adding to the ship\'s own cards', () => {
+        const { campaign, ship, session } = createSession();
+        const tactical = ship.tacticalState;
+        const ownCards = (cards: Iterable<{ id: number }>) => [...cards].map(card => card.id).sort((a, b) => a - b);
+        const { maxHealth } = tactical;
+        const before = ownCards([...tactical.deck, ...tactical.hand]);
+
+        session.start('subCritical');
+        for (let i = 0; i < 3; i++) {
+            const card = tactical.hand.find(candidate => candidate.type === 'powerCell')!;
+            tactical.slots[0].charge = 0;
+            expect(tactical.chargeWeaponSlot(card.id, tactical.slots[0].id)).toBe(true);
+            expect(tactical.deck.includes(card)).toBe(false);
+
+            session.handle({ action: 'replay' });
+            expect(handCount(tactical.hand, 'powerCell')).toBe(1);
+            expect(handCount(tactical.hand, 'subCritical')).toBeGreaterThan(0);
+            expect(tactical.hand.length).toBeLessThanOrEqual(tactical.maxHandSize);
+        }
+
+        campaign.devLoadEncounter('cardRange');
+        expect(ownCards([...tactical.deck, ...tactical.hand])).toEqual(before);
+        expect(tactical.maxHealth).toBe(maxHealth);
     });
 
     it('deals the helpers with the card, and deals any that have been played again on replay', () => {
