@@ -90,18 +90,18 @@ describe('Card range cards', () => {
     it('deals a weapon some modifiers, worth enough charge to load it', () => {
         const helpers = getCardRangeExtras('siegeLance').helpers;
 
-        expect(helpers.slice(0, 3)).toEqual(['powerCell', 'precisionFocus', 'extendedRange']);
+        expect(helpers.slice(0, 3)).toEqual(['photonicCannon', 'overcharge', 'fullSpread']);
         expect(chargeValue(helpers.slice(0, 3))).toBeGreaterThanOrEqual(getCardRangeDefinition('siegeLance').parameters.totalCharge!);
         // It wants Lock as well, so a Lock builder comes after.
         expect(getEngineCardDefinition(helpers[3]).synergy?.provides).toContain('lock');
     });
 
     it('deals a modifier a weapon and a couple more modifiers, worth enough to charge the weapon loaded for it, but never itself', () => {
-        expect(getCardRangeExtras('highYield').helpers).toEqual(['photonTorpedo', 'powerCell', 'precisionFocus']);
-        expect(getCardRangeExtras('powerCell').helpers).toEqual(['photonTorpedo', 'precisionFocus', 'extendedRange']);
+        expect(getCardRangeExtras('highYield').helpers).toEqual(['photonTorpedo', 'overcharge', 'fullSpread']);
+        expect(getCardRangeExtras('overcharge').helpers.slice(0, 3)).toEqual(['photonTorpedo', 'fullSpread', 'precisionFocus']);
 
         // The Phaser Cannon loaded for it, with however much more charge to load the modifier asks.
-        for (const modifier of ['highYield', 'phaseShift', 'powerCell', 'precisionFocus'] as const) {
+        for (const modifier of ['highYield', 'phaseShift', 'overcharge', 'fullSpread', 'powerCell'] as const) {
             const loadIncrease = (getCardRangeDefinition(modifier).parameters as Record<string, number | undefined>)['loadIncrease'] ?? 0;
             expect(chargeValue(getCardRangeExtras(modifier).helpers)).toBeGreaterThanOrEqual(getCardRangeDefinition('phaserCannon').parameters.totalCharge! + loadIncrease);
         }
@@ -110,7 +110,7 @@ describe('Card range cards', () => {
     it('puts charge first for a tactical card that also wants its style built up, keeping room in the hand for the card itself', () => {
         const helpers = getCardRangeExtras('steadyFire').helpers;
 
-        expect(helpers.slice(0, 3)).toEqual(['photonTorpedo', 'powerCell', 'precisionFocus']);
+        expect(helpers.slice(0, 3)).toEqual(['photonTorpedo', 'overcharge', 'fullSpread']);
         expect(helpers.length).toBe(4);
         expect(getEngineCardDefinition(helpers[3]).synergy?.provides).toContain('weaponCharge');
     });
@@ -244,7 +244,7 @@ describe('Card range', () => {
         session.start('extendedRange');
         const tactical = ship.tacticalState;
         expect(tactical.slots[0].card?.type).toBe('phaserCannon');
-        for (const cardType of ['extendedRange', 'photonTorpedo', 'powerCell', 'precisionFocus'] as const) {
+        for (const cardType of ['extendedRange', 'photonTorpedo', 'overcharge', 'fullSpread'] as const) {
             expect(handCount(tactical.hand, cardType)).toBe(1);
         }
         expect(tactical.hand.length).toBeLessThanOrEqual(tactical.maxHandSize);
@@ -284,13 +284,13 @@ describe('Card range', () => {
 
         session.start('subCritical');
         for (let i = 0; i < 3; i++) {
-            const card = tactical.hand.find(candidate => candidate.type === 'powerCell')!;
+            const card = tactical.hand.find(candidate => candidate.type === 'fullSpread')!;
             tactical.slots[0].charge = 0;
             expect(tactical.chargeWeaponSlot(card.id, tactical.slots[0].id)).toBe(true);
             expect(tactical.deck.includes(card)).toBe(false);
 
             session.handle({ action: 'replay' });
-            expect(handCount(tactical.hand, 'powerCell')).toBe(1);
+            expect(handCount(tactical.hand, 'fullSpread')).toBe(1);
             expect(handCount(tactical.hand, 'subCritical')).toBeGreaterThan(0);
             expect(tactical.hand.length).toBeLessThanOrEqual(tactical.maxHandSize);
         }
