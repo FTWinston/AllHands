@@ -14,16 +14,16 @@ const maxHelpers = 2;
 const maxDealtWith = 4;
 
 /**
- * Cards dealt with a tactical weapon, to spend on its meter as charge or try on it as modifiers: worth 10 charge, enough to load any weapon.
- * Power Cell comes first, as it's worth the most.
+ * Cards dealt with a tactical weapon, to spend on its meter as charge: another weapon, and a couple of modifiers that can also be tried on it, as they go on any weapon.
+ * The first three (other than the weapon itself) are worth enough charge to load any weapon, which takes up to 12.
  */
-const chargeForWeapon: readonly CardType[] = ['powerCell', 'precisionFocus', 'extendedRange'];
+const chargeForWeapon: readonly CardType[] = ['photonicCannon', 'overcharge', 'fullSpread', 'precisionFocus'];
 
 /**
  * Cards dealt with a tactical modifier, as the weapon loaded for it needs charging: a weapon to spend as charge, and a couple more modifiers,
- * worth 11 charge between them, which loads the Phaser Cannon put in the slot even with 2 more to load.
+ * worth at least 10 charge between them, which loads the Phaser Cannon put in the slot even with 2 more to load.
  */
-const chargeForModifier: readonly CardType[] = ['photonTorpedo', 'powerCell', 'precisionFocus', 'extendedRange'];
+const chargeForModifier: readonly CardType[] = ['photonTorpedo', 'overcharge', 'fullSpread', 'precisionFocus'];
 
 /** Cards that need targets that shoot, which can't be told from their definitions. */
 const needEnemiesFiring: ReadonlySet<CardType> = new Set<CardType>(['flare']);
