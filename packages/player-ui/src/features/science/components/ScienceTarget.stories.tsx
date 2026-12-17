@@ -186,7 +186,7 @@ export const Tactical_TwoWeapons: Story = {
             power: 3,
             hand: null,
             weaponSlots: [
-                { id: 'slot-1', card: { id: 3, type: 'phaserStrip' }, charge: 2, modifierCard: 'weaponOvercharge' },
+                { id: 'slot-1', card: { id: 3, type: 'phaserStrip' }, charge: 2, modifierCard: 'overcharge' },
                 { id: 'slot-2', card: { id: 4, type: 'photonTorpedo' }, charge: 1, modifierCard: null },
             ],
         },
@@ -298,7 +298,7 @@ export const Tactical_HandAndVulnerability: Story = {
             hand: [
                 { id: 61, type: 'photonTorpedo' },
                 { id: 62, type: 'phaserStrip', extraTraits: { damaged: ExtraTraitType.Normal } },
-                { id: 63, type: 'weaponOvercharge' },
+                { id: 63, type: 'overcharge' },
                 { id: 64, type: 'fullSpread' },
                 { id: 65, type: 'lowYield' },
             ],

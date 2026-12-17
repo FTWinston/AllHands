@@ -54,11 +54,13 @@ export type WeaponTrait
  * - expendable: Card is destroyed when played, or spent on charging or repairs (not added to the deck).
  * - unstable: Card shuffles back into the deck when played, instead of going on the end.
  * - rechargeable: A weapon with this trait can go on being charged after it has been fully charged, any number of times, including while it's active on a target.
+ * - reloadable: Once a weapon with this trait is used up, it stays in its slot to be charged again, losing the trait, so that only happens once.
+ * - hairTrigger: A weapon with this trait can fire before it has been fully charged, as soon as it has charge for a shot. Firing it ends its charging.
  * - energised: A weapon with this trait enters its slot already fully charged, so it can't be given a modifier. (Instant cards can still be played on it.)
- *   These two are how a weapon behaves in its slot, not on hitting a target, so they aren't @see WeaponTrait values.
+ *   These four are how a weapon behaves in its slot, not on hitting a target, so they aren't @see WeaponTrait values.
  * - priority: Cannot be discarded, or spent on charging or repairs. It can only be played.
  * - unplayable: Card cannot be played or discarded.
  * - caught: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
  *   A manoeuvre started with more helm power than the holder has tactical power breaks free.
  */
-export type CardTrait = WeaponTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'energised' | 'priority' | 'unplayable' | 'caught';
+export type CardTrait = WeaponTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloadable' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'caught';

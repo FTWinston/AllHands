@@ -419,7 +419,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         return true;
     }
 
-    protected playWeaponCard(cardDefinition: EngineWeaponTargetCardDefinition, cardType: CardType, targetId: string, parameters: CardParameters): boolean {
+    protected playWeaponCard(cardDefinition: EngineWeaponTargetCardDefinition, card: CardState, cardType: CardType, targetId: string, parameters: CardParameters): boolean {
         const slot = this.resolveWeaponSlot(targetId);
         if (!slot) {
             console.warn('weapon slot not found: ' + targetId);
@@ -450,6 +450,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         slot.modified = true;
         slot.modifierCard = cardType;
+        slot.modifierCardState = card;
         slot.loadChanged();
 
         this.scienceScanDataChanged.invoke();
@@ -617,7 +618,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     private getSlotFiringState(slot: WeaponSlotState, target: GameObject, subTarget: SubTargetInfo | undefined): FiringState {
         const firingSolution = getFiringSolution(this.getShip().motion, target.motion, this.getWorld().currentTime);
-        return getFiringState(firingSolution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters(), subTarget, this.getAimedFor(slot, target.id));
+        return getFiringState(firingSolution, slot.isLoaded, slot.charge, slot.getParameters(), subTarget, this.getAimedFor(slot, target.id));
     }
 
     /**
@@ -643,6 +644,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             : slot.getParameters();
 
         const slotCard = slot.card;
+        const cardsToDamage = slot.getParameter('damagedByFiring') > 0 ? [slotCard, slot.modifierCardState] : [];
         const accuracy = this.determineAccuracy(target, subTarget, slotParameters['accuracy'] ?? 0);
         const weaponTraits = this.getWeaponTraits(cardDef, slotCard);
         if (this.hacksAimedSystem(slot, target, targetSystem) && !weaponTraits.includes('hacking')) {
@@ -690,15 +692,24 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             }, i * extraShotDelay);
         }
 
+        let usedUp = false;
         if (empties) {
-            slot.clear();
+            slot.charge = 0;
+            usedUp = slot.useUp();
+        } else if (slot.staysActive) {
+            // A weapon with a drain doesn't spend a use's charge: it stays active on its target, draining its charge, until it's ended.
+            slot.activate(target.id, currentTime);
+        } else {
+            usedUp = slot.afterFiring(currentTime);
         }
 
-        // A weapon with a drain doesn't spend a use's charge: it stays active on its target, draining its charge, until it's ended.
-        if (slotCard && !empties && slot.staysActive) {
-            slot.activate(target.id, currentTime);
-        } else if (slotCard && (empties || slot.afterFiring(currentTime))) {
+        if (usedUp && slotCard) {
             this.discardSlotCard(slotCard);
+        }
+
+        // A weapon with a `damagedByFiring` parameter damages its own card and its modifier's, wherever that has got to since it was played. One that's still in its slot comes out of it.
+        if (cardsToDamage.length > 0) {
+            this.damageSpecificCards(card => cardsToDamage.includes(card));
         }
 
         return cardDef;

@@ -151,7 +151,7 @@ export function weapon(type: WeaponSlotTargetedCardType, flightTime = 0) {
 }
 
 /** A modifier that gives the weapon it's played on a trait, for as long as the weapon stays loaded. */
-function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'rechargeable') {
+function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'hairTrigger' | 'reloadable') {
     slot.card?.addTrait(trait, ExtraTraitType.RemoveOnPlay);
 }
 
@@ -191,10 +191,10 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    lensingEnhancement: {
-        aiEvaluator: weaponModifierEvaluator('lensingEnhancement'),
+    dynamicLensing: {
+        aiEvaluator: weaponModifierEvaluator('dynamicLensing'),
         prime: (_world, _ship, slot, parameters) => {
-            slot.adjustParameter('firingArc', parameters.firingArcIncrease ?? 0.5);
+            slot.adjustParameter('firingArc', parameters.firingArcIncrease ?? 0.7);
             return true;
         },
     },
@@ -225,12 +225,13 @@ export const cards = defineEngineCards(sharedCards, {
     },
     subCritical: {
         synergy: { provides: ['weaponCharge'] },
-        aiEvaluator: weaponModifierEvaluator('subCritical', -10),
-        prime: (_world, _ship, slot, parameters) => {
-            // About the same damage in all, spread over more shots. Rounding the charge a shot up keeps it from more than doubling them.
-            const chargePerShot = slot.getParameter('chargePerShot');
-            slot.adjustParameter('chargePerShot', Math.max(1, Math.ceil(chargePerShot * (parameters.chargePerShotMultiplier ?? 50) / 100)) - chargePerShot);
-            scaleParameter(slot, 'damage', parameters.damageMultiplier ?? 50);
+        // No evaluator: the AI always loads a weapon fully before firing it, so it only spends this as charge.
+        // Refused by a weapon that's already been loaded, as it has nothing to gain.
+        prime: (_world, _ship, slot) => {
+            if (slot.hasBeenFullyCharged) {
+                return false;
+            }
+            addTrait(slot, 'hairTrigger');
             return true;
         },
     },
@@ -247,7 +248,7 @@ export const cards = defineEngineCards(sharedCards, {
     powerCell: {
         synergy: { provides: ['weaponCharge'] },
         // Refused by a weapon with no room for any more.
-        prime: (world, _ship, slot, parameters) => slot.receiveCharge(parameters.chargeGain ?? 10, world.currentTime) > 0,
+        prime: (world, _ship, slot, parameters) => slot.receiveCharge(parameters.chargeGain ?? 5, world.currentTime) > 0,
     },
     hotSwap: {
         synergy: { provides: ['weaponCharge'] },
@@ -257,11 +258,11 @@ export const cards = defineEngineCards(sharedCards, {
             return !!source && ship.tacticalState.moveCharge(source.id, slot.id);
         },
     },
-    rechargeable: {
+    reload: {
         synergy: { provides: ['weaponCharge'] },
-        aiEvaluator: weaponModifierEvaluator('rechargeable'),
+        aiEvaluator: weaponModifierEvaluator('reload'),
         prime: (_world, _ship, slot) => {
-            addTrait(slot, 'rechargeable');
+            addTrait(slot, 'reloadable');
             return true;
         },
     },
@@ -283,15 +284,16 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    weaponOvercharge: {
+    overcharge: {
         synergy: { wants: ['weaponCharge'] },
-        aiEvaluator: weaponModifierEvaluator('weaponOvercharge'),
-        prime: (_world, ship, slot, parameters) => {
+        aiEvaluator: weaponModifierEvaluator('overcharge'),
+        prime: (_world, _ship, slot, parameters) => {
             // Every shot it was loaded for, as one, and harder still.
             const allShots = slot.getParameter('damage') * getShotsPerLoad(slot.getParameters());
             slot.adjustParameter('damage', Math.round(allShots * (parameters.damageMultiplier ?? 125) / 100) - slot.getParameter('damage'));
             makeSingleShot(slot, slot.getParameter('totalCharge'));
-            ship.tacticalState.adjustHealth(-(parameters.selfDamage ?? 1));
+            // The tactical system damages both cards as the weapon fires.
+            slot.adjustParameter('damagedByFiring', 1);
             return true;
         },
     },

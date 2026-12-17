@@ -26,7 +26,7 @@ const meta: Meta<typeof Component> = {
             { id: 3, type: 'photonTorpedo', extraTraits: { stabilised: ExtraTraitType.Normal } },
             ...createCards(['phaserCannon'], 4),
             { id: 5, type: 'highYield', extraTraits: { damaged: ExtraTraitType.Normal } },
-            ...createCards(['fullSpread', 'weaponOvercharge'], 6),
+            ...createCards(['fullSpread', 'overcharge'], 6),
             { id: 8, type: 'subCritical', extraTraits: { critical: ExtraTraitType.Normal } },
             { id: 9, type: 'fullSpread', extraTraits: { expendable: ExtraTraitType.Normal } },
         ],

@@ -106,7 +106,7 @@ export const UI: Story = {
             },
             {
                 id: 4,
-                type: 'weaponOvercharge',
+                type: 'overcharge',
             },
             {
                 id: 5,

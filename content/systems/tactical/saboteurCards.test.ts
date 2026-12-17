@@ -67,11 +67,10 @@ function createFight() {
 }
 
 describe('Plasma Warhead', () => {
-    it('costs 2, works on any weapon, and leaves something behind for Saboteur', () => {
+    it('costs 2, is only for torpedoes, and leaves something behind for Saboteur', () => {
         expect(cardDefinitions.plasmaWarhead).toMatchObject({
-            targetType: 'weapon', system: 'tactical', traits: ['irradiating'], parameters: { cost: 2, damageMultiplier: 50 },
+            targetType: 'weapon', system: 'tactical', requiredWeaponTrait: 'torpedoWeapon', traits: ['irradiating'], parameters: { cost: 2, damageMultiplier: 50 },
         });
-        expect(cardDefinitions.plasmaWarhead).not.toHaveProperty('requiredWeaponTrait');
         expect(cardDefinitions.plasmaWarhead).not.toHaveProperty('rarity');
     });
 
@@ -84,23 +83,20 @@ describe('Plasma Warhead', () => {
         expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'irradiating']));
     });
 
-    it('works on an energy weapon too', () => {
-        const { play, load, fire } = createFight();
+    it('is refused by an energy weapon', () => {
+        const { play, load } = createFight();
         const slot = load('phaserCannon', 0);
 
-        expect(play('plasmaWarhead', slot.id)).toBe(true);
-        // Half of 15, rounded.
-        expect(slot.getParameter('damage')).toBe(8);
-        expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'irradiating']));
+        expect(play('plasmaWarhead', slot.id)).toBe(false);
+        expect(slot.modified).toBe(false);
     });
 });
 
 describe('Proximity Fuse', () => {
-    it('costs 3, and works on any weapon', () => {
+    it('costs 3, and is only for torpedoes', () => {
         expect(cardDefinitions.proximityFuse).toMatchObject({
-            targetType: 'weapon', system: 'tactical', traits: ['blast'], parameters: { cost: 3, accuracyIncrease: 15 },
+            targetType: 'weapon', system: 'tactical', requiredWeaponTrait: 'torpedoWeapon', traits: ['blast'], parameters: { cost: 3, accuracyIncrease: 15 },
         });
-        expect(cardDefinitions.proximityFuse).not.toHaveProperty('requiredWeaponTrait');
         expect(cardDefinitions.proximityFuse).not.toHaveProperty('rarity');
     });
 
@@ -114,12 +110,12 @@ describe('Proximity Fuse', () => {
         expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'blast']));
     });
 
-    it('works on an energy weapon too', () => {
-        const { play, load, fire } = createFight();
+    it('is refused by an energy weapon', () => {
+        const { play, load } = createFight();
         const slot = load('phaserStrip', 0);
 
-        expect(play('proximityFuse', slot.id)).toBe(true);
-        expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'blast']));
+        expect(play('proximityFuse', slot.id)).toBe(false);
+        expect(slot.modified).toBe(false);
     });
 });
 

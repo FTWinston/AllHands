@@ -5,7 +5,7 @@ import { calledShotDuration, holdFireDuration, holdFireLockGain, paintTargetDura
 export const flareDuration = 8000;
 
 // Every weapon loads with its totalCharge, and each shot uses its chargePerShot, so a full load fires as many shots as that fits, with any charge left over spare.
-// A weapon that only fires one shot has a point of charge to spare, so it can wait for a shot a little longer before it loses enough charge to be used up.
+// A weapon that only fires one shot has a point of charge to spare (the Siege Lance, which is slow to aim, has two), so it can wait for a shot a little longer before it loses enough charge to be used up.
 export const cards = defineCards({
     flare: {
         targetType: 'no-target',
@@ -20,7 +20,7 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['energyWeapon'],
-        parameters: { cost: 2, totalCharge: 4, chargePerShot: 2, maxRange: 6, firingArc: 3, damage: 12 },
+        parameters: { cost: 2, totalCharge: 4, chargePerShot: 2, maxRange: 6, firingArc: 2.36, damage: 12 },
     },
     phaserCannon: {
         targetType: 'weapon-slot',
@@ -35,7 +35,7 @@ export const cards = defineCards({
         parameters: { cost: 3, totalCharge: 4, chargePerShot: 3, maxRange: 20, firingArc: 0.5, damage: 40 },
     },
 
-    // Basic modifiers: stat changes that suit any style. High Yield is only for torpedoes, and Lensing Enhancement only for energy weapons: on any other weapon, they can only be spent as charge.
+    // Basic modifiers: stat changes that suit any style. High Yield and Proximity Fuse are only for torpedoes, and Dynamic Lensing only for energy weapons: on any other weapon, they can only be spent as charge.
     highYield: {
         targetType: 'weapon',
         system: 'tactical',
@@ -47,11 +47,12 @@ export const cards = defineCards({
         system: 'tactical',
         parameters: { cost: 3, accuracyIncrease: 30 },
     },
-    lensingEnhancement: {
+    dynamicLensing: {
         targetType: 'weapon',
         system: 'tactical',
         requiredWeaponTrait: 'energyWeapon',
-        parameters: { cost: 2, firingArcIncrease: 0.5 },
+        // 40 degrees on each side, as its card says.
+        parameters: { cost: 2, firingArcIncrease: 0.7 },
     },
     extendedRange: {
         targetType: 'weapon',
@@ -61,6 +62,7 @@ export const cards = defineCards({
     proximityFuse: {
         targetType: 'weapon',
         system: 'tactical',
+        requiredWeaponTrait: 'torpedoWeapon',
         traits: ['blast'],
         parameters: { cost: 3, accuracyIncrease: 15 },
     },
@@ -71,23 +73,26 @@ export const cards = defineCards({
         system: 'tactical',
         parameters: { cost: 2, chargePerShotReduction: 1 },
     },
+    // Two ways to get a shot off sooner: Sub-Critical for energy weapons, and Low Yield for torpedoes.
     subCritical: {
         targetType: 'weapon',
         system: 'tactical',
-        // Half the charge a shot (rounded up) and half the damage.
-        parameters: { cost: 2, chargePerShotMultiplier: 50, damageMultiplier: 50 },
+        requiredWeaponTrait: 'energyWeapon',
+        traits: ['hairTrigger'],
+        parameters: { cost: 1 },
     },
     lowYield: {
         targetType: 'weapon',
         system: 'tactical',
+        requiredWeaponTrait: 'torpedoWeapon',
         // One quick shot, which loads with this much (in percent) of the charge one of the weapon's shots usually takes, rounded up.
         parameters: { cost: 1, damageReduction: 6, loadMultiplier: 50 },
     },
-    // Charge, worth much more than its cost on a weapon's meter, and twice that as its modifier.
+    // As a modifier, a weapon gains much more charge than the card costs. On a meter, it's only worth its cost, like any other.
     powerCell: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 1, chargeValue: 5, chargeGain: 10 },
+        parameters: { cost: 1, chargeGain: 5 },
     },
     // The weapon takes all the other weapon's charge.
     hotSwap: {
@@ -95,10 +100,12 @@ export const cards = defineCards({
         system: 'tactical',
         parameters: { cost: 1 },
     },
-    rechargeable: {
+    // The weapon can be loaded a second time, rather than being discarded once it's used up.
+    reload: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 2 },
+        traits: ['reloadable'],
+        parameters: { cost: 1 },
     },
     steadyFire: {
         targetType: 'weapon',
@@ -112,26 +119,27 @@ export const cards = defineCards({
         traits: ['overloading'],
         parameters: { cost: 2 },
     },
-    weaponOvercharge: {
+    overcharge: {
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
-        // All its shots go into one, this much harder (in percent), and tactical takes the self damage as it's played.
-        parameters: { cost: 4, damageMultiplier: 125, selfDamage: 1 },
+        // All its shots go into one, this much harder (in percent). Firing it damages both the weapon's card and this one.
+        parameters: { cost: 4, damageMultiplier: 125 },
     },
     pulseArray: {
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
         traits: ['energyWeapon', 'jolting'],
-        parameters: { cost: 3, totalCharge: 8, chargePerShot: 2, maxRange: 8, firingArc: 2, damage: 12 },
+        parameters: { cost: 3, totalCharge: 6, chargePerShot: 1, maxRange: 8, firingArc: 2, damage: 7 },
     },
     photonicCannon: {
         targetType: 'weapon-slot',
         rarity: 'rare',
         system: 'tactical',
         traits: ['energyWeapon', 'rechargeable'],
-        parameters: { cost: 5, totalCharge: 8, chargePerShot: 2, maxRange: 15, firingArc: 0.5, damage: 25 },
+        // No better than a basic weapon for its first load, as it only gets ahead by being kept fed.
+        parameters: { cost: 5, totalCharge: 9, chargePerShot: 3, maxRange: 15, firingArc: 0.5, damage: 25 },
     },
 
     // Alpha Strike: build Lock on one ship, towards one volley.
@@ -187,7 +195,7 @@ export const cards = defineCards({
         rarity: 'uncommon',
         system: 'tactical',
         traits: ['torpedoWeapon', 'phasing'],
-        parameters: { cost: 4, totalCharge: 8, chargePerShot: 7, maxRange: 15, firingArc: 0.5, damage: 60 },
+        parameters: { cost: 4, totalCharge: 6, chargePerShot: 5, maxRange: 15, firingArc: 0.5, damage: 50 },
     },
     siegeLance: {
         targetType: 'weapon-slot',
@@ -195,7 +203,7 @@ export const cards = defineCards({
         system: 'tactical',
         // Cumbersome: its target has to be held in its arc for 2s before it can fire.
         traits: ['energyWeapon', 'cumbersome', 'phasing'],
-        parameters: { cost: 5, totalCharge: 10, chargePerShot: 9, maxRange: 18, firingArc: 0.4, damage: 70 },
+        parameters: { cost: 5, totalCharge: 12, chargePerShot: 10, maxRange: 18, firingArc: 0.4, damage: 90 },
     },
 
     // Saboteur: shots that leave something behind on the target, for others to exploit.
@@ -224,7 +232,7 @@ export const cards = defineCards({
         rarity: 'uncommon',
         system: 'tactical',
         traits: ['energyWeapon', 'draining'],
-        parameters: { cost: 3, totalCharge: 6, chargePerShot: 2, maxRange: 10, firingArc: 1, damage: 8 },
+        parameters: { cost: 3, totalCharge: 6, chargePerShot: 3, maxRange: 10, firingArc: 1, damage: 12 },
     },
     scrambler: {
         targetType: 'weapon-slot',
@@ -243,6 +251,7 @@ export const cards = defineCards({
     plasmaWarhead: {
         targetType: 'weapon',
         system: 'tactical',
+        requiredWeaponTrait: 'torpedoWeapon',
         traits: ['irradiating'],
         parameters: { cost: 2, damageMultiplier: 50 },
     },

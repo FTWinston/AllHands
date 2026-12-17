@@ -99,15 +99,15 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="damageIncrease" />
             {' '}
-            more damage a shot, but each shot uses
+            more damage a shot, but increases weapon charge by
             {' '}
             <Parameter name="chargePerShotIncrease" />
             {' '}
-            more charge, and it takes
+            per shot and
             {' '}
             <Parameter name="loadIncrease" />
             {' '}
-            more to load.
+            total.
         </>,
         image: <ExampleIcon />,
     },
@@ -121,14 +121,14 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    lensingEnhancement: {
-        name: 'Lensing Enhancement',
+    dynamicLensing: {
+        name: 'Dynamic Lensing',
         description: <>
             Widens the field of fire of an
             {' '}
             <Trait trait="energyWeapon" external />
             {' '}
-            by about 30 degrees.
+            by 40 degrees on each side.
         </>,
         image: <ExampleIcon />,
     },
@@ -146,7 +146,11 @@ export const cards = defineUiCards(sharedCards, {
     proximityFuse: {
         name: 'Proximity Fuse',
         description: <>
-            A weapon gains
+            A
+            {' '}
+            <Trait trait="torpedoWeapon" external />
+            {' '}
+            gains
             {' '}
             <Trait trait="blast" />
             , and is
@@ -159,25 +163,35 @@ export const cards = defineUiCards(sharedCards, {
     efficiency: {
         name: 'Efficiency',
         description: <>
-            Each of a weapon's shots uses
+            Reduce weapon charge per shot by
             {' '}
             <Parameter name="chargePerShotReduction" />
-            {' '}
-            less charge (at least 1).
+            , to a minimum of 1.
         </>,
         image: <ExampleIcon />,
     },
     subCritical: {
         name: 'Sub-Critical',
         description: <>
-            Each of a weapon's shots uses half the charge (rounded up), and does half the damage.
+            An
+            {' '}
+            <Trait trait="energyWeapon" external />
+            {' '}
+            gains
+            {' '}
+            <Trait trait="hairTrigger" />
+            : it can fire before it's fully charged, but its first shot ends charging.
         </>,
         image: <ExampleIcon />,
     },
     lowYield: {
         name: 'Low Yield',
         description: <>
-            A single quick shot instead:
+            A
+            {' '}
+            <Trait trait="torpedoWeapon" external />
+            {' '}
+            fires a single quick shot instead:
             {' '}
             <Parameter name="damageReduction" />
             {' '}
@@ -191,15 +205,11 @@ export const cards = defineUiCards(sharedCards, {
     powerCell: {
         name: 'Power Cell',
         description: <>
-            A weapon gains
+            A weapon immediately gains
             {' '}
             <Parameter name="chargeGain" />
             {' '}
-            charge. Worth
-            {' '}
-            <Parameter name="chargeValue" />
-            {' '}
-            on its charge meter.
+            charge.
         </>,
         image: <ExampleIcon />,
     },
@@ -210,13 +220,13 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    rechargeable: {
-        name: 'Rechargeable',
+    reload: {
+        name: 'Reload',
         description: <>
             A weapon gains
             {' '}
-            <Trait trait="rechargeable" external />
-            , so it can go on being charged after it's fully charged, any number of times.
+            <Trait trait="reloadable" />
+            : once it's used up, it can be charged one more time.
         </>,
         image: <ExampleIcon />,
     },
@@ -243,17 +253,13 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    weaponOvercharge: {
-        name: 'Weapon Overcharge',
+    overcharge: {
+        name: 'Overcharge',
         description: <>
             All of a weapon's shots as one, at
             {' '}
             <Parameter name="damageMultiplier" />
-            % of their damage. Your tactical system takes
-            {' '}
-            <Parameter name="selfDamage" />
-            {' '}
-            damage.
+            % of their damage. Firing it damages both the weapon's card and this one.
         </>,
         image: <ExampleIcon />,
     },
@@ -611,7 +617,11 @@ export const cards = defineUiCards(sharedCards, {
     plasmaWarhead: {
         name: 'Plasma Warhead',
         description: <>
-            A weapon gains
+            A
+            {' '}
+            <Trait trait="torpedoWeapon" external />
+            {' '}
+            gains
             {' '}
             <Trait trait="irradiating" />
             , but does half damage.

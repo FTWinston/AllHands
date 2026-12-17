@@ -60,6 +60,8 @@ export const CardDisplay: FC<Props> = (props) => {
 
                 {props.slotted || props.parameters['evasion'] === undefined ? null : <EvasionStat />}
 
+                {props.slotted ? <AccuracyStat /> : null}
+
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 
                 {props.slotted || props.enemyOnly || props.encounterOnly ? null : <RarityMarker rarity={props.rarity ?? 'common'} />}
@@ -109,6 +111,25 @@ const EvasionStat: FC = () => {
         <div className={styles.evasion} role="img" aria-label={label} title={label}>
             <EvasionIcon className={styles.evasionIcon} aria-hidden="true" />
             <Parameter name="evasion" />
+        </div>
+    );
+};
+
+/**
+ * What a slotted weapon's modifiers do to its accuracy, at the foot of its picture, as nothing in its text says. Not shown if they don't change it.
+ * This is only the weapon's own part of its chance to hit: the target's evasion isn't in it, as that's for science to find out.
+ */
+const AccuracyStat: FC = () => {
+    const { parameters, modifiers } = useContext(CardParametersContext);
+    const base = parameters?.['accuracy'];
+    const accuracy = (typeof base === 'number' ? base : 0) + (modifiers?.['accuracy'] ?? 0);
+    if (accuracy === 0) {
+        return null;
+    }
+
+    return (
+        <div className={classNames(styles.accuracy, accuracy > 0 ? styles.accuracyIncreased : styles.accuracyDecreased)}>
+            {`${accuracy > 0 ? '+' : '−'}${Math.abs(accuracy)}% accuracy`}
         </div>
     );
 };

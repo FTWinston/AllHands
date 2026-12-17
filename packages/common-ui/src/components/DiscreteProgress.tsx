@@ -12,8 +12,8 @@ export type Props = {
     maxValue: number;
     title: string;
     decay?: Cooldown | null;
-    /** How many of the active blocks, counting back from the last, to pick out in the good colour, e.g. the charge a weapon's next shot will use. */
-    highlightLast?: number;
+    /** How many of the active blocks, counting back from the last, to fill solidly, with the rest hatched, e.g. the charge a weapon's next shot will use. Without it, they're all solid. */
+    solidLast?: number;
 };
 
 export const DiscreteProgress: FC<Props> = (props) => {
@@ -32,7 +32,7 @@ export const DiscreteProgress: FC<Props> = (props) => {
             {Array.from({ length: blockCount }, (_, index) => {
                 const isActive = index < activeCount;
                 const isLastActive = index === activeCount - 1;
-                const isHighlighted = isActive && index >= activeCount - (props.highlightLast ?? 0);
+                const isHatched = props.solidLast !== undefined && index < activeCount - props.solidLast;
 
                 return (
                     <div
@@ -41,7 +41,7 @@ export const DiscreteProgress: FC<Props> = (props) => {
                             styles.block,
                             isActive ? styles.blockActive : undefined,
                             props.outlineInactiveBlocks ? styles.blockOutline : undefined,
-                            isHighlighted ? styles.blockHighlighted : undefined
+                            isHatched ? styles.blockHatched : undefined
                         )}
                     >
                         {isLastActive && (

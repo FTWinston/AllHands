@@ -5,7 +5,7 @@ What a spec's numbers come to in the engine, how AI ships behave, and what each 
 ## Damage and health
 
 - **Health is a card count.** A system's health is how many of its cards are undamaged, and the hull's is the same (`SystemState`). A ship is destroyed when its hull reaches 0. Expendable cards, such as Aux Power, aren't counted.
-- **A hit that gets through damages that many cards.** Phaser strip 10, phaser cannon 20, photon torpedo 40, photonic cannon and quantum torpedo 60 (`content/systems/tactical/cards/tacticalCards.shared.ts`). A harrier's hull is 5 cards. So shields are the health bar, and what's under them is one or two hits.
+- **A hit that gets through damages that many cards.** Phaser strip 12, phaser cannon 15, photonic cannon 25, photon torpedo 40, quantum torpedo 50, siege lance 90 (`content/systems/tactical/cards/tacticalCards.shared.ts`). A harrier's hull is 5 cards. So shields are the health bar, and what's under them is one or two hits.
 - **An aimed shot** puts 60% (rounded up) on the system aimed at and the rest on the hull. **An unaimed one** picks from all six systems at random: if that's the hull, all of it goes there, and otherwise it splits the same way (`Ship.damage`). Both use up the same random number, so aiming doesn't change what a seed does after it.
 - **To make something survive stray hits**, pad its hull with `hullBare`. The customs platform has 60.
 - **Cards are damaged in a random order**, picked when the ship is built, whatever order the design lists them in, with cards in a slot last. A damaged emitter takes its 15 off the shield capacity, and listing bare hull first doesn't protect it: only the share of emitters does.
@@ -52,7 +52,7 @@ How often things happen, which no table of amounts shows. It can only be measure
 - The player ships start each encounter at the origin, facing along the x axis. Starboard is positive y.
 - **Angles are counter-clockwise with y pointing down** (`vectors.ts`: `getAngle` is `-atan2(dy, dx)`). A point at bearing `b` and distance `d` is `x + cos(b) * d, y - sin(b) * d`, and a positive turn is to port. Copy `SlowBoatEncounter.spawnHarrier`. `polarToCartesian` has the other sign.
 - **A ship's speed isn't constant.** Motion between two keyframes eases in and out, peaking at about one and a half times its average. Slow and Steady averages about 0.75 units a second and has no maximum distance, so an AI ship on a route plays one card to the next waypoint however far it is: about 5 units in its first 20 seconds. Zig-zag and Sweep go forward at about 1 a second.
-- Weapon ranges: phaser strip 6, phaser cannon 10, photonic cannon and quantum torpedo 15, photon torpedo 20 (25 with Extended Range). Arcs are half-angles in radians: strip 3, cannon 1, the rest 0.5.
+- Weapon ranges: phaser strip 6, phaser cannon 10, photonic cannon and quantum torpedo 15, photon torpedo 20 (25 with Extended Range). Arcs are half-angles in radians: strip 2.36 (270° in all), cannon 0.6, the rest 0.5.
 - A ship knows of everything within 100 units. There's no hiding by distance.
 - **The crew sees about 30 units.** Anything further is outside the viewscreen and helm's map, fully zoomed out.
 
@@ -77,7 +77,7 @@ How often things happen, which no table of amounts shows. It can only be measure
 **What it plays**
 
 - Only cards with an `aiEvaluator` in their folder's `*.engine.ts`, and having one doesn't mean it works. Watch it in a test.
-- **A modifier's evaluator doesn't check the weapon it's for.** Give a ship only modifiers that fit the weapons it carries.
+- **A modifier is only played on a weapon it fits, and otherwise only spent as charge** (High Yield, Low Yield, Proximity Fuse and Plasma Warhead are for torpedoes, Dynamic Lensing and Sub-Critical for energy weapons). Give a ship modifiers that fit the weapons it carries.
 - **It unloads a weapon it can't use**, 8 to 15 seconds after every slot is loaded and charged, none can reach the target, and one in hand could (`TacticalOfficer`). Until then a cannon holds its slot: a pylon with two cannons and two torpedoes in one slot fired at a crew 15 away about every 100 seconds, against every 45 with torpedoes alone.
 - **Charging spends other weapon cards from the hand**, so a design with as many slots as weapon cards loads them all and never fires.
 - **Its science officer scans only to reveal a system**, and stops once it has found all four. Scan cards that mark what they reveal land in the first minute and then stop.

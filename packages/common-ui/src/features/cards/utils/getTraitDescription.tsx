@@ -21,6 +21,10 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
             return 'Card shuffles back into the deck when played, instead of going on the end.';
         case 'rechargeable':
             return 'Weapon can go on being charged after being fully charged, any number of times, even while it\'s active.';
+        case 'reloadable':
+            return 'Once this weapon is used up, it can be charged again. This only works once.';
+        case 'hairTrigger':
+            return 'Weapon can fire before it\'s fully charged, as soon as it has charge for a shot. It can\'t be charged any more after that.';
         case 'energised':
             return 'Weapon is fully charged as soon as it\'s loaded, so it can\'t be modified.';
         case 'priority':

@@ -105,7 +105,7 @@ export interface WeaponSlotInfo {
     charge: number;
     /** Whether the weapon has been given a modifier card. */
     modified: boolean;
-    /** Whether the weapon has reached full charge since it was slotted. It can't fire before this. */
+    /** Whether the weapon has reached full charge since it was slotted (or went back to being charged, if it's reloadable). It can't fire before this, unless it has a hair trigger, in which case firing it counts as reaching it. */
     hasBeenFullyCharged: boolean;
     /**
      * The id of the target a weapon with a `drainPerSecond` parameter is active on, having been fired at it. Empty (or absent) while it isn't active.

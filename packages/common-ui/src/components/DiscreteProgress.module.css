@@ -37,8 +37,8 @@
 .decayProgress {
     color: var(--danger-mid)
 }
-/* Active blocks picked out (see `highlightLast`), such as those a weapon's next shot will use. */
-.blockHighlighted {
-    background: var(--good-light);
-    border-color: var(--good-light);
+
+/* Active blocks other than the last few (see `solidLast`), such as the charge a weapon will have left after its next shot. */
+.blockHatched {
+    background: repeating-linear-gradient(135deg, var(--energy-light) 0 0.125em, transparent 0.125em 0.375em);
 }

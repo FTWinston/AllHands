@@ -2,7 +2,7 @@ import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinition
 import { hasCardTrait } from 'src/features/cardui/utils/cardTraits';
 import { describe, expect, it } from 'vitest';
 import { getLockPips, maxLockLevel } from './lockPips';
-import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, getChargeValue, isWeaponActive } from './weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, getChargeValue, isWeaponActive, isWeaponLoaded } from './weaponCards';
 
 const cannon = { type: 'phaserCannon' as const };
 const torpedo = { type: 'photonTorpedo' as const };
@@ -18,7 +18,6 @@ describe('canPlayOnWeapon', () => {
     });
 
     it('still needs the weapon to have the trait the card requires', () => {
-        // Tactical's modifiers all work on any weapon now, but the rule is there for a card that needs one kind.
         expect(canPlayOnWeapon(cardDefinitions.precisionFocus, { card: torpedo, modified: false })).toBe(true);
         expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: torpedo, modified: false })).toBe(false);
         expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: cannon, modified: false })).toBe(true);
@@ -83,6 +82,15 @@ describe('canSpendOnCharge', () => {
     });
 });
 
+describe('isWeaponLoaded', () => {
+    it('is once the weapon has been fully charged, or at any time with a hair trigger', () => {
+        expect(isWeaponLoaded({ card: cannon, hasBeenFullyCharged: false })).toBe(false);
+        expect(isWeaponLoaded({ card: cannon, hasBeenFullyCharged: true })).toBe(true);
+        expect(isWeaponLoaded({ card: { ...cannon, extraTraits: { hairTrigger: 1 } }, hasBeenFullyCharged: false })).toBe(true);
+        expect(isWeaponLoaded({ card: null, hasBeenFullyCharged: false })).toBe(false);
+    });
+});
+
 describe('isWeaponActive', () => {
     it('is whether the slot names a target its weapon is active on', () => {
         expect(isWeaponActive({ activeTargetId: 'enemy' })).toBe(true);
@@ -93,11 +101,12 @@ describe('isWeaponActive', () => {
 
 describe('getChargeValue', () => {
     it('is a card\'s chargeValue parameter, where it has one', () => {
-        expect(getChargeValue({ type: 'powerCell' })).toBe(5);
+        expect(getChargeValue({ type: 'firingSolutionShot' })).toBe(1);
     });
 
     it('is otherwise its cost, including any change to that', () => {
         expect(getChargeValue({ type: 'phaserCannon' })).toBe(3);
+        expect(getChargeValue({ type: 'powerCell' })).toBe(1);
         expect(getChargeValue({ type: 'phaserCannon', modifiers: { cost: -1 } })).toBe(2);
     });
 });

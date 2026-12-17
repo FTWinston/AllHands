@@ -85,7 +85,7 @@ describe('TacticalOfficer', () => {
         expect(ship.tacticalState.slots[0].card?.type).toBe('photonicCannon');
         const slot = ship.tacticalState.slots[0];
         slot.addCharge(slot.getParameter('totalCharge'), 0);
-        // Half a shot's charge left: a rechargeable weapon isn't discarded for it, as it could be topped up.
+        // Not enough charge left for a shot: a rechargeable weapon isn't discarded for it, as it could be topped up.
         slot.charge = 1;
         expect(slot.card).not.toBeNull();
 

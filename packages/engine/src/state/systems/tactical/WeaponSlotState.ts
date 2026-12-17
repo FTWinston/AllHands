@@ -29,6 +29,8 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     @type('boolean') modified = false;
     /** The modifier card played onto this weapon. Not synced to tactical, as only science scans show it. */
     modifierCard: CardType | null = null;
+    /** That modifier card itself, which has gone back to the deck, and may since have been drawn again. Not synced. */
+    modifierCardState: CardState | null = null;
     @type('boolean') hasBeenFullyCharged = false;
     @type(CooldownState) decay: CooldownState | null = null;
     decayDuration = 0;
@@ -42,6 +44,11 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
      * The slot has already been emptied by then. Not synced: the tactical system that holds the slot sets it.
      */
     onDeactivated: ((card: CardState, targetId: string) => void) | null = null;
+
+    /** Whether the weapon has been loaded, so can fire as long as it has charge for a shot: once it has been fully charged, or before that if it has a hair trigger. */
+    get isLoaded(): boolean {
+        return this.hasBeenFullyCharged || !!this.card?.hasTrait('hairTrigger');
+    }
 
     /** Whether the weapon in this slot has been fired, and is still active on its target. */
     get isActive(): boolean {
@@ -178,15 +185,23 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         return this.hasBeenFullyCharged && this.discardIfEmpty();
     }
 
-    /** Consume one shot's charge & reset charge decay. Return true if the weapon was discarded for having no shots left. */
+    /** Consume one shot's charge & reset charge decay. A shot from a weapon that's still charging ends that. Return true if the weapon was discarded for having no shots left. */
     afterFiring(currentTime: number): boolean {
         this.charge -= getChargePerShot(this.getParameters());
+
+        if (!this.hasBeenFullyCharged) {
+            this.hasBeenFullyCharged = true;
+            this.decayDuration = chargeDecayInterval;
+        }
 
         if (this.discardIfEmpty()) {
             return true;
         }
 
-        this.decay = new CooldownState(currentTime, currentTime + this.decayDuration);
+        // A weapon that has gone back to being charged doesn't decay.
+        if (this.hasBeenFullyCharged) {
+            this.decay = new CooldownState(currentTime, currentTime + this.decayDuration);
+        }
         return false;
     }
 
@@ -221,6 +236,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.charge = 0;
         this.modified = false;
         this.modifierCard = null;
+        this.modifierCardState = null;
         this.hasBeenFullyCharged = false;
         this.decay = null;
         this.activeTargetId = '';
@@ -238,11 +254,27 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
 
     /**
      * Empty the slot once its weapon is used up: when it has no charge left, or, once loaded, not enough for another shot,
-     * which is lost with it as it could never be fired. A rechargeable weapon stays until its charge is gone, as it can still be topped up.
+     * which is lost with it as it could never be fired. A rechargeable weapon stays until its charge is gone, as it can still be topped up,
+     * and a reloadable one stays to be charged again (see `useUp`). Return whether the slot was emptied.
      */
     private discardIfEmpty(): boolean {
         const spent = this.hasBeenFullyCharged && !this.staysActive && !this.card?.hasTrait('rechargeable') && getShotsLeft(this.charge, this.getParameters()) === 0;
         if (this.charge > 0 && !spent) {
+            return false;
+        }
+
+        return this.useUp();
+    }
+
+    /**
+     * Called once the weapon is used up. A reloadable one goes back to being charged, along with any charge it has left, but won't a second time.
+     * Any other leaves its slot. Return whether it did.
+     */
+    useUp(): boolean {
+        if (this.card?.hasTrait('reloadable')) {
+            this.card.removeTrait('reloadable');
+            this.hasBeenFullyCharged = false;
+            this.decay = null;
             return false;
         }
 

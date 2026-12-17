@@ -25,7 +25,7 @@ import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
 import { mergeModifiers } from '../utils/mergeModifiers';
-import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, isWeaponActive } from '../utils/weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
 import styles from './WeaponSlot.module.css';
 
 type Props = Snapshot<WeaponSlotInfo> & {
@@ -130,8 +130,9 @@ export const WeaponSlot = (props: Props) => {
     const slotParameters = slotCardDefinition && card ? resolveParameters(slotCardDefinition.parameters, card.modifiers, modifiers) : {} as CardParameters;
 
     const aimedFor = getAimedFor({ card, aimStartTimes }, targetId, timeProvider.getServerTime(), aimSteadied);
+    const isLoaded = isWeaponLoaded({ card, hasBeenFullyCharged });
     const firingState = card && slotCardDefinition
-        ? getFiringState(firingSolution, hasBeenFullyCharged, charge, slotParameters, undefined, aimedFor)
+        ? getFiringState(firingSolution, isLoaded, charge, slotParameters, undefined, aimedFor)
         : FiringState.NoWeapon;
 
     // While a weapon holds its aim, the progress has to be redrawn as time passes.
@@ -157,7 +158,8 @@ export const WeaponSlot = (props: Props) => {
     // A weapon that hasn't been touched yet can still be modified. Once it's been modified or given charge, it's charging: it can take no other card,
     // so anything dropped anywhere on the slot goes on its meter.
     const isUnmodified = canBeCharged && charge === 0 && !modified && !hasBeenFullyCharged;
-    const isCharging = firingState === FiringState.NotCharged && canBeCharged && !isUnmodified;
+    // One with a hair trigger goes on charging while it's able to fire, until it does.
+    const isCharging = canBeCharged && !isUnmodified && (firingState === FiringState.NotCharged || !hasBeenFullyCharged);
     const canTakeModifier = canModify && !isCharging;
 
     // Only an undamaged weapon-target card can go on the slotted card. Dragging the slotted card itself (to fire it) is left alone.
@@ -222,7 +224,7 @@ export const WeaponSlot = (props: Props) => {
         case FiringState.CanFire: {
             const shotsLeft = getShotsLeft(charge, slotParameters);
             statusTitle = `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}`;
-            statusHint = 'Drag onto the target';
+            statusHint = hasBeenFullyCharged ? 'Drag onto the target' : 'Or keep charging';
             mainPallete = 'good';
             break;
         }
@@ -263,7 +265,7 @@ export const WeaponSlot = (props: Props) => {
                 title="Charge progress"
                 value={charge ?? 0}
                 maxValue={totalCharge}
-                highlightLast={hasBeenFullyCharged && !isActive && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : 0}
+                solidLast={isLoaded && !isActive && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : undefined}
                 vertical={true}
                 outlineInactiveBlocks={true}
                 decay={decay}

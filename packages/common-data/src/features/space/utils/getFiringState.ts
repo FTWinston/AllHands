@@ -8,7 +8,8 @@ import { getChargePerShot } from './weaponShots.js';
 
 export function getFiringState(
     firingSolution: FiringSolution | null,
-    hasBeenFullyCharged: boolean,
+    /** Whether the weapon has been loaded: once it has been fully charged, or before that if it has a hair trigger. */
+    isLoaded: boolean,
     charge: number,
     parameters: CardParametersBase,
     subTarget?: SubTargetInfo,
@@ -16,7 +17,7 @@ export function getFiringState(
     aimedFor?: number
 ): FiringState {
     // It needs a whole shot's worth of charge to fire.
-    if (!hasBeenFullyCharged || charge < getChargePerShot(parameters)) {
+    if (!isLoaded || charge < getChargePerShot(parameters)) {
         return FiringState.NotCharged;
     }
 

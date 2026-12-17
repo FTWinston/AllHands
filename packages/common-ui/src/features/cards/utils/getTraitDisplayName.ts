@@ -25,6 +25,10 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Primary';
         case 'rechargeable':
             return 'Rechargeable';
+        case 'reloadable':
+            return 'Reloadable';
+        case 'hairTrigger':
+            return 'Hair-trigger';
         case 'energised':
             return 'Energised';
         case 'priority':

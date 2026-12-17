@@ -63,6 +63,14 @@ export function isWeaponActive(slot: { activeTargetId?: string }): boolean {
 }
 
 /**
+ * Whether a weapon has been loaded, so can fire as long as it has charge for a shot: once it has been fully charged, or before that if it has a hair trigger.
+ * Mirrors the server's `WeaponSlotState.isLoaded`.
+ */
+export function isWeaponLoaded(slot: Pick<ChargeableSlotState, 'card' | 'hasBeenFullyCharged'>): boolean {
+    return slot.hasBeenFullyCharged || (!!slot.card && hasCardTrait(slot.card, 'hairTrigger'));
+}
+
+/**
  * Whether cards can be spent on a weapon slot's charge meter, given its weapon's total charge. It needs a weapon loaded, with room for more charge,
  * that hasn't been fully charged yet, or is rechargeable (any number of times, even while active). Mirrors the server's `WeaponSlotState.canBeCharged`.
  */

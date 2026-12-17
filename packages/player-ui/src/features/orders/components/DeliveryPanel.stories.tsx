@@ -8,7 +8,7 @@ import type { CardInstance } from 'common-data/features/cards/types/CardInstance
 const deliveredCards: Snapshot<CardInstance>[] = [
     { id: 301, type: 'steadyFire' },
     { id: 302, type: 'ionicSurge' },
-    { id: 303, type: 'weaponOvercharge' },
+    { id: 303, type: 'overcharge' },
 ];
 
 const meta: Meta<typeof Component> = {

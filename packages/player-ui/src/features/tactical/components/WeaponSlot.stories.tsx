@@ -1,5 +1,6 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import crewStyles from 'common-ui/CrewColors.module.css';
+import { expect, within } from 'storybook/test';
 import { WeaponSlot as Component } from './WeaponSlot';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -132,6 +133,64 @@ export const SpareCharge: Story = {
             type: 'phaserCannon',
         },
         decay,
+    },
+};
+
+/** Sub-Critical gives a weapon a hair trigger: with charge for a shot, it's ready to fire, but can still be charged. */
+export const HairTrigger: Story = {
+    args: {
+        id: 'slot2',
+        charge: 5,
+        hasBeenFullyCharged: false,
+        modified: true,
+        card: {
+            id: 5,
+            type: 'phaserCannon',
+            extraTraits: {
+                hairTrigger: ExtraTraitType.RemoveOnPlay,
+            },
+        },
+        targetId: 'target1',
+        firingSolution: {
+            range: 5,
+            relativeBearing: 0,
+            targetAspect: 0,
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Ready: 2 shots')).toBeInTheDocument();
+        await expect(canvas.getByText('Or keep charging')).toBeInTheDocument();
+    },
+};
+
+/** Precision Focus changes nothing in the weapon's text, so its accuracy is shown on its picture. */
+export const MoreAccurate: Story = {
+    args: {
+        id: 'slot2',
+        charge: 0,
+        hasBeenFullyCharged: false,
+        modified: true,
+        card: {
+            id: 5,
+            type: 'phaserCannon',
+        },
+        modifiers: { accuracy: 30 },
+    },
+    play: async ({ canvasElement }) => {
+        // The card's there twice: in its slot, and to be dragged.
+        await expect(within(canvasElement).getAllByText('+30% accuracy').length).toBeGreaterThan(0);
+    },
+};
+
+/** Full Spread makes a weapon less accurate. */
+export const LessAccurate: Story = {
+    args: {
+        ...MoreAccurate.args,
+        modifiers: { accuracy: -15 },
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getAllByText('−15% accuracy').length).toBeGreaterThan(0);
     },
 };
 

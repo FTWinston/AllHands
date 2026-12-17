@@ -291,7 +291,7 @@ describe('Alpha Strike', () => {
 });
 
 describe('Power Cell', () => {
-    it('costs 1, but charges a weapon by 5 when spent as charge', () => {
+    it('is only worth its cost of 1 when spent as charge', () => {
         const { tactical, play } = createFight(['photonicCannon', 'powerCell']);
         const slot = tactical.slots[0];
         play('photonicCannon', slot.id);
@@ -300,31 +300,30 @@ describe('Power Cell', () => {
 
         expect(tactical.chargeWeaponSlot(cell.id, slot.id)).toBe(true);
 
-        expect(slot.charge).toBe(5);
+        expect(slot.charge).toBe(1);
         expect(slot.modified).toBe(false);
         expect(tactical.hand).not.toContain(cell);
     });
 
-    it('played on a weapon, charges it by twice as much, as its modifier', () => {
+    it('played on a weapon, charges it by 5, as its modifier', () => {
         const { play, load } = createFight(['siegeLance']);
         const slot = load('siegeLance', 0, 0);
-        slot.adjustParameter('totalCharge', 2);
 
         expect(play('powerCell', slot.id)).toBe(true);
 
-        expect(slot.charge).toBe(10);
+        expect(slot.charge).toBe(5);
         expect(slot.hasBeenFullyCharged).toBe(false);
         expect(slot.modifierCard).toBe('powerCell');
         expect(play('precisionFocus', slot.id)).toBe(false);
     });
 
     it('played on a weapon, gives it no more than it can hold, and gets it ready to fire', () => {
-        const { play, load } = createFight(['phaserCannon']);
-        const slot = load('phaserCannon', 0, 0);
+        const { play, load } = createFight(['photonTorpedo']);
+        const slot = load('photonTorpedo', 0, 0);
 
         expect(play('powerCell', slot.id)).toBe(true);
 
-        expect(slot.charge).toBe(8);
+        expect(slot.charge).toBe(4);
         expect(slot.hasBeenFullyCharged).toBe(true);
         expect(slot.decay).not.toBeNull();
     });
@@ -341,7 +340,7 @@ describe('Power Cell', () => {
         slot.charge = 2;
         expect(spend('powerCell', slot.id)).toBe(false);
         expect(play('powerCell', slot.id)).toBe(true);
-        expect(slot.charge).toBe(8);
+        expect(slot.charge).toBe(7);
     });
 });
 
@@ -394,8 +393,8 @@ describe('Hot Swap', () => {
 
         expect(play('hotSwap', photonic.id)).toBe(true);
 
-        expect(photonic.charge).toBe(8);
-        expect(cannon.charge).toBe(3);
+        expect(photonic.charge).toBe(9);
+        expect(cannon.charge).toBe(2);
         expect(cannon.card).not.toBeNull();
     });
 
