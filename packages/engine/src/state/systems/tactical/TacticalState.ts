@@ -431,9 +431,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return false;
         }
 
-        // The card becomes the weapon's modifier, which it can only take one of, and an energised weapon none.
+        // The card becomes the weapon's modifier, which it can only take one of, before it's given any charge, and an energised weapon none.
         if (!slot.canBeModified()) {
-            console.log('weapon is already modified, or is energised');
+            console.log('weapon is already modified or charged, or is energised');
             return false;
         }
 
@@ -451,7 +451,6 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         slot.modified = true;
         slot.modifierCard = cardType;
         slot.modifierCardState = card;
-        slot.loadChanged();
 
         this.scienceScanDataChanged.invoke();
         return true;
@@ -584,36 +583,6 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         return fired;
-    }
-
-    /**
-     * Move all of one weapon's charge to another, up to what that one can hold: any more stays where it was.
-     * A weapon left with no charge is used up, if it had been fully charged. Returns false if no charge could be moved.
-     */
-    moveCharge(fromSlotId: string, toSlotId: string): boolean {
-        const from = this.resolveWeaponSlot(fromSlotId);
-        const to = this.resolveWeaponSlot(toSlotId);
-        const fromCard = from?.card;
-        if (!from || !to || from === to || !fromCard) {
-            return false;
-        }
-
-        const moved = to.receiveCharge(from.charge, this.getWorld().currentTime);
-        if (moved <= 0) {
-            return false;
-        }
-
-        if (from.removeCharge(moved)) {
-            this.discardSlotCard(fromCard);
-        }
-
-        this.scienceScanDataChanged.invoke();
-        return true;
-    }
-
-    /** The loaded weapon slot other than the given one. Null if there's no other weapon loaded. */
-    getOtherLoadedSlot(slotId: string): WeaponSlotState | null {
-        return this.slots.find(slot => slot.id !== slotId && slot.card !== null) ?? null;
     }
 
     private getSlotFiringState(slot: WeaponSlotState, target: GameObject, subTarget: SubTargetInfo | undefined): FiringState {

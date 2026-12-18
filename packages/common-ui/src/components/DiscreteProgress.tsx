@@ -14,6 +14,8 @@ export type Props = {
     decay?: Cooldown | null;
     /** How many of the active blocks, counting back from the last, to fill solidly, with the rest hatched, e.g. the charge a weapon's next shot will use. Without it, they're all solid. */
     solidLast?: number;
+    /** How many blocks at the end can't be filled, shown hatched in red, e.g. charge a weapon has used and can't take again. */
+    unusableLast?: number;
 };
 
 export const DiscreteProgress: FC<Props> = (props) => {
@@ -33,6 +35,7 @@ export const DiscreteProgress: FC<Props> = (props) => {
                 const isActive = index < activeCount;
                 const isLastActive = index === activeCount - 1;
                 const isHatched = props.solidLast !== undefined && index < activeCount - props.solidLast;
+                const isUnusable = props.unusableLast !== undefined && index >= blockCount - props.unusableLast;
 
                 return (
                     <div
@@ -41,7 +44,8 @@ export const DiscreteProgress: FC<Props> = (props) => {
                             styles.block,
                             isActive ? styles.blockActive : undefined,
                             props.outlineInactiveBlocks ? styles.blockOutline : undefined,
-                            isHatched ? styles.blockHatched : undefined
+                            isHatched ? styles.blockHatched : undefined,
+                            isUnusable ? styles.blockUnusable : undefined
                         )}
                     >
                         {isLastActive && (

@@ -136,7 +136,7 @@ export const SpareCharge: Story = {
     },
 };
 
-/** Sub-Critical gives a weapon a hair trigger: with charge for a shot, it's ready to fire, but can still be charged. */
+/** Capacitor Bypass gives a weapon a hair trigger: with charge for a shot, it's ready to fire, but can still be charged. */
 export const HairTrigger: Story = {
     args: {
         id: 'slot2',
@@ -161,6 +161,21 @@ export const HairTrigger: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getByText('Ready: 2 shots')).toBeInTheDocument();
         await expect(canvas.getByText('Or keep charging')).toBeInTheDocument();
+    },
+};
+
+/** A hair-trigger weapon that has fired a shot before it was full: that shot's charge is off its total, hatched red at the top of its meter. */
+export const ExpendedCharge: Story = {
+    args: {
+        ...HairTrigger.args,
+        charge: 3,
+        expendedCharge: 2,
+        modifiers: { totalCharge: -2 },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Ready: 1 shot')).toBeInTheDocument();
+        await expect(canvas.getByTitle('Charge progress')).toHaveAttribute('aria-valuemax', '8');
     },
 };
 

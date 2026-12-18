@@ -47,10 +47,13 @@ function createFight() {
         return played;
     };
 
-    /** Loads a weapon into a slot, with all the charge it can hold. */
-    const load = (cardType: CardType, slotIndex: number) => {
+    /** Loads a weapon into a slot, with a modifier played on it first if one is given, then all the charge it can hold. */
+    const load = (cardType: CardType, slotIndex: number, modifier?: CardType) => {
         const slot = tactical.slots[slotIndex];
         play(cardType, slot.id);
+        if (modifier) {
+            expect(play(modifier, slot.id)).toBe(true);
+        }
         slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
         return slot;
     };
@@ -81,10 +84,10 @@ describe('Siege Lance', () => {
     });
 
     it('takes modifiers', () => {
-        const { play, load } = createFight();
-        const slot = load('siegeLance', 0);
+        const { load } = createFight();
+        const slot = load('siegeLance', 0, 'precisionFocus');
 
-        expect(play('precisionFocus', slot.id)).toBe(true);
+        expect(slot.modifierCard).toBe('precisionFocus');
     });
 });
 
@@ -285,8 +288,8 @@ describe('Steady Fire', () => {
     });
 
     it('makes each shot 5% more accurate than the last, up to 20%, for as long as the weapon stays', () => {
-        const { enemy, play, load, fire } = createFight();
-        const slot = load('phaserCannon', 0);
+        const { enemy, load, fire } = createFight();
+        const slot = load('phaserCannon', 0, 'steadyFire');
         // Plenty of shots, of the same charge each.
         slot.adjustParameter('totalCharge', 20);
         slot.adjustParameter('shots', 10);
@@ -294,8 +297,8 @@ describe('Steady Fire', () => {
         // The enemy would be destroyed by the shots, so they're stopped from landing.
         vi.spyOn(enemy, 'damage').mockReturnValue(0);
         const accuracy = slot.getParameter('accuracy');
-        expect(play('steadyFire', slot.id)).toBe(true);
-        expect(slot.getParameter('accuracy')).toBe(accuracy);
+        // Steady Fire adds nothing until the weapon fires.
+        expect(accuracy).toBe(0);
 
         const seen: number[] = [];
         for (let i = 0; i < 6; i++) {
@@ -307,9 +310,8 @@ describe('Steady Fire', () => {
     });
 
     it('is lost when the weapon is', () => {
-        const { tactical, play, load } = createFight();
-        const slot = load('phaserCannon', 0);
-        play('steadyFire', slot.id);
+        const { tactical, load } = createFight();
+        const slot = load('phaserCannon', 0, 'steadyFire');
         tactical.ejectWeapon(slot.id);
 
         expect(slot.getParameter('accuracyPerShot')).toBe(0);
@@ -323,10 +325,9 @@ describe('Disabling Shot', () => {
     });
 
     it('lets a hit damage the system aimed at without touching the hull', () => {
-        const { enemy, tactical, play, load, fire } = createFight();
+        const { enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['science']);
-        const slot = load('phaserCannon', 0);
-        play('disablingShot', slot.id);
+        load('phaserCannon', 0, 'disablingShot');
         const hull = enemy.hullState.health;
         const science = enemy.scienceState.health;
 
@@ -348,13 +349,12 @@ describe('Disabling Shot', () => {
     });
 
     it('never lands an unaimed hit on the hull', () => {
-        const { enemy, play, load, fire } = createFight();
-        const slot = load('phaserCannon', 0);
+        const { enemy, load, fire } = createFight();
+        const slot = load('phaserCannon', 0, 'disablingShot');
         // Plenty of shots, of the same charge each.
         slot.adjustParameter('totalCharge', 20);
         slot.adjustParameter('shots', 10);
         slot.addCharge(20, 0);
-        play('disablingShot', slot.id);
         const hull = enemy.hullState.health;
 
         // Whatever system the game's random picks, the hull is spared.
@@ -373,10 +373,9 @@ describe('Tracer Round', () => {
     });
 
     it('shows science the system a hit landed on, as a scan would', () => {
-        const { ship, enemy, tactical, play, load, fire } = createFight();
+        const { ship, enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['helm']);
-        const slot = load('phaserCannon', 0);
-        play('telemetryRound', slot.id);
+        load('phaserCannon', 0, 'telemetryRound');
         expect(ship.scienceState.getScannedSystemTarget()).toBeNull();
 
         expect(fire(0, 'helm')).toBe(true);
@@ -395,11 +394,10 @@ describe('Tracer Round', () => {
     });
 
     it('leaves science alone if it\'s scanning something already', () => {
-        const { ship, enemy, tactical, play, load, fire } = createFight();
+        const { ship, enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['helm']);
         ship.scienceState.subscribeToSystem(enemy, 'engineer');
-        const slot = load('phaserCannon', 0);
-        play('telemetryRound', slot.id);
+        load('phaserCannon', 0, 'telemetryRound');
 
         fire(0, 'helm');
 

@@ -108,7 +108,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
 }
 
 export const WeaponSlot = (props: Props) => {
-    const { id, card, modifiers, charge, decay, firingSolution, modified, hasBeenFullyCharged, aimStartTimes, targetId = null, holdingFire = false, aimSteadied = false, onEject } = props;
+    const { id, card, modifiers, charge, expendedCharge = 0, decay, firingSolution, modified, hasBeenFullyCharged, aimStartTimes, targetId = null, holdingFire = false, aimSteadied = false, onEject } = props;
     const timeProvider = useTimeProvider();
     const chargeTargetRef = useRef<HTMLDivElement>(null);
 
@@ -122,10 +122,10 @@ export const WeaponSlot = (props: Props) => {
 
     const slotCardDefinition = card ? getCardDefinition(card.type) : null;
 
-    // While a weapon-target card is being dragged, the weapon only takes it if it can be played here. Otherwise, it takes a modifier while it has none, unless it's energised.
+    // While a weapon-target card is being dragged, the weapon only takes it if it can be played here. Otherwise, it takes a modifier until it's modified or charged, unless it's energised.
     const canModify = activeCardDefinition !== null
-        ? canPlayOnWeapon(activeCardDefinition, { card, modified })
-        : canPlayOnWeapon({ targetType: 'weapon' }, { card, modified });
+        ? canPlayOnWeapon(activeCardDefinition, { card, modified, charge, hasBeenFullyCharged })
+        : canPlayOnWeapon({ targetType: 'weapon' }, { card, modified, charge, hasBeenFullyCharged });
 
     const slotParameters = slotCardDefinition && card ? resolveParameters(slotCardDefinition.parameters, card.modifiers, modifiers) : {} as CardParameters;
 
@@ -264,7 +264,8 @@ export const WeaponSlot = (props: Props) => {
                 className={styles.progress}
                 title="Charge progress"
                 value={charge ?? 0}
-                maxValue={totalCharge}
+                maxValue={totalCharge + expendedCharge}
+                unusableLast={expendedCharge}
                 solidLast={isLoaded && !isActive && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : undefined}
                 vertical={true}
                 outlineInactiveBlocks={true}

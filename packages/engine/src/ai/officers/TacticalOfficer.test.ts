@@ -49,18 +49,28 @@ describe('TacticalOfficer', () => {
     });
 
     it('spends a weapon card to charge a loaded weapon in range', () => {
-        const { ship, officer, bb } = createWorld(['photonTorpedo', 'lowYield'], 5);
+        // Capacitor Bypass can't go on a torpedo, and the AI never plays it anyway, so it's only charge.
+        const { ship, officer, bb } = createWorld(['photonTorpedo', 'capacitorBypass'], 5);
         officer.think(bb, 0); // load
-        officer.think(bb, 1000); // charge scores 55, beating modifying at 42
+        officer.think(bb, 1000); // charge scores 55
         const slot = ship.tacticalState.slots[0];
         expect(slot.charge).toBe(1);
         expect(slot.modified).toBe(false);
     });
 
+    it('plays a modifier on a fresh weapon before charging it, as it can\'t once it has charge', () => {
+        const { ship, officer, bb } = createWorld(['photonTorpedo', 'lowYield'], 5);
+        officer.think(bb, 0); // load
+        officer.think(bb, 1000); // modifying scores 62, beating charging at 55
+        const slot = ship.tacticalState.slots[0];
+        expect(slot.modifierCard).toBe('lowYield');
+        expect(slot.charge).toBe(0);
+    });
+
     it('holds charging while far outside weapon range', () => {
         const { ship, officer, bb } = createWorld(['photonTorpedo', 'lowYield'], 60); // phaserCannon maxRange 10
         officer.think(bb, 0); // load (45 clears threshold regardless of range)
-        officer.think(bb, 1000); // modifying scores 42 — fine early
+        officer.think(bb, 1000); // modifying scores 62
         const chargeSpy = vi.spyOn(ship.tacticalState, 'chargeWeaponSlot');
         officer.think(bb, 2000); // charge would score 8 < threshold 20 → hold
         expect(chargeSpy).not.toHaveBeenCalled();

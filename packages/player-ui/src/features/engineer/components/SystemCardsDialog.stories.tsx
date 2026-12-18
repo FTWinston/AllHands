@@ -27,7 +27,7 @@ const meta: Meta<typeof Component> = {
             ...createCards(['phaserCannon'], 4),
             { id: 5, type: 'highYield', extraTraits: { damaged: ExtraTraitType.Normal } },
             ...createCards(['fullSpread', 'overcharge'], 6),
-            { id: 8, type: 'subCritical', extraTraits: { critical: ExtraTraitType.Normal } },
+            { id: 8, type: 'capacitorBypass', extraTraits: { critical: ExtraTraitType.Normal } },
             { id: 9, type: 'fullSpread', extraTraits: { expendable: ExtraTraitType.Normal } },
         ],
         // The expendable card doesn't count.

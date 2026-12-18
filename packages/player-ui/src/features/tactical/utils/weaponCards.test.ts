@@ -9,19 +9,21 @@ const torpedo = { type: 'photonTorpedo' as const };
 const tractorBeam = { type: 'tractorBeam' as const };
 
 describe('canPlayOnWeapon', () => {
-    it('lets a modifier be played only on a loaded weapon without one', () => {
+    it('lets a modifier be played only on a loaded weapon without one, before it has been given any charge', () => {
         const modifier = cardDefinitions.efficiency;
 
-        expect(canPlayOnWeapon(modifier, { card: cannon, modified: false })).toBe(true);
-        expect(canPlayOnWeapon(modifier, { card: cannon, modified: true })).toBe(false);
-        expect(canPlayOnWeapon(modifier, { card: null, modified: false })).toBe(false);
+        expect(canPlayOnWeapon(modifier, { card: cannon, modified: false, charge: 0, hasBeenFullyCharged: false })).toBe(true);
+        expect(canPlayOnWeapon(modifier, { card: cannon, modified: true, charge: 0, hasBeenFullyCharged: false })).toBe(false);
+        expect(canPlayOnWeapon(modifier, { card: null, modified: false, charge: 0, hasBeenFullyCharged: false })).toBe(false);
+        expect(canPlayOnWeapon(modifier, { card: cannon, modified: false, charge: 1, hasBeenFullyCharged: false })).toBe(false);
+        expect(canPlayOnWeapon(modifier, { card: cannon, modified: false, charge: 0, hasBeenFullyCharged: true })).toBe(false);
     });
 
     it('still needs the weapon to have the trait the card requires', () => {
-        expect(canPlayOnWeapon(cardDefinitions.precisionFocus, { card: torpedo, modified: false })).toBe(true);
-        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: torpedo, modified: false })).toBe(false);
-        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: cannon, modified: false })).toBe(true);
-        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: { ...torpedo, extraTraits: { energyWeapon: 0 } }, modified: false })).toBe(true);
+        expect(canPlayOnWeapon(cardDefinitions.precisionFocus, { card: torpedo, modified: false, charge: 0, hasBeenFullyCharged: false })).toBe(true);
+        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: torpedo, modified: false, charge: 0, hasBeenFullyCharged: false })).toBe(false);
+        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: cannon, modified: false, charge: 0, hasBeenFullyCharged: false })).toBe(true);
+        expect(canPlayOnWeapon({ targetType: 'weapon', requiredWeaponTrait: 'energyWeapon' }, { card: { ...torpedo, extraTraits: { energyWeapon: 0 } }, modified: false, charge: 0, hasBeenFullyCharged: false })).toBe(true);
     });
 });
 
@@ -33,11 +35,11 @@ describe('an energised weapon', () => {
     });
 
     it('can\'t take a modifier', () => {
-        expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: tractorBeam, modified: false })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: tractorBeam, modified: false, charge: 0, hasBeenFullyCharged: false })).toBe(false);
     });
 
     it('counts a gained trait as well as its definition\'s', () => {
-        expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: { ...cannon, extraTraits: { energised: 0 } }, modified: false })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: { ...cannon, extraTraits: { energised: 0 } }, modified: false, charge: 0, hasBeenFullyCharged: false })).toBe(false);
     });
 });
 

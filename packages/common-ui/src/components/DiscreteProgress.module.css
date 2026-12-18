@@ -39,6 +39,12 @@
 }
 
 /* Active blocks other than the last few (see `solidLast`), such as the charge a weapon will have left after its next shot. */
+/* Blocks at the end that can't be filled (see `unusableLast`), such as charge a weapon has fired early and can't take again. */
+.blockUnusable {
+    border-color: var(--danger-mid);
+    background: repeating-linear-gradient(135deg, var(--danger-mid) 0 0.125em, transparent 0.125em 0.375em);
+}
+
 .blockHatched {
     background: repeating-linear-gradient(135deg, var(--energy-light) 0 0.125em, transparent 0.125em 0.375em);
 }

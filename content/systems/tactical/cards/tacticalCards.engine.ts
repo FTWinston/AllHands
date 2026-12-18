@@ -151,7 +151,7 @@ export function weapon(type: WeaponSlotTargetedCardType, flightTime = 0) {
 }
 
 /** A modifier that gives the weapon it's played on a trait, for as long as the weapon stays loaded. */
-function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'hairTrigger' | 'reloadable') {
+function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'hairTrigger' | 'reloadable' | 'autocharging') {
     slot.card?.addTrait(trait, ExtraTraitType.RemoveOnPlay);
 }
 
@@ -223,14 +223,10 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    subCritical: {
+    capacitorBypass: {
         synergy: { provides: ['weaponCharge'] },
         // No evaluator: the AI always loads a weapon fully before firing it, so it only spends this as charge.
-        // Refused by a weapon that's already been loaded, as it has nothing to gain.
         prime: (_world, _ship, slot) => {
-            if (slot.hasBeenFullyCharged) {
-                return false;
-            }
             addTrait(slot, 'hairTrigger');
             return true;
         },
@@ -248,20 +244,25 @@ export const cards = defineEngineCards(sharedCards, {
     powerCell: {
         synergy: { provides: ['weaponCharge'] },
         // Refused by a weapon with no room for any more.
-        prime: (world, _ship, slot, parameters) => slot.receiveCharge(parameters.chargeGain ?? 5, world.currentTime) > 0,
+        prime: (world, _ship, slot, parameters) => slot.receiveCharge(parameters.chargeGain ?? 4, world.currentTime) > 0,
     },
-    hotSwap: {
+    autocharge: {
         synergy: { provides: ['weaponCharge'] },
-        // The weapon takes all the other weapon's charge, as far as it can hold it. Refused if there's none to take, or no room for any.
-        prime: (_world, ship, slot) => {
-            const source = ship.tacticalState.getOtherLoadedSlot(slot.id);
-            return !!source && ship.tacticalState.moveCharge(source.id, slot.id);
+        aiEvaluator: weaponModifierEvaluator('autocharge'),
+        prime: (world, _ship, slot, parameters) => {
+            addTrait(slot, 'autocharging');
+            slot.startAutocharging((parameters.chargeInterval ?? 4) * 1000, world.currentTime);
+            return true;
         },
     },
     reload: {
         synergy: { provides: ['weaponCharge'] },
         aiEvaluator: weaponModifierEvaluator('reload'),
+        // Refused by a weapon that can already be reloaded, such as a Photonic Cannon, as it would gain nothing.
         prime: (_world, _ship, slot) => {
+            if (slot.card?.hasTrait('reloadable')) {
+                return false;
+            }
             addTrait(slot, 'reloadable');
             return true;
         },

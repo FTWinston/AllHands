@@ -170,8 +170,8 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    subCritical: {
-        name: 'Sub-Critical',
+    capacitorBypass: {
+        name: 'Capacitor Bypass',
         description: <>
             An
             {' '}
@@ -180,7 +180,7 @@ export const cards = defineUiCards(sharedCards, {
             gains
             {' '}
             <Trait trait="hairTrigger" />
-            : it can fire before it's fully charged, but its first shot ends charging.
+            : it can fire before it's fully charged, and keep charging, but what each shot uses can't be charged again.
         </>,
         image: <ExampleIcon />,
     },
@@ -213,10 +213,17 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    hotSwap: {
-        name: 'Hot Swap',
+    autocharge: {
+        name: 'Autocharge',
         description: <>
-            A weapon takes all the charge from your other weapon, as far as it can hold it.
+            A weapon gains
+            {' '}
+            <Trait trait="autocharging" />
+            : 1 charge every
+            {' '}
+            <Parameter name="chargeInterval" />
+            {' '}
+            seconds, until it's fully charged.
         </>,
         image: <ExampleIcon />,
     },
@@ -300,8 +307,8 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="rechargeable" />
-            : keep feeding it and it keeps firing.
+            <Trait trait="reloadable" />
+            : once it's used up, it can be charged one more time.
             {' '}
             Shots use
             {' '}

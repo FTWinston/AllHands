@@ -1,3 +1,4 @@
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
@@ -199,11 +200,11 @@ describe('the Gun Line modifiers', () => {
         expect(getShotsPerLoad(strip.getParameters())).toBe(4);
     });
 
-    it('Sub-Critical: the weapon can fire once it has charge for a shot, and its first shot ends charging', () => {
+    it('Capacitor Bypass: the weapon can fire once it has charge for a shot, and keep charging, but each early shot comes off its total', () => {
         const { tactical, play, spend, fire } = createFight();
         const slot = tactical.slots[0];
         play('phaserCannon', slot.id);
-        expect(play('subCritical', slot.id)).toBe(true);
+        expect(play('capacitorBypass', slot.id)).toBe(true);
         expect(slot.getParameters()).toMatchObject({ chargePerShot: 2, damage: 15, totalCharge: 8 });
 
         // Not enough for a shot, then enough for two with some to spare, which can still be added to.
@@ -217,23 +218,77 @@ describe('the Gun Line modifiers', () => {
 
         expect(fire()?.damage).toBe(15);
         expect(slot.charge).toBe(3);
-        expect(slot.decay).not.toBeNull();
-        expect(spend('precisionFocus', slot.id)).toBe(false);
+        expect(slot.getParameter('totalCharge')).toBe(6);
+        expect(slot.expendedCharge).toBe(2);
+        expect(slot.hasBeenFullyCharged).toBe(false);
+        expect(slot.decay).toBeNull();
 
-        // Its last shot uses it up.
+        // Charging the rest of what's left of its total loads it, and it decays from then on, as usual.
+        expect(spend('precisionFocus', slot.id)).toBe(true);
+        expect(slot.charge).toBe(6);
+        expect(slot.hasBeenFullyCharged).toBe(true);
+        expect(slot.decay).not.toBeNull();
+        expect(spend('telemetryRound', slot.id)).toBe(false);
+
+        // Three more shots: four in all, as without it.
+        for (let shot = 0; shot < 3; shot++) {
+            expect(fire()).not.toBeNull();
+        }
+        expect(slot.card).toBeNull();
+    });
+
+    it('Capacitor Bypass: firing early whenever it can still gives a load\'s shots, and no more', () => {
+        const { tactical, play, spend, fire } = createFight();
+        const slot = tactical.slots[0];
+        play('phaserCannon', slot.id);
+        play('capacitorBypass', slot.id);
+
+        for (let shot = 0; shot < 3; shot++) {
+            expect(spend('telemetryRound', slot.id)).toBe(true);
+            expect(spend('telemetryRound', slot.id)).toBe(true);
+            expect(fire()).not.toBeNull();
+        }
+        expect(slot.getParameter('totalCharge')).toBe(2);
+        expect(slot.card).not.toBeNull();
+
+        expect(spend('telemetryRound', slot.id)).toBe(true);
+        expect(spend('telemetryRound', slot.id)).toBe(true);
         expect(fire()).not.toBeNull();
         expect(slot.card).toBeNull();
     });
 
-    it('Sub-Critical: a weapon fired when fully charged works as usual, and one already loaded refuses the card', () => {
-        const { load, fire, play } = createFight();
-        const early = load('phaserCannon', 0, 'subCritical');
+    it('Capacitor Bypass: a Siege Lance fired early has no shot left in its load', () => {
+        const { tactical, play } = createFight();
+        const slot = tactical.slots[0];
+        play('siegeLance', slot.id);
+        play('capacitorBypass', slot.id);
+        slot.addCharge(10, 0);
+
+        expect(slot.afterFiring(0)).toBe(true);
+        expect(slot.card).toBeNull();
+    });
+
+    it('Capacitor Bypass: a reloaded weapon gets back the charge it had fired early', () => {
+        const { tactical, play, fire } = createFight();
+        const slot = tactical.slots[0];
+        play('phaserCannon', slot.id);
+        play('capacitorBypass', slot.id);
+        slot.card!.addTrait('reloadable', ExtraTraitType.Normal);
+        for (let shot = 0; shot < 4; shot++) {
+            slot.addCharge(2, 0);
+            expect(fire()).not.toBeNull();
+        }
+
+        expect(slot.card?.type).toBe('phaserCannon');
+        expect(slot.getParameter('totalCharge')).toBe(8);
+        expect(slot.expendedCharge).toBe(0);
+    });
+
+    it('Capacitor Bypass: a weapon fired when fully charged works as usual', () => {
+        const { load, fire } = createFight();
+        const early = load('phaserCannon', 0, 'capacitorBypass');
         expect(fire(0)).not.toBeNull();
         expect(early.charge).toBe(6);
-
-        const loaded = load('phaserCannon', 1);
-        expect(play('subCritical', loaded.id)).toBe(false);
-        expect(loaded.modified).toBe(false);
     });
 
     it('Reload: once used up, the weapon can be charged again, along with any charge it had spare, but only once', () => {
@@ -255,6 +310,30 @@ describe('the Gun Line modifiers', () => {
         expect(fire()).not.toBeNull();
         expect(slot.card).toBeNull();
         expect(tactical.deck.includes(weapon)).toBe(true);
+    });
+
+    it('Photonic Cannon: can be charged a second time once it\'s used up, but not a third, and has no use for Reload', () => {
+        const { tactical, play, spend, fire } = createFight();
+        const slot = tactical.slots[0];
+        play('photonicCannon', slot.id);
+        expect(play('reload', slot.id)).toBe(false);
+        slot.addCharge(slot.getParameter('totalCharge'), 0);
+
+        for (let shot = 0; shot < 3; shot++) {
+            expect(fire()).not.toBeNull();
+        }
+        expect(slot.card?.type).toBe('photonicCannon');
+        expect(slot.hasBeenFullyCharged).toBe(false);
+        // Its own trait stays on its card, but it's been used.
+        expect(spend('overcharge', slot.id)).toBe(true);
+        expect(spend('overcharge', slot.id)).toBe(true);
+        expect(spend('telemetryRound', slot.id)).toBe(true);
+        expect(slot.hasBeenFullyCharged).toBe(true);
+
+        for (let shot = 0; shot < 3; shot++) {
+            expect(fire()).not.toBeNull();
+        }
+        expect(slot.card).toBeNull();
     });
 
     it('Reload: lets a weapon be charged again after decaying, or being emptied by an Alpha Strike, too', () => {
@@ -432,7 +511,7 @@ describe('the style weapons', () => {
         ['scrambler', 'scrambling'],
         ['logicBomb', 'corrupting'],
         ['logicBomb', 'glitching'],
-        ['photonicCannon', 'rechargeable'],
+        ['photonicCannon', 'reloadable'],
         ['disruptorCannon', 'disrupting'],
         ['resonanceCannon', 'resonating'],
         ['antiprotonBeam', 'annihilating'],
@@ -478,7 +557,7 @@ describe('the tactical styles', () => {
     });
 
     it('tag Gun Line with weapon charge, Alpha Strike with Lock, and Saboteur with sabotage', () => {
-        for (const type of ['efficiency', 'subCritical', 'lowYield', 'powerCell', 'hotSwap', 'reload', 'steadyFire', 'ionicSurge', 'overcharge', 'pulseArray', 'photonicCannon'] as const) {
+        for (const type of ['efficiency', 'capacitorBypass', 'lowYield', 'powerCell', 'autocharge', 'reload', 'steadyFire', 'ionicSurge', 'overcharge', 'pulseArray', 'photonicCannon'] as const) {
             expect(style(type)).toEqual(['weaponCharge']);
         }
         for (const type of ['acquireLock', 'holdFire', 'paintTarget', 'focusFire', 'alphaStrike', 'fullSpread', 'phaseShift', 'quantumTorpedo', 'siegeLance'] as const) {
@@ -495,7 +574,7 @@ describe('the tactical styles', () => {
             .filter(([, trait]) => trait !== undefined));
         expect(required).toEqual({
             highYield: 'torpedoWeapon', proximityFuse: 'torpedoWeapon', plasmaWarhead: 'torpedoWeapon', lowYield: 'torpedoWeapon',
-            dynamicLensing: 'energyWeapon', subCritical: 'energyWeapon',
+            dynamicLensing: 'energyWeapon', capacitorBypass: 'energyWeapon',
         });
     });
 

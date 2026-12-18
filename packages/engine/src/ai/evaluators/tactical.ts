@@ -64,14 +64,15 @@ export function weaponModifierEvaluator(cardType: WeaponTargetedCardType, primeB
         const cost = card.getParameter('cost');
         const out: CandidatePlay[] = [];
         for (const slot of ctx.ship.tacticalState.slots) {
-            if (!slot.card || slot.modified) {
+            if (!slot.card || !slot.canBeModified()) {
                 continue;
             }
             if (requiredWeaponTrait && !slot.card.hasTrait(requiredWeaponTrait)) {
                 continue;
             }
             const action = { kind: 'playCard' as const, cardId: card.id, cardType: cardType as CardType, targetType: 'weapon' as const, targetId: slot.id };
-            out.push({ score: 40 + primeBias, cost, action });
+            // Above charging a weapon in range (see `chargeScore`), as a weapon only takes a modifier before it's charged.
+            out.push({ score: 60 + primeBias, cost, action });
         }
         return out;
     };

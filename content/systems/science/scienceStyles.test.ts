@@ -652,14 +652,15 @@ describe('Firing Solution', () => {
         const { science, slot, fire, shoot, play, playShot, shotCards } = createGunnery();
         science.gainInsight(2);
         play('firingSolution');
-        const { charge } = slot;
+        // Like any modifier, it goes on a weapon before it's charged.
+        slot.charge = 0;
 
         expect(playShot()).toBe(true);
-        expect(slot.charge).toBe(charge);
+        expect(slot.charge).toBe(0);
         expect(slot.getParameter('accuracy')).toBe(-10);
         expect(shotCards().length).toBe(0);
 
-        slot.addCharge(1, 0);
+        slot.addCharge(slot.getParameter('totalCharge'), 0);
         expect(shoot()).toBe(true);
         expect(shoot()).toBe(true);
 
@@ -671,10 +672,11 @@ describe('Firing Solution', () => {
         const { scanner, science, tactical, slot, shoot, play, playShot } = createGunnery();
         science.gainInsight(2);
         play('firingSolution');
+        slot.charge = 0;
         expect(playShot()).toBe(true);
         expect(slot.modifierCard).toBe('firingSolutionShot');
 
-        slot.addCharge(1, 0);
+        slot.addCharge(slot.getParameter('totalCharge'), 0);
         expect(shoot()).toBe(true);
         const modifier = new CardState(scanner.getCardId(), 'precisionFocus');
         tactical.addCardToHand(modifier);

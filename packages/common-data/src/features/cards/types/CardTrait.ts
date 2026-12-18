@@ -55,12 +55,13 @@ export type WeaponTrait
  * - unstable: Card shuffles back into the deck when played, instead of going on the end.
  * - rechargeable: A weapon with this trait can go on being charged after it has been fully charged, any number of times, including while it's active on a target.
  * - reloadable: Once a weapon with this trait is used up, it stays in its slot to be charged again, losing the trait, so that only happens once.
- * - hairTrigger: A weapon with this trait can fire before it has been fully charged, as soon as it has charge for a shot. Firing it ends its charging.
+ * - autocharging: A weapon with this trait gains a point of charge every few seconds by itself, until it's fully charged.
+ * - hairTrigger: A weapon with this trait can fire before it has been fully charged, as soon as it has charge for a shot. It goes on charging, but each shot fired before it's full takes its charge off the weapon's total, so its load gives no more shots than usual.
  * - energised: A weapon with this trait enters its slot already fully charged, so it can't be given a modifier. (Instant cards can still be played on it.)
- *   These four are how a weapon behaves in its slot, not on hitting a target, so they aren't @see WeaponTrait values.
+ *   These five are how a weapon behaves in its slot, not on hitting a target, so they aren't @see WeaponTrait values.
  * - priority: Cannot be discarded, or spent on charging or repairs. It can only be played.
  * - unplayable: Card cannot be played or discarded.
  * - caught: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
  *   A manoeuvre started with more helm power than the holder has tactical power breaks free.
  */
-export type CardTrait = WeaponTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloadable' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'caught';
+export type CardTrait = WeaponTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloadable' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'caught';

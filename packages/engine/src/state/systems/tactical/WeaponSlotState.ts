@@ -32,8 +32,15 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     /** That modifier card itself, which has gone back to the deck, and may since have been drawn again. Not synced. */
     modifierCardState: CardState | null = null;
     @type('boolean') hasBeenFullyCharged = false;
+    @type('number') expendedCharge = 0;
     @type(CooldownState) decay: CooldownState | null = null;
     decayDuration = 0;
+    /** How often an autocharging weapon gains a point of charge by itself, until it's fully charged, or 0 if it doesn't (see `startAutocharging`). */
+    private autochargeInterval = 0;
+    /** When an autocharging weapon next gains a point of charge, once it has started. */
+    private autochargeDue: number | null = null;
+    /** Whether a reloadable weapon has been reloaded, which only happens once. */
+    private reloaded = false;
     /** The id of the target the weapon is active on, if it stays active once fired (see `staysActive`). Empty while it isn't active. */
     @type('string') activeTargetId = '';
     /** For a cumbersome weapon: when each ship was last brought into its firing arc and range, and has stayed there since. Updated by the tactical system, which has the ships. */
@@ -121,22 +128,18 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         }
     }
 
-    /** Whether a modifier card can be played on this weapon: it needs one loaded, without a modifier yet, that isn't `energised`. */
+    /**
+     * Whether a modifier card can be played on this weapon: it needs one loaded, without a modifier yet, and not yet given any charge,
+     * so its modifier is chosen before it's charged. An `energised` weapon comes in charged, so never takes one.
+     */
     canBeModified(): boolean {
-        return !!this.card && !this.modified && !this.card.hasTrait('energised');
+        return !!this.card && !this.modified && this.charge === 0 && !this.hasBeenFullyCharged && !this.card.hasTrait('energised');
     }
 
-    /**
-     * Called once a modifier has changed what the weapon takes to load, or how many shots that gives it. It can't hold more than its new load,
-     * and if it had been loaded but is now short of a shot, it's loading again, so it can be topped up rather than left unable to fire.
-     */
-    loadChanged() {
-        this.charge = Math.min(this.charge, this.getParameter('totalCharge'));
-
-        if (this.hasBeenFullyCharged && !this.staysActive && getShotsLeft(this.charge, this.getParameters()) === 0) {
-            this.hasBeenFullyCharged = false;
-            this.decay = null;
-        }
+    /** Have the weapon gain a point of charge each interval, by itself, until it's fully charged. */
+    startAutocharging(interval: number, currentTime: number) {
+        this.autochargeInterval = interval;
+        this.autochargeDue = currentTime + interval;
     }
 
     /** Until first full charge a weapon takes charge freely. After that, only a rechargeable weapon can be charged, as many times as there's room, even while active. */
@@ -179,17 +182,28 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         return received;
     }
 
-    /** Take charge out of the weapon. Return true if the weapon was discarded: one that has been fully charged is used up when it runs out. */
-    removeCharge(amount: number): boolean {
-        this.charge = Math.max(0, this.charge - amount);
-        return this.hasBeenFullyCharged && this.discardIfEmpty();
-    }
-
-    /** Consume one shot's charge & reset charge decay. A shot from a weapon that's still charging ends that. Return true if the weapon was discarded for having no shots left. */
+    /**
+     * Consume one shot's charge & reset charge decay. Return true if the weapon was discarded for having no shots left.
+     * A hair-trigger weapon fired before it's full goes on charging, but that shot's charge comes off its total, so it can't be charged again.
+     */
     afterFiring(currentTime: number): boolean {
-        this.charge -= getChargePerShot(this.getParameters());
+        const chargePerShot = getChargePerShot(this.getParameters());
+        this.charge -= chargePerShot;
 
         if (!this.hasBeenFullyCharged) {
+            this.expendedCharge += chargePerShot;
+            this.adjustParameter('totalCharge', -chargePerShot);
+
+            // With too little of its load left for another shot, it's used up.
+            const totalCharge = this.getParameter('totalCharge');
+            if (totalCharge < chargePerShot) {
+                return this.useUp();
+            }
+
+            if (this.charge < totalCharge) {
+                return false;
+            }
+
             this.hasBeenFullyCharged = true;
             this.decayDuration = chargeDecayInterval;
         }
@@ -198,7 +212,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
             return true;
         }
 
-        // A weapon that has gone back to being charged doesn't decay.
+        // Unless it has been reloaded, and is charging again.
         if (this.hasBeenFullyCharged) {
             this.decay = new CooldownState(currentTime, currentTime + this.decayDuration);
         }
@@ -217,6 +231,18 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
 
     /** Decay charge when due, a point for each interval that has passed. Return true if the weapon was discarded for running out of charge. */
     update(currentTime: number): boolean {
+        // An autocharging weapon gains charge by itself until it's full, which starts its decay. A reloaded one starts again.
+        if (this.card && this.autochargeInterval > 0 && !this.hasBeenFullyCharged) {
+            this.autochargeDue ??= currentTime + this.autochargeInterval;
+            while (!this.hasBeenFullyCharged && this.autochargeDue <= currentTime) {
+                this.receiveCharge(1, this.autochargeDue);
+                this.autochargeDue += this.autochargeInterval;
+            }
+        }
+        if (this.hasBeenFullyCharged) {
+            this.autochargeDue = null;
+        }
+
         while (this.card && this.decay && this.decayDuration > 0 && this.decay.endTime <= currentTime) {
             this.decay = new CooldownState(this.decay.endTime, this.decay.endTime + this.decayDuration);
             this.charge -= 1;
@@ -238,6 +264,10 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.modifierCard = null;
         this.modifierCardState = null;
         this.hasBeenFullyCharged = false;
+        this.expendedCharge = 0;
+        this.autochargeInterval = 0;
+        this.autochargeDue = null;
+        this.reloaded = false;
         this.decay = null;
         this.activeTargetId = '';
         this.modifiers.clear();
@@ -271,9 +301,14 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
      * Any other leaves its slot. Return whether it did.
      */
     useUp(): boolean {
-        if (this.card?.hasTrait('reloadable')) {
+        if (this.card?.hasTrait('reloadable') && !this.reloaded) {
+            this.reloaded = true;
+            // A trait the Reload card gave goes, but a Photonic Cannon's own stays, so this flag is what stops a second reload.
             this.card.removeTrait('reloadable');
             this.hasBeenFullyCharged = false;
+            // A new load, which shots fired early haven't taken anything off.
+            this.adjustParameter('totalCharge', this.expendedCharge);
+            this.expendedCharge = 0;
             this.decay = null;
             return false;
         }

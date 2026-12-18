@@ -13,6 +13,8 @@ type WeaponTargetRules = {
 type SlotState = {
     card: CardWithTraits | null;
     modified: boolean;
+    charge: number;
+    hasBeenFullyCharged: boolean;
 };
 
 /** The parts of a weapon slot that say whether it can be charged. */
@@ -27,7 +29,8 @@ type ChargeableSlotState = {
  * that doesn't yet have a modifier and isn't energised. Mirrors the server's `TacticalState.playWeaponCard`.
  */
 export function canPlayOnWeapon(rules: WeaponTargetRules, slot: SlotState): boolean {
-    if (!slot.card || slot.modified || hasCardTrait(slot.card, 'energised')) {
+    // A modifier is chosen before the weapon's charged. Mirrors the server's `WeaponSlotState.canBeModified`.
+    if (!slot.card || slot.modified || slot.charge > 0 || slot.hasBeenFullyCharged || hasCardTrait(slot.card, 'energised')) {
         return false;
     }
 

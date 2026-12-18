@@ -73,8 +73,8 @@ export const cards = defineCards({
         system: 'tactical',
         parameters: { cost: 2, chargePerShotReduction: 1 },
     },
-    // Two ways to get a shot off sooner: Sub-Critical for energy weapons, and Low Yield for torpedoes.
-    subCritical: {
+    // Two ways to get a shot off sooner: Capacitor Bypass for energy weapons, and Low Yield for torpedoes.
+    capacitorBypass: {
         targetType: 'weapon',
         system: 'tactical',
         requiredWeaponTrait: 'energyWeapon',
@@ -92,13 +92,14 @@ export const cards = defineCards({
     powerCell: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 1, chargeGain: 5 },
+        parameters: { cost: 1, chargeGain: 4 },
     },
-    // The weapon takes all the other weapon's charge.
-    hotSwap: {
+    // The weapon charges itself, slowly: more charge in all than Power Cell, for a big weapon, but it takes a while.
+    autocharge: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 1 },
+        traits: ['autocharging'],
+        parameters: { cost: 2, chargeInterval: 4 },
     },
     // The weapon can be loaded a second time, rather than being discarded once it's used up.
     reload: {
@@ -137,8 +138,8 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         rarity: 'rare',
         system: 'tactical',
-        traits: ['energyWeapon', 'rechargeable'],
-        // No better than a basic weapon for its first load, as it only gets ahead by being kept fed.
+        traits: ['energyWeapon', 'reloadable'],
+        // No better than a basic weapon for its first load: it gets ahead by being charged a second time.
         parameters: { cost: 5, totalCharge: 9, chargePerShot: 3, maxRange: 15, firingArc: 0.5, damage: 25 },
     },
 

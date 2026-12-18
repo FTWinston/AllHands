@@ -27,6 +27,8 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Rechargeable';
         case 'reloadable':
             return 'Reloadable';
+        case 'autocharging':
+            return 'Autocharging';
         case 'hairTrigger':
             return 'Hair-trigger';
         case 'energised':

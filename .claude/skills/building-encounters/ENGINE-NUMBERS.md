@@ -77,7 +77,7 @@ How often things happen, which no table of amounts shows. It can only be measure
 **What it plays**
 
 - Only cards with an `aiEvaluator` in their folder's `*.engine.ts`, and having one doesn't mean it works. Watch it in a test.
-- **A modifier is only played on a weapon it fits, and otherwise only spent as charge** (High Yield, Low Yield, Proximity Fuse and Plasma Warhead are for torpedoes, Dynamic Lensing and Sub-Critical for energy weapons). Give a ship modifiers that fit the weapons it carries.
+- **A modifier is only played on a weapon it fits, and otherwise only spent as charge** (High Yield, Low Yield, Proximity Fuse and Plasma Warhead are for torpedoes, Dynamic Lensing and Capacitor Bypass for energy weapons). Give a ship modifiers that fit the weapons it carries.
 - **It unloads a weapon it can't use**, 8 to 15 seconds after every slot is loaded and charged, none can reach the target, and one in hand could (`TacticalOfficer`). Until then a cannon holds its slot: a pylon with two cannons and two torpedoes in one slot fired at a crew 15 away about every 100 seconds, against every 45 with torpedoes alone.
 - **Charging spends other weapon cards from the hand**, so a design with as many slots as weapon cards loads them all and never fires.
 - **Its science officer scans only to reveal a system**, and stops once it has found all four. Scan cards that mark what they reveal land in the first minute and then stop.
