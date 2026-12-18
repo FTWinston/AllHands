@@ -1,5 +1,6 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import crewStyles from 'common-ui/CrewColors.module.css';
+import { expect, within } from 'storybook/test';
 import { WeaponSlot as Component } from './WeaponSlot';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -57,7 +58,7 @@ export const PartlyCharged: Story = {
     args: {
         id: 'slot2',
         hasBeenFullyCharged: false,
-        charge: 6,
+        charge: 3,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -70,7 +71,7 @@ export const Modified: Story = {
         id: 'slot2',
         modified: true,
         hasBeenFullyCharged: false,
-        charge: 6,
+        charge: 3,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -82,13 +83,13 @@ export const ModifiedWithExtraTraits: Story = {
     args: {
         id: 'slot2',
         modified: true,
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
             extraTraits: {
-                dampening: ExtraTraitType.RemoveOnPlay,
-                disabling: ExtraTraitType.RemoveOnPlay,
+                overloading: ExtraTraitType.RemoveOnPlay,
+                hacking: ExtraTraitType.RemoveOnPlay,
             },
         },
         decay,
@@ -98,7 +99,7 @@ export const ModifiedWithExtraTraits: Story = {
 export const Charged: Story = {
     args: {
         id: 'slot2',
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -122,10 +123,96 @@ export const Rechargeable: Story = {
     },
 };
 
+/** A Phaser Cannon (2 charge per shot) that has lost a point of charge since it was loaded: its meter shows 3 shots, and a point to spare. */
+export const SpareCharge: Story = {
+    args: {
+        id: 'slot2',
+        charge: 7,
+        card: {
+            id: 5,
+            type: 'phaserCannon',
+        },
+        decay,
+    },
+};
+
+/** Capacitor Bypass gives a weapon a hair trigger: with charge for a shot, it's ready to fire, but can still be charged. */
+export const HairTrigger: Story = {
+    args: {
+        id: 'slot2',
+        charge: 5,
+        hasBeenFullyCharged: false,
+        modified: true,
+        card: {
+            id: 5,
+            type: 'phaserCannon',
+            extraTraits: {
+                hairTrigger: ExtraTraitType.RemoveOnPlay,
+            },
+        },
+        targetId: 'target1',
+        firingSolution: {
+            range: 5,
+            relativeBearing: 0,
+            targetAspect: 0,
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Ready: 2 shots')).toBeInTheDocument();
+        await expect(canvas.getByText('Or keep charging')).toBeInTheDocument();
+    },
+};
+
+/** A hair-trigger weapon that has fired a shot before it was full: that shot's charge is off its total, hatched red at the top of its meter. */
+export const ExpendedCharge: Story = {
+    args: {
+        ...HairTrigger.args,
+        charge: 3,
+        expendedCharge: 2,
+        modifiers: { totalCharge: -2 },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Ready: 1 shot')).toBeInTheDocument();
+        await expect(canvas.getByTitle('Charge progress')).toHaveAttribute('aria-valuemax', '8');
+    },
+};
+
+/** Precision Focus changes nothing in the weapon's text, so its accuracy is shown on its picture. */
+export const MoreAccurate: Story = {
+    args: {
+        id: 'slot2',
+        charge: 0,
+        hasBeenFullyCharged: false,
+        modified: true,
+        card: {
+            id: 5,
+            type: 'phaserCannon',
+        },
+        modifiers: { accuracy: 30 },
+    },
+    play: async ({ canvasElement }) => {
+        // The card's there twice: in its slot, and to be dragged.
+        await expect(within(canvasElement).getAllByText('+30% accuracy').length).toBeGreaterThan(0);
+    },
+};
+
+/** Full Spread makes a weapon less accurate. */
+export const LessAccurate: Story = {
+    args: {
+        ...MoreAccurate.args,
+        modifiers: { accuracy: -15 },
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getAllByText('−15% accuracy').length).toBeGreaterThan(0);
+    },
+};
+
 export const CantFire: Story = {
     args: {
         id: 'slot2',
-        charge: 12,
+        charge: 6,
         card: {
             id: 5,
             type: 'phaserStrip',
@@ -136,5 +223,69 @@ export const CantFire: Story = {
             relativeBearing: 0,
             targetAspect: 0,
         },
+    },
+};
+
+/** An energised weapon, just loaded: already fully charged, and unable to take a modifier. */
+export const Energised: Story = {
+    args: {
+        id: 'slot2',
+        charge: 8,
+        card: {
+            id: 5,
+            type: 'tractorBeam',
+        },
+        decay,
+    },
+};
+
+/** A Tractor Beam that has been fired, active on its target: its charge drains a point a second, and as it's rechargeable, cards can still be dropped on its meter. */
+export const Active: Story = {
+    args: {
+        id: 'slot2',
+        charge: 5,
+        card: {
+            id: 5,
+            type: 'tractorBeam',
+        },
+        activeTargetId: 'target1',
+        decay: {
+            startTime: Date.now(),
+            endTime: Date.now() + 1000,
+        },
+    },
+};
+
+/** A cumbersome weapon that's in position, but hasn't held its aim for long enough to fire yet. */
+export const Aiming: Story = {
+    args: {
+        id: 'slot2',
+        charge: 10,
+        card: {
+            id: 5,
+            type: 'siegeLance',
+        },
+        decay,
+        targetId: 'target1',
+        aimStartTimes: {},
+        firingSolution: {
+            range: 5,
+            relativeBearing: 0,
+            targetAspect: 0,
+        },
+    },
+};
+
+/** Weapons that can't fire, as the Hold Fire card says. */
+export const HoldingFire: Story = {
+    args: {
+        id: 'slot2',
+        charge: 6,
+        card: {
+            id: 5,
+            type: 'phaserStrip',
+        },
+        decay,
+        holdingFire: true,
     },
 };

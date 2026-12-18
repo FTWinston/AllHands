@@ -1,0 +1,25 @@
+.momentum {
+    transition: opacity 0.3s;
+}
+
+/* Fading in or out, when it shouldn't be in the way of what's beside it. */
+.faded {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Pulses while there's a window to follow on in, so it reads as something to act on rather than something to lose. */
+.followOn {
+    animation: followOnPulse 0.5s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .followOn {
+        animation: none;
+    }
+}
+
+@keyframes followOnPulse {
+    from { opacity: 0.6; }
+    to { opacity: 1; }
+}

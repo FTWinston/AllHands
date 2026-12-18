@@ -34,30 +34,44 @@ export const RestrictedHeightText = <T extends ElementType = 'div'>({ as, classN
         const inner = innerRef.current;
         if (!container || !inner) return;
 
-        const containerHeight = container.clientHeight;
-        const containerWidth = container.clientWidth;
-        const fits = () => inner.scrollHeight <= containerHeight && (!fitWidth || inner.scrollWidth <= containerWidth);
+        const fit = () => {
+            const containerHeight = container.clientHeight;
+            const containerWidth = container.clientWidth;
+            const fits = () => inner.scrollHeight <= containerHeight && (!fitWidth || inner.scrollWidth <= containerWidth);
 
-        // Reset to full size before measuring — a stale, previously-computed
-        // shrunk font-size could still be applied from an earlier run, which
-        // would make the content appear to fit when it wouldn't at full size.
-        inner.style.fontSize = '';
+            // Reset to full size before measuring — a stale, previously-computed
+            // shrunk font-size could still be applied from an earlier run, which
+            // would make the content appear to fit when it wouldn't at full size.
+            inner.style.fontSize = '';
 
-        if (fits()) {
-            return;
-        }
-
-        let lo = 0, hi = 1;
-        for (let i = 0; i < 10; i++) {
-            const mid = (lo + hi) / 2;
-            inner.style.fontSize = `${mid}em`;
             if (fits()) {
-                lo = mid;
-            } else {
-                hi = mid;
+                return;
             }
-        }
-        inner.style.fontSize = `${lo}em`;
+
+            let lo = 0, hi = 1;
+            for (let i = 0; i < 10; i++) {
+                const mid = (lo + hi) / 2;
+                inner.style.fontSize = `${mid}em`;
+                if (fits()) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            inner.style.fontSize = `${lo}em`;
+        };
+
+        fit();
+
+        // What fits changes if the container is resized, or once a web font has loaded, as text in the fallback font that was measured is a different size.
+        const resizeObserver = new ResizeObserver(fit);
+        resizeObserver.observe(container);
+        document.fonts.addEventListener('loadingdone', fit);
+
+        return () => {
+            resizeObserver.disconnect();
+            document.fonts.removeEventListener('loadingdone', fit);
+        };
     }, [children, fitWidth]);
 
     const OuterElement = (as ?? 'div') as ElementType;

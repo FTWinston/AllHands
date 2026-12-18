@@ -29,3 +29,28 @@
     height: var(--item-width);
     border-width: 0.2em;
 }
+
+/* On the far side of its ship from this one, so it can't be aimed at just now. */
+.obscured .vulnerability {
+    opacity: 0.4;
+    border-style: dashed;
+}
+
+/* Which side of its ship it's on, so tactical can tell the helm where to go. */
+.side {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    margin-top: 0.15em;
+    font-size: 0.7em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    pointer-events: none;
+
+    .obscured & {
+        opacity: 0.6;
+        text-decoration: line-through;
+    }
+}

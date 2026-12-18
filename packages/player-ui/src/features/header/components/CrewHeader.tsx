@@ -1,10 +1,11 @@
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { Cooldown } from 'common-data/types/Cooldown';
 import { Button } from 'common-ui/components/Button';
 import { default as AntimatterIcon } from 'common-ui/icons/antimatter.svg?react';
 import { SystemIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
-import { FC } from 'react';
+import { FC, ReactNode } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { DeckView } from 'src/features/deck/components/DeckView';
 import { DeckViewModel } from 'src/features/deck/types/DeckViewModel';
@@ -25,6 +26,8 @@ type Props = {
     cardGeneration?: Cooldown | null;
     /** Outside an encounter, the deck indicator becomes a button that opens this "my deck" view. During one, it is a discard target. */
     deckView?: DeckViewModel | null;
+    /** Indicators particular to this station, shown before the shared ones. */
+    extraIndicators?: ReactNode;
 };
 
 export const CrewHeader: FC<Props> = (props) => {
@@ -40,6 +43,8 @@ export const CrewHeader: FC<Props> = (props) => {
             </div>
 
             <div className={styles.indicators}>
+                {props.extraIndicators}
+
                 {props.power !== undefined && (
                     <NumberIndicator
                         value={props.power}
@@ -52,6 +57,7 @@ export const CrewHeader: FC<Props> = (props) => {
                                 <PowerIcon />
                                 {' '}
                                 is not consumed by playing cards, and is controlled by the Engineer.
+                                {props.crew === 'helm' && ` Each level above a maneuver's cost makes it ${helmSpeedPerSparePower}% faster.`}
                             </>
                         )}
                     />

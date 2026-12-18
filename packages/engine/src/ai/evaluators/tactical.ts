@@ -1,4 +1,5 @@
-import { CardType, WeaponSlotTargetedCardType, WeaponTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
+import { CardType, cardDefinitions, WeaponSlotTargetedCardType, WeaponTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { WeaponSlotState } from 'src/state/systems/tactical/WeaponSlotState';
 import { CandidatePlay, CardEvaluator, EvaluationContext } from '../types';
@@ -34,7 +35,8 @@ export function chargeScore(slot: WeaponSlotState, ctx: EvaluationContext): numb
 /** How much more a weapon that would reach the target is worth loading than one that wouldn't. */
 const REACHES_TARGET_BONUS = 5;
 
-export function weaponLoadEvaluator(cardType: WeaponSlotTargetedCardType): CardEvaluator {
+/** `scoreOffset` rates a weapon above or below the usual, e.g. one that does no damage. */
+export function weaponLoadEvaluator(cardType: WeaponSlotTargetedCardType, scoreOffset = 0): CardEvaluator {
     return (card, ctx) => {
         const cost = card.getParameter('cost');
         const range = targetRange(ctx);
@@ -45,7 +47,7 @@ export function weaponLoadEvaluator(cardType: WeaponSlotTargetedCardType): CardE
                 continue;
             }
             out.push({
-                score: (ctx.blackboard.targetId !== null ? 45 : 30) + (reaches ? REACHES_TARGET_BONUS : 0),
+                score: (ctx.blackboard.targetId !== null ? 45 : 30) + scoreOffset + (reaches ? REACHES_TARGET_BONUS : 0),
                 cost,
                 action: { kind: 'playCard', cardId: card.id, cardType, targetType: 'weapon-slot', targetId: slot.id },
             });
@@ -55,15 +57,22 @@ export function weaponLoadEvaluator(cardType: WeaponSlotTargetedCardType): CardE
 }
 
 export function weaponModifierEvaluator(cardType: WeaponTargetedCardType, primeBias = 0): CardEvaluator {
+    // Some modifiers only go on one kind of weapon (e.g. High Yield on a torpedo).
+    const { requiredWeaponTrait } = cardDefinitions[cardType] as WeaponTargetCardDefinition;
+
     return (card, ctx) => {
         const cost = card.getParameter('cost');
         const out: CandidatePlay[] = [];
         for (const slot of ctx.ship.tacticalState.slots) {
-            if (!slot.card || slot.modified) {
+            if (!slot.card || !slot.canBeModified()) {
+                continue;
+            }
+            if (requiredWeaponTrait && !slot.card.hasTrait(requiredWeaponTrait)) {
                 continue;
             }
             const action = { kind: 'playCard' as const, cardId: card.id, cardType: cardType as CardType, targetType: 'weapon' as const, targetId: slot.id };
-            out.push({ score: 40 + primeBias, cost, action });
+            // Above charging a weapon in range (see `chargeScore`), as a weapon only takes a modifier before it's charged.
+            out.push({ score: 60 + primeBias, cost, action });
         }
         return out;
     };

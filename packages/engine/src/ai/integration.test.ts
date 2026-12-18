@@ -4,24 +4,11 @@ import { AiShip } from 'src/state/AiShip';
 import { GameState } from 'src/state/GameState';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
 import { PlayerShip } from 'src/state/PlayerShip';
-import { seededRandom, shipSetup, setupGameRoom, startCampaign } from 'src/testUtils';
+import { seededRandom, shipSetup, setupGameRoom, startCampaign, TestRandom } from 'src/testUtils';
 import { describe, it, expect } from 'vitest';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 const TICK = 100;
-
-/** IRandom that makes every officer skip (getBoolean true also means weapon hits land, but none fire). */
-function alwaysSkipRandom(): IRandom {
-    return {
-        getFloat: () => 0, getBoolean: () => true, getInt: () => 0,
-        pick: values => values[0],
-        insert: (array, value) => {
-            (array as unknown as unknown[]).push(value);
-        },
-        delete: values => (values as unknown as unknown[]).pop() as never,
-        shuffle: () => {},
-    };
-}
 
 const rooms = setupGameRoom();
 
@@ -89,7 +76,8 @@ describe('AI ship integration', () => {
     });
 
     it('an AI that always skips its thinks never acts', () => {
-        const { state, dummy, attacker } = createBattle(0, true, alwaysSkipRandom());
+        // Every officer skips (getBoolean true), and weapon hits would land, but none fire.
+        const { state, dummy, attacker } = createBattle(0, true, new TestRandom().booleans(true));
         const before = totalHealth(dummy);
         run(state, 60_000);
         expect(totalHealth(dummy)).toBe(before);

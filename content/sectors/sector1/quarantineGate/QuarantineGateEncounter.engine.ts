@@ -57,7 +57,7 @@ export const secondBoatDelayMs = 10_000;
 const boatSkill = 1;
 
 /** How often each pylon that's still fighting launches a drone, once the door's open, and the most there can be at once. */
-export const droneIntervalMs = 20_000;
+export const droneIntervalMs = 22_000;
 export const maxDrones = 4;
 /** How far to the side of its pylon a drone launches from. */
 const droneSpacing = 3;
@@ -389,7 +389,7 @@ export class QuarantineGateEncounter extends Encounter {
         this.keyAttempts.clear();
 
         this.setObjective(boatObjective);
-        this.keyCards = this.keepInHand('engineer', 'extendShields');
+        this.keyCards = [...this.keepInHand('engineer', 'extendShields'), ...this.keepInHand('helm', 'interpose')];
         master.ai.commander.standDown();
 
         this.hail(gateName, 'INSPECTION OVERRIDE ACCEPTED. DEFENCES TO AUTOMATIC.', { urgent: true });

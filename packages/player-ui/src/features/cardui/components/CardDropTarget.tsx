@@ -14,12 +14,14 @@ type Props<C extends ElementType = 'div'> = PropsWithChildren<{
     disabled?: boolean;
     droppingClassName?: string;
     couldDropClassName?: string;
+    /** The element the drag arrow points at while a card is over this target, if not the target itself, e.g. the part of it that a dropped card goes into. */
+    arrowTargetRef?: RefObject<Element | null>;
 }> & ComponentPropsWithRef<C>;
 
 export function CardDropTarget<C extends ElementType = 'div'>(props: Props<C>) {
     const activeCard = useActiveCard();
 
-    const { id, className, targetType, canAcceptCard, render, disabled, children, couldDropClassName, droppingClassName, ref, ...otherProps } = props;
+    const { id, className, targetType, canAcceptCard, render, disabled, children, couldDropClassName, droppingClassName, arrowTargetRef, ref, ...otherProps } = props;
 
     // Priority cards can't be discarded ('any'), only played.
     const matchesActiveCard = disabled !== true && activeCard
@@ -32,6 +34,7 @@ export function CardDropTarget<C extends ElementType = 'div'>(props: Props<C>) {
         data: {
             targetType,
             canAcceptCard,
+            arrowTargetRef,
         },
     });
 

@@ -16,48 +16,51 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    phaserCannon: {
-        name: 'Phaser Cannon',
-        description: <>
-            A short-range
-            {' '}
-            <Trait trait="energyWeapon" />
-            {' '}
-            dealing
-            {' '}
-            <Parameter name="damage" />
-            {' '}
-            damage, with a narrow field of fire.
-        </>,
-        image: <ExampleIcon />,
-    },
     phaserStrip: {
         name: 'Phaser Strip',
         description: <>
-            A medium-range
+            A short-range, wide-arc
             {' '}
             <Trait trait="energyWeapon" />
+            .
             {' '}
-            dealing
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
-            damage, with a wide field of fire.
+            damage.
         </>,
         image: <ExampleIcon />,
     },
-    photonicCannon: {
-        name: 'Photonic Cannon',
+    phaserCannon: {
+        name: 'Phaser Cannon',
         description: <>
-            An advanced
+            A medium-range, narrow-arc
             {' '}
             <Trait trait="energyWeapon" />
+            .
             {' '}
-            dealing
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
-            damage with devastating photonic blasts.
+            damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -67,12 +70,378 @@ export const cards = defineUiCards(sharedCards, {
             A long-range
             {' '}
             <Trait trait="torpedoWeapon" />
+            .
             {' '}
-            dealing
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
             damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    highYield: {
+        name: 'High Yield',
+        description: <>
+            A
+            {' '}
+            <Trait trait="torpedoWeapon" external />
+            {' '}
+            does
+            {' '}
+            <Parameter name="damageIncrease" />
+            {' '}
+            more damage a shot, but increases weapon charge by
+            {' '}
+            <Parameter name="chargePerShotIncrease" />
+            {' '}
+            per shot and
+            {' '}
+            <Parameter name="loadIncrease" />
+            {' '}
+            total.
+        </>,
+        image: <ExampleIcon />,
+    },
+    precisionFocus: {
+        name: 'Precision Focus',
+        description: <>
+            A weapon is
+            {' '}
+            <Parameter name="accuracyIncrease" />
+            % more accurate.
+        </>,
+        image: <ExampleIcon />,
+    },
+    dynamicLensing: {
+        name: 'Dynamic Lensing',
+        description: <>
+            Widens the field of fire of an
+            {' '}
+            <Trait trait="energyWeapon" external />
+            {' '}
+            by 40 degrees on each side.
+        </>,
+        image: <ExampleIcon />,
+    },
+    extendedRange: {
+        name: 'Extended Range',
+        description: <>
+            A weapon reaches
+            {' '}
+            <Parameter name="maxRangeIncrease" />
+            {' '}
+            further.
+        </>,
+        image: <ExampleIcon />,
+    },
+    proximityFuse: {
+        name: 'Proximity Fuse',
+        description: <>
+            A
+            {' '}
+            <Trait trait="torpedoWeapon" external />
+            {' '}
+            gains
+            {' '}
+            <Trait trait="blast" />
+            , and is
+            {' '}
+            <Parameter name="accuracyIncrease" />
+            % more accurate.
+        </>,
+        image: <ExampleIcon />,
+    },
+    efficiency: {
+        name: 'Efficiency',
+        description: <>
+            Reduce weapon charge per shot by
+            {' '}
+            <Parameter name="chargePerShotReduction" />
+            , to a minimum of 1.
+        </>,
+        image: <ExampleIcon />,
+    },
+    capacitorBypass: {
+        name: 'Capacitor Bypass',
+        description: <>
+            An
+            {' '}
+            <Trait trait="energyWeapon" external />
+            {' '}
+            gains
+            {' '}
+            <Trait trait="hairTrigger" />
+            : it can fire before it's fully charged, and keep charging, but what each shot uses can't be charged again.
+        </>,
+        image: <ExampleIcon />,
+    },
+    lowYield: {
+        name: 'Low Yield',
+        description: <>
+            A
+            {' '}
+            <Trait trait="torpedoWeapon" external />
+            {' '}
+            fires a single quick shot instead:
+            {' '}
+            <Parameter name="damageReduction" />
+            {' '}
+            less damage, loading with
+            {' '}
+            <Parameter name="loadMultiplier" />
+            % of a usual shot's charge (rounded up).
+        </>,
+        image: <ExampleIcon />,
+    },
+    powerCell: {
+        name: 'Power Cell',
+        description: <>
+            A weapon immediately gains
+            {' '}
+            <Parameter name="chargeGain" />
+            {' '}
+            charge.
+        </>,
+        image: <ExampleIcon />,
+    },
+    autocharge: {
+        name: 'Autocharge',
+        description: <>
+            A weapon gains
+            {' '}
+            <Trait trait="autocharging" />
+            : 1 charge every
+            {' '}
+            <Parameter name="chargeInterval" />
+            {' '}
+            seconds, until it's fully charged.
+        </>,
+        image: <ExampleIcon />,
+    },
+    reload: {
+        name: 'Reload',
+        description: <>
+            A weapon gains
+            {' '}
+            <Trait trait="reloadable" />
+            : once it's used up, it can be charged one more time.
+        </>,
+        image: <ExampleIcon />,
+    },
+    steadyFire: {
+        name: 'Steady Fire',
+        description: <>
+            Each shot from a weapon makes its next one
+            {' '}
+            <Parameter name="accuracyPerShot" />
+            % more accurate, up to
+            {' '}
+            <Parameter name="maxStackedAccuracy" />
+            % more, for as long as it's in its slot.
+        </>,
+        image: <ExampleIcon />,
+    },
+    ionicSurge: {
+        name: 'Ionic Surge',
+        description: <>
+            A weapon gains
+            {' '}
+            <Trait trait="overloading" />
+            .
+        </>,
+        image: <ExampleIcon />,
+    },
+    overcharge: {
+        name: 'Overcharge',
+        description: <>
+            All of a weapon's shots as one, at
+            {' '}
+            <Parameter name="damageMultiplier" />
+            % of their damage. Firing it damages both the weapon's card and this one.
+        </>,
+        image: <ExampleIcon />,
+    },
+    pulseArray: {
+        name: 'Pulse Array',
+        description: <>
+            A medium-range, wide-arc
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="jolting" />
+            .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    photonicCannon: {
+        name: 'Photonic Cannon',
+        description: <>
+            A long-range
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="reloadable" />
+            : once it's used up, it can be charged one more time.
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    acquireLock: {
+        name: 'Acquire Lock',
+        description: <>
+            Gain
+            {' '}
+            <Parameter name="lockGain" />
+            {' '}
+            Lock on a ship, losing any held on another. Each level makes every shot at it
+            {' '}
+            <Parameter name="accuracyPerLevel" />
+            % more accurate. Lock fades by a level every
+            {' '}
+            <Parameter name="fadeSeconds" />
+            s since it was last gained.
+        </>,
+        image: <ExampleIcon />,
+    },
+    holdFire: {
+        name: 'Hold Fire',
+        description: <>
+            For
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds, weapons can't fire. When it ends, gain
+            {' '}
+            <Parameter name="lockGain" />
+            {' '}
+            Lock on the locked ship. Needs a ship to be locked.
+        </>,
+        image: <ExampleIcon />,
+    },
+    paintTarget: {
+        name: 'Paint Target',
+        description: <>
+            Paint a ship for
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds: every
+            {' '}
+            <Parameter name="interval" />
+            {' '}
+            seconds that helm is holding steady (flying a Gun Platform manoeuvre), gain
+            {' '}
+            <Parameter name="lockGain" />
+            {' '}
+            Lock on it.
+        </>,
+        image: <ExampleIcon />,
+    },
+    calledShot: {
+        name: 'Called Shot',
+        description: <>
+            Spend
+            {' '}
+            <Parameter name="lockCost" />
+            {' '}
+            Lock: every crew system of the locked ship can be aimed at, even if science hasn't identified it, until the next shot at that ship, or for
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds.
+        </>,
+        image: <ExampleIcon />,
+    },
+    focusFire: {
+        name: 'Focus Fire',
+        description: <>
+            Each shot a weapon fires at the locked ship spends all Lock, doing
+            {' '}
+            <Parameter name="damagePerLock" />
+            {' '}
+            more damage for each level spent.
+        </>,
+        image: <ExampleIcon />,
+    },
+    alphaStrike: {
+        name: 'Alpha Strike',
+        description: <>
+            Fire every weapon that can fire at the locked ship, at once, using each one up. Spend all Lock: each shot does
+            {' '}
+            <Parameter name="damagePerLock" />
+            {' '}
+            more damage per level.
+        </>,
+        image: <ExampleIcon />,
+    },
+    fullSpread: {
+        name: 'Full Spread',
+        description: <>
+            One volley of three shots instead, each
+            {' '}
+            <Parameter name="damageReduction" />
+            {' '}
+            weaker and
+            {' '}
+            <Parameter name="accuracyReduction" />
+            % less accurate, loading with
+            {' '}
+            <Parameter name="loadMultiplier" />
+            % of a shot's charge.
+        </>,
+        image: <ExampleIcon />,
+    },
+    phaseShift: {
+        name: 'Phase Shift',
+        description: <>
+            A weapon gains
+            {' '}
+            <Trait trait="phasing" />
+            , but each of its shots uses
+            {' '}
+            <Parameter name="chargePerShotIncrease" />
+            {' '}
+            more charge.
         </>,
         image: <ExampleIcon />,
     },
@@ -83,7 +452,20 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="torpedoWeapon" />
             {' '}
-            dealing
+            that's
+            {' '}
+            <Trait trait="phasing" />
+            .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
             {' '}
             <Parameter name="damage" />
             {' '}
@@ -91,299 +473,407 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    lowYield: {
-        name: 'Low Yield',
+    siegeLance: {
+        name: 'Siege Lance',
         description: <>
-            Reduce a
+            A long-range, narrow-arc
             {' '}
-            <Trait trait="torpedoWeapon" external />
+            <Trait trait="energyWeapon" />
             {' '}
-            damage by
+            that's
             {' '}
-            <Parameter name="damageReduction" />
+            <Trait trait="cumbersome" />
             {' '}
-            and charge per use by
+            and
             {' '}
-            <Parameter name="chargeReduction" />
-            . Total charge becomes one use.
-        </>,
-        image: <ExampleIcon />,
-    },
-    highYield: {
-        name: 'High Yield',
-        description: <>
-            Increase a
-            {' '}
-            <Trait trait="torpedoWeapon" external />
-            {' '}
-            damage by
-            {' '}
-            <Parameter name="damageIncrease" />
-            {' '}
-            and charge per use by
-            {' '}
-            <Parameter name="chargeIncrease" />
-            . Total charge becomes one use.
-        </>,
-        image: <ExampleIcon />,
-    },
-    extendedRange: {
-        name: 'Extended Range',
-        description: <>
-            Reduce a
-            {' '}
-            <Trait trait="torpedoWeapon" external />
-            {' '}
-            damage by
-            {' '}
-            <Parameter name="damageReduction" />
-            {' '}
-            and increase its maximum range by
-            {' '}
-            <Parameter name="maxRangeIncrease" />
-            {' '}
-            and minimum range by
-            {' '}
-            <Parameter name="minRangeIncrease" />
+            <Trait trait="phasing" />
             .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
         image: <ExampleIcon />,
     },
-    projectileManoeuvrability: {
-        name: 'Projectile Manoeuvrability',
+    tractorBeam: {
+        name: 'Tractor Beam',
         description: <>
-            Increase a
+            An
             {' '}
-            <Trait trait="torpedoWeapon" external />
+            <Trait trait="energised" />
+            ,
             {' '}
-            charge per use by
+            <Trait trait="rechargeable" />
             {' '}
-            <Parameter name="chargeIncrease" />
-            , its firing arc by
+            weapon that holds a ship, cancelling its manoeuvre and slowing its manoeuvres by
             {' '}
-            <Parameter name="firingArcIncrease" />
+            <Parameter name="targetSlowdown" />
+            %. Your own manoeuvres are slowed by
             {' '}
-            and its accuracy by
+            <Parameter name="ownSlowdown" />
+            % while it holds. Gain
             {' '}
-            <Parameter name="accuracyIncrease" />
-            %.
+            <Parameter name="lockGain" />
+            {' '}
+            Lock on the ship. Holds until it runs out of charge, losing
+            {' '}
+            <Parameter name="drainPerSecond" />
+            {' '}
+            a second. The ship can break free by starting a manoeuvre with more power at its helm, plus its Momentum, than your tactical has.
         </>,
         image: <ExampleIcon />,
     },
-    fullSpread: {
-        name: 'Full Spread',
+    ionProjector: {
+        name: 'Ion Projector',
+        description: <>
+            A medium-range
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="draining" />
+            .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    scrambler: {
+        name: 'Scrambler',
+        description: <>
+            A medium-range
+            {' '}
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="scrambling" />
+            .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    logicBomb: {
+        name: 'Logic Bomb',
+        description: <>
+            A long-range
+            {' '}
+            <Trait trait="torpedoWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="corrupting" />
+            {' '}
+            and
+            {' '}
+            <Trait trait="glitching" />
+            .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
+        </>,
+        image: <ExampleIcon />,
+    },
+    plasmaWarhead: {
+        name: 'Plasma Warhead',
         description: <>
             A
             {' '}
             <Trait trait="torpedoWeapon" external />
             {' '}
-            fires
+            gains
             {' '}
-            <Parameter name="extraShots" />
-            {' '}
-            extra times, but deals
-            {' '}
-            <Parameter name="damageReduction" />
-            {' '}
-            less damage, has
-            {' '}
-            <Parameter name="accuracyReduction" />
-            % less accuracy and uses
-            {' '}
-            <Parameter name="chargeMultiplier" />
-            % charge per use. Total charge becomes one use.
+            <Trait trait="irradiating" />
+            , but does half damage.
         </>,
         image: <ExampleIcon />,
     },
-    highIntensity: {
-        name: 'High Intensity',
+    telemetryRound: {
+        name: 'Telemetry Round',
         description: <>
-            Increase an
+            A weapon gains
             {' '}
-            <Trait trait="energyWeapon" external />
+            <Trait trait="telemetry" />
+            : science sees each system it hits, unless it's scanning something already.
+        </>,
+        image: <ExampleIcon />,
+    },
+    disablingShot: {
+        name: 'Disabling Shot',
+        description: <>
+            A weapon gains
             {' '}
-            damage by
+            <Trait trait="hacking" />
+            , and its hits damage the system they land on, but not the ship's hull.
+        </>,
+        image: <ExampleIcon />,
+    },
+    exploit: {
+        name: 'Exploit',
+        description: <>
+            A weapon's shots aimed at a system do
             {' '}
-            <Parameter name="damageIncrease" />
+            <Parameter name="damagePerNegativeEffect" />
             {' '}
-            and charge per use by
+            more damage for each negative effect on that system.
+        </>,
+        image: <ExampleIcon />,
+    },
+    cripple: {
+        name: 'Cripple',
+        description: <>
+            A weapon's shots aimed at a system with
             {' '}
-            <Parameter name="chargeIncrease" />
-            , but narrow its firing arc by
+            <Parameter name="negativeEffectsToHack" />
             {' '}
-            <Parameter name="firingArcReduction" />
+            or more negative effects on it are
+            {' '}
+            <Trait trait="hacking" external />
             .
         </>,
         image: <ExampleIcon />,
     },
-    lensingEnhancement: {
-        name: 'Lensing Enhancement',
+    disruptorCannon: {
+        name: 'Disruptor Cannon',
         description: <>
-            Widen an
+            A medium-range
             {' '}
-            <Trait trait="energyWeapon" external />
+            <Trait trait="energyWeapon" />
             {' '}
-            firing arc by
+            that's
             {' '}
-            <Parameter name="firingArcIncrease" />
-            {' '}
-            and increase its damage by
-            {' '}
-            <Parameter name="damageIncrease" />
-            {' '}
-            and charge per use by
-            {' '}
-            <Parameter name="chargeIncrease" />
+            <Trait trait="disrupting" />
             .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
         image: <ExampleIcon />,
     },
-    precisionFocus: {
-        name: 'Precision Focus',
+    resonanceCannon: {
+        name: 'Resonance Cannon',
         description: <>
-            Increase an
+            A medium-range
             {' '}
-            <Trait trait="energyWeapon" external />
+            <Trait trait="energyWeapon" />
             {' '}
-            damage by
+            that's
             {' '}
-            <Parameter name="damageIncrease" />
-            {' '}
-            and accuracy by
-            {' '}
-            <Parameter name="accuracyIncrease" />
-            % but increase charge per use by
-            {' '}
-            <Parameter name="chargeIncrease" />
+            <Trait trait="resonating" />
             .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
         image: <ExampleIcon />,
     },
-    subCritical: {
-        name: 'Sub-Critical',
+    antiprotonBeam: {
+        name: 'Antiproton Beam',
         description: <>
-            Reduces damage of an
+            A long-range, narrow-arc
             {' '}
-            <Trait trait="energyWeapon" external />
+            <Trait trait="energyWeapon" />
             {' '}
-            to
+            that's
             {' '}
-            <Parameter name="damageMultiplier" />
-            % of normal, to reduce its charge per use by
-            {' '}
-            <Parameter name="chargeReduction" />
-            {' '}
-            and increase its total charge by
-            {' '}
-            <Parameter name="totalChargeIncrease" />
+            <Trait trait="annihilating" />
             .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
         image: <ExampleIcon />,
     },
-    weaponOvercharge: {
-        name: 'Overcharge',
+    tetryonPulse: {
+        name: 'Tetryon Pulse',
         description: <>
-            Increase the charge per use of an
+            A medium-range, wide-arc
             {' '}
-            <Trait trait="energyWeapon" external />
+            <Trait trait="energyWeapon" />
             {' '}
-            by
+            that's
             {' '}
-            <Parameter name="chargeIncrease" />
-            {' '}
-            and damage by
-            {' '}
-            <Parameter name="damageIncrease" />
-            , increasing its total charge by
-            {' '}
-            <Parameter name="totalChargeIncrease" />
-            , and dealing
-            {' '}
-            <Parameter name="selfDamage" />
-            {' '}
-            self-damage.
-        </>,
-        image: <ExampleIcon />,
-    },
-    rapidFire: {
-        name: 'Rapid Fire',
-        description: <>
-            An
-            {' '}
-            <Trait trait="energyWeapon" external />
-            {' '}
-            fires
-            {' '}
-            <Parameter name="extraShots" />
-            {' '}
-            extra times, but deals
-            {' '}
-            <Parameter name="damageReduction" />
-            {' '}
-            less damage and uses
-            {' '}
-            <Parameter name="chargeMultiplier" />
-            % charge per use. Total charge becomes one use.
-        </>,
-        image: <ExampleIcon />,
-    },
-    ionicSurge: {
-        name: 'Ionic Surge',
-        description: <>
-            Add the
-            {' '}
-            <Trait trait="dampening" />
-            {' '}
-            and
-            {' '}
-            <Trait trait="draining" />
-            {' '}
-            effects to the weapon,
-            but reduce its damage by
-            {' '}
-            <Parameter name="damageReduction" />
-            {' '}
-            and increase its charge per use by
-            {' '}
-            <Parameter name="chargeIncrease" />
+            <Trait trait="marking" />
             .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
         image: <ExampleIcon />,
     },
-    extendedUse: {
-        name: 'Extended Use',
+    gravitonLance: {
+        name: 'Graviton Lance',
         description: <>
-            Increase a weapon's total charge by
+            A long-range, narrow-arc
             {' '}
-            <Parameter name="totalChargeIncrease" />
+            <Trait trait="energyWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="ensnaring" />
             .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
         image: <ExampleIcon />,
     },
-    efficiency: {
-        name: 'Efficiency',
+    plasmaTorpedo: {
+        name: 'Plasma Torpedo',
         description: <>
-            Reduce a weapon's charge per use by
+            A long-range
             {' '}
-            <Parameter name="chargeReduction" />
+            <Trait trait="torpedoWeapon" />
+            {' '}
+            that's
+            {' '}
+            <Trait trait="irradiating" />
             .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
         image: <ExampleIcon />,
     },
-    rechargeable: {
-        name: 'Rechargeable',
+    viralTorpedo: {
+        name: 'Viral Torpedo',
         description: <>
-            Give a weapon the
+            A long-range
             {' '}
-            <Trait trait="rechargeable" external />
+            <Trait trait="torpedoWeapon" />
             {' '}
-            trait, so it can be topped up with one more card once fully charged.
+            that's
+            {' '}
+            <Trait trait="hacking" />
+            .
+            {' '}
+            Shots use
+            {' '}
+            <Parameter name="chargePerShot" />
+            {' '}
+            of
+            {' '}
+            <Parameter name="totalCharge" />
+            {' '}
+            total charge, dealing
+            {' '}
+            <Parameter name="damage" />
+            {' '}
+            damage.
         </>,
-        image: <ExampleIcon />,
-    },
-    exampleEnemyTarget: {
-        name: 'Example Enemy Target',
-        description: 'An example card that targets an enemy.',
         image: <ExampleIcon />,
     },
 });

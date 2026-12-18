@@ -1,3 +1,4 @@
+import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { defineUiCards } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { cards as sharedCards } from './reactorCards.shared';
@@ -15,7 +16,7 @@ export const cards = defineUiCards(sharedCards, {
     },
     reactorPowerHelm: {
         name: 'Helm Power',
-        description: 'Provide power to the helm system.',
+        description: `Provide power to the helm system. Each level above a maneuver's cost makes it ${helmSpeedPerSparePower}% faster.`,
         image: <ExampleIcon />,
     },
     reactorPowerScience: {

@@ -225,7 +225,8 @@ describe('LastShuttleOutEncounter balance', { timeout: 30_000 }, () => {
         const killing = playOut('killOnly');
 
         for (const { saved, shieldAtSix } of covering) {
-            expect(shieldAtSix).toBeLessThan(20);
+            // Nearly all of them: a fifth or less of its shields left.
+            expect(shieldAtSix).toBeLessThanOrEqual(fullShield / 5);
             expect(saved).toBeLessThanOrEqual(3);
         }
         // Out of shields altogether on most seeds.

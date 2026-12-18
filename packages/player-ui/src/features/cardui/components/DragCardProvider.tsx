@@ -1,10 +1,12 @@
 import { DndContext, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent, useSensor, PointerSensor, useSensors, pointerWithin, CollisionDetection, getClientRect } from '@dnd-kit/core';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
+import { CardTrait } from 'common-data/features/cards/types/CardTrait';
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
-import { createContext, useState, useContext, PropsWithChildren, useRef, useCallback } from 'react';
+import { createContext, useState, useContext, PropsWithChildren, RefObject, useRef, useCallback } from 'react';
 import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
 
@@ -15,8 +17,14 @@ export type ActiveCardInfo = {
     isAlternateDrag?: boolean;
     isDamaged?: boolean;
     isPriority?: boolean;
+    /** Traits this card has gained, on top of its definition's. */
+    extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
+    /** How much power this card costs, with any modifiers. */
+    cost?: number;
     /** Whether there isn't enough power to play this card. */
     isUnaffordable?: boolean;
+    /** Whether this card can't be played now, for reasons other than its cost (see CardUI's `isCardPlayable`). */
+    isBlocked?: boolean;
     /** For cards that are not card definitions, what they show. */
     definition?: UICardDefinition;
 };
@@ -37,7 +45,9 @@ function getDragDisplayMode(activeCard: ActiveCardInfo | null): DragDisplayMode 
         case 'no-target':
         case 'choice':
             return 'card';
+        // The helm map shows where a location card will go, or which ship a ship card will be played on.
         case 'location':
+        case 'ship':
             return 'none';
         default:
             return 'arrow';
@@ -128,7 +138,10 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
                 isAlternateDrag: data.isAlternateDrag,
                 isDamaged: data.isDamaged,
                 isPriority: data.isPriority,
+                extraTraits: data.extraTraits,
+                cost: data.cost,
                 isUnaffordable: data.isUnaffordable,
+                isBlocked: data.isBlocked,
                 definition: data.definition,
             });
             vibrate(vibrations.cardPickedUp);
@@ -170,7 +183,8 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         setIsOverDisabledTarget(!!event.over && event.over.disabled);
 
         if (isValid && event.over?.rect) {
-            const rect = event.over.rect;
+            const arrowTarget = (event.over.data.current?.arrowTargetRef as RefObject<Element | null> | undefined)?.current;
+            const rect = arrowTarget?.getBoundingClientRect() ?? event.over.rect;
             setOverTargetCenter({ x: rect.left + rect.width / 2, y: rect.top + 2 * rect.height / 3 });
         } else {
             setOverTargetCenter(null);
@@ -198,7 +212,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
                     if (allowed) {
                         if (targetType === 'any') {
                             sounds.cardDiscarded();
-                        } else if (activeCard.isDamaged || activeCard.isUnaffordable) {
+                        } else if (activeCard.isDamaged || activeCard.isUnaffordable || activeCard.isBlocked) {
                             // The server will refuse this, so say so straight away.
                             sounds.refused();
                         } else {
@@ -218,7 +232,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
                             });
 
                             // A card the server will refuse is left to return to the hand.
-                            const isRefused = targetType !== 'any' && (activeCard.isDamaged || activeCard.isUnaffordable);
+                            const isRefused = targetType !== 'any' && (activeCard.isDamaged || activeCard.isUnaffordable || activeCard.isBlocked);
                             setDroppedCard(isRefused ? null : { id: activeCard.id, cardType: activeCard.cardType });
                         }
                     } else if (targetType === activeCard.targetType) {

@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { findSynergyCardTypes, getSynergyCardTypes, type CardSynergy } from './cardSynergies';
 
 const placeholderSynergies: Record<string, Required<CardSynergy>> = {
-    laser: { provides: ['energyWeapon'], wants: [] },
-    beam: { provides: ['energyWeapon'], wants: [] },
-    torpedo: { provides: ['torpedoWeapon'], wants: [] },
-    focusLens: { provides: [], wants: ['energyWeapon'] },
-    warhead: { provides: [], wants: ['torpedoWeapon'] },
+    laser: { provides: ['weaponCharge'], wants: [] },
+    beam: { provides: ['weaponCharge'], wants: [] },
+    torpedo: { provides: ['lock'], wants: [] },
+    focusLens: { provides: [], wants: ['weaponCharge'] },
+    warhead: { provides: [], wants: ['lock'] },
     freebie: { provides: ['zeroCost'], wants: [] },
-    thrifty: { provides: ['energyWeapon'], wants: ['zeroCost'] },
+    thrifty: { provides: ['weaponCharge'], wants: ['zeroCost'] },
     staple: { provides: [], wants: [] },
 };
 
@@ -40,17 +40,18 @@ describe('findSynergyCardTypes', () => {
 });
 
 describe('getSynergyCardTypes', () => {
-    it('matches real weapons with the cards that modify them', () => {
-        const matches = getSynergyCardTypes('photonTorpedo');
-        expect(matches).toContain('highYield');
-        expect(matches).not.toContain('highIntensity');
-        expect(matches).not.toContain('photonTorpedo');
+    it('matches real cards of the same style, and none with basic cards', () => {
+        const matches = getSynergyCardTypes('efficiency');
+        expect(matches).toContain('steadyFire');
+        expect(matches).not.toContain('alphaStrike');
+        expect(matches).not.toContain('efficiency');
 
-        expect(getSynergyCardTypes('highIntensity')).toContain('phaserCannon');
+        expect(getSynergyCardTypes('acquireLock')).toContain('alphaStrike');
+        expect(getSynergyCardTypes('photonTorpedo')).toEqual([]);
     });
 
     it('only offers cards that a shop could sell', () => {
-        expect(getSynergyCardTypes('exampleNoTarget')).toEqual([]);
+        expect(getSynergyCardTypes('auxPower')).toEqual([]);
         expect(getSynergyCardTypes('warpAway')).toEqual([]);
     });
 });

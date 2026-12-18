@@ -12,6 +12,8 @@ import type { EnemyTargetedCardType } from 'common-data/features/cards/utils/car
 
 type Props = Snapshot<ScannedTacticalInfo> & {
     name: string;
+    /** What the crew calls the scanned ship, such as "Alpha". */
+    contactLabel?: string;
     vulnerability: EnemyTargetedCardType | null;
     onClose: () => void;
 };
@@ -24,9 +26,8 @@ const SlotDisplay = (props: SlotDisplayProps) => {
         : undefined;
 
     const charge = props.charge ?? 0;
-    const maxCharge = props.card
-        ? resolveParameter('totalCharge', getCardDefinition(props.card.type).parameters, props.card.modifiers, props.modifiers)
-        : 0;
+    const parameters = props.card ? getCardDefinition(props.card.type).parameters : null;
+    const maxCharge = props.card && parameters ? resolveParameter('totalCharge', parameters, props.card.modifiers, props.modifiers) : 0;
 
     return (
         <ScanCardSlot
@@ -62,6 +63,7 @@ export const ScanTacticalSystem = (props: Props) => {
             hand={props.hand}
             vulnerability={props.vulnerability}
             targetName={props.name}
+            targetLabel={props.contactLabel}
             targetId={props.targetId}
             onClose={props.onClose}
         >

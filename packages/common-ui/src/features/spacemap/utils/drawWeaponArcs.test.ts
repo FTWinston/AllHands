@@ -18,7 +18,7 @@ describe('getWeaponArcParameters', () => {
 
     it('returns the maxRange and firingArc for an equipped weapon-slot card', () => {
         const slot: Snapshot<WeaponArcSlotInfo> = { card: card('phaserCannon') };
-        expect(getWeaponArcParameters(slot)).toEqual({ maxRange: 10, firingArc: 1 });
+        expect(getWeaponArcParameters(slot)).toEqual({ maxRange: 10, firingArc: 0.6 });
     });
 
     it('applies card and slot modifiers to the resolved parameters', () => {
@@ -26,7 +26,7 @@ describe('getWeaponArcParameters', () => {
             card: card('phaserCannon', { maxRange: 5 }),
             modifiers: { firingArc: 0.5 },
         };
-        expect(getWeaponArcParameters(slot)).toEqual({ maxRange: 15, firingArc: 1.5 });
+        expect(getWeaponArcParameters(slot)).toEqual({ maxRange: 15, firingArc: 1.1 });
     });
 
     it('returns null for a card that is not a weapon-slot card', () => {

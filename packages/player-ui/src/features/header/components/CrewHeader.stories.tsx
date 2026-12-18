@@ -2,12 +2,13 @@ import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { useState } from 'react';
 import { DragCardProvider } from 'src/features/cardui/components/DragCardProvider';
+import { MomentumReadout } from 'src/features/helm/components/MomentumReadout';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { CrewHeader as Component } from './CrewHeader';
 import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-const cardTypes: CardType[] = ['slowAndSteady', 'zigZag', 'strafe', 'faceTarget', 'exampleNoTarget', 'sweep', 'sweep', 'slowAndSteady', 'zigZag', 'slowAndSteady'];
+const cardTypes: CardType[] = ['slowAndSteady', 'pivot', 'strafe', 'broadside', 'zigZag', 'sweep', 'burn', 'lockOn'];
 const cards: Snapshot<CardInstance>[] = cardTypes.map((type, index) => ({ id: index + 1, type }));
 
 const meta: Meta<typeof Component> = {
@@ -75,7 +76,7 @@ export const AtStation: Story = {
         await userEvent.click(button);
 
         await expect(await page.findByRole('heading', { name: 'My deck' })).toBeInTheDocument();
-        await expect(page.getByText('#10')).toBeInTheDocument();
+        await expect(page.getByText('#8')).toBeInTheDocument();
 
         // It stays open, rather than treating the click that opened it as an outside press.
         await new Promise(resolve => setTimeout(resolve, 300));
@@ -104,5 +105,36 @@ export const Shopping: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByText('40')).toBeInTheDocument();
+    },
+};
+
+/** The helm adds its Momentum to the indicators, while it has any. The ring around it drains as the ship sits still. */
+export const WithMomentum: Story = {
+    args: {
+        antimatter: 40,
+        extraIndicators: <MomentumReadout level={3} fade={{ startTime: Date.now() - 30_000, endTime: Date.now() + 30_000 }} />,
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByRole('button', { name: /Momentum 3 of 5/ })).toBeInTheDocument();
+    },
+};
+
+/** With none, but a maneuver just ended so following on would gain a level, it's shown green and pulsing, with a ring draining. */
+export const FollowOnMomentum: Story = {
+    args: {
+        extraIndicators: <MomentumReadout level={0} followOn={{ startTime: Date.now(), endTime: Date.now() + 600_000 }} />,
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByRole('button', { name: /follow on now/ })).toBeInTheDocument();
+    },
+};
+
+/** With no Momentum, and nothing to follow on from, the helm shows nothing extra. */
+export const NoMomentum: Story = {
+    args: {
+        extraIndicators: <MomentumReadout level={0} />,
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).queryByRole('button', { name: /Momentum/ })).toBeNull();
     },
 };

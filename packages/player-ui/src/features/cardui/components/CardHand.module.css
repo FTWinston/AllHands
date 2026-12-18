@@ -35,7 +35,8 @@
 }
 
 .card:focus {
-    --dx: clamp(calc(-50vw + 6.5em), var(--inHandDx), calc(50vw - 6em));
+    /* Kept further from the left edge of the screen than the right, as the power cost and any Insight cost hang off the card's left side. */
+    --dx: clamp(calc(-50vw + 7em), var(--inHandDx), calc(50vw - 6em));
     --dy: -12em;
     --r: 0deg;
     --scale: 1;

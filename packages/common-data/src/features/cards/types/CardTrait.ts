@@ -1,29 +1,46 @@
 /**
  * A sub-group of @see CardTrait that applies to weapons, affecting how they behave when fired.
- * - area: damage nearby targets.
+ * - blast: other ships near the target take some of the damage.
  * - cumbersome: needs to hold aim for 2 seconds.
- * - draining: adds a power draining effect on target system.
- * - dampening: extra reduction to shield power.
- * - persistent: adds a damage over time effect to target system.
- * - disabling: adds an effect that prevents the target system from playing cards.
- * - penetrating: partly bypasses shields.
- * - disrupting: Adds a disrupted card to target system hand. Card deals damage when played.
- * - destabilizing: adds an unstable effect to cards in the target system's hand.
- * - energyWeapon: A group of tactical weapon cards. Some charge cards only target cards with this trait, and shields can be tuned against it.
- * - torpedoWeapon: A group of tactical weapon cards. Some charge cards only target cards with this trait, and shields can be tuned against it.
+ * - draining: the system hit loses power for a while.
+ * - overloading: drains the target's shields more than usual.
+ * - irradiating: the system hit takes damage every few seconds for a while.
+ * - hacking: the crew system hit can't play cards for a while.
+ * - phasing: partly bypasses shields.
+ * - jolting: the ship hit is less accurate for a short while.
+ * - telemetry: the system hit is shown to the firing ship's science, as a scan would.
+ * - scrambling: the system hit has its deck shuffled.
+ * - corrupting: the next cards the system hit would draw become unstable, so they shuffle back into its deck once played.
+ * - glitching: puts a Glitch card in the hand of the crew system hit, which damages it when played.
+ * - disrupting: the system hit skips its next few card draws (Disrupted).
+ * - resonating: the system hit takes damage each time it draws a card, for a while (Feedback).
+ * - annihilating: the system hit takes more damage from everything, for a while (Antiproton Residue).
+ * - marking: shots aimed at the system hit are more accurate, for a while (Tetryon Saturation).
+ * - ensnaring: the ship hit's manoeuvres are slower for a while, wherever the hit lands (Graviton Drag).
+ *   These last five are only carried by enemy weapons (see `CardDefinition.enemyOnly`).
+ * - energyWeapon: A group of tactical weapon cards. Shields can be tuned against it.
+ * - torpedoWeapon: A group of tactical weapon cards. Shields can be tuned against it.
  */
 export type WeaponTrait
     = 'energyWeapon'
         | 'torpedoWeapon'
-        | 'area'
+        | 'blast'
         | 'cumbersome'
         | 'draining'
-        | 'dampening'
-        | 'persistent'
-        | 'disabling'
-        | 'penetrating'
+        | 'overloading'
+        | 'irradiating'
+        | 'hacking'
+        | 'phasing'
+        | 'jolting'
+        | 'telemetry'
+        | 'scrambling'
+        | 'corrupting'
+        | 'glitching'
         | 'disrupting'
-        | 'destabilizing';
+        | 'resonating'
+        | 'annihilating'
+        | 'marking'
+        | 'ensnaring';
 
 /**
  * Traits that can be assigned to cards, giving them unique behavior.
@@ -34,10 +51,17 @@ export type WeaponTrait
  * - primary: Card returns to hand when played, or when it's used up from a slot, rather than going to the deck.
  *   Not if another primary card of the same type is already in the hand, though: then it goes to the deck as normal.
  *   An encounter can deal one that's also expendable, to keep it in a crew member's hand for as long as the encounter lasts.
- * - expendable: Card is destroyed when played (not added to the deck).
+ * - expendable: Card is destroyed when played, or spent on charging or repairs (not added to the deck).
  * - unstable: Card shuffles back into the deck when played, instead of going on the end.
- * - rechargeable: A weapon with this trait can be topped up with one more card after it has been fully charged. Doing so removes the trait.
- * - priority: Cannot be discarded or used for charging, can only be played.
+ * - rechargeable: A weapon with this trait can go on being charged after it has been fully charged, any number of times, including while it's active on a target.
+ * - reloadable: Once a weapon with this trait is used up, it stays in its slot to be charged again, losing the trait, so that only happens once.
+ * - autocharging: A weapon with this trait gains a point of charge every few seconds by itself, until it's fully charged.
+ * - hairTrigger: A weapon with this trait can fire before it has been fully charged, as soon as it has charge for a shot. It goes on charging, but each shot fired before it's full takes its charge off the weapon's total, so its load gives no more shots than usual.
+ * - energised: A weapon with this trait enters its slot already fully charged, so it can't be given a modifier. (Instant cards can still be played on it.)
+ *   These five are how a weapon behaves in its slot, not on hitting a target, so they aren't @see WeaponTrait values.
+ * - priority: Cannot be discarded, or spent on charging or repairs. It can only be played.
  * - unplayable: Card cannot be played or discarded.
+ * - caught: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
+ *   A manoeuvre started with more helm power than the holder has tactical power breaks free.
  */
-export type CardTrait = WeaponTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'priority' | 'unplayable';
+export type CardTrait = WeaponTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloadable' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'caught';

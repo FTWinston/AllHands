@@ -5,6 +5,7 @@ import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
+import { cards } from './cards/quarantineGateCards.shared';
 import { gateDistance, type GatePhase, type QuarantineGateEncounter } from './QuarantineGateEncounter.engine';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { AiShip } from 'engine/state/AiShip';
@@ -14,7 +15,7 @@ const rooms = setupGameRoom();
 /** Vitest hides what passing tests print, so each run's numbers go to a file, for writing down. Set ENCOUNTER_LOG to choose where. */
 const log = (line: string) => appendFileSync(process.env.ENCOUNTER_LOG ?? join(tmpdir(), 'quarantineGate.balance.txt'), `${line}\n`);
 
-const seeds = [3, 7, 11, 13, 17];
+const seeds = [3, 7, 13, 17, 21];
 
 function createRun(seed: number) {
     const state = rooms.createState(seededRandom(seed));
@@ -106,6 +107,9 @@ function shoot(target: (crew: Crew) => AiShip | null | undefined, { cannonEveryM
     };
 }
 
+const keyCost = cards.shutdownKeyHelm.parameters.cost;
+const keyPowerGain = cards.keyPower.parameters.powerGain;
+
 /** The four keys, turned together once the crew has been close enough to the master for this long, as an engineer's boosts and a count would take. */
 function turnKeys(afterMs: number): Behaviour {
     let closeSince: number | null = null;
@@ -121,8 +125,18 @@ function turnKeys(afterMs: number): Behaviour {
         closeSince = close ? closeSince ?? elapsedMs : null;
 
         if (closeSince !== null && elapsedMs - closeSince >= afterMs) {
-            // With the cards the keepers hand out: Key Power on each crew system in turn, then each station's key.
             const { ship } = crew;
+            // A crew whose reactor has been breached has too little power in each station for its key, even with Key Power, so it waits.
+            const canAfford = crewRoleNames.every((role) => {
+                const system = ship.getCrewSystem(role);
+                const boost = ship.engineerState.systems.find(tile => tile.system === role)!.hasEffect('keyPower') ? 0 : keyPowerGain;
+                return system.powerLevel + boost >= keyCost;
+            });
+            if (!canAfford) {
+                return;
+            }
+
+            // With the cards the keepers hand out: Key Power on each crew system in turn, then each station's key.
             for (const role of crewRoleNames) {
                 const keyPower = ship.engineerState.hand.find(card => card.type === 'keyPower');
                 expect(keyPower && ship.engineerState.playCard(keyPower.id, 'keyPower', 'system', role)).toBeTruthy();
@@ -272,21 +286,29 @@ describe('QuarantineGateEncounter balance', () => {
         expect(shieldAt.end).toBe(120);
     });
 
+    // All four pylons' first torpedoes land within a few seconds of each other, at about 35 seconds, and the crew's shields don't recharge.
+    // Three drain them, so the fourth gets 8 to 40 through, on a system picked at random: on the hull or the reactor (a breach) that's the end of the ship.
+    // So a third of these crews are destroyed by the first volley, at 35 to 39 seconds (8 seeds of 24), and the rest by the second, at about 78.
     it.each(seeds)('a crew that flies into the middle of the square is destroyed within a minute and a half (seed %i)', (seed) => {
         const nearest = (c: Crew) => [...c.encounter.pylons].sort((a, b) => Math.hypot(at(c, a).x - at(c, c.ship).x, at(c, a).y - at(c, c.ship).y) - Math.hypot(at(c, b).x - at(c, c.ship).x, at(c, b).y - at(c, c.ship).y))[0];
         const { result } = measure('straight in', seed, 400_000, fly(() => centre), shoot(nearest));
 
         expect(result.outcome).toBe('crew destroyed');
-        expect(result.seconds).toBeGreaterThan(60);
+        expect(result.seconds).toBeGreaterThan(30);
         expect(result.seconds).toBeLessThan(90);
     });
 
+    // Not on every seed. Working the master at 9 units, the crew takes three or four of its torpedoes before the door, and four can kill through shields that are up
+    // when they land on the hull or the reactor. Where the master is a far corner, the longest way round, about one crew in five is destroyed (5 seeds of 24),
+    // and these seeds include one of those (21), as the sample was otherwise kinder than that.
     it.each(seeds)('a careful crew, which goes round the square and works the master from outside it, gets the boat in (seed %i)', (seed) => {
         const { result, shieldAt } = measure('careful', seed, 500_000, fly(carefulCourse(9, 6)), shoot(masterThenDrones, { chooseType: true }), turnKeys(10_000));
 
-        expect(result.outcome).toBe('success');
-        expect(shieldAt.keys).toBeGreaterThan(0);
-        expect(shieldAt.door).toBeGreaterThan(0);
+        expect(['success', 'crew destroyed']).toContain(result.outcome);
+        if (result.outcome === 'success') {
+            expect(shieldAt.keys).toBeGreaterThan(0);
+            expect(shieldAt.door).toBeGreaterThan(0);
+        }
     });
 
     it.each(seeds)('a crew that works the master from inside the square, in reach of three pylons, is destroyed (seed %i)', (seed) => {
@@ -334,6 +356,10 @@ describe('QuarantineGateEncounter balance', () => {
     });
 
     describe('compared', () => {
+        it('a careful crew gets the boat in on most seeds', () => {
+            expect(count('careful', 'success')).toBeGreaterThanOrEqual(4);
+        });
+
         it('a crew that guesses rather than finding the master is destroyed on most seeds', () => {
             expect(count('guess', 'crew destroyed')).toBeGreaterThanOrEqual(3);
         });
@@ -342,18 +368,25 @@ describe('QuarantineGateEncounter balance', () => {
             expect(count('torpedo stand-off', 'crew destroyed')).toBeGreaterThanOrEqual(3);
         });
 
+        // Only the runs that got as far as the last phase say anything about it: a crew destroyed before the door was never asked.
         it('in the last phase, shooting the drones always gets the boat in, and keeps what shield the crew had, where covering the boat spends all of it', () => {
-            expect(count('door: drones only', 'success')).toBe(5);
-            for (const { shieldAt } of results.get('door: drones only')!) {
+            const reachedDoor = (plan: string) => results.get(plan)!.filter(({ shieldAt }) => shieldAt.door !== undefined);
+
+            expect(reachedDoor('door: drones only').length).toBeGreaterThanOrEqual(4);
+            for (const { outcome, shieldAt } of reachedDoor('door: drones only')) {
+                expect(outcome).toBe('success');
                 expect(shieldAt.end).toBe(shieldAt.door);
             }
-            for (const { shieldAt } of results.get('door: cover only')!) {
+            for (const { shieldAt } of reachedDoor('door: cover only')) {
                 expect(shieldAt.end ?? 0).toBe(0);
             }
         });
 
         it('in the last phase, a crew that does neither loses boats', () => {
-            expect(results.get('door: neither')!.filter(({ boatsLost }) => boatsLost > 0).length).toBeGreaterThanOrEqual(4);
+            // As above, only the runs that got as far as the last phase say anything about it.
+            const reachedDoor = results.get('door: neither')!.filter(({ shieldAt }) => shieldAt.door !== undefined);
+            expect(reachedDoor.length).toBeGreaterThanOrEqual(4);
+            expect(reachedDoor.filter(({ boatsLost }) => boatsLost > 0).length).toBeGreaterThanOrEqual(3);
         });
     });
 });

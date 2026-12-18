@@ -5,7 +5,7 @@ What a spec's numbers come to in the engine, how AI ships behave, and what each 
 ## Damage and health
 
 - **Health is a card count.** A system's health is how many of its cards are undamaged, and the hull's is the same (`SystemState`). A ship is destroyed when its hull reaches 0. Expendable cards, such as Aux Power, aren't counted.
-- **A hit that gets through damages that many cards.** Phaser strip 10, phaser cannon 20, photon torpedo 40, photonic cannon and quantum torpedo 60 (`content/systems/tactical/cards/tacticalCards.shared.ts`). A harrier's hull is 5 cards. So shields are the health bar, and what's under them is one or two hits.
+- **A hit that gets through damages that many cards.** Phaser strip 12, phaser cannon 15, photonic cannon 25, photon torpedo 40, quantum torpedo 50, siege lance 90 (`content/systems/tactical/cards/tacticalCards.shared.ts`). A harrier's hull is 5 cards. So shields are the health bar, and what's under them is one or two hits.
 - **An aimed shot** puts 60% (rounded up) on the system aimed at and the rest on the hull. **An unaimed one** picks from all six systems at random: if that's the hull, all of it goes there, and otherwise it splits the same way (`Ship.damage`). Both use up the same random number, so aiming doesn't change what a seed does after it.
 - **To make something survive stray hits**, pad its hull with `hullBare`. The customs platform has 60.
 - **Cards are damaged in a random order**, picked when the ship is built, whatever order the design lists them in, with cards in a slot last. A damaged emitter takes its 15 off the shield capacity, and listing bare hull first doesn't protect it: only the share of emitters does.
@@ -30,7 +30,7 @@ What a spec's numbers come to in the engine, how AI ships behave, and what each 
 
 - A system's baseline power is how many of its `reactorPower<System>` cards the reactor deck holds. The player ship has 3 everywhere. The most is 5.
 - **A card's cost is a level, not a price.** It can be played if its system's power is at least its cost, and playing it doesn't lower the power. "Costs more than the station normally has" means 4 or 5.
-- **A ship stops if its helm's power falls below the cost of the manoeuvre it's flying.** Speed doesn't otherwise change with power.
+- **A ship stops if its helm's power falls below the cost of the manoeuvre it's flying.** Each level of helm power above a manoeuvre's cost makes it 10% faster, at moving and turning. Card speeds are what a ship on 2 helm power flies them at, so the crew, on 3, flies a cost-1 card 10% faster than that.
 - `adjustPowerLevel` keeps an underlying value, so a boost and a cut can overlap and each come off cleanly.
 - **Aux Power is only ever on one system.** Playing it takes it off whichever system had it, so it can't get two systems over their usual power at once.
 - **Effects are taken off when an encounter ends, and on a full repair, each undoing what it did** as if it had worn off (`EngineerSystemTile.clearEffects`): nothing moves elsewhere, and a reactor breach doesn't go off. A reactor card damaged for good takes its level off again afterwards.
@@ -52,7 +52,7 @@ How often things happen, which no table of amounts shows. It can only be measure
 - The player ships start each encounter at the origin, facing along the x axis. Starboard is positive y.
 - **Angles are counter-clockwise with y pointing down** (`vectors.ts`: `getAngle` is `-atan2(dy, dx)`). A point at bearing `b` and distance `d` is `x + cos(b) * d, y - sin(b) * d`, and a positive turn is to port. Copy `SlowBoatEncounter.spawnHarrier`. `polarToCartesian` has the other sign.
 - **A ship's speed isn't constant.** Motion between two keyframes eases in and out, peaking at about one and a half times its average. Slow and Steady averages about 0.75 units a second and has no maximum distance, so an AI ship on a route plays one card to the next waypoint however far it is: about 5 units in its first 20 seconds. Zig-zag and Sweep go forward at about 1 a second.
-- Weapon ranges: phaser strip 6, phaser cannon 10, photonic cannon and quantum torpedo 15, photon torpedo 20 (25 with Extended Range). Arcs are half-angles in radians: strip 3, cannon 1, the rest 0.5.
+- Weapon ranges: phaser strip 6, phaser cannon 10, photonic cannon and quantum torpedo 15, photon torpedo 20 (25 with Extended Range). Arcs are half-angles in radians: strip 2.36 (270° in all), cannon 0.6, the rest 0.5.
 - A ship knows of everything within 100 units. There's no hiding by distance.
 - **The crew sees about 30 units.** Anything further is outside the viewscreen and helm's map, fully zoomed out.
 
@@ -77,12 +77,12 @@ How often things happen, which no table of amounts shows. It can only be measure
 **What it plays**
 
 - Only cards with an `aiEvaluator` in their folder's `*.engine.ts`, and having one doesn't mean it works. Watch it in a test.
-- **A modifier's evaluator doesn't check the weapon it's for.** Give a ship only modifiers that fit the weapons it carries.
+- **A modifier is only played on a weapon it fits, and otherwise only spent as charge** (High Yield, Low Yield, Proximity Fuse and Plasma Warhead are for torpedoes, Dynamic Lensing and Capacitor Bypass for energy weapons). Give a ship modifiers that fit the weapons it carries.
 - **It unloads a weapon it can't use**, 8 to 15 seconds after every slot is loaded and charged, none can reach the target, and one in hand could (`TacticalOfficer`). Until then a cannon holds its slot: a pylon with two cannons and two torpedoes in one slot fired at a crew 15 away about every 100 seconds, against every 45 with torpedoes alone.
 - **Charging spends other weapon cards from the hand**, so a design with as many slots as weapon cards loads them all and never fires.
 - **Its science officer scans only to reveal a system**, and stops once it has found all four. Scan cards that mark what they reveal land in the first minute and then stop.
 - **Its engineer only plays a power card when another officer has asked for power**, which happens when that officer holds a card it can't afford.
-- **Its engineer repairs for free, every second**, once a system is a fifth damaged, from a capacity of 50. To stop repairs alone, set `engineerState.repairCapacity` and `maxRepairCapacity` to 0. `priorities: { engineer: 0 }` stops its cards as well.
+- **Its engineer repairs for free, every second**, once a system is a fifth damaged, from a capacity of 12. With a full hand, it tops that up by spending its least useful card, which adds as much as the power it costs. To stop repairs alone, set `engineerState.repairCapacity` and `maxRepairCapacity` to 0. `priorities: { engineer: 0 }` stops its cards as well.
 - **An officer with priority 0 never acts.** All four at 0 is an inert ship, which stands in for an object (`inertTemplate` in `shipDesigns.ts`).
 - Read a card's effect definition as well as its card definition. Overcharge damages what it boosts.
 
