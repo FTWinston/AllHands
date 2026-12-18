@@ -253,7 +253,7 @@ describe('Card range', () => {
     it('deals cards that can be spent to charge the weapon, enough to load it', () => {
         const { ship, session } = createSession();
 
-        for (const cardType of ['siegeLance', 'subCritical', 'powerCell'] as const) {
+        for (const cardType of ['siegeLance', 'capacitorBypass', 'powerCell'] as const) {
             session.start(cardType);
             const tactical = ship.tacticalState;
             const slot = tactical.slots[0];
@@ -282,7 +282,7 @@ describe('Card range', () => {
         const { maxHealth } = tactical;
         const before = ownCards([...tactical.deck, ...tactical.hand]);
 
-        session.start('subCritical');
+        session.start('capacitorBypass');
         for (let i = 0; i < 3; i++) {
             const card = tactical.hand.find(candidate => candidate.type === 'fullSpread')!;
             tactical.slots[0].charge = 0;
@@ -291,7 +291,7 @@ describe('Card range', () => {
 
             session.handle({ action: 'replay' });
             expect(handCount(tactical.hand, 'fullSpread')).toBe(1);
-            expect(handCount(tactical.hand, 'subCritical')).toBeGreaterThan(0);
+            expect(handCount(tactical.hand, 'capacitorBypass')).toBeGreaterThan(0);
             expect(tactical.hand.length).toBeLessThanOrEqual(tactical.maxHandSize);
         }
 
