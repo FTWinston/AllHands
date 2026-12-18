@@ -1,11 +1,14 @@
+import { cardRangeEncounterId, type CardRangeCommand } from 'common-data/features/cards/types/CardRangeInfo';
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { isLeveledSystemEffectType, systemEffectDefinitions, type SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { minTimeScale, maxTimeScale } from 'common-data/utils/constants';
-import { getDevEncounterList, getEncounterIds } from '../encounters/EncounterRegistry';
+import { createFileStore, getDefaultProgressFile } from '../encounters/cardRange/cardRangeProgress';
+import { CardRangeSession } from '../encounters/cardRange/CardRangeSession';
+import { getDevEncounterList, getEncounterIds, hasEncounter } from '../encounters/EncounterRegistry';
 import { CardState } from '../state/CardState';
-import { optional, shape } from './messageShape';
+import { anyMessage, optional, shape } from './messageShape';
 import type { Campaign } from '../campaign/Campaign';
 import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
@@ -16,6 +19,8 @@ export interface DevToolsHost {
     readonly state: GameState;
     /** Null until the game has started. */
     readonly campaign: Campaign | null;
+    /** Everyone connected to the room. */
+    readonly clients: Iterable<Client>;
     /** Starts the game straight away, skipping the lobby and its countdown, if it hasn't started already. */
     startNow(): void;
     /** Tells clients to re-sync their clocks, after the time scale changes. */
@@ -43,6 +48,7 @@ export interface DevCommand<TMessage> {
 
 const cardTypes = Object.keys(cardDefinitions) as CardType[];
 const systemEffectTypes = Object.keys(systemEffectDefinitions) as SystemEffectType[];
+const cardRangeActions = ['go', 'step', 'replay', 'reset', 'mark', 'filter', 'setup'] as const satisfies readonly CardRangeCommand['action'][];
 
 /** Infers a command's message from its `accepts`. */
 function devCommand<TMessage>(command: DevCommand<TMessage>): DevCommand<TMessage> {
@@ -51,7 +57,17 @@ function devCommand<TMessage>(command: DevCommand<TMessage>): DevCommand<TMessag
 
 /** Dev tools: the commands that let a ship client change the game at will, and anything else that only exists for them. */
 export class DevTools {
-    constructor(private readonly host: DevToolsHost) {}
+    /** Going through every card on the card range. */
+    private readonly cardRange: CardRangeSession;
+
+    /**
+     * @param devStart The encounter to start in once every role is claimed, without the countdown (see `ServerConfig.devStart`), if any.
+     */
+    constructor(private readonly host: DevToolsHost, private devStart: string | null = null) {
+        const progressFile = getDefaultProgressFile();
+        this.cardRange = new CardRangeSession(host, createFileStore(progressFile));
+        console.log(`[dev] Card range progress is kept in ${progressFile}`);
+    }
 
     /** Every dev command, by the type of message that sends it. */
     readonly commands: Readonly<Record<string, DevCommand<unknown>>> = {
@@ -112,11 +128,83 @@ export class DevTools {
             accepts: shape({ encounterId: getEncounterIds(), elite: optional('boolean') }),
             run: (_context, { encounterId, elite }) => {
                 this.host.startNow();
-                return this.host.state.gameStatus !== 'ended'
-                    && this.host.campaign?.devLoadEncounter(encounterId, elite === true) === true;
+                return this.host.state.gameStatus !== 'ended' && this.loadEncounter(encounterId, elite === true);
+            },
+        }),
+
+        /** Steps through the card range, sets it up, or records how a card went. The session checks the rest of the message. */
+        devCardRange: devCommand({
+            accepts: (message): message is CardRangeCommand => shape({ action: cardRangeActions })(message),
+            run: (_context, command) => {
+                const handled = this.host.state.gameStatus !== 'ended' && this.cardRange.handle(command);
+                this.sendCardRangeInfo();
+                return handled;
+            },
+        }),
+
+        devCardRangeInfo: devCommand({
+            accepts: anyMessage,
+            run: ({ client }) => {
+                this.sendCardRangeInfo([client]);
+                return true;
             },
         }),
     };
+
+    /** Loads an encounter: the card range is loaded by its session, for the card last tried there. */
+    private loadEncounter(encounterId: string, elite = false): boolean {
+        const loaded = encounterId === cardRangeEncounterId
+            ? this.cardRange.start()
+            : this.host.campaign?.devLoadEncounter(encounterId, elite) === true;
+
+        // Whether the card range is running has changed, which its info shows.
+        this.sendCardRangeInfo();
+        return loaded;
+    }
+
+    /** Sends the card range's info to ship clients (all of them, unless told which), which are the only ones that show it. */
+    private sendCardRangeInfo(clients: Iterable<Client> = this.host.clients) {
+        const info = this.cardRange.getInfo();
+        for (const client of clients) {
+            if (client.userData?.type === 'ship') {
+                client.send('cardRange', info);
+            }
+        }
+    }
+
+    /**
+     * Called once every role is claimed. If told to start in an encounter (see `devStart`), starts the game straight away, without the countdown,
+     * and loads it in place of the first sector's intro. Returns whether it did.
+     * `devStart` is an encounter id, optionally followed by a colon and either a card type for the card range (which otherwise picks up at the card last tried) or `elite`.
+     */
+    startIfAsked(): boolean {
+        const devStart = this.devStart;
+        if (devStart === null) {
+            return false;
+        }
+
+        this.devStart = null;
+        this.host.startNow();
+
+        const separator = devStart.indexOf(':');
+        const encounterId = separator === -1 ? devStart : devStart.substring(0, separator);
+        const argument = separator === -1 ? undefined : devStart.substring(separator + 1);
+
+        const loaded = !hasEncounter(encounterId)
+            ? false
+            : encounterId === cardRangeEncounterId && argument
+                ? this.cardRange.start(argument)
+                : this.loadEncounter(encounterId, argument === 'elite');
+
+        if (loaded) {
+            console.log(`[dev] Started in ${devStart}`);
+        } else {
+            console.error(`[dev] Could not start in ${devStart}`);
+        }
+
+        this.sendCardRangeInfo();
+        return true;
+    }
 
     /** Tells a ship client that has just joined what it needs to know for the dev tools. */
     onShipClientJoined(client: Client) {

@@ -16,6 +16,22 @@ const meta: Meta<typeof Component> = {
         autoWin: false,
         setAutoWin: fn(),
         loadEncounter: fn(),
+        goToCard: fn(),
+        setCardRangeSystem: fn(),
+        cardRange: {
+            cards: [
+                { type: 'slowAndSteady', system: 'helm', status: 'pass' },
+                { type: 'phaserCannon', system: 'tactical', status: 'fail', note: 'Fires twice' },
+                { type: 'phaserStrip', system: 'tactical' },
+                { type: 'flare', system: 'tactical', status: 'skip' },
+            ],
+            currentIndex: 2,
+            system: null,
+            setup: { enemyMove: 'attackYou', enemiesFire: false, ally: true, damageSystems: false },
+            extras: { loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, helpers: [] },
+            active: true,
+            progressFile: 'C:/all-hands/docs/card-range.json',
+        },
         encounters: [
             { id: 'skirmish', name: 'Skirmish', kind: 'combat', environment: 'deepSpace', objective: { type: 'clear' }, hasElite: true },
             { id: 'survive', name: 'Hold the Line', kind: 'combat', environment: 'asteroidField', objective: { type: 'survive', durationMs: 90000 }, hasElite: true },
