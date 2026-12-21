@@ -1,6 +1,6 @@
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
-import { getReactorCardTypeForSystem } from 'src/cards/getReactorCardTypeForSystem';
+import { clearReactorFeeds, getSystemsFedBy } from 'src/cards/reactorFeed';
 import { CooldownState } from '../CooldownState';
 import { SystemState } from './SystemState';
 import type { Ship } from '../Ship';
@@ -18,6 +18,8 @@ export class ReactorState extends SystemState {
         this.cardAddedToHand.addListener('reactor', (card) => {
             // Immediately after drawing a card, try to play it, and discard it if that fails for any reason, such as it being damaged.
             if (!this.playCard(card.id, card.type, 'no-target', '')) {
+                // It has been drawn, so any reroute on it is used up, though playing it would have been what removed it.
+                clearReactorFeeds(card);
                 this.discard();
             }
         });
@@ -26,15 +28,25 @@ export class ReactorState extends SystemState {
     }
 
     override performScheduledDraw() {
-        // When "triggered" to draw a card, instead check if the engineer has an 'auxPower' card, and add one if not.
+        // When "triggered" to draw a card, instead check if the engineer has an 'auxPower' card, and add one if not. (Or a 'cueUp' card, while the Dispatcher card is in effect.)
         // (Actual reactor card drawn is handled by checking drawProgress in update.)
         const engineerState = this.getShip().engineerState;
+        const cardType = this.hasEffect('dispatching') ? 'cueUp' : 'auxPower';
 
-        if (engineerState.hand.some(card => card.type === 'auxPower')) {
+        if (engineerState.hand.some(card => card.type === cardType)) {
             return true;
         }
 
-        engineerState.addCard('auxPower');
+        engineerState.addCard(cardType);
+    }
+
+    override cleanupAfterEncounter() {
+        super.cleanupAfterEncounter();
+
+        // Cards keep their extra traits between encounters, but a reroute is only for the next few draws.
+        for (const card of this.deck) {
+            clearReactorFeeds(card);
+        }
     }
 
     /** Cooldown tracking progress of drawing reactor cards. */
@@ -65,13 +77,7 @@ export class ReactorState extends SystemState {
         const firstDrawStartTime = this.drawProgress.startTime;
         const drawDuration = this.getDrawDuration();
 
-        let cardType = getReactorCardTypeForSystem(system);
-
-        if (!cardType) {
-            return null;
-        }
-
-        const firstCardIndexForSystem = this.deck.findIndex(card => card.type === cardType);
+        const firstCardIndexForSystem = this.deck.findIndex(card => getSystemsFedBy(card).includes(system));
 
         if (firstCardIndexForSystem === -1) {
             return null;

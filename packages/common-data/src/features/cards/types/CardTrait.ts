@@ -1,3 +1,5 @@
+import type { ShipSystem } from '../../ships/types/ShipSystem';
+
 /**
  * A sub-group of @see CardTrait that applies to weapons, affecting how they behave when fired.
  * - blast: other ships near the target take some of the damage.
@@ -43,8 +45,15 @@ export type WeaponTrait
         | 'ensnaring';
 
 /**
+ * A trait of a reactor card that changes which systems draw a card when it's drawn, until it is (see `reactorFeed.ts`).
+ * - rerouted: that system draws, rather than the reactor card's own.
+ * - split: that system draws as well.
+ */
+export type ReactorFeedTrait = `${'rerouted' | 'split'}${Capitalize<ShipSystem>}`;
+
+/**
  * Traits that can be assigned to cards, giving them unique behavior.
- * Includes all @see WeaponTrait values, plus:
+ * Includes all @see WeaponTrait and @see ReactorFeedTrait values, plus:
  * - damaged: Card cannot be used.
  * - stabilised: Card functionality has been restored after being damaged. Damaging it again makes it critical. Only a station removes this.
  * - critical: Card cannot be used, and cannot be repaired during the encounter. It's stabilised once the encounter is over.
@@ -64,4 +73,4 @@ export type WeaponTrait
  * - caught: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
  *   A manoeuvre started with more helm power than the holder has tactical power breaks free.
  */
-export type CardTrait = WeaponTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloadable' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'caught';
+export type CardTrait = WeaponTrait | ReactorFeedTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloadable' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'caught';

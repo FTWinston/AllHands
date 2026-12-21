@@ -207,6 +207,11 @@ export const effects = defineEffects({
         category: SystemEffectCategory.Neutral,
         usesLevels: true,
     },
+    /** On the reactor: it gives the engineer Cue Up cards rather than Aux Power, until it's stopped (see the Dispatcher card). It has no time limit. */
+    dispatching: {
+        category: SystemEffectCategory.Neutral,
+        usesLevels: false,
+    },
     /** This system runs higher for a while, and gains Flux when that ends (see the Emergency Power card). */
     emergencyPower: {
         category: SystemEffectCategory.Positive,

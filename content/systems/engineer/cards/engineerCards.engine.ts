@@ -1,10 +1,9 @@
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { LeveledSystemEffectType, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { distributePowerEvaluator, powerBoostEvaluator } from 'engine/ai/evaluators/engineer';
-import { getReactorCardTypeForSystem } from 'engine/cards/getReactorCardTypeForSystem';
+import { feedNextReactorCards } from 'engine/cards/reactorFeed';
 import { defineEngineCards } from 'engine/content/EngineContent';
 import { getSystemEffectDefinition } from 'engine/effects/getEngineSystemEffectDefinition';
-import { CardState } from 'engine/state/CardState';
 import { CooldownState } from 'engine/state/CooldownState';
 import { CrewSystemState } from 'engine/state/systems/CrewSystemState';
 import { EngineerSystemTile } from 'engine/state/systems/engineer/EngineerSystemTile';
@@ -15,10 +14,10 @@ type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownSt
 /**
  * The effects that no card can move or copy to another system: banking power, emergency power and burning out do something when they're removed,
  * an auto-destruct request or countdown can only be the engineer system's, vented shields are only ever the hull's,
- * and a cannibalised system is where its parts came from.
+ * a cannibalised system is where its parts came from, and only the reactor can have a dispatcher.
  */
 const untransferable: ReadonlySet<SystemEffectType> = new Set([
-    'resetting', 'reactorBreach', 'relocating', 'bankingPower', 'burningOut', 'shieldsVented', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower',
+    'resetting', 'reactorBreach', 'relocating', 'bankingPower', 'burningOut', 'shieldsVented', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower', 'dispatching',
 ]);
 
 /** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so the Daisy Chain and Ground Out cards leave them alone. */
@@ -374,23 +373,49 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    reactorPriority: {
-        play: (_world, ship, system) => {
-            const cardType = getReactorCardTypeForSystem(system.system);
-
-            // Before every non-expendable card in the reactor deck, add an expendable copy of this system's corresponding reactor card.
-            for (let index = 0; index < ship.reactorState.deck.length; index++) {
-                const destinationCard = ship.reactorState.deck[index];
-                if (!destinationCard.hasTrait('expendable')) {
-                    const newCard = CardState.createExpendable(cardType, ship.getCardId());
-                    ship.reactorState.deck.splice(index, 0, newCard);
-                    index++;
-                }
+    reroute: {
+        synergy: { provides: ['feed'] },
+        play: (_world, ship, system, parameters) => {
+            return feedNextReactorCards(ship, 'rerouted', system.system, parameters['cards'] ?? 4);
+        },
+    },
+    splitFeed: {
+        synergy: { provides: ['feed'] },
+        play: (_world, ship, system, parameters) => {
+            const engineer = ship.engineerState.systems.find(tile => tile.system === 'engineer');
+            if (!engineer || !feedNextReactorCards(ship, 'split', system.system, parameters['cards'] ?? 4)) {
+                return false;
             }
 
-            // Recalculate each system's card generation cooldowns after modifying the reactor deck.
-            ship.updateCardGeneration();
+            // The engineer pays for it, whichever system it was for. Adds to any Feedback that's already there, and starts its time over.
+            engineer.adjustEffectLevel('feedback', parameters['feedback'] ?? 1);
+            engineer.addEffect('feedback');
+            return true;
+        },
+    },
+    dispatcher: {
+        synergy: { wants: ['feed'] },
+        play: (_world, ship) => {
+            const reactor = ship.engineerState.systems.find(tile => tile.system === 'reactor');
+            if (!reactor) {
+                return false;
+            }
 
+            // The same card goes back to Aux Power.
+            return reactor.hasEffect('dispatching')
+                ? reactor.removeEffect('dispatching', 'early')
+                : reactor.addEffect('dispatching');
+        },
+    },
+    cueUp: {
+        play: (_world, ship, system, _parameters, chosenCard) => {
+            // Putting a damaged card next would only waste the draw.
+            if (!chosenCard || chosenCard.isDamaged || !system.systemState.moveToTopOfDeck(chosenCard.id)) {
+                return false;
+            }
+
+            // A reactor card that's drawn sooner changes when its system next draws.
+            ship.updateCardGeneration();
             return true;
         },
     },
@@ -596,6 +621,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     fabricate: {
+        synergy: { wants: ['feed'] },
         play: (_world, ship, system) => {
             const crew = system.systemState;
             const topCard = crew instanceof CrewSystemState ? crew.deck[0] : undefined;
@@ -613,6 +639,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     priorityFeed: {
+        synergy: { provides: ['feed'] },
         play: (_world, _ship, system, parameters) => {
             drawCards(system, parameters['cards'] ?? 1);
             return true;

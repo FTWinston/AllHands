@@ -83,6 +83,26 @@ export const CrewSystem: Story = {
     },
 };
 
+/** Choosing which card the system draws next, for the Cue Up card. The one that's next already can't be chosen, nor can damaged ones. */
+export const ChoosingNext: Story = {
+    args: {
+        onChooseNext: fn(),
+    },
+    play: async ({ args, canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        await expect(await page.findByText('Choose tactical\'s next card')).toBeInTheDocument();
+        await expect(page.queryByRole('list', { name: 'Hand' })).not.toBeInTheDocument();
+
+        // Of the 7 cards, the first is next already, one is damaged, and one is critically damaged.
+        const deck = page.getByRole('list', { name: 'Deck' });
+        await expect(within(deck).getAllByRole('button', { name: 'Draw next', hidden: true })).toHaveLength(4);
+
+        (deck.children[1].querySelector('[tabindex="0"]') as HTMLElement).focus();
+        await userEvent.click(within(deck.children[1] as HTMLElement).getByRole('button', { name: 'Draw next', hidden: true }));
+        await expect(args.onChooseNext).toHaveBeenCalledWith(4);
+    },
+};
+
 /** Hull and reactor cards are played as soon as they're drawn, so there's no hand to show. */
 export const Reactor: Story = {
     args: {

@@ -4,7 +4,7 @@ import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType'
 import { Cooldown } from 'common-data/types/Cooldown';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { expect, fn } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { EngineerDisplay as Component } from './EngineerDisplay';
 import healthBarStyles from './HealthBar.module.css';
 import systemStyles from './System.module.css';
@@ -454,4 +454,51 @@ export const PhoneWidth: Story = {
 export const WideWidth: Story = {
     ...UI,
     play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 1200, 900),
+};
+
+/** Dropping Cue Up on a system opens that system's deck, and it's only played once a card is chosen there. Closing that keeps the card. */
+export const CueUp: Story = {
+    ...UI,
+    args: {
+        ...UI.args,
+        cards: [{ id: 1, type: 'cueUp' }],
+        playCard: fn(),
+    },
+    render: args => <Component {...args} deckSize={18} />,
+    play: async ({ args, canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        const helmTile = canvasElement.querySelector('button[aria-label="View helm cards"]')!.closest('li')!;
+
+        const dropOnHelm = async () => {
+            // Once it's been dropped, it's also shown where it was dropped for a moment.
+            const card = (await page.findByText('Cue Up', undefined, { timeout: 5_000 })).closest('[aria-roledescription="draggable"]')!;
+            const middleOf = (element: Element) => {
+                const rect = element.getBoundingClientRect();
+                return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+            };
+            const pointer = { isPrimary: true, button: 0, pointerId: 1 };
+            const nextFrame = () => new Promise(resolve => setTimeout(resolve, 100));
+
+            await fireEvent.pointerDown(card, { ...pointer, ...middleOf(card) });
+            await fireEvent.pointerMove(canvasElement.ownerDocument, { ...pointer, clientX: 0, clientY: 0 });
+            await nextFrame();
+            await fireEvent.pointerMove(canvasElement.ownerDocument, { ...pointer, ...middleOf(helmTile) });
+            await nextFrame();
+            await fireEvent.pointerUp(canvasElement.ownerDocument, { ...pointer, ...middleOf(helmTile) });
+        };
+
+        await dropOnHelm();
+        await expect(await page.findByText('Choose helm\'s next card')).toBeInTheDocument();
+        await userEvent.click(page.getByRole('button', { name: 'Close' }));
+        await expect(args.playCard).not.toHaveBeenCalled();
+
+        await dropOnHelm();
+        const deck = await page.findByRole('list', { name: 'Deck' });
+        const pivot = deck.children[2] as HTMLElement;
+        (pivot.querySelector('[tabindex="0"]') as HTMLElement).focus();
+        await userEvent.click(within(pivot).getByRole('button', { name: 'Draw next', hidden: true }));
+
+        await expect(args.playCard).toHaveBeenCalledTimes(1);
+        await expect(args.playCard).toHaveBeenCalledWith(1, 'cueUp', 'system', 'helm:104');
+    },
 };

@@ -178,10 +178,31 @@ export const cards = defineCards({
         system: 'engineer',
         parameters: { cost: 3 },
     },
-    reactorPriority: {
+    reroute: {
         targetType: 'system',
         system: 'engineer',
+        parameters: { cost: 1, cards: 4 },
+    },
+    splitFeed: {
+        targetType: 'system',
+        rarity: 'uncommon',
+        system: 'engineer',
+        parameters: { cost: 2, cards: 4, feedback: 1 },
+    },
+    dispatcher: {
+        targetType: 'no-target',
+        rarity: 'rare',
+        system: 'engineer',
         parameters: { cost: 2 },
+    },
+    // Dealt by the reactor in place of Aux Power, while the Dispatcher card is in effect.
+    cueUp: {
+        targetType: 'system',
+        choosesDeckCard: true,
+        system: 'engineer',
+        traits: ['expendable'],
+        // Free, as Aux Power is, so that it can't be spent on repairs either.
+        parameters: { cost: 0 },
     },
     trickleCharge: {
         targetType: 'system',

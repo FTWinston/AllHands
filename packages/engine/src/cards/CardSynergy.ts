@@ -9,6 +9,7 @@ export type SynergyTag
         | 'charge'
         | 'flux'
         | 'layout'
+        | 'feed'
     // Helm
         | 'momentum'
         | 'steadyPlatform'

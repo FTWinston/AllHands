@@ -23,6 +23,8 @@ type Props = {
     sellPrice?: number;
     /** Selling is disabled while this is set. */
     sellDisabled?: boolean;
+    /** When provided, each card has a button to choose it as the next to be drawn, other than those that can't be: damaged cards, and the one that's next already. */
+    onChooseNext?: (cardId: number) => void;
     /** Whether to number each card by its position. Defaults to true. */
     showPositions?: boolean;
     /** Whether to mark cards that have extra traits, beyond those of their card type. */
@@ -122,6 +124,7 @@ export const DeckCardList: FC<Props> = (props) => {
                                 : undefined}
                             sellPrice={props.sellPrice}
                             sellDisabled={props.sellDisabled}
+                            onChooseNext={props.onChooseNext && (() => props.onChooseNext?.(card.id))}
                         />
                     ))}
 
@@ -169,11 +172,15 @@ type ItemProps = {
     onSell?: () => void;
     sellPrice?: number;
     sellDisabled?: boolean;
+    onChooseNext?: () => void;
 };
 
-const DeckCardItem: FC<ItemProps> = ({ card, index, showPosition, highlightExtraTraits, canMove, isMoveTarget, onSell, sellPrice, sellDisabled }) => {
+const DeckCardItem: FC<ItemProps> = ({ card, index, showPosition, highlightExtraTraits, canMove, isMoveTarget, onSell, sellPrice, sellDisabled, onChooseNext }) => {
     const { setNodeRef: setDropRef, isOver } = useDroppable({ id: `${slotPrefix}${index}`, disabled: !canMove });
     const { setNodeRef: setDragRef, attributes, listeners, isDragging } = useDraggable({ id: card.id, disabled: !canMove });
+
+    const isDamaged = card.extraTraits?.['damaged'] !== undefined || card.extraTraits?.['critical'] !== undefined;
+    const canChooseNext = index > 0 && !isDamaged;
 
     const hasExtraTraits = highlightExtraTraits && Object.keys(card.extraTraits ?? {}).length > 0;
 
@@ -195,6 +202,7 @@ const DeckCardItem: FC<ItemProps> = ({ card, index, showPosition, highlightExtra
                 card={card}
                 className={classNames(canMove ? styles.movable : null, isDragging ? styles.dragging : null, hasExtraTraits ? styles.extraTraits : null)}
                 hideTraitDescriptions={isDragging}
+                disabled={onChooseNext && !canChooseNext}
                 {...{ [cardIdAttribute]: card.id }}
                 action={onSell
                     ? (
@@ -208,7 +216,9 @@ const DeckCardItem: FC<ItemProps> = ({ card, index, showPosition, highlightExtra
                             {`Sell ${sellPrice}`}
                         </Button>
                     )
-                    : undefined}
+                    : onChooseNext && canChooseNext
+                        ? <Button palette="good" onClick={onChooseNext}>Draw next</Button>
+                        : undefined}
                 {...(canMove ? { ...listeners, ...attributes } : undefined)}
             />
         </li>

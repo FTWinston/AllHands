@@ -29,6 +29,8 @@ type Props = SystemCards & {
     shieldReinforced: boolean;
     isOpen: boolean;
     setOpen: (open: boolean) => void;
+    /** When provided, this is for choosing which of the system's deck cards it draws next (see the Cue Up card), so only the deck is shown. */
+    onChooseNext?: (cardId: number) => void;
 };
 
 /** The system's health bar, as on its tile, which opens a breakdown of what's happened to its cards, as the tile has no room to say. */
@@ -85,24 +87,28 @@ const ShieldStat: FC<{ shield: ShieldInfo; power: number; reinforced: boolean }>
     </InfoPopup>
 );
 
-/** Lets the engineer see all of a system's cards, so they can advise on the order cards will be drawn in, and spot unusual traits. Read-only. */
+/** Lets the engineer see all of a system's cards, so they can advise on the order cards will be drawn in, and spot unusual traits. Read-only, unless they're choosing which it draws next. */
 export const SystemCardsDialog: FC<Props> = (props) => {
     // Hull and reactor cards are played as soon as they're drawn, so only ever pass through their hand.
     const hasHand = props.system !== 'hull' && props.system !== 'reactor';
 
     return (
         <FullScreenDialog
-            title={`${props.system[0].toUpperCase()}${props.system.substring(1)} cards`}
+            title={props.onChooseNext
+                ? `Choose ${props.system}'s next card`
+                : `${props.system[0].toUpperCase()}${props.system.substring(1)} cards`}
             isOpen={props.isOpen}
             setOpen={props.setOpen}
             bodyClassName={styles.body}
         >
-            <section className={styles.stats} aria-label="Status">
-                <HealthStat health={props.health} />
-                {props.shield && props.shield.max > 0 && <ShieldStat shield={props.shield} power={props.power} reinforced={props.shieldReinforced} />}
-            </section>
+            {!props.onChooseNext && (
+                <section className={styles.stats} aria-label="Status">
+                    <HealthStat health={props.health} />
+                    {props.shield && props.shield.max > 0 && <ShieldStat shield={props.shield} power={props.power} reinforced={props.shieldReinforced} />}
+                </section>
+            )}
 
-            {hasHand && (
+            {hasHand && !props.onChooseNext && (
                 <section className={styles.section}>
                     <h3 className={styles.heading}>Hand</h3>
                     {props.hand.length > 0
@@ -114,7 +120,7 @@ export const SystemCardsDialog: FC<Props> = (props) => {
             <section className={styles.section}>
                 <h3 className={styles.heading}>Deck</h3>
                 {props.deck.length > 0
-                    ? <DeckCardList cards={props.deck} highlightExtraTraits animateShifts />
+                    ? <DeckCardList cards={props.deck} highlightExtraTraits animateShifts onChooseNext={props.onChooseNext} />
                     : <p className={styles.note}>The deck is empty.</p>}
             </section>
         </FullScreenDialog>

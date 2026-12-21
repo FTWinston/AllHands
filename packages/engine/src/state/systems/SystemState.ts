@@ -564,19 +564,37 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
 
         if (fromIndex !== toIndex) {
-            const order = [...this.deck];
-            const [card] = order.splice(fromIndex, 1);
-            order.splice(toIndex, 0, card);
-
-            // Splicing a card back into the ArraySchema isn't synced to clients correctly, so refill it instead.
-            // Once https://github.com/colyseus/schema/issues/246 is fixed, this can splice the card out and back in again.
-            this.deck.clear();
-            this.deck.push(...order);
-
+            this.reorderDeck(fromIndex, toIndex);
             this.reorderCardPoolFromDeck();
         }
 
         return true;
+    }
+
+    /**
+     * Make a deck card the next one to be drawn, during an encounter. Unlike `moveDeckCard`, this doesn't last beyond it.
+     * Returns false if the card isn't in the deck, or is already next.
+     */
+    moveToTopOfDeck(cardId: number): boolean {
+        const fromIndex = this.deck.findIndex(card => card.id === cardId);
+        if (fromIndex <= 0) {
+            return false;
+        }
+
+        this.reorderDeck(fromIndex, 0);
+        this.updateDamagedCardEffect();
+        return true;
+    }
+
+    private reorderDeck(fromIndex: number, toIndex: number) {
+        const order = [...this.deck];
+        const [card] = order.splice(fromIndex, 1);
+        order.splice(toIndex, 0, card);
+
+        // Splicing a card back into the ArraySchema isn't synced to clients correctly, so refill it instead.
+        // Once https://github.com/colyseus/schema/issues/246 is fixed, this can splice the card out and back in again.
+        this.deck.clear();
+        this.deck.push(...order);
     }
 
     /**

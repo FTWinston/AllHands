@@ -235,6 +235,11 @@ export const effects = defineEngineEffects(sharedEffects, {
     divertScienceLoss: createOneToOneTransferEffect('divertScienceGain', -1),
     divertTacticalGain: createOneToOneTransferEffect('divertTacticalLoss', 1),
     divertTacticalLoss: createOneToOneTransferEffect('divertTacticalGain', -1),
+    // Nothing to do here: the reactor looks for it when it gives the engineer a card.
+    dispatching: {
+        apply: system => system.system === 'reactor',
+        remove: () => {},
+    },
     // Nothing to do here: the cards that spend Charge look for it on their target system.
     charge: {
         apply: () => true,

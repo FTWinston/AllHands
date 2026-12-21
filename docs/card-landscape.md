@@ -5,10 +5,10 @@ The deck styles each crew station can be built towards, and the cards that belon
 ## How to read this
 
 - A **style** is a way of playing a station that a deck can lean into, not a separate deck. Cards from two styles can share a deck, but each style's payoff cards only pay when enough of its builders are there too.
-- Each station has three styles: one **reliable** (steady value, few ways to go wrong), one **risky** (a bigger payoff with a way to lose it), and one **technical** (strong in the right situation, and usually the one that leans on another station).
+- Each station has at least three styles: one **reliable** (steady value, few ways to go wrong), one **risky** (a bigger payoff with a way to lose it), and one **technical** (strong in the right situation, and usually the one that leans on another station).
 - Most styles are built around a **resource**: a levelled status effect that builder cards raise and payoff cards spend. Resources are named so they can be said aloud ("I've got three Charge on tactical").
 - Each card's **synergy tags** (its engine definition's `synergy`) follow its style: builders provide the style's tag and payoffs want it, so a work order for one offers the other. Work orders only match cards of the same station, so cross-station pairs (below) are left to the crew to find.
-- **Rarity** sets how often a shop offers a card and its price (common 15, uncommon 25, rare 40 antimatter; a rare card is offered a quarter as often as a common one). Builders stay common, a style's payoffs are uncommon, and only game-changing cards are rare (Extreme Measures, Relocate System, Alpha Strike, Photonic Cannon, Coherent Chroniton Scan). Uncommon and rare cards are marked with one or two diamonds.
+- **Rarity** sets how often a shop offers a card and its price (common 15, uncommon 25, rare 40 antimatter; a rare card is offered a quarter as often as a common one). Builders stay common, a style's payoffs are uncommon, and only game-changing cards are rare (Extreme Measures, Relocate System, Dispatcher, Alpha Strike, Photonic Cannon, Coherent Chroniton Scan). Uncommon and rare cards are marked with one or two diamonds.
 - Existing cards are listed under the style they already fit, so the starter deck can stay mostly neutral and the shop and rewards can pull a deck one way.
 - Status: **built** cards exist in `content/systems/`; **planned** ones don't yet.
 
@@ -34,6 +34,7 @@ The engineer's job is deciding which system gets to be good right now. The syste
 | **Reserve** (reliable) | Bank power in quiet moments, release it when it matters | **Charge**, on a system | `charge` | Low: Charge sits until it's used |
 | **Redline** (risky) | Run systems past their limit and manage the consequences | **Flux**, on a system | `flux` | Three Flux damages a card in that system |
 | **Rewire** (technical) | Make the layout of the systems itself do the work | none: position | none yet | Set-up time, and enemy effects that move tiles |
+| **Dispatch** (technical) | Decide who draws, and what they draw | none: the reactor's next cards | `feed` | Feedback, which damages the engineer, and draws wasted on a full hand |
 
 ### Reserve (built)
 
@@ -71,9 +72,24 @@ Flux at 3 damages a random card in that system and drops back to 0. The engineer
 
 Existing cards that fit: Swap Systems, Relocate System, Shunt, Distribute Power, Draw Power, Focus Shields.
 
+### Dispatch (built)
+
+The reactor plays a card by itself every second or so, and each makes the system it's for draw one. (The reactor's own cards give the engineer Aux Power instead.) These cards decide where those draws go. A reactor card they change is marked with a trait until it's next drawn, which the engineer can see in the reactor's cards. None of them changes any system's power.
+
+| Card | Kind | Effect |
+|---|---|---|
+| Reroute | Builder | The next 4 reactor cards make the target system draw, instead of their own systems. Replaces an earlier Reroute. |
+| Split Feed | Builder | Uncommon. The next 4 reactor cards also make the target system draw, as well as their own. The engineer gains 1 Feedback: for 20s, each time it draws, one of its cards is damaged per level. |
+| Dispatcher | Payoff | Rare. The reactor deals Cue Up instead of Aux Power. Play again to stop. |
+| Cue Up | Dealt by the reactor | Free and expendable. Choose an undamaged card in a system's deck: it's drawn next. |
+
+They're meant to be used together: Cue Up says what a system draws, and Reroute, Split Feed or Priority Feed says when. Rerouting the engineer's own draws away is also how to sit out Feedback. A system can hold 5 cards, so feeding one that's nearly full wastes the draws.
+
+Fits here from elsewhere: Priority Feed, Fabricate (which copies whichever card is on top), Surge Draw and Hot Start. Reroute replaced Reactor Priority, which put an extra card for one system before every card in the reactor's deck: far more draws than anything else gives, for 2.
+
 ### Extreme Measures (built)
 
-A rare, expensive choice card, outside the three styles, for when things have gone badly wrong:
+A rare, expensive choice card, outside the styles, for when things have gone badly wrong:
 
 | Option | Effect |
 |---|---|
@@ -85,7 +101,7 @@ A rare, expensive choice card, outside the three styles, for when things have go
 
 | Card | Status | Effect |
 |---|---|---|
-| Priority Feed | built | The target system draws a card now. |
+| Priority Feed | built | The target system draws a card now. Tagged `feed`. |
 | Jury-rig | built | Stabilise a damaged card in the target system. |
 
 ## Helm
@@ -339,7 +355,9 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Card | Station | Style | Effect |
 |---|---|---|---|
 | Priority Feed | Engineer | any | The target system draws a card now. |
-| Fabricate | Engineer | Reserve | Put an expendable copy of the top card of a system's deck into that station's hand. |
+| Reroute, Split Feed | Engineer | Dispatch | The next 4 reactor cards make the target system draw, instead of or as well as their own. |
+| Cue Up | Engineer | Dispatch | Choose which card a system draws next. |
+| Fabricate | Engineer | Dispatch | Put an expendable copy of the top card of a system's deck into that station's hand. |
 | Firing Solution | Science | Analyst | Tactical gets an expendable accuracy card (above). |
 | Plotted Course | Science | Analyst | Helm gets an expendable, fast, high-evasion manoeuvre (aimed by helm, rather than flying automatically to the scanned ship's blind side). |
 | Attack Run | Helm | Dogfighting | While this manoeuvre lasts, tactical has 1 more power. |
@@ -355,6 +373,7 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Helm: Dogfighting | Tactical: Saboteur | Tactical picks the system and calls its side, and Work the Angle or Shadow gets the ship there. |
 | Helm: Slipstream | Tactical: Gun Line | Wide arcs and cheap shots suit a ship that never stops. |
 | Engineer: Reserve | Tactical: Alpha Strike | Discharge on tactical pays for the cards the volley needs. |
+| Engineer: Dispatch | Tactical: Alpha Strike | Cue Up finds the weapon the volley needs, and Reroute brings the cards to charge it. |
 | Engineer: Redline | Helm: Slipstream | Both are living on borrowed time, and Hot Start keeps manoeuvres coming. |
 | Science: Catalyst | Tactical: Saboteur | Exploit counts the particles science has left behind, and Phased Chroniton Scan keeps them there for longer. |
 | Science: Analyst | Helm: Gun Platform | Predictive Model covers the evasion that Lock On gives up. |

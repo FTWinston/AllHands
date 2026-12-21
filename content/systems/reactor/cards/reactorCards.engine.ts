@@ -1,77 +1,32 @@
+import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { NoTargetCardFunctionality } from 'engine/cards/EngineCardDefinition';
+import { getSystemsFedBy } from 'engine/cards/reactorFeed';
 import { defineEngineCards } from 'engine/content/EngineContent';
 import { cards as sharedCards } from './reactorCards.shared';
 
+/** A reactor card gives its own system a level of power for as long as it's undamaged, and has a system draw each time it's played: its own, unless it has been rerouted or split. */
+function createReactorCard(system: ShipSystem): NoTargetCardFunctionality {
+    return {
+        play: (_world, ship, _parameters, card) => {
+            for (const fedSystem of getSystemsFedBy(card)) {
+                ship.getSystem(fedSystem).scheduledDraw.invoke();
+            }
+            return true;
+        },
+        damaged: (_world, ship) => {
+            ship.getSystem(system).adjustEffectLevel('reducedPower', 1);
+        },
+        repaired: (_world, ship) => {
+            ship.getSystem(system).adjustEffectLevel('reducedPower', -1);
+        },
+    };
+}
+
 export const cards = defineEngineCards(sharedCards, {
-    reactorPowerHull: {
-        play: (_world, ship) => {
-            ship.hullState.scheduledDraw.invoke();
-            return true;
-        },
-        damaged: (_world, ship) => {
-            ship.hullState.adjustEffectLevel('reducedPower', 1);
-        },
-        repaired: (_world, ship) => {
-            ship.hullState.adjustEffectLevel('reducedPower', -1);
-        },
-    },
-    reactorPowerReactor: {
-        play: (_world, ship) => {
-            ship.reactorState.scheduledDraw.invoke();
-            return true;
-        },
-        damaged: (_world, ship) => {
-            ship.reactorState.adjustEffectLevel('reducedPower', 1);
-        },
-        repaired: (_world, ship) => {
-            ship.reactorState.adjustEffectLevel('reducedPower', -1);
-        },
-    },
-    reactorPowerHelm: {
-        play: (_world, ship) => {
-            ship.helmState.scheduledDraw.invoke();
-            return true;
-        },
-        damaged: (_world, ship) => {
-            ship.helmState.adjustEffectLevel('reducedPower', 1);
-        },
-        repaired: (_world, ship) => {
-            ship.helmState.adjustEffectLevel('reducedPower', -1);
-        },
-    },
-    reactorPowerScience: {
-        play: (_world, ship) => {
-            ship.scienceState.scheduledDraw.invoke();
-            return true;
-        },
-        damaged: (_world, ship) => {
-            ship.scienceState.adjustEffectLevel('reducedPower', 1);
-        },
-        repaired: (_world, ship) => {
-            ship.scienceState.adjustEffectLevel('reducedPower', -1);
-        },
-    },
-    reactorPowerTactical: {
-        play: (_world, ship) => {
-            ship.tacticalState.scheduledDraw.invoke();
-            return true;
-        },
-        damaged: (_world, ship) => {
-            ship.tacticalState.adjustEffectLevel('reducedPower', 1);
-        },
-        repaired: (_world, ship) => {
-            ship.tacticalState.adjustEffectLevel('reducedPower', -1);
-        },
-    },
-    reactorPowerEngineer: {
-        play: (_world, ship) => {
-            ship.engineerState.scheduledDraw.invoke();
-            return true;
-        },
-        damaged: (_world, ship) => {
-            ship.engineerState.adjustEffectLevel('reducedPower', 1);
-        },
-        repaired: (_world, ship) => {
-            ship.engineerState.adjustEffectLevel('reducedPower', -1);
-        },
-    },
+    reactorPowerHull: createReactorCard('hull'),
+    reactorPowerReactor: createReactorCard('reactor'),
+    reactorPowerHelm: createReactorCard('helm'),
+    reactorPowerScience: createReactorCard('science'),
+    reactorPowerTactical: createReactorCard('tactical'),
+    reactorPowerEngineer: createReactorCard('engineer'),
 });

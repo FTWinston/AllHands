@@ -225,14 +225,43 @@ export const cards = defineUiCards(sharedCards, {
         description: 'Swap all status effects between a system and its horizontal neighbor, preserving cooldowns.',
         image: <ExampleIcon />,
     },
-    reactorPriority: {
-        name: 'Reactor Priority',
+    reroute: {
+        name: 'Reroute',
         description: <>
-            Adds an
+            The next
             {' '}
-            <Trait trait="expendable" external />
+            <Parameter name="cards" />
             {' '}
-            copy of this system's card before each regular card in the reactor deck.
+            reactor cards make a system draw, instead of their own systems.
+        </>,
+        image: <ExampleIcon />,
+    },
+    splitFeed: {
+        name: 'Split Feed',
+        description: <>
+            The next
+            {' '}
+            <Parameter name="cards" />
+            {' '}
+            reactor cards also make a system draw. Engineer gains
+            {' '}
+            <Parameter name="feedback" />
+            {' '}
+            Feedback, taking damage whenever it draws.
+        </>,
+        image: <ExampleIcon />,
+    },
+    dispatcher: {
+        name: 'Dispatcher',
+        description: 'The reactor gives you Cue Up cards instead of Aux Power. Play again to stop.',
+        image: <ExampleIcon />,
+    },
+    cueUp: {
+        name: 'Cue Up',
+        description: <>
+            <Trait trait="expendable" />
+            {' '}
+            Choose a card in a system's deck: it's drawn next.
         </>,
         image: <ExampleIcon />,
     },

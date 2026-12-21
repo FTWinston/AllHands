@@ -5,7 +5,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemSetupInfo, EngineerSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { EngineCardDefinition, EngineSystemTargetCardDefinition } from 'src/cards/EngineCardDefinition';
-import { getReactorCardTypeForSystem } from 'src/cards/getReactorCardTypeForSystem';
+import { getSystemsFedBy } from 'src/cards/reactorFeed';
 import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { CrewSystemState } from '../CrewSystemState';
 import { EngineerSystemTile } from './EngineerSystemTile';
@@ -52,9 +52,10 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     override updateCardGeneration() {
         super.updateCardGeneration();
 
-        const topCardType = this.getShip().reactorState.deck[0]?.type;
+        const topCard = this.getShip().reactorState.deck[0];
+        const nextSystems = topCard ? getSystemsFedBy(topCard) : [];
         for (const tile of this.systems) {
-            tile.generating = getReactorCardTypeForSystem(tile.system) === topCardType;
+            tile.generating = nextSystems.includes(tile.system);
         }
     }
 
@@ -144,10 +145,13 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     }
 
     override playSystemCard(cardDefinition: EngineSystemTargetCardDefinition, targetId: string, parameters: CardParameters): boolean {
-        const systemId = targetId as ShipSystem;
+        // A card that chooses a deck card names it after the system. It's found by its id, as the system may have drawn since it was chosen.
+        const [systemId, chosenCardId] = cardDefinition.choosesDeckCard ? targetId.split(':') : [targetId];
         const systemTile = this.systems.find(s => s.system === systemId);
+        const chosenCard = systemTile?.systemState.deck.find(card => String(card.id) === chosenCardId);
 
-        if (!systemTile || !cardDefinition.play(this.getWorld(), this.getShip(), systemTile, parameters)) {
+        if (!systemTile || (cardDefinition.choosesDeckCard && !chosenCard)
+            || !cardDefinition.play(this.getWorld(), this.getShip(), systemTile, parameters, chosenCard)) {
             console.log('card refused to play');
             return false;
         }

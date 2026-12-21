@@ -70,6 +70,8 @@ export type ScanTargetCardDefinition = CommonCardDefinition & {
 
 export type SystemTargetCardDefinition = CommonCardDefinition & {
     targetType: 'system';
+    /** Whether the engineer goes on to choose one of the cards in the system's deck. It's then played with a target id of `system:cardId`. */
+    choosesDeckCard?: boolean;
 };
 
 /** Which other ships a ship-targeted card can be played on, by how the playing ship's faction regards theirs. */

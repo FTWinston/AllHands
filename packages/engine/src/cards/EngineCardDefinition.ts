@@ -61,7 +61,8 @@ export type ScanTargetCardFunctionality = SharedEngineCardDefinition & {
 };
 
 export type SystemTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (world: World, ship: Ship, system: EngineerSystemTile, parameters: CardParameters) => boolean;
+    /** The chosen card is always given, and in the system's deck, for a card that `choosesDeckCard`, and never otherwise. */
+    play: (world: World, ship: Ship, system: EngineerSystemTile, parameters: CardParameters, chosenCard?: CardState) => boolean;
 };
 
 export type LocationTargetCardFunctionality = SharedEngineCardDefinition & {

@@ -268,6 +268,11 @@ export const effects = defineUiEffects(sharedEffects, {
         </>,
         image: ExampleIcon,
     },
+    dispatching: {
+        name: 'Dispatching',
+        description: <>The reactor gives the engineer Cue Up cards instead of Aux Power, until Dispatcher is played again.</>,
+        image: ExampleIcon,
+    },
     emergencyPower: {
         name: 'Emergency Power',
         description: <>{`This system is running ${emergencyPowerGain} power higher. When this ends, it gains ${emergencyPowerFlux} Flux.`}</>,

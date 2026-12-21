@@ -1,7 +1,7 @@
 import { IArray } from '@colyseus/react';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { isHullSystemTile } from 'common-data/features/space/types/GameObjectInfo';
-import { useState } from 'react';
+import { ComponentProps, FC, useState } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import { canSpendCard } from 'src/features/cardui/utils/cardTraits';
@@ -11,10 +11,17 @@ import { HullSystemInfo, System, SystemInfo } from './System';
 import { SystemCards, SystemCardsDialog } from './SystemCardsDialog';
 import styles from './SystemList.module.css';
 
+type TileInfo = (SystemInfo | HullSystemInfo) & SystemCards;
+
 type Props = {
-    systems: IArray<(SystemInfo | HullSystemInfo) & SystemCards>;
+    systems: IArray<TileInfo>;
     repairCapacity: number;
     maxRepairCapacity: number;
+    /** The system whose next card is being chosen (see the Cue Up card). Keep it once that's done, so the dialog's contents don't change as it fades out. */
+    choosingSystem: ShipSystem | null;
+    isChoosing: boolean;
+    setChoosing: (choosing: boolean) => void;
+    onChooseNext: (cardId: number) => void;
 };
 
 /** Whether the card being dragged can be spent on repairs: it adds capacity for the power it costs, so one that costs nothing can't. Mirrors the server's `EngineerState.playCard`. */
@@ -32,6 +39,21 @@ function getShieldInfo(system: SystemInfo & SystemCards): ShieldInfo | undefined
     };
 }
 
+type TileCardsDialogProps = Pick<ComponentProps<typeof SystemCardsDialog>, 'isOpen' | 'setOpen' | 'onChooseNext'> & { tile: TileInfo };
+
+const TileCardsDialog: FC<TileCardsDialogProps> = ({ tile, ...props }) => (
+    <SystemCardsDialog
+        {...props}
+        system={tile.system}
+        health={tile}
+        shield={getShieldInfo(tile)}
+        power={tile.power}
+        shieldReinforced={tile.effects?.some(effect => effect.type === 'shieldReinforced') === true}
+        hand={tile.hand}
+        deck={tile.deck}
+    />
+);
+
 export const SystemList = (props: Props) => {
     const activeCard = useActiveCard();
     const isAlternateDrag = activeCard?.isAlternateDrag === true;
@@ -40,6 +62,7 @@ export const SystemList = (props: Props) => {
     const [cardsSystem, setCardsSystem] = useState<ShipSystem | null>(null);
     const [isViewingCards, setViewingCards] = useState(false);
     const viewedSystem = props.systems.find(system => system.system === cardsSystem);
+    const choosingSystem = props.systems.find(system => system.system === props.choosingSystem);
 
     return (
         <>
@@ -75,17 +98,14 @@ export const SystemList = (props: Props) => {
                 </CardDropTarget>
             </ul>
 
-            {viewedSystem && (
-                <SystemCardsDialog
-                    system={viewedSystem.system}
-                    health={viewedSystem}
-                    shield={getShieldInfo(viewedSystem)}
-                    power={viewedSystem.power}
-                    shieldReinforced={viewedSystem.effects?.some(effect => effect.type === 'shieldReinforced') === true}
-                    hand={viewedSystem.hand}
-                    deck={viewedSystem.deck}
-                    isOpen={isViewingCards}
-                    setOpen={setViewingCards}
+            {viewedSystem && <TileCardsDialog tile={viewedSystem} isOpen={isViewingCards} setOpen={setViewingCards} />}
+
+            {choosingSystem && (
+                <TileCardsDialog
+                    tile={choosingSystem}
+                    isOpen={props.isChoosing}
+                    setOpen={props.setChoosing}
+                    onChooseNext={props.onChooseNext}
                 />
             )}
         </>

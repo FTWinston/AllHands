@@ -1,3 +1,4 @@
+import { isReactorFeedTrait, parseReactorFeedTrait } from 'common-data/features/cards/utils/reactorFeedTraits';
 import {
     annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
     resonatingFeedbackDamage,
@@ -6,6 +7,13 @@ import { overloadingDrainPercent, phasingAbsorptionPercent } from 'common-data/f
 import { DisplayableTrait } from './getTraitDisplayName';
 
 export const getTraitDescription = (trait: DisplayableTrait): string => {
+    if (isReactorFeedTrait(trait)) {
+        const { kind, system } = parseReactorFeedTrait(trait);
+        return kind === 'rerouted'
+            ? `When this is next drawn, the ${system} system draws, instead of the one it usually feeds.`
+            : `When this is next drawn, the ${system} system draws too.`;
+    }
+
     switch (trait) {
         case 'damaged':
             return 'Card cannot be used.';

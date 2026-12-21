@@ -1,5 +1,6 @@
 import { AssignableDeflectorEffectDelivery, AssignableDeflectorEffectSubstance, AssignableDeflectorEffectModifier } from 'common-data/features/cards/types/CardDefinition';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
+import { isReactorFeedTrait, parseReactorFeedTrait } from 'common-data/features/cards/utils/reactorFeedTraits';
 
 export type DisplayableTrait = CardTrait
     | AssignableDeflectorEffectModifier
@@ -10,6 +11,11 @@ export type DisplayableTrait = CardTrait
  * Converts a camelCase trait identifier to a user-friendly display string.
  */
 export function getTraitDisplayName(trait: DisplayableTrait): string {
+    if (isReactorFeedTrait(trait)) {
+        const { kind, system } = parseReactorFeedTrait(trait);
+        return `${kind === 'rerouted' ? 'Rerouted' : 'Split'}: ${system}`;
+    }
+
     switch (trait) {
         case 'damaged':
             return 'Damaged';
