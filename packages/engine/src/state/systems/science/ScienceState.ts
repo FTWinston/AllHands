@@ -213,6 +213,21 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
     }
 
+    /**
+     * Learn which of a ship's systems is the given one, as scanning it would, but without scanning it: whatever science is scanning now, it goes on scanning.
+     * Teaches science something, as a scan does, unless it knew already.
+     */
+    identifySystem(targetShip: Ship, system: CrewRoleName): void {
+        if (this.hasRevealed(targetShip, system)) {
+            return;
+        }
+
+        const { scannedSystemIndex } = targetShip.getSystem(system) as CrewSystemState;
+        this.updateSystemOrder(targetShip.id, scannedSystemIndex, shipSystems.indexOf(system));
+        this.notifyTacticalSystemKnowledge(targetShip);
+        this.gainInsight(insightForReveal);
+    }
+
     /** Whether science has already revealed a system of a ship in this encounter, whether or not it's still scanning it. */
     hasRevealed(targetShip: Ship, system: ShipSystem): boolean {
         return this.systemOrderByTarget.get(targetShip.id)?.order.includes(shipSystems.indexOf(system)) ?? false;
@@ -348,7 +363,10 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
         targetSystemOrder.order[scannedSystemIndex] = systemId;
 
-        this.scannedSystemOrder[scannedSystemIndex] = systemId;
+        // This is only for the ship being scanned, which needn't be the one a system was identified on.
+        if (this.scannedShipId === targetId) {
+            this.scannedSystemOrder[scannedSystemIndex] = systemId;
+        }
     }
 
     private copyHullData(state: ScannedHullState, source: HullSystemTile): void {

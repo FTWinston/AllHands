@@ -23,10 +23,10 @@ export const reinforcedDrainPercent = 75;
 /** The percentage by which a hit is reduced, while the shields are tuned against one of its weapon traits. */
 export const tunedReductionPercent = 40;
 
-/** The percentage of their usual share that the shields absorb of a hit from a weapon with the penetrating trait. The rest gets past them. */
+/** The percentage of their usual share that the shields absorb of a hit from a weapon with the phasing trait. The rest gets past them. */
 export const phasingAbsorptionPercent = 50;
 
-/** The percentage of their usual drain that the shields are drained by, absorbing a hit from a weapon with the dampening trait. */
+/** The percentage of their usual drain that the shields are drained by, absorbing a hit from a weapon with the overloading trait. */
 export const overloadingDrainPercent = 150;
 
 /** Shields that a hit leaves below this percentage of their capacity collapse, losing what's left. */

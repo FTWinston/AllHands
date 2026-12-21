@@ -164,7 +164,7 @@ describe('TacticalState weapon slot charging', () => {
         expect(slot.card!.hasTrait('rechargeable')).toBe(true);
 
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'highYield').id, slot.id)).toBe(true);
-        expect(slot.charge).toBe(totalCharge - 1);
+        expect(slot.charge).toBe(totalCharge - 2);
 
         // Full again, so there's no room for more until it loses some.
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'overcharge').id, slot.id)).toBe(true);
@@ -184,13 +184,13 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('does not let a modifier card charge a slot when played on it', () => {
-        const { tactical } = createTactical(['fusionTorpedo', 'lowYield']);
+        const { tactical } = createTactical(['fusionTorpedo', 'highYield']);
         const slot = loadWeapon(tactical, 'fusionTorpedo');
 
-        tactical.playCard(handCard(tactical, 'lowYield').id, 'lowYield', 'weapon', slot.id);
+        tactical.playCard(handCard(tactical, 'highYield').id, 'highYield', 'weapon', slot.id);
 
         expect(slot.modified).toBe(true);
-        expect(slot.modifierCard).toBe('lowYield');
+        expect(slot.modifierCard).toBe('highYield');
         expect(slot.charge).toBe(0);
     });
 
@@ -556,7 +556,7 @@ describe('TacticalState weapons that drain once fired', () => {
     it('can be charged again and again while active, if it\'s rechargeable, and not otherwise', () => {
         const { tactical, enemy, slot, wait } = createDrainingWeapon(2);
         tactical.playWeapon(slot, 'laserCannon', enemy.id);
-        wait(2000);
+        wait(1500);
         expect(slot.canBeCharged()).toBe(false);
 
         slot.card!.addTrait('rechargeable', ExtraTraitType.Normal);

@@ -47,8 +47,12 @@ const offSides: Record<SystemSide, string> = {
     stern: 'behind it',
 };
 
-/** Where on its ship a sub-target is, and so where it can or can't be hit from: a system from anywhere but the far side of the ship, and a vulnerability only from off its own side. */
+/** Where on its ship a sub-target is, and so where it can or can't be hit from: a system from anywhere but the far side of the ship (or from there too, for a called shot), and a vulnerability only from off its own side. */
 function describeSide(side: SystemSide, arc: number) {
+    if (arc >= Math.PI) {
+        return `It's ${sidePlaces[side]} of the ship, but can be hit from anywhere just now.`;
+    }
+
     return arc <= Math.PI / 2
         ? `It's ${sidePlaces[side]} of the ship, so can only be hit from ${offSides[side]}.`
         : `It's ${sidePlaces[side]} of the ship, so can't be hit from ${oppositeSides[side]}.`;

@@ -97,17 +97,8 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             does
             {' '}
-            <Parameter name="damageIncrease" />
-            {' '}
-            more damage a shot, but increases weapon charge by
-            {' '}
-            <Parameter name="chargePerShotIncrease" />
-            {' '}
-            per shot and
-            {' '}
-            <Parameter name="loadIncrease" />
-            {' '}
-            total.
+            <Parameter name="damageIncreasePercent" />
+            % more damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -163,10 +154,14 @@ export const cards = defineUiCards(sharedCards, {
     efficiency: {
         name: 'Efficiency',
         description: <>
-            Reduce weapon charge per shot by
+            A weapon's shots each use
             {' '}
             <Parameter name="chargePerShotReduction" />
-            , to a minimum of 1.
+            {' '}
+            less charge, but do
+            {' '}
+            <Parameter name="damageReductionPercent" />
+            % less damage. Can't go on a weapon that only uses 1 a shot.
         </>,
         image: <ExampleIcon />,
     },
@@ -191,14 +186,14 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="torpedoWeapon" external />
             {' '}
-            fires a single quick shot instead:
+            immediately gains
             {' '}
-            <Parameter name="damageReduction" />
+            <Parameter name="totalCharge" />
             {' '}
-            less damage, loading with
+            charge, which is all it needs to fire a single shot, doing
             {' '}
-            <Parameter name="loadMultiplier" />
-            % of a usual shot's charge (rounded up).
+            <Parameter name="damageReductionPercent" />
+            % less damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -240,13 +235,17 @@ export const cards = defineUiCards(sharedCards, {
     steadyFire: {
         name: 'Steady Fire',
         description: <>
-            Each shot from a weapon makes its next one
+            A weapon's shots steady your aim: from then on, each shot from any weapon makes all of them
             {' '}
             <Parameter name="accuracyPerShot" />
             % more accurate, up to
             {' '}
-            <Parameter name="maxStackedAccuracy" />
-            % more, for as long as it's in its slot.
+            <Parameter name="maxAccuracy" />
+            %, until you go
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds without firing.
         </>,
         image: <ExampleIcon />,
     },
@@ -384,7 +383,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockCost" />
             {' '}
-            Lock: every crew system of the locked ship can be aimed at, even if science hasn't identified it, until the next shot at that ship, or for
+            Lock: every crew system of the locked ship can be aimed at, even if science hasn't identified it or it's on the far side, until the next shot at that ship, or for
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -406,7 +405,7 @@ export const cards = defineUiCards(sharedCards, {
     alphaStrike: {
         name: 'Alpha Strike',
         description: <>
-            Fire every weapon that can fire at the locked ship, at once, using each one up. Spend all Lock: each shot does
+            Fire every shot left in every weapon that can fire at the locked ship. Spend all Lock: the first shot from each weapon does
             {' '}
             <Parameter name="damagePerLock" />
             {' '}
@@ -419,9 +418,8 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             One volley of three shots instead, each
             {' '}
-            <Parameter name="damageReduction" />
-            {' '}
-            weaker and
+            <Parameter name="damageReductionPercent" />
+            % weaker and
             {' '}
             <Parameter name="accuracyReduction" />
             % less accurate, loading with
@@ -641,7 +639,7 @@ export const cards = defineUiCards(sharedCards, {
             A weapon gains
             {' '}
             <Trait trait="telemetry" />
-            : science sees each system it hits, unless it's scanning something already.
+            : science identifies each system it hits, so you can aim at it.
         </>,
         image: <ExampleIcon />,
     },
@@ -669,14 +667,14 @@ export const cards = defineUiCards(sharedCards, {
     cripple: {
         name: 'Cripple',
         description: <>
-            A weapon's shots aimed at a system with
-            {' '}
-            <Parameter name="negativeEffectsToHack" />
-            {' '}
-            or more negative effects on it are
+            A weapon's shots aimed at a system with any negative effects are
             {' '}
             <Trait trait="hacking" external />
-            .
+            , for
+            {' '}
+            <Parameter name="hackSecondsPerNegativeEffect" />
+            {' '}
+            seconds per effect.
         </>,
         image: <ExampleIcon />,
     },

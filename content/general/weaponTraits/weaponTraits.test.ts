@@ -121,6 +121,17 @@ describe('the hacking weapon trait', () => {
         expect(helm.hand.some(card => card.hasTrait('unplayable'))).toBe(false);
     });
 
+    it('lasts longer for a hit that says so, which another doesn\'t cut short', () => {
+        const { target, tile, hit, wait } = createWorld();
+        target.damage({ amount: 0, traits: ['hacking'], targetSystem: 'helm', hackDuration: hackedDuration * 2 });
+        hit('helm', 'hacking');
+
+        wait(hackedDuration * 2 - 1);
+        expect(tile('helm').hasEffect('hacked')).toBe(true);
+        wait(1);
+        expect(tile('helm').hasEffect('hacked')).toBe(false);
+    });
+
     it('does nothing to a system that doesn\'t play cards by choice', () => {
         const { tile, hit } = createWorld();
 
@@ -248,7 +259,7 @@ describe('the telemetry weapon trait', () => {
         expect(shooter.scienceState.getScannedSystemTarget()).toEqual({ ship: target, system: 'helm' });
     });
 
-    it("leaves science alone if it's scanning something already", () => {
+    it("leaves science's scan alone if it's scanning something already, but has it identify the system", () => {
         const { target, addShip } = createWorld();
         const shooter = addShip(5);
         shooter.scienceState.subscribeToSystem(target, 'engineer');
@@ -256,6 +267,7 @@ describe('the telemetry weapon trait', () => {
         target.damage({ amount: 0, traits: ['telemetry'], targetSystem: 'helm', sourceId: shooter.id });
 
         expect(shooter.scienceState.getScannedSystemTarget()).toEqual({ ship: target, system: 'engineer' });
+        expect(shooter.scienceState.hasRevealed(target, 'helm')).toBe(true);
     });
 });
 

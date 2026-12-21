@@ -45,7 +45,7 @@ How often things happen, which no table of amounts shows. It can only be measure
 - A weapon needs its own card, then enough other weapon cards spent on it to reach its `totalCharge`, before its first shot. A cannon's load is four shots, fired within about four seconds.
 - **For a hunter, the approach sets its first shot, not the charging.** It gets a helm card about every 13 seconds, so from 30 units it first fires 40 to 50 seconds after it spawns.
 - **A flare launched while one burns restarts its 8 seconds**, so two back to back burn for 16: count what a crew can do with every copy it could hold at once.
-- Each of the crew's four systems gets a card about every 6 seconds. Tactical's 12-card starting deck has one laser cannon and one fusion torpedo: first cannon shot about 30 seconds in, and the torpedo about once a minute.
+- Each of the crew's four systems gets a card about every 6 seconds. Tactical's 8-card starting deck has one laser cannon and one fusion torpedo: first cannon shot about 30 seconds in, and the torpedo about every 50 seconds.
 
 ## Movement and space
 
@@ -77,7 +77,7 @@ How often things happen, which no table of amounts shows. It can only be measure
 **What it plays**
 
 - Only cards with an `aiEvaluator` in their folder's `*.engine.ts`, and having one doesn't mean it works. Watch it in a test.
-- **A modifier is only played on a weapon it fits, and otherwise only spent as charge** (High Yield, Low Yield, Proximity Fuse and Plasma Warhead are for torpedoes, Dynamic Lensing and Capacitor Bypass for energy weapons). Give a ship modifiers that fit the weapons it carries.
+- **A modifier is only played on a weapon it fits, and otherwise only spent as charge** (High Yield, Low Yield, Proximity Fuse and Plasma Warhead are for torpedoes, Dynamic Lensing and Capacitor Bypass for energy weapons). Give a ship modifiers that fit the weapons it carries. Low Yield readies a torpedo at once, for one shot with 25% less damage, so a ship with it in hand can fire as soon as it has loaded one.
 - **It unloads a weapon it can't use**, 8 to 15 seconds after every slot is loaded and charged, none can reach the target, and one in hand could (`TacticalOfficer`). Until then a cannon holds its slot: a pylon with two cannons and two torpedoes in one slot fired at a crew 15 away about every 100 seconds, against every 45 with torpedoes alone.
 - **Charging spends other weapon cards from the hand**, so a design with as many slots as weapon cards loads them all and never fires.
 - **Its science officer scans only to reveal a system**, and stops once it has found all four. Scan cards that mark what they reveal land in the first minute and then stop.

@@ -41,7 +41,7 @@ describe('TacticalOfficer', () => {
     });
 
     it('modifies a loaded slot with a modifier card', () => {
-        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'lowYield'], 60); // out of range, so charging scores too low to compete
+        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'precisionFocus'], 60); // out of range, so charging scores too low to compete
         officer.think(bb, 0); // load
         const slot = ship.tacticalState.slots[0];
         officer.think(bb, 1000); // modify
@@ -59,18 +59,29 @@ describe('TacticalOfficer', () => {
     });
 
     it('plays a modifier on a fresh weapon before charging it, as it can\'t once it has charge', () => {
-        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'lowYield'], 5);
+        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'precisionFocus'], 5);
         officer.think(bb, 0); // load
-        officer.think(bb, 1000); // modifying scores 62, beating charging at 55
+        officer.think(bb, 1000); // modifying scores 60, beating charging at 55
         const slot = ship.tacticalState.slots[0];
-        expect(slot.modifierCard).toBe('lowYield');
+        expect(slot.modifierCard).toBe('precisionFocus');
         expect(slot.charge).toBe(0);
     });
 
+    it('readies a torpedo with Low Yield once near its target, rather than having it lose its charge on the way', () => {
+        for (const [distance, readied] of [[60, false], [15, true]] as const) {
+            const { ship, officer, bb } = createWorld(['fusionTorpedo', 'lowYield'], distance);
+            officer.think(bb, 0); // load
+            officer.think(bb, 1000);
+            const slot = ship.tacticalState.slots[0];
+            expect(slot.modifierCard).toBe(readied ? 'lowYield' : null);
+            expect(slot.hasBeenFullyCharged).toBe(readied);
+        }
+    });
+
     it('holds charging while far outside weapon range', () => {
-        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'lowYield'], 60); // laserCannon maxRange 10
+        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'precisionFocus', 'capacitorBypass'], 60); // fusionTorpedo maxRange 20
         officer.think(bb, 0); // load (45 clears threshold regardless of range)
-        officer.think(bb, 1000); // modifying scores 62
+        officer.think(bb, 1000); // modifying scores 60
         const chargeSpy = vi.spyOn(ship.tacticalState, 'chargeWeaponSlot');
         officer.think(bb, 2000); // charge would score 8 < threshold 20 → hold
         expect(chargeSpy).not.toHaveBeenCalled();

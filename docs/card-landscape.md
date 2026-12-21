@@ -156,7 +156,7 @@ Brace moved to engineer, as Brace for Impact. Hard Brake, Hold Steady (merged in
 
 Tactical's job is deciding what gets shot, with what, and when. Ships have two weapon slots, and holding a target in a firing arc for long takes a good helmsman, so nothing here depends on that.
 
-**Shots.** Every weapon loads with some charge, and each shot uses a whole number of it, which its card gives along with its total: "Shots use 2 of 8 total charge, dealing 15 damage". The card leaves the number of shots for the player to work out, as that's one number too many, and a modifier's effect on it is clearest from the charge per shot. Any charge left over once it's short of another shot is spare. A loaded weapon loses a point of charge for every 30s it goes without firing, so its meter (a cell per point of charge, with the cells its next shot will use solid once it's loaded, and the rest hatched) always shows just what it has. A weapon that fires only one shot loads with a point or two to spare, so it can wait a little longer for its shot. A loaded weapon is discarded as soon as it hasn't enough charge for another shot, decay included, unless it's rechargeable, as that can still be topped up (the AI ejects one of those, as it never recharges a weapon). Modifiers work on any weapon, apart from High Yield, Low Yield, Proximity Fuse and Plasma Warhead (torpedoes only), and Dynamic Lensing and Capacitor Bypass (energy weapons only), and change its charge per shot or what it takes to load, or both, so some do more for one weapon than another: Overcharge turns a Laser Cannon's 4 shots into one of 75, but only adds a quarter to a Fusion Torpedo's single shot. Any of those on the wrong kind of weapon is still worth its cost as charge, so the choice is between priming the weapon it suits and charging the one that's loaded. A modifier played on a weapon that's already loaded, leaving it short of a shot, sets it loading again, so it can be topped up. A ready weapon's slot says how many shots it has left, and the weapon's card shows what modifiers have done to its accuracy ("+30% accuracy"). That's only the weapon's own part of its chance to hit: the target's evasion is for science to find and pass on.
+**Shots.** Every weapon loads with some charge, and each shot uses a whole number of it, which its card gives along with its total: "Shots use 2 of 8 total charge, dealing 15 damage". The card leaves the number of shots for the player to work out, as that's one number too many, and a modifier's effect on it is clearest from the charge per shot. Any charge left over once it's short of another shot is spare. A loaded weapon loses a point of charge for every 30s it goes without firing, so its meter (a cell per point of charge, with the cells its next shot will use solid once it's loaded, and the rest hatched) always shows just what it has. A weapon that fires only one shot loads with a point or two to spare, so it can wait a little longer for its shot. A loaded weapon is discarded as soon as it hasn't enough charge for another shot, decay included, unless it's rechargeable, as that can still be topped up (the AI ejects one of those, as it never recharges a weapon). Modifiers work on any weapon, apart from High Yield, Low Yield, Proximity Fuse and Plasma Warhead (torpedoes only), and Dynamic Lensing and Capacitor Bypass (energy weapons only), and change its charge per shot or what it takes to load, or both, so some do more for one weapon than another: Overcharge turns a Laser Cannon's 4 shots into one of 75, but only adds a quarter to a Fusion Torpedo's single shot. What makes a weapon stronger or weaker overall is a percentage, so it means the same to every weapon. What's added per hit for something else (Exploit's negative effects, Focus Fire's Lock) is a fixed amount, which favours weapons with lots of light shots. Any modifier on the wrong kind of weapon is still worth its cost as charge, so the choice is between priming the weapon it suits and charging the one that's loaded. A ready weapon's slot says how many shots it has left, and the weapon's card shows what modifiers have done to its accuracy ("+30% accuracy"). That's only the weapon's own part of its chance to hit: the target's evasion is for science to find and pass on.
 
 **Spending cards as charge.** Any weapon or weapon slot card can be spent on a weapon's charge meter, for its cost in charge. A weapon takes one modifier, played on its card before it's given any charge, and anything else dropped on it goes on its meter. Once it has charge, everything goes on its meter. So every modifier is a choice: played on the weapon it does what it says, and on the meter it's only charge. Only science's Calculated Shot is worth something other than its cost there (`chargeValue`), as it costs nothing.
 
@@ -176,8 +176,8 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Cumbersome** | The target must be held in arc for 2s before it can fire, unless helm holds steady | Alpha Strike | Siege Lance |
 | **Irradiating** | The system hit takes 1 damage every 2s for 8s | Saboteur | Plasma Warhead |
 | **Draining** | The system hit loses 1 power for 8s | Saboteur | Ion Projector |
-| **Hacking** | The crew system hit can't play cards for 4s | Saboteur | Disabling Shot, Cripple |
-| **Telemetry** | Science sees the system hit, as a scan would | Saboteur | Telemetry Round |
+| **Hacking** | The crew system hit can't play cards for 4s (longer from Cripple) | Saboteur | Disabling Shot, Cripple |
+| **Telemetry** | Science identifies the system hit, so tactical can aim at it. If science isn't scanning anything, it scans that system too | Saboteur | Telemetry Round |
 | **Scrambling** | The system hit has its deck shuffled | Saboteur | Scrambler |
 | **Corrupting** | The next 2 cards the system hit would draw become unstable, so they shuffle back into its deck once played | Saboteur | Logic Bomb |
 | **Glitching** | A Glitch card goes in the crew system hit's hand, which damages it when played | Saboteur | Logic Bomb |
@@ -201,7 +201,7 @@ The starter weapons and stat modifiers belong to no style.
 | Laser Array | 2 | Short range, 270° arc (135° either side). 4 charge, 2 per shot: 2 shots of 12. Quick to ready, and only a target astern is out of its arc, but little damage for its charge. |
 | Laser Cannon | 3 | Medium range, narrow arc (34° either side). 8 charge, 2 per shot: 4 shots of 15. More damage for its charge than the Array, if the helm keeps it pointed. |
 | Fusion Torpedo | 3 | Long range. 4 charge, 3 per shot: 1 shot of 40, and a point to spare. |
-| High Yield | 3 | Torpedoes only. 12 more damage a shot, but a point more charge a shot, and 2 more to load: a Fusion Torpedo gets 1 shot of 52 from 6 charge. |
+| High Yield | 2 | Torpedoes only. 30% more damage: a Fusion Torpedo does 52. For its power it does about as much as firing another torpedo would, but in one harder hit. It used to take more charge as well, which made it a poor deal. |
 | Precision Focus | 3 | 30% more accurate: enough to all but cancel a target's evasion. |
 | Dynamic Lensing | 2 | Energy weapons only. A wider field of fire, by 40° either side: a Laser Cannon gets 74° either side, and a Laser Array reaches all but dead astern. |
 | Extended Range | 2 | Reaches 5 further. |
@@ -211,16 +211,16 @@ The starter weapons and stat modifiers belong to no style.
 
 | Card | Kind | Effect |
 |---|---|---|
-| Efficiency | Builder | Each shot uses a point less charge (at least 1). |
+| Efficiency | Builder | Cost 2. Each shot uses a point less charge, but does 25% less damage. That's twice the shots for all three basic weapons (a Fusion Torpedo fires 2 of 30), so half as much damage again from the same charge. It does nothing useful for a weapon whose load still fits no more shots, such as a Quantum Torpedo, and is refused by one that already uses 1 a shot. Without the drop in damage, it was the best choice for nearly any weapon. |
 | Capacitor Bypass | Builder | Cost 1. Energy weapons only. Was Sub-Critical, which halved shots' charge and damage. The weapon has a hair trigger: it can fire as soon as it has charge for a shot, and goes on charging, but each shot fired before it's full takes its charge off the weapon's total, shown hatched red on the meter. So a load gives no more shots than usual, only sooner, and unlike Reload it adds nothing. Low Yield's counterpart. The AI only spends it as charge. |
-| Low Yield | Builder | Torpedoes only. A single quick shot, loading with half (rounded up) the charge of one of its shots, doing 6 less damage. Enemies use it a lot. |
-| Power Cell | Builder | Cost 1. The weapon gains 4 charge at once: enough to ready a Laser Array or Fusion Torpedo outright, and half a Laser Cannon. The way to get more charge, where Capacitor Bypass is the way to fire sooner. On a meter it's only worth its cost, like any other card. |
-| Autocharge | Builder | Cost 2. The weapon gains 1 charge every 4 seconds by itself, until it's fully charged (and again once reloaded). More charge in all than Power Cell on anything bigger than a Laser Array, but slow: 32s to fill a Laser Cannon on its own. Replaced Hot Swap, which moved charge from one weapon to the other, and was rarely worth it when players charge one weapon at a time. |
+| Low Yield | Builder | Cost 1. Torpedoes only. The torpedo gains 1 charge at once, which is all it needs: it's ready to fire a single shot, doing 25% less damage. It has none to spare, so it's lost if not fired within 30s. For when a shot is needed now, or there's nothing in hand to charge with: Power Cell gets more out of a torpedo, and High Yield is its opposite. Enemies use it a lot, and the AI holds it until its target is nearly in range. |
+| Power Cell | Builder | Cost 1. The weapon gains 3 charge at once, which leaves a Laser Array or Fusion Torpedo a point short of ready. (With 4, it readied either outright, for 1 power, and nothing else came close.) The way to get more charge, where Capacitor Bypass is the way to fire sooner. On a meter it's only worth its cost, like any other card. |
+| Autocharge | Builder | Cost 2. The weapon gains 1 charge every 4 seconds by itself, until it's fully charged (and again once reloaded). More charge in all than Power Cell, but slow: 32s to fill a Laser Cannon on its own. Replaced Hot Swap, which moved charge from one weapon to the other, and was rarely worth it when players charge one weapon at a time. |
 | Reload | Builder | Cost 1. Once the weapon is used up, it can be charged one more time, instead of being discarded. Was Rechargeable, which made any weapon last for good. |
-| Steady Fire | Payoff | Uncommon. Each shot is 5% more accurate than the last, up to 20%. |
+| Steady Fire | Payoff | Uncommon. The weapon's shots start Steady Aim, an effect on tactical that makes every weapon 5% more accurate per level, up to 20%. While it lasts, every shot from any weapon adds a level and starts its time over. It carries on for weapons loaded later, until 20s pass without a shot, so it rewards keeping something firing. |
 | Ionic Surge | Payoff | The weapon is Overloading. |
 | Overcharge | Payoff | Uncommon, cost 4. All the weapon's shots as one, 25% harder. Firing it damages both the weapon's card and the Overcharge, so neither can be used again until it's repaired. A bridge to Alpha Strike. |
-| Pulse Array | Payoff weapon | Uncommon. Medium range, wide arc, Jolting: 6 charge, 1 per shot: 6 shots of 7. Lots of light hits, so it makes the most of anything added to each shot, such as Exploit, but Efficiency does nothing for it. |
+| Pulse Array | Payoff weapon | Uncommon. Medium range, wide arc, Jolting: 6 charge, 1 per shot: 6 shots of 7. Lots of light hits, so it makes the most of anything added to each shot, such as Exploit, but Efficiency can't go on it. |
 | Photonic Cannon | Payoff weapon | Rare, cost 5. Long range and Reloadable: 9 charge, 3 per shot: 3 shots of 25, then it can be charged once more for another 3. Counting what it costs to load, its first load does about as much damage for its power as a basic weapon's, and its second puts it a little ahead, as its card needn't be drawn again. It was Rechargeable, which let it be fed for good, for about twice a basic weapon's damage. Reload is refused by it, as it would add nothing. |
 
 ### Alpha Strike
@@ -233,9 +233,9 @@ Lock is held against one target ship. It's lost when another ship is locked, or 
 | Hold Fire | Builder | For 6s, weapons can't fire. When it ends, +2 Lock on the locked ship. |
 | Paint Target | Builder | For 12s, +1 Lock on a ship every 3s that helm is holding steady (flying a Gun Platform manoeuvre). Helm's Gun Platform builds tactical's Lock. |
 | Focus Fire | Payoff | Uncommon. A modifier: each shot the weapon fires at the locked ship spends all Lock, for 8 more damage per level. The Lock still makes that shot more accurate. |
-| Called Shot | Payoff | Uncommon. Spend 3 Lock: for the next shot at the locked ship (within 10s), every one of its systems can be aimed at. Provides `sabotage` too, as it opens a ship's systems to Saboteur's aimed shots. |
-| Alpha Strike | Payoff | Rare. Fire every weapon that can fire at the locked ship at once. Spend all Lock: each level adds damage. The weapons that fired are emptied. |
-| Full Spread | Payoff | Uncommon, cost 4. One volley of three shots, each 4 weaker and 15% less accurate, loading with two and a half shots' charge. Took in Rapid Fire. Enemies use it. |
+| Called Shot | Payoff | Uncommon. Spend 1 Lock: for the next shot at the locked ship (within 10s), every one of its crew systems can be aimed at, even from the far side of the ship, which science's scans don't allow. Provides `sabotage` too, as it opens a ship's systems to Saboteur's aimed shots. |
+| Alpha Strike | Payoff | Rare. Fire every shot left in every weapon that can fire at the locked ship. Spend all Lock: the first shot from each weapon does 5 more damage per level (all three of a Full Spread, as they're one shot's charge), and every shot gets Lock's accuracy. A weapon with Focus Fire gets its own bonus of 8 instead, not both. |
+| Full Spread | Payoff | Uncommon, cost 4. One volley of three shots, each 10% weaker and 15% less accurate, loading with two and a half shots' charge. Took in Rapid Fire. Enemies use it. |
 | Phase Shift | Payoff | The weapon is Phasing, and each shot uses a point more charge. |
 | Quantum Torpedo | Payoff weapon | Uncommon, cost 4. Medium range, Phasing: 6 charge, 5 per shot: 1 shot of 50. A step up from the Fusion Torpedo, quick enough to use often. |
 | Siege Lance | Payoff weapon | Rare, cost 5. Long range, narrow, Cumbersome and Phasing: 12 charge, 10 per shot: 1 shot of 90, and two points to spare. The heaviest hit there is, and the slowest to load. |
@@ -248,13 +248,13 @@ Helm's Lock On and Whip Round are what make the style work.
 |---|---|---|
 | Tractor Beam | Builder weapon | Uncommon. *Energised* and *Rechargeable*: loads fully charged, and once fired holds the target while its charge runs down (about 8s from full). The target's manoeuvre is cut short and its manoeuvres heavily slowed, and yours a little, and you gain a Lock on it. Tactical can keep it up by dropping cards on its meter. The held ship breaks free if it starts a manoeuvre while its helm's power plus its Momentum is more than the holder's tactical power; Draining its helm keeps it held. Helm can't see whether it would break free, but science can. Wants `weaponCharge`. |
 | Ion Projector | Builder weapon | Uncommon. Medium range, Draining: 6 charge, 3 per shot: 2 shots of 12. |
-| Scrambler | Builder weapon | Uncommon. Medium range, Scrambling: 4 charge, 2 per shot: 2 shots of 10. Mostly for enemies. |
-| Logic Bomb | Builder weapon | Uncommon. Long range torpedo, Corrupting and Glitching: 4 charge, 3 per shot: 1 shot of 20. Mostly for enemies. |
+| Scrambler | Builder weapon | Uncommon. Medium range, Scrambling: 4 charge, 2 per shot: 2 shots of 10. Drones carry it. |
+| Logic Bomb | Builder weapon | Uncommon. Long range torpedo, Corrupting and Glitching: 4 charge, 3 per shot: 1 shot of 20. The Flagship carries it. |
 | Plasma Warhead | Builder | Torpedoes only. The weapon is Irradiating, and does half damage. |
-| Telemetry Round | Builder | The weapon has Telemetry. Feeds science. |
+| Telemetry Round | Builder | The weapon has Telemetry, so tactical can find systems to aim at without waiting for science. |
 | Disabling Shot | Builder | Uncommon. The weapon is Hacking, and its hits damage the system they land on, but not the hull. |
 | Exploit | Payoff | Uncommon. An aimed shot does 6 more damage for each negative effect on the system it hits. |
-| Cripple | Payoff | Uncommon. An aimed shot at a system with two or more negative effects hacks it. |
+| Cripple | Payoff | Uncommon. An aimed shot hacks the system for 4s for each negative effect on it. |
 
 ### Enemy weapons
 
@@ -270,7 +270,7 @@ Marked `enemyOnly`, so shops never sell them and the crew is never given them: t
 | Plasma Torpedo | 3 | Long range torpedo, Irradiating: 4 charge, 3 per shot: 1 shot of 30. |
 | Viral Torpedo | 3 | Long range torpedo, Hacking: 4 charge, 3 per shot: 1 shot of 20. |
 
-The Fighter carries a Plasma Torpedo in place of its Fusion Torpedo, the Heavy Cruiser a Tetryon Pulse and a Viral Torpedo, the Flagship a Disruptor Cannon and an Antiproton Beam, and Quiet Running's pickets a Graviton Lance alongside their cannon. Nothing carries the Resonance Cannon yet.
+The Fighter carries a Plasma Torpedo in place of its Fusion Torpedo, the Heavy Cruiser a Tetryon Pulse and a Viral Torpedo, the Flagship a Disruptor Cannon, an Antiproton Beam and a Logic Bomb, Drones a Scrambler, and Quiet Running's pickets a Graviton Lance alongside their cannon. Nothing carries the Resonance Cannon yet.
 
 ### Cut and moved
 
@@ -343,7 +343,7 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Firing Solution | Science | Analyst | Tactical gets an expendable accuracy card (above). |
 | Plotted Course | Science | Analyst | Helm gets an expendable, fast, high-evasion manoeuvre (aimed by helm, rather than flying automatically to the scanned ship's blind side). |
 | Attack Run | Helm | Dogfighting | While this manoeuvre lasts, tactical has 1 more power. |
-| Telemetry Round | Tactical | Saboteur | A weapon modifier: a hit reveals that system to science, with no scan card. |
+| Telemetry Round | Tactical | Saboteur | A weapon modifier: a hit identifies that system for science and tactical, with no scan card, and without taking science off what it's scanning. |
 | Paint Target | Tactical | Alpha Strike | Lock builds while helm holds steady, so helm's Gun Platform feeds tactical's Lock. |
 | All Hands | everyone | none | Planned. An expendable card dealt to each station. If all four are played within 5s, something big happens. Auto-destruct's Confirm cards show cards can be dealt across stations like this. |
 

@@ -76,13 +76,15 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
 
     /**
      * Add an effect to this system, or reset its duration if already present.
+     * It lasts for the duration given, in ms, or the effect's own if none is.
      */
-    addEffect(effectType: SystemEffectType, level: number = 1): boolean {
+    addEffect(effectType: SystemEffectType, level: number = 1, duration?: number): boolean {
         const startTime = this.systemState.getWorld().currentTime;
 
         const definition = getSystemEffectDefinition(effectType);
 
-        const cooldown = definition.duration ? new CooldownState(startTime, startTime + definition.duration) : null;
+        const lastsFor = duration ?? definition.duration;
+        const cooldown = lastsFor ? new CooldownState(startTime, startTime + lastsFor) : null;
 
         let effect = this.effects.find(e => e.type === effectType);
         if (effect) {

@@ -230,19 +230,25 @@ describe('Lock', () => {
 });
 
 describe('Alpha Strike', () => {
-    it('fires every weapon that can fire at the locked ship, with 5 more damage per level of Lock, using each up and spending the Lock', () => {
-        const { enemy, tactical, tile, play, load } = createFight(['laserCannon', 'laserArray']);
+    it('fires every shot each weapon has left at the locked ship, the first from each with 5 more damage per level of Lock, using each up and spending the Lock', () => {
+        const { state, enemy, tactical, tile, play, load } = createFight(['laserCannon', 'laserArray']);
         const cannon = load('laserCannon', 0);
         const laserArray = load('laserArray', 1);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
         play('acquireLock', enemy.id);
         play('acquireLock', enemy.id);
         play('acquireLock', enemy.id);
+        const later = vi.spyOn(state, 'setTimeout').mockReturnValue(null as never);
 
         expect(play('alphaStrike')).toBe(true);
 
+        // The first from each goes at once, and the rest one after another, just after.
         expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([15 + 15, 12 + 15]);
-        // The cannon had charge for more shots, but the volley empties it.
+        expect(later.mock.calls.map(([, delay]) => delay)).toEqual([200, 400, 600, 200]);
+        for (const [shoot] of later.mock.calls) {
+            shoot();
+        }
+        expect(damage.mock.calls.map(([hit]) => hit.amount).slice(2)).toEqual([15, 15, 15, 12]);
         expect(cannon.card).toBeNull();
         expect(cannon.charge).toBe(0);
         expect(laserArray.card).toBeNull();
@@ -250,6 +256,29 @@ describe('Alpha Strike', () => {
         expect(tactical.lockLevel).toBe(0);
         expect(tactical.lockTargetId).toBe('');
         expect(tile.hasEffect('lock')).toBe(false);
+    });
+
+    it('has every weapon fire with the Lock\'s accuracy, and gives one with Focus Fire that bonus instead of its own, not both', () => {
+        const { enemy, tactical, play, load } = createFight(['laserCannon', 'laserArray']);
+        const cannon = load('laserCannon', 0);
+        cannon.adjustParameter('damagePerLockSpent', 8);
+        const laserArray = load('laserArray', 1);
+        cannon.adjustParameter('accuracy', -50);
+        laserArray.adjustParameter('accuracy', -50);
+        const cannonShots = vi.spyOn(getCardDefinition('laserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
+        const arrayShots = vi.spyOn(getCardDefinition('laserArray') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
+        play('acquireLock', enemy.id);
+        play('acquireLock', enemy.id);
+
+        expect(play('alphaStrike')).toBe(true);
+
+        expect(cannonShots.mock.calls[0][3].damage).toBe(15 + 2 * 8);
+        expect(arrayShots.mock.calls[0][3].damage).toBe(12 + 2 * 5);
+        expect(cannonShots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
+        expect(arrayShots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
+        expect(tactical.lockLevel).toBe(0);
+        cannonShots.mockRestore();
+        arrayShots.mockRestore();
     });
 
     it('leaves alone a weapon that can\'t fire', () => {
@@ -305,23 +334,25 @@ describe('Power Cell', () => {
         expect(tactical.hand).not.toContain(cell);
     });
 
-    it('played on a weapon, charges it by 4, as its modifier', () => {
+    it('played on a weapon, charges it by 3, as its modifier', () => {
         const { play, load } = createFight(['siegeLance']);
         const slot = load('siegeLance', 0, 0);
 
         expect(play('powerCell', slot.id)).toBe(true);
 
-        expect(slot.charge).toBe(4);
+        expect(slot.charge).toBe(3);
         expect(slot.hasBeenFullyCharged).toBe(false);
         expect(slot.modifierCard).toBe('powerCell');
         expect(play('precisionFocus', slot.id)).toBe(false);
     });
 
-    it('played on a weapon, gives it no more than it can hold, and gets it ready to fire', () => {
-        const { play, load } = createFight(['fusionTorpedo']);
+    it('leaves a basic weapon a point short of ready', () => {
+        const { play, spend, load } = createFight(['fusionTorpedo']);
         const slot = load('fusionTorpedo', 0, 0);
+        play('powerCell', slot.id);
+        expect(slot.hasBeenFullyCharged).toBe(false);
 
-        expect(play('powerCell', slot.id)).toBe(true);
+        spend('capacitorBypass', slot.id);
 
         expect(slot.charge).toBe(4);
         expect(slot.hasBeenFullyCharged).toBe(true);

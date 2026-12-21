@@ -9,6 +9,7 @@ import { ShipSystem, isCrewSystem } from 'common-data/features/ships/types/ShipS
 import { weaponTraitTunings } from 'common-data/features/ships/utils/shieldStats';
 import { LeveledSystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { Damage } from 'common-data/features/space/types/Damage';
+import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { CrewSystemState } from 'src/state/systems/CrewSystemState';
 import { SystemState } from 'src/state/systems/SystemState';
 import type { Ship } from 'src/state/Ship';
@@ -88,17 +89,29 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
     irradiating: (targetSystem) => {
         addOrRenewEffect(targetSystem, 'irradiated', irradiationDamagePerTick);
     },
-    hacking: (targetSystem) => {
+    hacking: (targetSystem, damage) => {
+        const tile = getTile(targetSystem.getShip(), targetSystem.system);
+        if (!tile) {
+            return;
+        }
+
+        // Some hits hack for longer than others, and one never cuts short a longer hack that's already there.
+        const hackedUntil = tile.effects.find(effect => effect.type === 'hacked')?.progress?.endTime ?? 0;
+        const duration = Math.max(
+            getSystemEffectDefinition('hacked').duration ?? 0,
+            damage.hackDuration ?? 0,
+            hackedUntil - targetSystem.getWorld().currentTime
+        );
         // Only crew systems can be hacked: the effect refuses any other.
-        getTile(targetSystem.getShip(), targetSystem.system)?.addEffect('hacked');
+        tile.addEffect('hacked', 1, duration);
     },
     jolting: (targetSystem) => {
         // Wherever the hit landed, it's the ship's weapons that are put off their aim.
         getTile(targetSystem.getShip(), 'tactical')?.addEffect('jolted');
     },
     telemetry: (targetSystem, damage) => {
-        // The firing ship's science sees the system hit, as scanning it would. Only systems with a crew can be scanned,
-        // and science is left alone if it's scanning something already, as a hit shouldn't take its scan away from it.
+        // The firing ship's science sees the system hit, as scanning it would. Only systems with a crew can be scanned.
+        // If it's scanning something already, a hit shouldn't take its scan away from it, so it only learns which system it is, which lets tactical aim at it.
         const shooter = damage.sourceId ? targetSystem.getWorld().objects.get(damage.sourceId) : undefined;
         if (!shooter || !('scienceState' in shooter) || !isCrewSystem(targetSystem.system)) {
             return;
@@ -107,6 +120,8 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
         const science = (shooter as Ship).scienceState;
         if (!science.getScannedSystemTarget()) {
             science.subscribeToSystem(targetSystem.getShip(), targetSystem.system);
+        } else {
+            science.identifySystem(targetSystem.getShip(), targetSystem.system);
         }
     },
     scrambling: (targetSystem) => {

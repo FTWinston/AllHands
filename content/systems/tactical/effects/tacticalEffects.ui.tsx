@@ -1,6 +1,6 @@
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
-import { effects as sharedEffects } from './tacticalEffects.shared';
+import { effects as sharedEffects, steadyAimAccuracy, steadyAimDuration } from './tacticalEffects.shared';
 
 export const effects = defineUiEffects(sharedEffects, {
     flareBurning: {
@@ -15,12 +15,17 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     calledShot: {
         name: 'Called Shot',
-        description: <>Every crew system of the locked ship can be aimed at, until the next shot at it.</>,
+        description: <>Every crew system of the locked ship can be aimed at, from any side of it, until the next shot at it.</>,
         image: ExampleIcon,
     },
     paintingTarget: {
         name: 'Painting Target',
         description: <>Lock on the painted ship goes up a level every few seconds that helm holds steady.</>,
+        image: ExampleIcon,
+    },
+    steadyAim: {
+        name: 'Steady Aim',
+        description: <>{`Each level makes every weapon ${steadyAimAccuracy}% more accurate. Every shot adds a level, and keeps this going. It ends after ${steadyAimDuration / 1000} seconds without one.`}</>,
         image: ExampleIcon,
     },
     lock: {

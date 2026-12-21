@@ -126,6 +126,8 @@ describe('AI ship integration', () => {
         const before = totalHealth(player);
         const startPositions = enemies.map(enemy => enemy.getPosition(state.currentTime));
         const ticksUnderWay = new Map(enemies.map(enemy => [enemy, 0]));
+        // The furthest each gets from where it started, as weaving about can take it back there.
+        const furthest = enemies.map(() => 0);
         for (let t = 0; t < 60_000; t += TICK) {
             for (const enemy of enemies) {
                 if (enemy.helmState.activeManeuver !== null) {
@@ -133,11 +135,14 @@ describe('AI ship integration', () => {
                 }
             }
             tick(state);
+            enemies.forEach((enemy, index) => {
+                const { x, y } = enemy.getPosition(state.currentTime);
+                furthest[index] = Math.max(furthest[index], Math.hypot(x - startPositions[index].x, y - startPositions[index].y));
+            });
         }
 
         enemies.forEach((enemy, index) => {
-            const end = enemy.getPosition(state.currentTime);
-            expect(Math.hypot(end.x - startPositions[index].x, end.y - startPositions[index].y)).toBeGreaterThan(3);
+            expect(furthest[index]).toBeGreaterThan(3);
             // Under way for most of the fight, rather than sitting still.
             expect(ticksUnderWay.get(enemy)! * TICK).toBeGreaterThan(30_000);
         });

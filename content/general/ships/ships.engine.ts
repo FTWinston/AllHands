@@ -60,7 +60,8 @@ export const designs = defineDesigns({
         ], 0),
         reactor: system(reactorCards(3, 'reactorPowerTactical', 'reactorPowerHull'), 0),
         // A Disruptor Cannon stops the system it hits drawing, and an Antiproton Beam leaves it taking more damage, for its torpedo to finish.
-        tactical: { ...system(['fusionTorpedo', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'lowYield', 'fullSpread']), numSlots: 3 },
+        // A Logic Bomb leaves trouble in a system's cards for later.
+        tactical: { ...system(['fusionTorpedo', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'logicBomb', 'fullSpread']), numSlots: 3 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower', 'distributePower']),
         fleeThreshold: 0,
     },
@@ -72,7 +73,8 @@ export const designs = defineDesigns({
         hull: system(['hullShieldEmitter', 'hullBare', 'hullBare'], 0),
         reactor: system(reactorCards(2, 'reactorPowerTactical', 'reactorPowerHelm'), 0),
         helm: system(['zigZag', 'strafe', 'zigZag', 'slowAndSteady']),
-        tactical: { ...system(['lowYield', 'lowYield', 'fusionTorpedo']), numSlots: 1 },
+        // More of a nuisance than a threat: a Scrambler does little damage, but shuffles the deck of the system it hits.
+        tactical: { ...system(['scrambler', 'lowYield', 'fusionTorpedo']), numSlots: 1 },
         fleeThreshold: 0,
     },
 });

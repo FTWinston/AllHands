@@ -5,6 +5,7 @@ import { FiringState } from 'common-data/features/space/types/FiringState';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
+import { isFacingSubTarget } from 'common-data/features/space/utils/isFacingSubTarget';
 import { getCardEvaluator } from 'engine/ai/evaluators';
 import { getCardSynergy } from 'engine/cards/cardSynergies';
 import { AiShip } from 'engine/state/AiShip';
@@ -12,7 +13,7 @@ import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
-import { holdFireDuration, holdFireLockGain, calledShotDuration } from './effects/tacticalEffects.shared';
+import { holdFireDuration, holdFireLockGain, calledShotDuration, steadyAimDuration } from './effects/tacticalEffects.shared';
 
 const rooms = setupGameRoom();
 
@@ -210,32 +211,48 @@ describe('Hold Fire', () => {
 });
 
 describe('Called Shot', () => {
-    it('is uncommon, costs 2 and 3 Lock, and has no AI evaluator', () => {
-        expect(cardDefinitions.calledShot).toMatchObject({ targetType: 'no-target', rarity: 'uncommon', system: 'tactical', parameters: { cost: 2, lockCost: 3, duration: 10 } });
+    it('is uncommon, costs 2 and 1 Lock, and has no AI evaluator', () => {
+        expect(cardDefinitions.calledShot).toMatchObject({ targetType: 'no-target', rarity: 'uncommon', system: 'tactical', parameters: { cost: 2, lockCost: 1, duration: 10 } });
         // It opens up a ship's systems for Saboteur's aimed shots to hit.
         expect(getCardSynergy('calledShot')).toEqual({ provides: ['sabotage'], wants: ['lock'] });
     });
 
-    it('is refused without 3 Lock', () => {
-        const { enemy, tactical, play } = createFight();
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+    it('is refused without Lock', () => {
+        const { play } = createFight();
 
         expect(play('calledShot')).toBe(false);
-        expect(tactical.lockLevel).toBe(2);
     });
 
-    it('spends 3 Lock, and makes every crew system of the locked ship something to aim at', () => {
+    it('spends a level of Lock, and makes every crew system of the locked ship something to aim at', () => {
         const { enemy, tactical, play } = createFight();
-        for (let i = 0; i < 4; i++) {
-            play('acquireLock', enemy.id);
-        }
+        play('acquireLock', enemy.id);
+        play('acquireLock', enemy.id);
 
         expect(tactical.subTargetsByTarget.get(enemy.id)).toBeUndefined();
         expect(play('calledShot')).toBe(true);
 
         expect(tactical.lockLevel).toBe(1);
         expect(tactical.subTargetsByTarget.get(enemy.id)!.subTargets.map(subTarget => subTarget.system).sort()).toEqual([...crewRoleNames].sort());
+    });
+
+    it('lets systems on the far side of the ship be hit, even ones science had identified, until it\'s used', () => {
+        const { enemy, tactical, play, load, fire } = createFight();
+        tactical.setSystemSubTargets(enemy.id, [...crewRoleNames]);
+        load('laserCannon', 0);
+        const solution = getFiringSolution(tactical.getShip().motion, enemy.motion, tactical.getWorld().currentTime);
+        const hidden = () => tactical.subTargetsByTarget.get(enemy.id)!.subTargets.filter(subTarget => !isFacingSubTarget(solution!.targetAspect, subTarget)).map(subTarget => subTarget.system);
+
+        const [farSystem] = hidden();
+        expect(farSystem).toBeDefined();
+        expect(fire(0, farSystem)).toBe(false);
+
+        play('acquireLock', enemy.id);
+        play('calledShot');
+        expect(hidden()).toEqual([]);
+        expect(fire(0, farSystem)).toBe(true);
+
+        expect(hidden()).toEqual([farSystem]);
+        expect(fire(0, farSystem)).toBe(false);
     });
 
     it('is used up by the next shot at the ship, which can be aimed at any system', () => {
@@ -282,40 +299,82 @@ describe('Called Shot', () => {
 
 describe('Steady Fire', () => {
     it('is an uncommon modifier that wants weapon charge', () => {
-        expect(cardDefinitions.steadyFire).toMatchObject({ targetType: 'weapon', rarity: 'uncommon', system: 'tactical', parameters: { cost: 2, accuracyPerShot: 5, maxStackedAccuracy: 20 } });
+        expect(cardDefinitions.steadyFire).toMatchObject({ targetType: 'weapon', rarity: 'uncommon', system: 'tactical', parameters: { cost: 2, accuracyPerShot: 5, maxAccuracy: 20, duration: 20 } });
         expect(getCardSynergy('steadyFire')).toEqual({ provides: [], wants: ['weaponCharge'] });
         expect(getCardEvaluator('steadyFire')).toBeDefined();
     });
 
-    it('makes each shot 5% more accurate than the last, up to 20%, for as long as the weapon stays', () => {
-        const { enemy, load, fire } = createFight();
-        const slot = load('laserCannon', 0, 'steadyFire');
-        // Plenty of shots, of the same charge each.
-        slot.adjustParameter('totalCharge', 20);
-        slot.adjustParameter('shots', 10);
-        slot.addCharge(20, 0);
-        // The enemy would be destroyed by the shots, so they're stopped from landing.
-        vi.spyOn(enemy, 'damage').mockReturnValue(0);
-        const accuracy = slot.getParameter('accuracy');
-        // Steady Fire adds nothing until the weapon fires.
-        expect(accuracy).toBe(0);
+    /** Loads a weapon in each slot, the first with Steady Fire on it, with plenty of shots each. The enemy would be destroyed by them, so they're stopped from landing. */
+    const createSteadyFight = () => {
+        const fight = createFight();
+        vi.spyOn(fight.enemy, 'damage').mockReturnValue(0);
+        const steady = fight.load('laserCannon', 0, 'steadyFire');
+        const other = fight.load('laserCannon', 1);
+        for (const slot of [steady, other]) {
+            slot.adjustParameter('totalCharge', 20);
+            slot.receiveCharge(20, 0);
+        }
+        return { ...fight, steady, other };
+    };
 
-        const seen: number[] = [];
+    it('makes each shot 5% more accurate than the last, up to 20%, for every weapon', () => {
+        const { steady, other, fire } = createSteadyFight();
+        // Steady Fire adds nothing until the weapon fires.
+        expect(steady.getParameter('accuracy')).toBe(0);
+
+        const seen: number[][] = [];
         for (let i = 0; i < 6; i++) {
             expect(fire(0)).toBe(true);
-            seen.push(slot.getParameter('accuracy') - accuracy);
+            seen.push([steady.getParameter('accuracy'), other.getParameter('accuracy')]);
         }
 
-        expect(seen).toEqual([5, 10, 15, 20, 20, 20]);
+        expect(seen).toEqual([[5, 5], [10, 10], [15, 15], [20, 20], [20, 20], [20, 20]]);
     });
 
-    it('is lost when the weapon is', () => {
-        const { tactical, load } = createFight();
-        const slot = load('laserCannon', 0, 'steadyFire');
-        tactical.ejectWeapon(slot.id);
+    it('is only started by the weapon it\'s on, but then shots from any weapon add to it', () => {
+        const { steady, other, fire } = createSteadyFight();
+        fire(1);
+        expect(other.getParameter('accuracy')).toBe(0);
 
-        expect(slot.getParameter('accuracyPerShot')).toBe(0);
-        expect(slot.getParameter('steadyAccuracy')).toBe(0);
+        fire(0);
+        fire(1);
+        expect(steady.getParameter('accuracy')).toBe(10);
+    });
+
+    it('goes on for weapons loaded later, until 20s pass without a shot', () => {
+        const { tactical, steady, other, load, fire, wait } = createSteadyFight();
+        fire(0);
+        tactical.ejectWeapon(steady.id);
+        expect(steady.getParameter('accuracy')).toBe(0);
+        const next = load('laserCannon', 0);
+        expect(next.getParameter('accuracy')).toBe(5);
+
+        wait(steadyAimDuration - 1);
+        fire(1);
+        wait(steadyAimDuration - 1);
+        expect(next.getParameter('accuracy')).toBe(10);
+
+        wait(1);
+        expect(next.getParameter('accuracy')).toBe(0);
+        expect(other.getParameter('accuracy')).toBe(0);
+        fire(1);
+        expect(next.getParameter('accuracy')).toBe(0);
+    });
+});
+
+describe('Cripple', () => {
+    it('hacks a system for longer the more negative effects there were on it', () => {
+        const { state, enemy, tactical, load, fire } = createFight();
+        tactical.setSystemSubTargets(enemy.id, ['science']);
+        const science = enemy.engineerState.systems.find(tile => tile.system === 'science')!;
+        science.addEffect('feedback');
+        science.addEffect('chronitonSaturation');
+        load('laserCannon', 0, 'cripple');
+
+        expect(fire(0, 'science')).toBe(true);
+
+        const hacked = science.effects.find(effect => effect.type === 'hacked');
+        expect(hacked?.progress?.endTime).toBe(state.currentTime + 8000);
     });
 });
 
@@ -366,7 +425,7 @@ describe('Disabling Shot', () => {
     });
 });
 
-describe('Tracer Round', () => {
+describe('Telemetry Round', () => {
     it('costs 1, and has no tags or AI evaluator', () => {
         expect(cardDefinitions.telemetryRound).toMatchObject({ targetType: 'weapon', system: 'tactical', parameters: { cost: 1 } });
         expect(cardDefinitions.telemetryRound).not.toHaveProperty('rarity');
@@ -393,14 +452,36 @@ describe('Tracer Round', () => {
         expect(enemy).toBeDefined();
     });
 
-    it('leaves science alone if it\'s scanning something already', () => {
-        const { ship, enemy, tactical, load, fire } = createFight();
-        tactical.setSystemSubTargets(enemy.id, ['helm']);
+    it('identifies the system for tactical to aim at, but leaves science\'s scan alone, if it\'s scanning something already', () => {
+        const { ship, enemy, tactical, load } = createFight();
         ship.scienceState.subscribeToSystem(enemy, 'engineer');
         load('laserCannon', 0, 'telemetryRound');
+        const { insight } = ship.scienceState;
+        const systems = () => tactical.subTargetsByTarget.get(enemy.id)!.subTargets.map(subTarget => subTarget.system);
+        expect(systems()).toEqual(['engineer']);
 
-        fire(0, 'helm');
+        enemy.damage({ amount: 1, traits: ['telemetry'], targetSystem: 'helm', sourceId: ship.id });
 
         expect(ship.scienceState.getScannedSystemTarget()).toEqual({ ship: enemy, system: 'engineer' });
+        expect(systems().sort()).toEqual(['engineer', 'helm']);
+        expect(ship.scienceState.insight).toBe(insight + 1);
+
+        // Hitting it again teaches science nothing new.
+        enemy.damage({ amount: 1, traits: ['telemetry'], targetSystem: 'helm', sourceId: ship.id });
+        expect(ship.scienceState.insight).toBe(insight + 1);
+    });
+
+    it('doesn\'t mix up the systems of the ship being scanned with those of another that\'s hit', () => {
+        const { state, ship, enemy, tactical } = createFight();
+        const other = new AiShip(state, { ...shipSetup('player', 5, 1), goal: { type: 'search-and-destroy' }, skill: 1 });
+        state.add(other);
+        ship.updateKnownObjects(0);
+        ship.scienceState.subscribeToSystem(enemy, 'engineer');
+        const order = [...ship.scienceState.scannedSystemOrder];
+
+        other.damage({ amount: 1, traits: ['telemetry'], targetSystem: 'helm', sourceId: ship.id });
+
+        expect([...ship.scienceState.scannedSystemOrder]).toEqual(order);
+        expect(tactical.subTargetsByTarget.get(other.id)!.subTargets.map(subTarget => subTarget.system)).toEqual(['helm']);
     });
 });

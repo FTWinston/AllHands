@@ -56,7 +56,19 @@ export function weaponLoadEvaluator(cardType: WeaponSlotTargetedCardType, scoreO
     };
 }
 
+/** Above charging a weapon in range (see `chargeScore`), as a weapon only takes a modifier before it's charged. */
+const MODIFIER_SCORE = 60;
+
 export function weaponModifierEvaluator(cardType: WeaponTargetedCardType, primeBias = 0): CardEvaluator {
+    return modifierEvaluator(cardType, () => MODIFIER_SCORE + primeBias);
+}
+
+/** For a modifier that readies its weapon by itself: like charging, that's wasted far from the target, as the charge would decay before the weapon could be fired. */
+export function chargingModifierEvaluator(cardType: WeaponTargetedCardType): CardEvaluator {
+    return modifierEvaluator(cardType, (slot, ctx) => chargeScore(slot, ctx) + 5);
+}
+
+function modifierEvaluator(cardType: WeaponTargetedCardType, getScore: (slot: WeaponSlotState, ctx: EvaluationContext) => number): CardEvaluator {
     // Some modifiers only go on one kind of weapon (e.g. High Yield on a torpedo).
     const { requiredWeaponTrait } = cardDefinitions[cardType] as WeaponTargetCardDefinition;
 
@@ -71,8 +83,7 @@ export function weaponModifierEvaluator(cardType: WeaponTargetedCardType, primeB
                 continue;
             }
             const action = { kind: 'playCard' as const, cardId: card.id, cardType: cardType as CardType, targetType: 'weapon' as const, targetId: slot.id };
-            // Above charging a weapon in range (see `chargeScore`), as a weapon only takes a modifier before it's charged.
-            out.push({ score: 60 + primeBias, cost, action });
+            out.push({ score: getScore(slot, ctx), cost, action });
         }
         return out;
     };

@@ -19,6 +19,15 @@ export const paintTargetDuration = 12000;
 /** How often Paint Target gains a level of Lock on the painted ship, while helm is holding steady. */
 export const paintTargetInterval = 3000;
 
+/** The percentage points of accuracy that each level of steady aim gives every weapon (see the Steady Fire card). */
+export const steadyAimAccuracy = 5;
+
+/** The most levels of steady aim there can be. */
+export const steadyAimMaxLevel = 4;
+
+/** How long steady aim lasts after the last shot. */
+export const steadyAimDuration = 20000;
+
 export const effects = defineEffects({
     /** On a ship's tactical system: a flare it launched is burning. It does nothing itself: an encounter decides what that's worth. */
     flareBurning: {
@@ -32,7 +41,7 @@ export const effects = defineEffects({
         usesLevels: false,
         duration: holdFireDuration,
     },
-    /** On a ship's tactical system: every crew system of the locked ship can be aimed at, until the next shot at it (see the Called Shot card). */
+    /** On a ship's tactical system: every crew system of the locked ship can be aimed at, from any side of it, until the next shot at it (see the Called Shot card). */
     calledShot: {
         category: SystemEffectCategory.Positive,
         usesLevels: false,
@@ -47,6 +56,16 @@ export const effects = defineEffects({
         usesLevels: false,
         duration: paintTargetDuration,
         tickInterval: paintTargetInterval,
+    },
+    /**
+     * On a ship's tactical system: its weapons are getting steadier as they fire (see the Steady Fire card). Each level makes every weapon more accurate.
+     * Every shot, from any weapon, adds a level and starts its time over.
+     */
+    steadyAim: {
+        category: SystemEffectCategory.Positive,
+        usesLevels: true,
+        maxLevel: steadyAimMaxLevel,
+        duration: steadyAimDuration,
     },
     /** On a ship's tactical system: Lock held against one other ship (see `TacticalState.lockTargetId`). Each level makes every shot at that ship more accurate. */
     lock: {

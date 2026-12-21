@@ -8,7 +8,7 @@
  * - hacking: the crew system hit can't play cards for a while.
  * - phasing: partly bypasses shields.
  * - jolting: the ship hit is less accurate for a short while.
- * - telemetry: the system hit is shown to the firing ship's science, as a scan would.
+ * - telemetry: the firing ship's science identifies the system hit, and scans it if it's scanning nothing else.
  * - scrambling: the system hit has its deck shuffled.
  * - corrupting: the next cards the system hit would draw become unstable, so they shuffle back into its deck once played.
  * - glitching: puts a Glitch card in the hand of the crew system hit, which damages it when played.

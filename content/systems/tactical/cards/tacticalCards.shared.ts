@@ -1,5 +1,5 @@
 import { defineCards } from 'common-data/content/SharedContent';
-import { calledShotDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval } from 'content/systems/tactical/effects/tacticalEffects.shared';
+import { calledShotDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval, steadyAimAccuracy, steadyAimDuration, steadyAimMaxLevel } from 'content/systems/tactical/effects/tacticalEffects.shared';
 
 /** How long a flare burns, once the Flare card is played. */
 export const flareDuration = 8000;
@@ -35,12 +35,14 @@ export const cards = defineCards({
         parameters: { cost: 3, totalCharge: 4, chargePerShot: 3, maxRange: 20, firingArc: 0.5, damage: 40 },
     },
 
-    // Basic modifiers: stat changes that suit any style. High Yield and Proximity Fuse are only for torpedoes, and Dynamic Lensing only for energy weapons: on any other weapon, they can only be spent as charge.
+    // Basic modifiers: stat changes that suit any style. What makes a weapon stronger or weaker overall is a percentage, on these and any other modifier, so it means the same to every weapon.
+    // What's added per hit for something else, such as Focus Fire's damage for each level of Lock, is a fixed amount, which favours weapons with lots of light shots.
+    // High Yield and Proximity Fuse are only for torpedoes, and Dynamic Lensing only for energy weapons: on any other weapon, they can only be spent as charge.
     highYield: {
         targetType: 'weapon',
         system: 'tactical',
         requiredWeaponTrait: 'torpedoWeapon',
-        parameters: { cost: 3, damageIncrease: 12, chargePerShotIncrease: 1, loadIncrease: 2 },
+        parameters: { cost: 2, damageIncreasePercent: 30 },
     },
     precisionFocus: {
         targetType: 'weapon',
@@ -71,7 +73,8 @@ export const cards = defineCards({
     efficiency: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 2, chargePerShotReduction: 1 },
+        // More shots, but each is this much weaker (in percent).
+        parameters: { cost: 2, chargePerShotReduction: 1, damageReductionPercent: 25 },
     },
     // Two ways to get a shot off sooner: Capacitor Bypass for energy weapons, and Low Yield for torpedoes.
     capacitorBypass: {
@@ -85,14 +88,14 @@ export const cards = defineCards({
         targetType: 'weapon',
         system: 'tactical',
         requiredWeaponTrait: 'torpedoWeapon',
-        // One quick shot, which loads with this much (in percent) of the charge one of the weapon's shots usually takes, rounded up.
-        parameters: { cost: 1, damageReduction: 6, loadMultiplier: 50 },
+        // One shot, which takes this much charge, and gets it at once. It does this much less damage (in percent).
+        parameters: { cost: 1, totalCharge: 1, damageReductionPercent: 25 },
     },
     // As a modifier, a weapon gains much more charge than the card costs. On a meter, it's only worth its cost, like any other.
     powerCell: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 1, chargeGain: 4 },
+        parameters: { cost: 1, chargeGain: 3 },
     },
     // The weapon charges itself, slowly: more charge in all than Power Cell, for a big weapon, but it takes a while.
     autocharge: {
@@ -112,7 +115,8 @@ export const cards = defineCards({
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
-        parameters: { cost: 2, accuracyPerShot: 5, maxStackedAccuracy: 20 },
+        // Its shots steady the aim of every weapon (see the `steadyAim` effect).
+        parameters: { cost: 2, accuracyPerShot: steadyAimAccuracy, maxAccuracy: steadyAimAccuracy * steadyAimMaxLevel, duration: steadyAimDuration / 1000 },
     },
     ionicSurge: {
         targetType: 'weapon',
@@ -163,7 +167,7 @@ export const cards = defineCards({
         targetType: 'no-target',
         rarity: 'uncommon',
         system: 'tactical',
-        parameters: { cost: 2, lockCost: 3, duration: calledShotDuration / 1000 },
+        parameters: { cost: 2, lockCost: 1, duration: calledShotDuration / 1000 },
     },
     focusFire: {
         targetType: 'weapon',
@@ -176,6 +180,7 @@ export const cards = defineCards({
         targetType: 'no-target',
         rarity: 'rare',
         system: 'tactical',
+        // The first shot from each weapon does this much more damage per level of Lock.
         parameters: { cost: 3, damagePerLock: 5 },
     },
     fullSpread: {
@@ -183,7 +188,7 @@ export const cards = defineCards({
         rarity: 'uncommon',
         system: 'tactical',
         // One volley of 1 + extraShots shots, which loads with this much (in percent) of one of the weapon's shots.
-        parameters: { cost: 4, damageReduction: 4, accuracyReduction: 15, extraShots: 2, loadMultiplier: 250 },
+        parameters: { cost: 4, damageReductionPercent: 10, accuracyReduction: 15, extraShots: 2, loadMultiplier: 250 },
     },
     phaseShift: {
         targetType: 'weapon',
@@ -279,8 +284,8 @@ export const cards = defineCards({
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
-        // An aimed hit on a system with at least this many negative effects on it hacks it.
-        parameters: { cost: 2, negativeEffectsToHack: 2 },
+        // An aimed hit hacks the system for this long for each negative effect on it.
+        parameters: { cost: 2, hackSecondsPerNegativeEffect: 4 },
     },
 
     // Enemy weapons: each leaves a particular effect on the system it hits. Only enemy ships carry them, so shops never offer them.

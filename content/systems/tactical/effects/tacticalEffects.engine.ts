@@ -1,7 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { defineEngineEffects } from 'engine/content/EngineContent';
-import { effects as sharedEffects, holdFireLockGain } from './tacticalEffects.shared';
+import { effects as sharedEffects, holdFireLockGain, steadyAimAccuracy } from './tacticalEffects.shared';
 import type { EffectRemoval } from 'engine/effects/EngineSystemEffectDefinition';
 import type { CardState } from 'engine/state/CardState';
 import type { Ship } from 'engine/state/Ship';
@@ -211,6 +211,19 @@ export const effects = defineEngineEffects(sharedEffects, {
     calledShot: {
         apply: system => system.system === 'tactical',
         remove: system => system.systemState.getShip().tacticalState.calledShotEnded(),
+    },
+    // The tactical system gives its weapons the accuracy, and to any loaded while this lasts.
+    steadyAim: {
+        apply: (system, level) => {
+            if (system.system !== 'tactical') {
+                return false;
+            }
+
+            system.systemState.getShip().tacticalState.steadyAimChanged(level * steadyAimAccuracy);
+            return true;
+        },
+        remove: system => system.systemState.getShip().tacticalState.steadyAimChanged(0),
+        onLevelChanged: (system, newLevel) => system.systemState.getShip().tacticalState.steadyAimChanged(newLevel * steadyAimAccuracy),
     },
     paintingTarget: {
         apply: system => system.system === 'tactical',
