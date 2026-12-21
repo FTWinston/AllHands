@@ -586,7 +586,7 @@ describe('Cross-reference', () => {
 });
 
 describe('Firing Solution', () => {
-    /** The world, with a phaser cannon in the scanner's tactical, a point short of fully charged, which is made less accurate so that the bonus shows. */
+    /** The world, with a laser cannon in the scanner's tactical, a point short of fully charged, which is made less accurate so that the bonus shows. */
     function createGunnery() {
         const world = createWorld();
         const { state, scanner, target } = world;
@@ -594,14 +594,14 @@ describe('Firing Solution', () => {
         (tactical as { powerLevel: number }).powerLevel = 5;
 
         const slot = tactical.slots[0];
-        const weapon = new CardState(scanner.getCardId(), 'phaserCannon');
+        const weapon = new CardState(scanner.getCardId(), 'laserCannon');
         tactical.addCardToHand(weapon);
-        tactical.playCard(weapon.id, 'phaserCannon', 'weapon-slot', slot.id);
+        tactical.playCard(weapon.id, 'laserCannon', 'weapon-slot', slot.id);
         slot.addCharge(slot.getParameter('totalCharge') - 1, state.currentTime);
         slot.adjustParameter('accuracy', -50);
 
-        const fire = vi.spyOn(getCardDefinition('phaserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
-        const shoot = () => tactical.playWeapon(slot, 'phaserCannon', target.id) !== null;
+        const fire = vi.spyOn(getCardDefinition('laserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
+        const shoot = () => tactical.playWeapon(slot, 'laserCannon', target.id) !== null;
         const shotCards = () => tactical.hand.filter(card => card.type === 'firingSolutionShot');
         /** Plays the card that tactical was given on a weapon, and says whether it was played. */
         const playShot = () => tactical.playCard(shotCards()[0].id, 'firingSolutionShot', 'weapon', slot.id) !== null;
@@ -639,7 +639,7 @@ describe('Firing Solution', () => {
         const { scanner, science, tactical, play, shotCards } = createGunnery();
         science.gainInsight(2);
         while (tactical.hand.length < tactical.maxHandSize) {
-            tactical.addCardToHand(new CardState(scanner.getCardId(), 'phaserCannon'));
+            tactical.addCardToHand(new CardState(scanner.getCardId(), 'laserCannon'));
         }
 
         expect(play('firingSolution')).toBe(true);

@@ -170,9 +170,9 @@ export const cards = defineEngineCards(sharedCards, {
     },
 
     // Basic weapons.
-    phaserStrip: weapon('phaserStrip'),
-    phaserCannon: weapon('phaserCannon'),
-    photonTorpedo: weapon('photonTorpedo', projectileFlightTime),
+    laserArray: weapon('laserArray'),
+    laserCannon: weapon('laserCannon'),
+    fusionTorpedo: weapon('fusionTorpedo', projectileFlightTime),
 
     // Basic modifiers.
     highYield: {

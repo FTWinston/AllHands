@@ -84,15 +84,15 @@ export const WithWeaponArcs: Story = {
                 ],
                 tacticalState: {
                     slots: [
-                        { card: { id: 1, type: 'phaserCannon' } },
-                        { card: { id: 2, type: 'photonTorpedo' } },
+                        { card: { id: 1, type: 'laserCannon' } },
+                        { card: { id: 2, type: 'fusionTorpedo' } },
                     ],
                 },
                 scienceState: {
                     scannedTactical: {
                         targetId: 'enemy',
                         weaponSlots: [
-                            { card: { id: 3, type: 'phaserStrip' } },
+                            { card: { id: 3, type: 'laserArray' } },
                         ],
                     },
                 },
@@ -141,13 +141,13 @@ type Shot = [weapon: string, source: string, target: string, damage: number | 'm
 
 /** One of everything that can happen, in a loop. */
 const combatScript: Shot[] = [
-    ['phaserCannon', 'player', 'raider', 0],
-    ['phaserStrip', 'raider', 'player', 0],
-    ['photonTorpedo', 'player', 'cruiser', 0],
+    ['laserCannon', 'player', 'raider', 0],
+    ['laserArray', 'raider', 'player', 0],
+    ['fusionTorpedo', 'player', 'cruiser', 0],
     ['quantumTorpedo', 'cruiser', 'player', 6],
-    ['phaserStrip', 'player', 'fighter', 'miss'],
+    ['laserArray', 'player', 'fighter', 'miss'],
     ['photonicCannon', 'player', 'raider', 5],
-    ['photonTorpedo', 'player', 'raider', 'miss'],
+    ['fusionTorpedo', 'player', 'raider', 'miss'],
     ['deflectorPhasedPolaronBeam', 'player', 'cruiser', 'none'],
     ['deflectorCoherentTetryonPulse', 'player', 'raider', 'none'],
     ['deflectorInvertedAntiprotonBurst', 'player', 'fighter', 'none'],

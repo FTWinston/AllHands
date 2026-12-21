@@ -18,10 +18,10 @@ export type WeaponVisual = {
 };
 
 const weaponVisuals: Record<string, WeaponVisual> = {
-    phaserCannon: { kind: 'beam', label: 'Phaser cannon', color: '#ff4400', thickness: 0.15, brightness: 1.5, duration: 600 },
-    phaserStrip: { kind: 'beam', label: 'Phaser strip', color: '#ff8800', thickness: 0.1, brightness: 1.2, duration: 800 },
+    laserCannon: { kind: 'beam', label: 'Laser cannon', color: '#ff4400', thickness: 0.15, brightness: 1.5, duration: 600 },
+    laserArray: { kind: 'beam', label: 'Laser array', color: '#ff8800', thickness: 0.1, brightness: 1.2, duration: 800 },
     photonicCannon: { kind: 'beam', label: 'Photonic cannon', color: '#ffcc00', thickness: 0.25, brightness: 2, duration: 1000 },
-    photonTorpedo: { kind: 'projectile', label: 'Photon torpedo', color: '#ffd000', thickness: 0.2, brightness: 2, duration: projectileFlightTime },
+    fusionTorpedo: { kind: 'projectile', label: 'Fusion torpedo', color: '#ffd000', thickness: 0.2, brightness: 2, duration: projectileFlightTime },
     quantumTorpedo: { kind: 'projectile', label: 'Quantum torpedo', color: '#89caff', thickness: 0.2, brightness: 2, duration: projectileFlightTime },
 };
 
@@ -63,5 +63,5 @@ export function getWeaponVisual(weapon: string): WeaponVisual {
         };
     }
 
-    return weaponVisuals[weapon] ?? weaponVisuals.phaserStrip;
+    return weaponVisuals[weapon] ?? weaponVisuals.laserArray;
 }

@@ -48,7 +48,7 @@ describe('canBuildSignal', () => {
     });
 
     it('ignores cards that aren\'t scans', () => {
-        expect(canBuildSignal({ modifier: 'Modulated', substance: 'Tetryon', delivery: 'Field' }, ['phaserCannon', 'passiveScan'])).toBe(false);
+        expect(canBuildSignal({ modifier: 'Modulated', substance: 'Tetryon', delivery: 'Field' }, ['laserCannon', 'passiveScan'])).toBe(false);
     });
 });
 

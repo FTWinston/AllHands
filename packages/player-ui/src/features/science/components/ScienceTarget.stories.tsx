@@ -171,7 +171,7 @@ export const Tactical_OneWeapon: Story = {
             power: 3,
             hand: null,
             weaponSlots: [
-                { id: 'slot-1', card: { id: 3, type: 'phaserStrip' }, charge: 2, modifierCard: null },
+                { id: 'slot-1', card: { id: 3, type: 'laserArray' }, charge: 2, modifierCard: null },
                 { id: 'slot-2', card: null, charge: 0, modifierCard: null },
             ],
         },
@@ -186,8 +186,8 @@ export const Tactical_TwoWeapons: Story = {
             power: 3,
             hand: null,
             weaponSlots: [
-                { id: 'slot-1', card: { id: 3, type: 'phaserStrip' }, charge: 2, modifierCard: 'overcharge' },
-                { id: 'slot-2', card: { id: 4, type: 'photonTorpedo' }, charge: 1, modifierCard: null },
+                { id: 'slot-1', card: { id: 3, type: 'laserArray' }, charge: 2, modifierCard: 'overcharge' },
+                { id: 'slot-2', card: { id: 4, type: 'fusionTorpedo' }, charge: 1, modifierCard: null },
             ],
         },
     },
@@ -296,8 +296,8 @@ export const Tactical_HandAndVulnerability: Story = {
         scannedTactical: {
             ...Tactical_TwoWeapons.args!.scannedTactical!,
             hand: [
-                { id: 61, type: 'photonTorpedo' },
-                { id: 62, type: 'phaserStrip', extraTraits: { damaged: ExtraTraitType.Normal } },
+                { id: 61, type: 'fusionTorpedo' },
+                { id: 62, type: 'laserArray', extraTraits: { damaged: ExtraTraitType.Normal } },
                 { id: 63, type: 'overcharge' },
                 { id: 64, type: 'fullSpread' },
                 { id: 65, type: 'lowYield' },

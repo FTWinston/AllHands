@@ -21,10 +21,10 @@ const meta: Meta<typeof Component> = {
         system: 'tactical',
         isOpen: true,
         setOpen: fn(),
-        hand: createCards(['phaserStrip', 'lowYield'], 1),
+        hand: createCards(['laserArray', 'lowYield'], 1),
         deck: [
-            { id: 3, type: 'photonTorpedo', extraTraits: { stabilised: ExtraTraitType.Normal } },
-            ...createCards(['phaserCannon'], 4),
+            { id: 3, type: 'fusionTorpedo', extraTraits: { stabilised: ExtraTraitType.Normal } },
+            ...createCards(['laserCannon'], 4),
             { id: 5, type: 'highYield', extraTraits: { damaged: ExtraTraitType.Normal } },
             ...createCards(['fullSpread', 'overcharge'], 6),
             { id: 8, type: 'capacitorBypass', extraTraits: { critical: ExtraTraitType.Normal } },

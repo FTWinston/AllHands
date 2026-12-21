@@ -2,7 +2,7 @@ import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { describe, expect, it } from 'vitest';
 import { addShotResult, describeShotResult, getShotOutcome, maxShotResults, ShotResult, shotResultLifetime } from './shotResults';
 
-const shot = (extra: object = {}) => ({ type: 'shot', weapon: 'phaserCannon', sourceId: 'me', targetId: 'foe', startTime: 0, ...extra }) as WeaponEffect;
+const shot = (extra: object = {}) => ({ type: 'shot', weapon: 'laserCannon', sourceId: 'me', targetId: 'foe', startTime: 0, ...extra }) as WeaponEffect;
 const impact = (extra: object = {}) => ({ type: 'impact', sourceId: 'me', targetId: 'foe', damage: 4, system: 'helm', startTime: 0, ...extra }) as WeaponEffect;
 
 describe('getShotOutcome', () => {

@@ -47,7 +47,7 @@ describe('getSynergyCardTypes', () => {
         expect(matches).not.toContain('efficiency');
 
         expect(getSynergyCardTypes('acquireLock')).toContain('alphaStrike');
-        expect(getSynergyCardTypes('photonTorpedo')).toEqual([]);
+        expect(getSynergyCardTypes('fusionTorpedo')).toEqual([]);
     });
 
     it('only offers cards that a shop could sell', () => {

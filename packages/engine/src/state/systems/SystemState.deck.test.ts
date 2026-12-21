@@ -9,7 +9,7 @@ import { PlayerShip } from '../PlayerShip';
 
 const rooms = setupGameRoom();
 
-const cards: CardType[] = ['phaserStrip', 'phaserCannon', 'photonTorpedo', 'lowYield', 'highYield'];
+const cards: CardType[] = ['laserArray', 'laserCannon', 'fusionTorpedo', 'lowYield', 'highYield'];
 
 function createDeck(random?: IRandom) {
     const gameState = rooms.createState(random);
@@ -34,7 +34,7 @@ describe('SystemState moveDeckCard', () => {
 
         expect(system.moveDeckCard(system.deck[0].id, 3)).toBe(true);
 
-        expect(deckTypes(system.deck)).toEqual(['phaserCannon', 'photonTorpedo', 'lowYield', 'phaserStrip', 'highYield']);
+        expect(deckTypes(system.deck)).toEqual(['laserCannon', 'fusionTorpedo', 'lowYield', 'laserArray', 'highYield']);
     });
 
     it('moves a card earlier in the deck', () => {
@@ -42,7 +42,7 @@ describe('SystemState moveDeckCard', () => {
 
         expect(system.moveDeckCard(system.deck[4].id, 0)).toBe(true);
 
-        expect(deckTypes(system.deck)).toEqual(['highYield', 'phaserStrip', 'phaserCannon', 'photonTorpedo', 'lowYield']);
+        expect(deckTypes(system.deck)).toEqual(['highYield', 'laserArray', 'laserCannon', 'fusionTorpedo', 'lowYield']);
     });
 
     it('keeps the new order once the deck is restored after an encounter', () => {
@@ -79,7 +79,7 @@ describe('SystemState removeDeckCard', () => {
 
         expect(system.removeDeckCard(card.id)).toBe(card);
 
-        expect(deckTypes(system.deck)).toEqual(['phaserStrip', 'photonTorpedo', 'lowYield', 'highYield']);
+        expect(deckTypes(system.deck)).toEqual(['laserArray', 'fusionTorpedo', 'lowYield', 'highYield']);
         expect(system.maxHealth).toBe(4);
         expect(system.health).toBe(4);
     });
@@ -90,7 +90,7 @@ describe('SystemState removeDeckCard', () => {
 
         ship.cleanupAfterEncounter();
 
-        expect(deckTypes(system.deck)).toEqual(['phaserCannon', 'photonTorpedo', 'lowYield', 'highYield']);
+        expect(deckTypes(system.deck)).toEqual(['laserCannon', 'fusionTorpedo', 'lowYield', 'highYield']);
     });
 
     it('removes a damaged card without changing health', () => {

@@ -1866,7 +1866,7 @@ describe('Interpose blocking shots', () => {
         const shipDamage = vi.spyOn(ship, 'damage').mockReturnValue(0);
         const otherDamage = vi.spyOn(other, 'damage').mockReturnValue(0);
         const fire = (shooter: AiShip, at: PlayerShip | AiShip) => {
-            const card = getCardDefinition('phaserCannon') as EngineWeaponSlotCardDefinition;
+            const card = getCardDefinition('laserCannon') as EngineWeaponSlotCardDefinition;
             card.fire(state, shooter, at, { cost: 0, damage: 5 }, 100, [], null);
         };
 

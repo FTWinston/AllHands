@@ -46,8 +46,8 @@ function run(state: GameState, maxMs: number, eachTick?: (elapsedMs: number) => 
     return { seconds: elapsed / 1000, outcome: state.encounter ? state.encounter.outcome : 'crew destroyed' as const };
 }
 
-const weapons: Record<'strip' | 'torpedo', { amount: number; traits: WeaponTrait[] }> = {
-    strip: { amount: 10, traits: ['energyWeapon'] },
+const weapons: Record<'array' | 'torpedo', { amount: number; traits: WeaponTrait[] }> = {
+    array: { amount: 10, traits: ['energyWeapon'] },
     torpedo: { amount: 40, traits: ['torpedoWeapon'] },
 };
 
@@ -76,7 +76,7 @@ describe('FeverShipEncounter balance', () => {
     const idleRuns = (['helm', 'science', 'engineer'] as const).flatMap(infected => [3, 7, 11, 13, 17].map(seed => [infected, seed] as const));
     const idleRunsSeen: { destroyed: boolean; wentForSystems: boolean }[] = [];
 
-    it.each(idleRuns)('a crew that does nothing loses most of its shields to her strips in four minutes, and sometimes the ship (%s infected, seed %i)', (infected, seed) => {
+    it.each(idleRuns)('a crew that does nothing loses most of its shields to her arrays in four minutes, and sometimes the ship (%s infected, seed %i)', (infected, seed) => {
         const { state, ship, ostler } = createFeverShip(infected, { seed });
         const startingShield = ship.hullState.shield;
         // Going for its hull, she fires plain shots and never has a system in mind.
@@ -130,10 +130,10 @@ describe('FeverShipEncounter balance', () => {
         expect(seconds).toBeLessThan(120);
     });
 
-    it.each(crewRoleNames)('a crew that puts a strip on the right system every ten seconds stops her inside a minute, with most of her hull left (%s infected)', (infected) => {
+    it.each(crewRoleNames)('a crew that puts an array on the right system every ten seconds stops her inside a minute, with most of her hull left (%s infected)', (infected) => {
         const { state, ship, ostler } = createFeverShip(infected);
 
-        const { outcome, seconds } = run(state, 240_000, shootAt(ship, ostler, [infected], 'strip', 10_000, 10_000));
+        const { outcome, seconds } = run(state, 240_000, shootAt(ship, ostler, [infected], 'array', 10_000, 10_000));
 
         expect(outcome).toBe('success');
         expect(seconds).toBeLessThan(60);
@@ -144,7 +144,7 @@ describe('FeverShipEncounter balance', () => {
         const { state, ship, ostler } = createFeverShip(infected);
         const wrong = crewRoleNames.find(role => role !== infected)!;
 
-        const { outcome } = run(state, 240_000, shootAt(ship, ostler, [wrong, infected], 'strip', 10_000, 10_000));
+        const { outcome } = run(state, 240_000, shootAt(ship, ostler, [wrong, infected], 'array', 10_000, 10_000));
 
         expect(outcome).toBe('success');
         expect(ostler.hullState.health).toBeGreaterThanOrEqual(8);
@@ -165,7 +165,7 @@ describe('FeverShipEncounter balance', () => {
 
         const { outcome } = run(state, 240_000, (elapsedMs) => {
             target = encounter.infectedSystem;
-            shootAt(ship, ostler, [target], 'strip', 10_000, 10_000)(elapsedMs);
+            shootAt(ship, ostler, [target], 'array', 10_000, 10_000)(elapsedMs);
         });
 
         expect(outcome).toBe('success');

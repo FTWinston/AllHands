@@ -80,8 +80,8 @@ function createFight(tacticalCards: CardType[], enemyX = 5, enemyY = 0) {
 
 describe('Lock', () => {
     it('is a levelled effect on tactical, held against the ship that was locked, which tactical\'s own state shows', () => {
-        const { enemy, tactical, tile, play, load } = createFight(['phaserCannon']);
-        load('phaserCannon', 0);
+        const { enemy, tactical, tile, play, load } = createFight(['laserCannon']);
+        load('laserCannon', 0);
 
         expect(play('acquireLock', enemy.id)).toBe(true);
         expect(play('acquireLock', enemy.id)).toBe(true);
@@ -100,8 +100,8 @@ describe('Lock', () => {
     });
 
     it(`stops at ${maxLock} levels, keeping the card that would have gone over`, () => {
-        const { enemy, tactical, play, load } = createFight(['phaserCannon']);
-        load('phaserCannon', 0);
+        const { enemy, tactical, play, load } = createFight(['laserCannon']);
+        load('laserCannon', 0);
 
         for (let i = 0; i < maxLock; i++) {
             expect(play('acquireLock', enemy.id)).toBe(true);
@@ -120,8 +120,8 @@ describe('Lock', () => {
     });
 
     it('is lost when a different ship is locked', () => {
-        const { enemy, addEnemy, tactical, tile, play, load } = createFight(['phaserCannon']);
-        load('phaserCannon', 0);
+        const { enemy, addEnemy, tactical, tile, play, load } = createFight(['laserCannon']);
+        load('laserCannon', 0);
         const other = addEnemy(6, 0);
         play('acquireLock', enemy.id);
         play('acquireLock', enemy.id);
@@ -137,8 +137,8 @@ describe('Lock', () => {
         expect(cardDefinitions.acquireLock.parameters.fadeSeconds * 1000).toBe(lockFadeInterval);
 
         // The enemy is dead astern, outside every weapon's arc, which makes no difference.
-        const { enemy, tactical, play, load, wait } = createFight(['phaserCannon'], -5, 0);
-        load('phaserCannon', 0);
+        const { enemy, tactical, play, load, wait } = createFight(['laserCannon'], -5, 0);
+        load('laserCannon', 0);
         play('acquireLock', enemy.id);
         play('acquireLock', enemy.id);
 
@@ -182,8 +182,8 @@ describe('Lock', () => {
     });
 
     it('is dropped when the locked ship is destroyed', () => {
-        const { enemy, tactical, tile, play, load, wait } = createFight(['phaserCannon']);
-        load('phaserCannon', 0);
+        const { enemy, tactical, tile, play, load, wait } = createFight(['laserCannon']);
+        load('laserCannon', 0);
         play('acquireLock', enemy.id);
         play('acquireLock', enemy.id);
 
@@ -213,16 +213,16 @@ describe('Lock', () => {
     it(`adds ${lockAccuracyPerLevel}% accuracy per level to shots at the locked ship, and none to shots at another`, () => {
         expect(cardDefinitions.acquireLock.parameters.accuracyPerLevel).toBe(lockAccuracyPerLevel);
 
-        const { enemy, addEnemy, tactical, play, load } = createFight(['phaserCannon']);
+        const { enemy, addEnemy, tactical, play, load } = createFight(['laserCannon']);
         const other = addEnemy(6, 0);
-        const slot = load('phaserCannon', 0);
+        const slot = load('laserCannon', 0);
         slot.adjustParameter('accuracy', -50);
-        const fire = vi.spyOn(getCardDefinition('phaserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
+        const fire = vi.spyOn(getCardDefinition('laserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
 
         play('acquireLock', enemy.id);
         play('acquireLock', enemy.id);
-        tactical.playWeapon(slot, 'phaserCannon', enemy.id);
-        tactical.playWeapon(slot, 'phaserCannon', other.id);
+        tactical.playWeapon(slot, 'laserCannon', enemy.id);
+        tactical.playWeapon(slot, 'laserCannon', other.id);
 
         expect(fire.mock.calls.map(call => call[4])).toEqual([50 + 2 * lockAccuracyPerLevel, 50]);
         fire.mockRestore();
@@ -231,9 +231,9 @@ describe('Lock', () => {
 
 describe('Alpha Strike', () => {
     it('fires every weapon that can fire at the locked ship, with 5 more damage per level of Lock, using each up and spending the Lock', () => {
-        const { enemy, tactical, tile, play, load } = createFight(['phaserCannon', 'phaserStrip']);
-        const cannon = load('phaserCannon', 0);
-        const strip = load('phaserStrip', 1);
+        const { enemy, tactical, tile, play, load } = createFight(['laserCannon', 'laserArray']);
+        const cannon = load('laserCannon', 0);
+        const laserArray = load('laserArray', 1);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
         play('acquireLock', enemy.id);
         play('acquireLock', enemy.id);
@@ -245,31 +245,31 @@ describe('Alpha Strike', () => {
         // The cannon had charge for more shots, but the volley empties it.
         expect(cannon.card).toBeNull();
         expect(cannon.charge).toBe(0);
-        expect(strip.card).toBeNull();
-        expect(tactical.deck.map(card => card.type)).toEqual(expect.arrayContaining(['phaserCannon', 'phaserStrip']));
+        expect(laserArray.card).toBeNull();
+        expect(tactical.deck.map(card => card.type)).toEqual(expect.arrayContaining(['laserCannon', 'laserArray']));
         expect(tactical.lockLevel).toBe(0);
         expect(tactical.lockTargetId).toBe('');
         expect(tile.hasEffect('lock')).toBe(false);
     });
 
     it('leaves alone a weapon that can\'t fire', () => {
-        const { enemy, play, load } = createFight(['phaserCannon', 'phaserStrip']);
-        load('phaserCannon', 0);
+        const { enemy, play, load } = createFight(['laserCannon', 'laserArray']);
+        load('laserCannon', 0);
         // Not yet fully charged.
-        const strip = load('phaserStrip', 1, 1);
+        const laserArray = load('laserArray', 1, 1);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
         play('acquireLock', enemy.id);
 
         expect(play('alphaStrike')).toBe(true);
 
         expect(damage).toHaveBeenCalledOnce();
-        expect(strip.card?.type).toBe('phaserStrip');
-        expect(strip.charge).toBe(1);
+        expect(laserArray.card?.type).toBe('laserArray');
+        expect(laserArray.charge).toBe(1);
     });
 
     it('can\'t be played without Lock', () => {
-        const { enemy, tactical, play, load } = createFight(['phaserCannon']);
-        const cannon = load('phaserCannon', 0);
+        const { enemy, tactical, play, load } = createFight(['laserCannon']);
+        const cannon = load('laserCannon', 0);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
 
         expect(play('alphaStrike')).toBe(false);
@@ -281,8 +281,8 @@ describe('Alpha Strike', () => {
 
     it('can\'t be played, and keeps its Lock, with no weapon able to fire at the locked ship', () => {
         // The enemy is dead astern.
-        const { enemy, tactical, play, load } = createFight(['phaserCannon'], -5, 0);
-        load('phaserCannon', 0);
+        const { enemy, tactical, play, load } = createFight(['laserCannon'], -5, 0);
+        load('laserCannon', 0);
         play('acquireLock', enemy.id);
 
         expect(play('alphaStrike')).toBe(false);
@@ -318,8 +318,8 @@ describe('Power Cell', () => {
     });
 
     it('played on a weapon, gives it no more than it can hold, and gets it ready to fire', () => {
-        const { play, load } = createFight(['photonTorpedo']);
-        const slot = load('photonTorpedo', 0, 0);
+        const { play, load } = createFight(['fusionTorpedo']);
+        const slot = load('fusionTorpedo', 0, 0);
 
         expect(play('powerCell', slot.id)).toBe(true);
 
@@ -329,8 +329,8 @@ describe('Power Cell', () => {
     });
 
     it('is refused as a modifier by a weapon that already has charge, like any other', () => {
-        const { tactical, play, spend, load } = createFight(['phaserCannon']);
-        const slot = load('phaserCannon', 0, 2);
+        const { tactical, play, spend, load } = createFight(['laserCannon']);
+        const slot = load('laserCannon', 0, 2);
 
         expect(play('powerCell', slot.id)).toBe(false);
         expect(slot.modified).toBe(false);
@@ -342,8 +342,8 @@ describe('Power Cell', () => {
 
 describe('Autocharge', () => {
     it('gives a weapon a point of charge every 4 seconds, as its modifier, until it\'s fully charged', () => {
-        const { play, load, wait } = createFight(['phaserCannon']);
-        const slot = load('phaserCannon', 0, 0);
+        const { play, load, wait } = createFight(['laserCannon']);
+        const slot = load('laserCannon', 0, 0);
 
         expect(play('autocharge', slot.id)).toBe(true);
         expect(slot.modifierCard).toBe('autocharge');
@@ -366,8 +366,8 @@ describe('Autocharge', () => {
     });
 
     it('adds to charge from cards', () => {
-        const { play, spend, load, wait } = createFight(['phaserCannon']);
-        const slot = load('phaserCannon', 0, 0);
+        const { play, spend, load, wait } = createFight(['laserCannon']);
+        const slot = load('laserCannon', 0, 0);
         play('autocharge', slot.id);
 
         expect(spend('overcharge', slot.id)).toBe(true);
@@ -396,11 +396,11 @@ describe('Autocharge', () => {
     });
 
     it('stops when its weapon is ejected', () => {
-        const { tactical, play, load, wait } = createFight(['phaserCannon', 'photonTorpedo']);
-        const slot = load('phaserCannon', 0, 0);
+        const { tactical, play, load, wait } = createFight(['laserCannon', 'fusionTorpedo']);
+        const slot = load('laserCannon', 0, 0);
         play('autocharge', slot.id);
         tactical.ejectWeapon(slot.id);
-        load('photonTorpedo', 0, 0);
+        load('fusionTorpedo', 0, 0);
 
         wait(4000 * 2);
         expect(slot.charge).toBe(0);
@@ -410,7 +410,7 @@ describe('Autocharge', () => {
 describe('Tractor Beam', () => {
     /** A fight in which the enemy has a helm card to fly, both ships' effects can be run on, and the Tractor Beam is loaded into the first slot. */
     function createTow(enemyX = 5) {
-        const fight = createFight(['tractorBeam', 'phaserStrip', 'photonTorpedo', 'quantumTorpedo'], enemyX, 0);
+        const fight = createFight(['tractorBeam', 'laserArray', 'fusionTorpedo', 'quantumTorpedo'], enemyX, 0);
         const { state, ship, enemy, tactical, play } = fight;
         const shipHelm = ship.engineerState.systems.find(candidate => candidate.system === 'helm')!;
         const enemyHelm = enemy.engineerState.systems.find(candidate => candidate.system === 'helm')!;
@@ -485,7 +485,7 @@ describe('Tractor Beam', () => {
         fire();
 
         // Three cards worth 2 + 3 + 4 charge, each spent once there's room for it, keep it up 9s past the 8s it had.
-        for (const cardType of ['phaserStrip', 'photonTorpedo', 'quantumTorpedo'] as const) {
+        for (const cardType of ['laserArray', 'fusionTorpedo', 'quantumTorpedo'] as const) {
             const card = tactical.hand.find(candidate => candidate.type === cardType)!;
             waitAll(card.getParameter('cost') * 1000);
             expect(tactical.chargeWeaponSlot(card.id, slot.id)).toBe(true);
@@ -714,20 +714,20 @@ describe('Tractor Beam', () => {
     });
 
     it('is loaded by the AI, rated below a weapon that does damage', () => {
-        const { ship, enemy, tactical, state } = createFight(['tractorBeam', 'phaserCannon']);
+        const { ship, enemy, tactical, state } = createFight(['tractorBeam', 'laserCannon']);
         const ctx = { ship, world: state, blackboard: { targetId: enemy.id }, system: tactical, currentTime: state.currentTime } as never;
         const score = (cardType: CardType) => getCardEvaluator(cardType)!(tactical.hand.find(card => card.type === cardType)!, ctx)[0].score;
 
-        expect(score('tractorBeam')).toBeLessThan(score('phaserCannon'));
+        expect(score('tractorBeam')).toBeLessThan(score('laserCannon'));
     });
 });
 
 describe('Exploit', () => {
     it('adds 6 damage for each negative effect on the system a shot is aimed at, and none to a shot that isn\'t aimed', () => {
-        const { enemy, tactical, play, load } = createFight(['phaserCannon']);
+        const { enemy, tactical, play, load } = createFight(['laserCannon']);
         // The enemy has its back to the ship, so its engines and sensors can be aimed at (its weapons, at its bow, can't).
         tactical.setSystemSubTargets(enemy.id, ['helm', 'science']);
-        const slot = load('phaserCannon', 0, 0);
+        const slot = load('laserCannon', 0, 0);
         expect(play('exploit', slot.id)).toBe(true);
         expect(slot.modified).toBe(true);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
@@ -739,9 +739,9 @@ describe('Exploit', () => {
         enemyHelm.addEffect('reducedPower');
         expect(enemyHelm.effects.map(effect => effect.type)).toEqual(['feedback', 'chronitonSaturation', 'reducedPower']);
 
-        tactical.playWeapon(slot, 'phaserCannon', `${enemy.id}:helm`);
-        tactical.playWeapon(slot, 'phaserCannon', `${enemy.id}:science`);
-        tactical.playWeapon(slot, 'phaserCannon', enemy.id);
+        tactical.playWeapon(slot, 'laserCannon', `${enemy.id}:helm`);
+        tactical.playWeapon(slot, 'laserCannon', `${enemy.id}:science`);
+        tactical.playWeapon(slot, 'laserCannon', enemy.id);
 
         expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([15 + 6 * 2, 15, 15]);
     });
@@ -754,7 +754,7 @@ describe('the new tactical cards', () => {
     });
 
     it('lets the AI build Lock on its target, then fire a volley once two weapons are ready', () => {
-        const { state, ship, enemy, tactical, play, load } = createFight(['phaserCannon', 'phaserStrip']);
+        const { state, ship, enemy, tactical, play, load } = createFight(['laserCannon', 'laserArray']);
         const ctx = {
             ship,
             world: state,
@@ -768,10 +768,10 @@ describe('the new tactical cards', () => {
         expect(evaluate('acquireLock')).toEqual([expect.objectContaining({ cost: 1, action: expect.objectContaining({ targetType: 'enemy', targetId: enemy.id }) })]);
 
         play('acquireLock', enemy.id);
-        load('phaserCannon', 0);
+        load('laserCannon', 0);
         expect(evaluate('alphaStrike')).toEqual([]);
 
-        load('phaserStrip', 1);
+        load('laserArray', 1);
         expect(evaluate('alphaStrike')).toEqual([expect.objectContaining({ cost: 3, action: expect.objectContaining({ targetType: 'no-target' }) })]);
 
         tactical.addLock(enemy, maxLock);

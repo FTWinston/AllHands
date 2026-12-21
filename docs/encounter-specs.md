@@ -213,7 +213,7 @@ Rules 2 and 3 are the question. Breaking the cruiser's shields ends the whole en
 ### Expected talk
 
 > **Science:** "Cruiser's tuned for torpedoes. About twelve seconds."
-> **Captain:** "Then it's phasers on the cruiser, now. Helm, get us round its side."
+> **Captain:** "Then it's lasers on the cruiser, now. Helm, get us round its side."
 > **Helm:** "I need three power or we're doing this head on."
 > **Engineer:** "You can have it, but shields drop to two."
 > **Tactical:** "Its shields are down. It's turning. Do I keep shooting?"
@@ -245,7 +245,7 @@ A second `bulwark`, "Warden Cruiser *Tithe*", arrives 120 seconds in at 14 units
 
 ### As built
 
-- **The defend radius is 30, not 16.** A defending ship ignores anything outside its radius, and a photon torpedo reaches 20 (25 with Extended Range), so at 16 the cruiser could be shelled for free.
+- **The defend radius is 30, not 16.** A defending ship ignores anything outside its radius, and a fusion torpedo reaches 20 (25 with Extended Range), so at 16 the cruiser could be shelled for free.
 - **Shields are polled each tick.** There's no event for them reaching 0.
 - **A fleeing ship used to ignore hostiles outside the area it was defending or guarding**, so a withdrawing cruiser wouldn't have moved. Fleeing ships now run from every hostile they know of.
 - **Departing ships jump to warp**, as does the player ship when it leaves a fight: the ship stretches and streaks off the way it was facing, with a tag naming who left. The player ship is still in the game until the scene changes, so the viewscreen hides a ship once its jump starts.
@@ -291,7 +291,7 @@ sides = [
 
 **A preferred target.** `search-and-destroy` gains an optional `prefer: string` (a scenario id, resolved like `guard-ship`'s). `Commander.updateTarget` adds `preferBonus` (30) to that object's score, so the harriers go for *Marrow* unless the player ship is much closer. This is what makes interposing work: get close enough to a harrier and it switches to you.
 
-**A new ship design, `clinicShip`.** A tender appearance (for example `ring-spine-tender`). Hull: 8 plating and 2 shield emitters, so 30 shield and a lot of health. Helm: `slowAndSteady` only. Tactical: one slot, `phaserStrip` and `lowYield`. `fleeThreshold: 0`. Skill 0.6.
+**A new ship design, `clinicShip`.** A tender appearance (for example `ring-spine-tender`). Hull: 8 plating and 2 shield emitters, so 30 shield and a lot of health. Helm: `slowAndSteady` only. Tactical: one slot, `laserArray` and `lowYield`. `fleeThreshold: 0`. Skill 0.6.
 
 **A new engineer card, `extendShields`.** No target. Cost 3. "For 10 seconds, hits on the nearest friendly ship within 4 units land on your shields instead." Implemented as a status effect on the player's hull that the damage path checks when a friendly ship is hit.
 
@@ -458,7 +458,7 @@ The platform stands down for one specific deflector combination: a modifier, a s
 |---|---|---|
 | **Substance** | Science | Scanning the platform's science system shows the platform's own deflector card. Its substance is the answer's |
 | **Modifier** | Engineer | Every 15 seconds the platform pings the ship, and a status effect lands on a random crew system for 8 seconds: **Phased Ping**, **Coherent Ping** or **Inverted Ping**. No ping at all means Modulated |
-| **Delivery** | Whoever is watching the viewscreen | The platform "answers in kind". It fires only phasers: Beam. Only torpedoes: Pulse. Both: Burst |
+| **Delivery** | Whoever is watching the viewscreen | The platform "answers in kind". It fires only lasers: Beam. Only torpedoes: Pulse. Both: Burst |
 
 With a captain, the third clue is the captain's, and it's the one clue in the slice that a captain holds personally. With four, tactical is the natural watcher.
 
@@ -485,7 +485,7 @@ Then configure the platform to match:
 
 - **Substance:** set the platform's substance slot directly, so its deflector card shows it. Give it no substance scan cards of its own that could change it.
 - **Modifier:** the ping uses the matching effect, or doesn't run for Modulated.
-- **Delivery:** its tactical deck is phasers only, torpedoes only, or both.
+- **Delivery:** its tactical deck is lasers only, torpedoes only, or both.
 
 ### New engine pieces
 
@@ -578,10 +578,10 @@ The platform **re-keys**. Each time its shields take a hit after reaching 0, and
 
 Both forms are built, on `encounter-standing-orders`.
 
-- **The platform turns, but never moves.** Its weapons have narrow arcs (a phaser cannon covers a radian, a torpedo half that), so a platform that couldn't turn would never fire at a ship off its nose. Its helm deck is nothing but Face Target. A test with the real AI confirms it stays put, turns and fires.
-- **It has 60 plating under its 90 shield**, not "a lot of health" in the abstract. A torpedo does 34 to 40 and a phaser cannon 20, so that's one or two stray hits after its shields go. Without it, the shot that follows the one that breaks its shields would destroy it.
+- **The platform turns, but never moves.** Its weapons have narrow arcs (a laser cannon covers a radian, a torpedo half that), so a platform that couldn't turn would never fire at a ship off its nose. Its helm deck is nothing but Face Target. A test with the real AI confirms it stays put, turns and fires.
+- **It has 60 plating under its 90 shield**, not "a lot of health" in the abstract. A torpedo does 34 to 40 and a laser cannon 20, so that's one or two stray hits after its shields go. Without it, the shot that follows the one that breaks its shields would destroy it.
 - **The platform's deflector is set directly**, to the substance alone, and reasserted every tick, so nothing its own science officer does can change what a scan shows.
-- **It's armed with phaser cannons for a beam, photon torpedoes for a pulse, and both for a burst.**
+- **It's armed with laser cannons for a beam, fusion torpedoes for a pulse, and both for a burst.**
 - **The signal is chosen from what the science deck can build**, needing at least two cards. If the deck can't build any signal with a delivery, the platform picks a simple one anyway, and science is kept supplied with the scan cards they lack, with `keepInHand` (see G). Each kit card comes back to science's hand once the deflector has used it. When the elite form re-keys, the kit is worked out again from science's own cards: kit cards the new signal doesn't need are taken away, and any it does are dealt.
 - **Each part of the signal has its own kit card**, so a kit never needs two of the same. The modifier's are the modifier-and-substance scans (Phased Polaron, Coherent Tetryon, Inverted Antiproton), as the modifier-and-delivery ones are the only source of each delivery. A kept card can't come back to a hand that already holds a copy, so a duplicate would be lost after one use.
 - **The briefing is read in full, then the platform speaks.** Its replies to a signal ("Signal not received.", "Inspection signal invalid.") are urgent, so they cut the briefing short after 3 seconds if science fires that early.

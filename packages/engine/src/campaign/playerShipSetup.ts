@@ -26,7 +26,7 @@ export const playerShipSetup: PlayerShipSetupInfo = {
     },
     tactical: {
         numSlots: 2,
-        cards: ['phaserStrip', 'phaserStrip', 'phaserCannon', 'photonTorpedo', 'efficiency', 'highYield', 'powerCell', 'acquireLock'],
+        cards: ['laserArray', 'laserArray', 'laserCannon', 'fusionTorpedo', 'efficiency', 'highYield', 'powerCell', 'acquireLock'],
         maxPowerLevel: 5,
         initialHandSize: 1,
     },

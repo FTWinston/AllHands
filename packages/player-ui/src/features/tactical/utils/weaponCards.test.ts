@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { getLockPips, maxLockLevel } from './lockPips';
 import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, getChargeValue, isWeaponActive, isWeaponLoaded } from './weaponCards';
 
-const cannon = { type: 'phaserCannon' as const };
-const torpedo = { type: 'photonTorpedo' as const };
+const cannon = { type: 'laserCannon' as const };
+const torpedo = { type: 'fusionTorpedo' as const };
 const tractorBeam = { type: 'tractorBeam' as const };
 
 describe('canPlayOnWeapon', () => {
@@ -66,7 +66,7 @@ describe('canChargeWeapon', () => {
 
 describe('canSpendOnCharge', () => {
     it('takes weapons and weapon modifiers, but no other card', () => {
-        expect(canSpendOnCharge({ type: 'photonTorpedo' })).toBe(true);
+        expect(canSpendOnCharge({ type: 'fusionTorpedo' })).toBe(true);
         expect(canSpendOnCharge({ type: 'precisionFocus' })).toBe(true);
         expect(canSpendOnCharge({ type: 'powerCell' })).toBe(true);
         expect(canSpendOnCharge({ type: 'acquireLock' })).toBe(false);
@@ -107,9 +107,9 @@ describe('getChargeValue', () => {
     });
 
     it('is otherwise its cost, including any change to that', () => {
-        expect(getChargeValue({ type: 'phaserCannon' })).toBe(3);
+        expect(getChargeValue({ type: 'laserCannon' })).toBe(3);
         expect(getChargeValue({ type: 'powerCell' })).toBe(1);
-        expect(getChargeValue({ type: 'phaserCannon', modifiers: { cost: -1 } })).toBe(2);
+        expect(getChargeValue({ type: 'laserCannon', modifiers: { cost: -1 } })).toBe(2);
     });
 });
 

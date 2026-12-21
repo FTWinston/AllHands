@@ -4,7 +4,7 @@ import { defineDesigns } from 'engine/content/EngineContent';
 
 /** The ship designs that only this encounter uses. */
 export const designs = defineDesigns({
-    // A working boat, with a strip for a gun. Every helm card is Slow and Steady, and there are a dozen, so its engines take several hits to put out.
+    // A working boat, with an array for a gun. Every helm card is Slow and Steady, and there are a dozen, so its engines take several hits to put out.
     // Its shields (30) are over 18 bare hull. Its engineer is switched off, so nothing aboard repairs anything. It never runs.
     tug: {
         name: 'Tug',
@@ -13,7 +13,7 @@ export const designs = defineDesigns({
         hull: system([...Array<'hullBare'>(18).fill('hullBare'), 'hullShieldEmitter', 'hullShieldEmitter'], 0),
         reactor: system(reactorCards(2), 0),
         helm: system(Array<'slowAndSteady'>(12).fill('slowAndSteady')),
-        tactical: { ...system(['phaserStrip', 'phaserStrip']), numSlots: 1 },
+        tactical: { ...system(['laserArray', 'laserArray']), numSlots: 1 },
         fleeThreshold: 0,
         priorities: { engineer: 0 },
     },

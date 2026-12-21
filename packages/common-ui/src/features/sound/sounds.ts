@@ -121,7 +121,7 @@ export const sounds = {
         playTone({ frequency: 1280, delay: 0.46, duration: 0.1, volume: 0.12 });
     },
 
-    /** A phaser fires: a crackle into a thick, buzzing synth beam with a fast shimmer, over a low drone. Enemy fire is pitched lower than our own. */
+    /** A laser fires: a crackle into a thick, buzzing synth beam with a fast shimmer, over a low drone. Enemy fire is pitched lower than our own. */
     beamFired(isOwnShip: boolean) {
         const pitch = isOwnShip ? 1 : 0.7;
         playNoise({ filterType: 'highpass', filterFrequency: 3000 * pitch, duration: 0.08, volume: 0.35 });
@@ -131,7 +131,7 @@ export const sounds = {
         playTone({ type: 'triangle', frequency: 165 * pitch, endFrequency: 130 * pitch, attack: 0.01, duration: 0.65, volume: 0.2, warble: { rate: 38, cents: 30 } });
     },
 
-    /** A photon torpedo fires: a bright, falling synth swoosh trailing away, on top of a launch thump. Enemy fire is pitched lower than our own. */
+    /** A fusion torpedo fires: a bright, falling synth swoosh trailing away, on top of a launch thump. Enemy fire is pitched lower than our own. */
     projectileFired(isOwnShip: boolean) {
         const pitch = isOwnShip ? 1 : 0.75;
         playTone({ type: 'sawtooth', frequency: 1600 * pitch, endFrequency: 260 * pitch, duration: 0.6, volume: 0.16, envelope: 'decay', filter: { frequency: 5000 * pitch, endFrequency: 500, q: 6 } });

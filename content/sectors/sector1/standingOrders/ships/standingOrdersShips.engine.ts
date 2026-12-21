@@ -16,7 +16,7 @@ export const designs = defineDesigns({
         ], 0),
         reactor: system(reactorCards(2, 'reactorPowerHull', 'reactorPowerHull', 'reactorPowerHull', 'reactorPowerTactical'), 0),
         helm: system(['pivot', 'pivot', 'pivot']),
-        tactical: { ...system(['phaserCannon', 'photonTorpedo', 'phaserCannon', 'photonTorpedo']), numSlots: 2 },
+        tactical: { ...system(['laserCannon', 'fusionTorpedo', 'laserCannon', 'fusionTorpedo']), numSlots: 2 },
         fleeThreshold: 0,
     },
 });

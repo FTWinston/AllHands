@@ -5,7 +5,7 @@ What a spec's numbers come to in the engine, how AI ships behave, and what each 
 ## Damage and health
 
 - **Health is a card count.** A system's health is how many of its cards are undamaged, and the hull's is the same (`SystemState`). A ship is destroyed when its hull reaches 0. Expendable cards, such as Aux Power, aren't counted.
-- **A hit that gets through damages that many cards.** Phaser strip 12, phaser cannon 15, photonic cannon 25, photon torpedo 40, quantum torpedo 50, siege lance 90 (`content/systems/tactical/cards/tacticalCards.shared.ts`). A harrier's hull is 5 cards. So shields are the health bar, and what's under them is one or two hits.
+- **A hit that gets through damages that many cards.** Laser array 12, laser cannon 15, photonic cannon 25, fusion torpedo 40, quantum torpedo 50, siege lance 90 (`content/systems/tactical/cards/tacticalCards.shared.ts`). A harrier's hull is 5 cards. So shields are the health bar, and what's under them is one or two hits.
 - **An aimed shot** puts 60% (rounded up) on the system aimed at and the rest on the hull. **An unaimed one** picks from all six systems at random: if that's the hull, all of it goes there, and otherwise it splits the same way (`Ship.damage`). Both use up the same random number, so aiming doesn't change what a seed does after it.
 - **To make something survive stray hits**, pad its hull with `hullBare`. The customs platform has 60.
 - **Cards are damaged in a random order**, picked when the ship is built, whatever order the design lists them in, with cards in a slot last. A damaged emitter takes its 15 off the shield capacity, and listing bare hull first doesn't protect it: only the share of emitters does.
@@ -45,14 +45,14 @@ How often things happen, which no table of amounts shows. It can only be measure
 - A weapon needs its own card, then enough other weapon cards spent on it to reach its `totalCharge`, before its first shot. A cannon's load is four shots, fired within about four seconds.
 - **For a hunter, the approach sets its first shot, not the charging.** It gets a helm card about every 13 seconds, so from 30 units it first fires 40 to 50 seconds after it spawns.
 - **A flare launched while one burns restarts its 8 seconds**, so two back to back burn for 16: count what a crew can do with every copy it could hold at once.
-- Each of the crew's four systems gets a card about every 6 seconds. Tactical's 12-card starting deck has one phaser cannon and one photon torpedo: first cannon shot about 30 seconds in, and the torpedo about once a minute.
+- Each of the crew's four systems gets a card about every 6 seconds. Tactical's 12-card starting deck has one laser cannon and one fusion torpedo: first cannon shot about 30 seconds in, and the torpedo about once a minute.
 
 ## Movement and space
 
 - The player ships start each encounter at the origin, facing along the x axis. Starboard is positive y.
 - **Angles are counter-clockwise with y pointing down** (`vectors.ts`: `getAngle` is `-atan2(dy, dx)`). A point at bearing `b` and distance `d` is `x + cos(b) * d, y - sin(b) * d`, and a positive turn is to port. Copy `SlowBoatEncounter.spawnHarrier`. `polarToCartesian` has the other sign.
 - **A ship's speed isn't constant.** Motion between two keyframes eases in and out, peaking at about one and a half times its average. Slow and Steady averages about 0.75 units a second and has no maximum distance, so an AI ship on a route plays one card to the next waypoint however far it is: about 5 units in its first 20 seconds. Zig-zag and Sweep go forward at about 1 a second.
-- Weapon ranges: phaser strip 6, phaser cannon 10, photonic cannon and quantum torpedo 15, photon torpedo 20 (25 with Extended Range). Arcs are half-angles in radians: strip 2.36 (270° in all), cannon 0.6, the rest 0.5.
+- Weapon ranges: laser array 6, laser cannon 10, photonic cannon and quantum torpedo 15, fusion torpedo 20 (25 with Extended Range). Arcs are half-angles in radians: array 2.36 (270° in all), cannon 0.6, the rest 0.5.
 - A ship knows of everything within 100 units. There's no hiding by distance.
 - **The crew sees about 30 units.** Anything further is outside the viewscreen and helm's map, fully zoomed out.
 

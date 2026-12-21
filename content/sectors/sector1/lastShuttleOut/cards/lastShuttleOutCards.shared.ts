@@ -1,7 +1,7 @@
 import { defineCards } from 'common-data/content/SharedContent';
 
 export const cards = defineCards({
-    // What a live fragment of the old defence grid fires: the Phaser Cannon as it was when this encounter was tuned, with its wider arc,
+    // What a live fragment of the old defence grid fires: the Laser Cannon as it was when this encounter was tuned, with its wider arc,
     // so that a fragment drifting at a shuttle crossing its bow gets a shot off. Its shuttles' shields (15) survive one hit and not a second.
     gridCannon: {
         targetType: 'weapon-slot',

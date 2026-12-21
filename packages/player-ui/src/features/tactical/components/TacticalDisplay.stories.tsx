@@ -26,7 +26,7 @@ const meta: Meta<typeof Component> = {
                     case 0:
                         return {
                             id,
-                            type: 'phaserStrip',
+                            type: 'laserArray',
                         };
                     case 1:
                         return {
@@ -94,7 +94,7 @@ export const UI: Story = {
         cards: [
             {
                 id: 1,
-                type: 'phaserCannon',
+                type: 'laserCannon',
             },
             {
                 id: 2,
@@ -110,7 +110,7 @@ export const UI: Story = {
             },
             {
                 id: 5,
-                type: 'photonTorpedo',
+                type: 'fusionTorpedo',
             },
             {
                 id: 6,
@@ -132,7 +132,7 @@ export const UI: Story = {
                 charge: 0,
                 card: {
                     id: 5,
-                    type: 'phaserStrip',
+                    type: 'laserArray',
                 },
                 decay: {
                     startTime: Date.now(),
@@ -212,7 +212,7 @@ export const UI: Story = {
 
 /**
  * Lock held on the first target, and modifiers in hand that can go on the untouched Photonic Cannon, or be spent as charge (Power Cell adds 4).
- * The Phaser Cannon is modified, so it's charging: any card dropped anywhere on its slot charges it.
+ * The Laser Cannon is modified, so it's charging: any card dropped anywhere on its slot charges it.
  */
 export const LockAndChargeCards: Story = {
     args: {
@@ -231,7 +231,7 @@ export const LockAndChargeCards: Story = {
                 modified: true,
                 hasBeenFullyCharged: false,
                 charge: 2,
-                card: { id: 7, type: 'phaserCannon' },
+                card: { id: 7, type: 'laserCannon' },
             },
             {
                 id: 'slot2',
@@ -252,9 +252,9 @@ export const ActiveTractorBeam: Story = {
         ...UI.args,
         cards: [
             { id: 1, type: 'powerCell' },
-            { id: 2, type: 'phaserStrip' },
+            { id: 2, type: 'laserArray' },
             { id: 3, type: 'precisionFocus' },
-            { id: 4, type: 'photonTorpedo' },
+            { id: 4, type: 'fusionTorpedo' },
         ],
         slots: [
             {
@@ -274,7 +274,7 @@ export const ActiveTractorBeam: Story = {
                 modified: false,
                 hasBeenFullyCharged: true,
                 charge: 8,
-                card: { id: 8, type: 'phaserCannon' },
+                card: { id: 8, type: 'laserCannon' },
             },
         ],
         lockTargetId: 'target1',

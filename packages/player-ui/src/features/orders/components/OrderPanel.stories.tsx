@@ -7,7 +7,7 @@ import { OrderPanel as Component } from './OrderPanel';
 import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-const tacticalCards: CardType[] = ['phaserStrip', 'exploit', 'phaserCannon', 'photonTorpedo', 'lowYield', 'highYield'];
+const tacticalCards: CardType[] = ['laserArray', 'exploit', 'laserCannon', 'fusionTorpedo', 'lowYield', 'highYield'];
 
 const deckCards: Snapshot<CardInstance>[] = tacticalCards.map((type, index) => ({ id: index + 1, type }));
 
@@ -93,12 +93,12 @@ export const PlaceOrder: Story = {
         await expect(page.queryByRole('button', { name: 'Choose' })).not.toBeInTheDocument();
         await expect(page.getByRole('button', { name: 'Cannot choose' })).toBeDisabled();
 
-        await userEvent.click(page.getByText('Photon Torpedo'));
+        await userEvent.click(page.getByText('Fusion Torpedo'));
         await userEvent.click(page.getByRole('button', { name: 'Choose' }));
         await expect(args.previewOrder).toHaveBeenCalledWith(4);
         // The chosen card is shown, now outside the deck's grid.
         await expect(page.queryByRole('list', { name: 'Deck' })).not.toBeInTheDocument();
-        await expect(page.getByText('Photon Torpedo')).toBeVisible();
+        await expect(page.getByText('Fusion Torpedo')).toBeVisible();
         await expect(page.getAllByText('Unknown card')).toHaveLength(2);
         await expect(page.getAllByText('In your deck')).toHaveLength(2);
 
@@ -122,7 +122,7 @@ export const Unaffordable: Story = {
         await expect(within(panel).getByRole('img', { name: 'antimatter' })).toBeInTheDocument();
 
         await userEvent.click(canvas.getByRole('button', { name: /Place order/ }));
-        await userEvent.click(page.getByText('Phaser Strip'));
+        await userEvent.click(page.getByText('Laser Array'));
         await userEvent.click(page.getByRole('button', { name: 'Choose' }));
 
         await expect(page.getByRole('button', { name: /Order for/ })).toBeDisabled();
@@ -133,7 +133,7 @@ export const Unaffordable: Story = {
 export const Pending: Story = {
     args: {
         canOrder: false,
-        pendingOrder: 'photonTorpedo',
+        pendingOrder: 'fusionTorpedo',
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);

@@ -31,7 +31,7 @@ function createTactical(tacticalCards: string[]) {
 
 type Tactical = ReturnType<typeof createTactical>['tactical'];
 
-function loadWeapon(tactical: Tactical, cardType = 'phaserCannon', slotIndex = 0) {
+function loadWeapon(tactical: Tactical, cardType = 'laserCannon', slotIndex = 0) {
     const weaponCard = tactical.hand.find(card => card.type === cardType)!;
     const slot = tactical.slots[slotIndex];
     tactical.playCard(weaponCard.id, cardType as never, 'weapon-slot', slot.id);
@@ -44,7 +44,7 @@ function handCard(tactical: Tactical, cardType: string) {
 
 describe('TacticalState weapon slot charging', () => {
     it('charges a slot by the cost of a spent weapon card', () => {
-        const { tactical } = createTactical(['phaserCannon', 'fullSpread']);
+        const { tactical } = createTactical(['laserCannon', 'fullSpread']);
         const slot = loadWeapon(tactical);
         const card = handCard(tactical, 'fullSpread');
 
@@ -56,7 +56,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('refuses to spend a card that does not target a weapon or weapon slot', () => {
-        const { tactical } = createTactical(['phaserCannon', 'acquireLock']);
+        const { tactical } = createTactical(['laserCannon', 'acquireLock']);
         const slot = loadWeapon(tactical);
 
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'acquireLock').id, slot.id)).toBe(false);
@@ -70,7 +70,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('refuses a card the system lacks the power to play', () => {
-        const { tactical } = createTactical(['phaserCannon', 'overcharge']);
+        const { tactical } = createTactical(['laserCannon', 'overcharge']);
         const slot = loadWeapon(tactical);
         (tactical as { powerLevel: number }).powerLevel = 1;
 
@@ -78,7 +78,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('refuses to spend a card that has become priority', () => {
-        const { tactical } = createTactical(['phaserCannon', 'precisionFocus']);
+        const { tactical } = createTactical(['laserCannon', 'precisionFocus']);
         const slot = loadWeapon(tactical);
         const card = handCard(tactical, 'precisionFocus');
         card.addTrait('priority', ExtraTraitType.Normal);
@@ -92,7 +92,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('spends an expendable card, which is then gone', () => {
-        const { tactical } = createTactical(['phaserCannon', 'precisionFocus']);
+        const { tactical } = createTactical(['laserCannon', 'precisionFocus']);
         const slot = loadWeapon(tactical);
         const card = handCard(tactical, 'precisionFocus');
         card.addTrait('expendable', ExtraTraitType.Normal);
@@ -103,7 +103,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('takes a modifier that needs a trait the weapon has only gained', () => {
-        const { tactical } = createTactical(['phaserCannon', 'highYield']);
+        const { tactical } = createTactical(['laserCannon', 'highYield']);
         const slot = loadWeapon(tactical);
         const card = handCard(tactical, 'highYield');
         expect(tactical.playCard(card.id, 'highYield', 'weapon', slot.id)).toBeNull();
@@ -113,7 +113,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('does not decay or allow firing until the weapon is fully charged', () => {
-        const { state, tactical } = createTactical(['phaserCannon', 'lowYield']);
+        const { state, tactical } = createTactical(['laserCannon', 'lowYield']);
         const slot = loadWeapon(tactical);
         tactical.chargeWeaponSlot(handCard(tactical, 'lowYield').id, slot.id);
 
@@ -130,7 +130,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('caps charge at the total, then starts decay', () => {
-        const { tactical } = createTactical(['phaserCannon', 'overcharge']);
+        const { tactical } = createTactical(['laserCannon', 'overcharge']);
         const slot = loadWeapon(tactical);
         slot.charge = slot.getParameter('totalCharge') - 1;
 
@@ -142,7 +142,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('refuses further charging of a fully charged weapon without the rechargeable trait', () => {
-        const { tactical } = createTactical(['phaserCannon', 'lowYield']);
+        const { tactical } = createTactical(['laserCannon', 'lowYield']);
         const slot = loadWeapon(tactical);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         slot.charge = 3;
@@ -152,7 +152,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('lets a rechargeable weapon go on being charged after it has been full, any number of times, keeping the trait', () => {
-        const { tactical } = createTactical(['phaserCannon', 'lowYield', 'highYield', 'overcharge']);
+        const { tactical } = createTactical(['laserCannon', 'lowYield', 'highYield', 'overcharge']);
         const slot = loadWeapon(tactical);
         slot.card!.addTrait('rechargeable', ExtraTraitType.Normal);
         const totalCharge = slot.getParameter('totalCharge');
@@ -173,7 +173,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('lets a modifier card add its trait to the weapon', () => {
-        const { tactical } = createTactical(['phaserCannon', 'reload']);
+        const { tactical } = createTactical(['laserCannon', 'reload']);
         const slot = loadWeapon(tactical);
         const card = handCard(tactical, 'reload');
 
@@ -184,8 +184,8 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('does not let a modifier card charge a slot when played on it', () => {
-        const { tactical } = createTactical(['photonTorpedo', 'lowYield']);
-        const slot = loadWeapon(tactical, 'photonTorpedo');
+        const { tactical } = createTactical(['fusionTorpedo', 'lowYield']);
+        const slot = loadWeapon(tactical, 'fusionTorpedo');
 
         tactical.playCard(handCard(tactical, 'lowYield').id, 'lowYield', 'weapon', slot.id);
 
@@ -195,7 +195,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it("consumes one shot's share of the charge when firing and keeps the weapon while shots remain", () => {
-        const { tactical } = createTactical(['phaserCannon']);
+        const { tactical } = createTactical(['laserCannon']);
         const slot = loadWeapon(tactical);
         // Eight charge for four shots.
         expect(getChargePerShot(slot.getParameters())).toBe(2);
@@ -211,7 +211,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('leaves any charge short of another shot spare, and is used up once it can\'t fire another', () => {
-        const { tactical } = createTactical(['phaserCannon']);
+        const { tactical } = createTactical(['laserCannon']);
         const slot = loadWeapon(tactical);
         // Two shots from eight charge, at three a shot, with two to spare.
         slot.adjustParameter('chargePerShot', 1);
@@ -224,7 +224,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('discards the weapon, resetting the slot, when firing uses up its charge', () => {
-        const { tactical } = createTactical(['phaserCannon']);
+        const { tactical } = createTactical(['laserCannon']);
         const slot = loadWeapon(tactical);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         slot.modified = true;
@@ -239,7 +239,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('discards the weapon when its charge decays to nothing', () => {
-        const { state, tactical } = createTactical(['phaserCannon']);
+        const { state, tactical } = createTactical(['laserCannon']);
         const slot = loadWeapon(tactical);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         slot.charge = 1;
@@ -252,7 +252,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('ejects a weapon to the end of the deck, losing its charge and modifier', () => {
-        const { tactical } = createTactical(['phaserCannon', 'precisionFocus']);
+        const { tactical } = createTactical(['laserCannon', 'precisionFocus']);
         const slot = loadWeapon(tactical);
         const weapon = slot.card!;
         tactical.playCard(handCard(tactical, 'precisionFocus').id, 'precisionFocus', 'weapon', slot.id);
@@ -272,7 +272,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('strips traits a modifier added when ejecting a weapon', () => {
-        const { tactical } = createTactical(['phaserCannon', 'reload']);
+        const { tactical } = createTactical(['laserCannon', 'reload']);
         const slot = loadWeapon(tactical);
         const weapon = slot.card!;
         tactical.playCard(handCard(tactical, 'reload').id, 'reload', 'weapon', slot.id);
@@ -283,17 +283,17 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('lets a new weapon be loaded into an ejected slot', () => {
-        const { tactical } = createTactical(['phaserCannon', 'photonTorpedo']);
+        const { tactical } = createTactical(['laserCannon', 'fusionTorpedo']);
         const slot = loadWeapon(tactical);
 
         tactical.ejectWeapon(slot.id);
-        loadWeapon(tactical, 'photonTorpedo');
+        loadWeapon(tactical, 'fusionTorpedo');
 
-        expect(slot.card?.type).toBe('photonTorpedo');
+        expect(slot.card?.type).toBe('fusionTorpedo');
     });
 
     it.each(['slot1', 'nonexistent'])('refuses to eject from %s when it holds no weapon', (slotId) => {
-        const { tactical } = createTactical(['phaserCannon']);
+        const { tactical } = createTactical(['laserCannon']);
         const deckSize = tactical.deck.length;
 
         expect(tactical.ejectWeapon(slotId)).toBe(false);
@@ -301,7 +301,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('clears slot modifiers at the end of an encounter', () => {
-        const { tactical } = createTactical(['phaserCannon', 'precisionFocus']);
+        const { tactical } = createTactical(['laserCannon', 'precisionFocus']);
         const slot = loadWeapon(tactical);
         tactical.playCard(handCard(tactical, 'precisionFocus').id, 'precisionFocus', 'weapon', slot.id);
 
@@ -312,7 +312,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it("keeps a weapon that still has a shot's charge after decaying", () => {
-        const { state, tactical } = createTactical(['phaserCannon']);
+        const { state, tactical } = createTactical(['laserCannon']);
         const slot = loadWeapon(tactical);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         slot.charge = 3;
@@ -325,7 +325,7 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it("discards a weapon once decay leaves it short of a shot, as what's left could never be fired", () => {
-        const { state, tactical } = createTactical(['phaserCannon']);
+        const { state, tactical } = createTactical(['laserCannon']);
         const slot = loadWeapon(tactical);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         slot.charge = 2;
@@ -340,7 +340,7 @@ describe('TacticalState weapon slot charging', () => {
 describe('TacticalState sending weapon slots to clients', () => {
     /** Load a weapon into the first slot, eject it, and draw it back into the hand. */
     async function weaponBackInHandAfterSlot1() {
-        const { tactical } = createTactical(['phaserCannon', 'photonTorpedo']);
+        const { tactical } = createTactical(['laserCannon', 'fusionTorpedo']);
         const room = await rooms.connectClient();
         const weapon = loadWeapon(tactical).card!;
         room.broadcastPatch();
@@ -355,9 +355,9 @@ describe('TacticalState sending weapon slots to clients', () => {
     it('can send state after a weapon that was in one slot is loaded into another', async () => {
         const { tactical, room } = await weaponBackInHandAfterSlot1();
 
-        loadWeapon(tactical, 'phaserCannon', 1);
+        loadWeapon(tactical, 'laserCannon', 1);
 
-        expect(tactical.slots[1].card?.type).toBe('phaserCannon');
+        expect(tactical.slots[1].card?.type).toBe('laserCannon');
         expect(() => room.broadcastPatch()).not.toThrow();
     });
 
@@ -375,7 +375,7 @@ describe('TacticalState firing', () => {
         ['at a system', 'tactical'],
         ['at nothing in particular', undefined],
     ] as const)('fires every shot of a multi-shot weapon aimed %s', (_, aim) => {
-        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const { state, ship, tactical } = createTactical(['laserCannon']);
         // Dead ahead, and in range, facing the ship, so its weapons (at its bow) aren't on its far side.
         const enemy = new AiShip(state, { ...shipSetup('player', 5, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
         enemy.setMotion(new MotionKeyframe(0, 5, 0, Math.PI));
@@ -390,7 +390,7 @@ describe('TacticalState firing', () => {
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
         const setTimeout = vi.spyOn(state, 'setTimeout');
 
-        expect(tactical.playWeapon(slot, 'phaserCannon', aim ? `${enemy.id}:${aim}` : enemy.id)).not.toBeNull();
+        expect(tactical.playWeapon(slot, 'laserCannon', aim ? `${enemy.id}:${aim}` : enemy.id)).not.toBeNull();
         for (const [fireExtraShot] of setTimeout.mock.calls) {
             fireExtraShot();
         }
@@ -403,7 +403,7 @@ describe('TacticalState firing', () => {
     });
 
     it('can\'t fire a weapon that\'s loaded and charged once tactical is put out, and can again once it\'s repaired', () => {
-        const { state, ship, tactical } = createTactical(['phaserCannon', 'phaserStrip']);
+        const { state, ship, tactical } = createTactical(['laserCannon', 'laserArray']);
         const enemy = new AiShip(state, { ...shipSetup('player', 5, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
         state.add(enemy);
         ship.updateKnownObjects(0);
@@ -415,20 +415,20 @@ describe('TacticalState firing', () => {
         // Damaged, but not out: the weapon in the slot is the last card to go.
         tactical.adjustHealth(-1);
         expect(tactical.health).toBeGreaterThan(0);
-        expect(tactical.playWeapon(slot, 'phaserCannon', enemy.id)).not.toBeNull();
+        expect(tactical.playWeapon(slot, 'laserCannon', enemy.id)).not.toBeNull();
         expect(damage).toHaveBeenCalledTimes(1);
 
         // Out: the weapon was the last card damaged, and that took it out of its slot.
         tactical.adjustHealth(-tactical.health);
         expect(tactical.health).toBe(0);
         expect(slot.card).toBeNull();
-        expect(tactical.playWeapon(slot, 'phaserCannon', enemy.id)).toBeNull();
+        expect(tactical.playWeapon(slot, 'laserCannon', enemy.id)).toBeNull();
         expect(damage).toHaveBeenCalledTimes(1);
     });
 
     it('takes a weapon that\'s damaged out of its slot, losing its charge and modifier, as if it were ejected', () => {
-        const { tactical } = createTactical(['photonTorpedo', 'lowYield']);
-        const slot = loadWeapon(tactical, 'photonTorpedo');
+        const { tactical } = createTactical(['fusionTorpedo', 'lowYield']);
+        const slot = loadWeapon(tactical, 'fusionTorpedo');
         const weapon = slot.card!;
         tactical.playCard(handCard(tactical, 'lowYield').id, 'lowYield', 'weapon', slot.id);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
@@ -450,29 +450,29 @@ describe('TacticalState firing', () => {
     });
 
     it('still won\'t fire a weapon left in its slot once tactical is out, as one that\'s expendable is never damaged', () => {
-        const { state, ship, tactical } = createTactical(['phaserStrip']);
+        const { state, ship, tactical } = createTactical(['laserArray']);
         const enemy = new AiShip(state, { ...shipSetup('player', 5, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
         state.add(enemy);
         ship.updateKnownObjects(0);
-        tactical.addCardToHand(CardState.createExpendable('phaserCannon', 900));
+        tactical.addCardToHand(CardState.createExpendable('laserCannon', 900));
         const slot = loadWeapon(tactical);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
 
         tactical.adjustHealth(-tactical.health);
-        expect(slot.card?.type).toBe('phaserCannon');
-        expect(tactical.playWeapon(slot, 'phaserCannon', enemy.id)).toBeNull();
+        expect(slot.card?.type).toBe('laserCannon');
+        expect(tactical.playWeapon(slot, 'laserCannon', enemy.id)).toBeNull();
 
         tactical.adjustHealth(1);
-        expect(tactical.playWeapon(slot, 'phaserCannon', enemy.id)).not.toBeNull();
+        expect(tactical.playWeapon(slot, 'laserCannon', enemy.id)).not.toBeNull();
         expect(damage).toHaveBeenCalledTimes(1);
     });
 });
 
 describe('TacticalState energised weapons', () => {
     it('loads an energised weapon fully charged, decaying as any fully charged weapon does', () => {
-        const { tactical } = createTactical(['phaserCannon']);
-        handCard(tactical, 'phaserCannon').addTrait('energised', ExtraTraitType.Normal);
+        const { tactical } = createTactical(['laserCannon']);
+        handCard(tactical, 'laserCannon').addTrait('energised', ExtraTraitType.Normal);
 
         const slot = loadWeapon(tactical);
 
@@ -483,8 +483,8 @@ describe('TacticalState energised weapons', () => {
     });
 
     it('won\'t take a modifier, but can still be charged if it\'s rechargeable', () => {
-        const { tactical } = createTactical(['phaserCannon', 'precisionFocus', 'extendedRange']);
-        handCard(tactical, 'phaserCannon').addTrait('energised', ExtraTraitType.Normal);
+        const { tactical } = createTactical(['laserCannon', 'precisionFocus', 'extendedRange']);
+        handCard(tactical, 'laserCannon').addTrait('energised', ExtraTraitType.Normal);
         const slot = loadWeapon(tactical);
         expect(slot.canBeModified()).toBe(false);
 
@@ -502,9 +502,9 @@ describe('TacticalState energised weapons', () => {
 });
 
 describe('TacticalState weapons that drain once fired', () => {
-    /** A charged phaser cannon given a drain, and an enemy dead ahead and in range to fire it at. */
+    /** A charged laser cannon given a drain, and an enemy dead ahead and in range to fire it at. */
     function createDrainingWeapon(drainPerSecond = 2) {
-        const fight = createTactical(['phaserCannon', 'phaserStrip', 'lowYield', 'highYield']);
+        const fight = createTactical(['laserCannon', 'laserArray', 'lowYield', 'highYield']);
         const { state, ship, tactical } = fight;
         const enemy = new AiShip(state, { ...shipSetup('player', 5, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
         state.add(enemy);
@@ -527,19 +527,19 @@ describe('TacticalState weapons that drain once fired', () => {
         const { tactical, enemy, slot } = createDrainingWeapon();
         const totalCharge = slot.getParameter('totalCharge');
 
-        expect(tactical.playWeapon(slot, 'phaserCannon', enemy.id)).not.toBeNull();
+        expect(tactical.playWeapon(slot, 'laserCannon', enemy.id)).not.toBeNull();
 
         expect(slot.isActive).toBe(true);
         expect(slot.activeTargetId).toBe(enemy.id);
         expect(slot.charge).toBe(totalCharge);
-        expect(tactical.playWeapon(slot, 'phaserCannon', enemy.id)).toBeNull();
+        expect(tactical.playWeapon(slot, 'laserCannon', enemy.id)).toBeNull();
     });
 
     it('drains its drainPerSecond in charge each second, and is used up at 0', () => {
         const { tactical, enemy, slot, wait } = createDrainingWeapon(2);
         const weapon = slot.card!;
         const totalCharge = slot.getParameter('totalCharge');
-        tactical.playWeapon(slot, 'phaserCannon', enemy.id);
+        tactical.playWeapon(slot, 'laserCannon', enemy.id);
 
         wait(1000);
         expect(slot.charge).toBe(totalCharge - 2);
@@ -555,7 +555,7 @@ describe('TacticalState weapons that drain once fired', () => {
 
     it('can be charged again and again while active, if it\'s rechargeable, and not otherwise', () => {
         const { tactical, enemy, slot, wait } = createDrainingWeapon(2);
-        tactical.playWeapon(slot, 'phaserCannon', enemy.id);
+        tactical.playWeapon(slot, 'laserCannon', enemy.id);
         wait(2000);
         expect(slot.canBeCharged()).toBe(false);
 
@@ -568,26 +568,26 @@ describe('TacticalState weapons that drain once fired', () => {
 
     it('ends once its target is out of range or gone, or when ejected, discarding the weapon', () => {
         const { tactical, enemy, slot, wait } = createDrainingWeapon();
-        tactical.playWeapon(slot, 'phaserCannon', enemy.id);
+        tactical.playWeapon(slot, 'laserCannon', enemy.id);
         enemy.destroy();
         wait(1);
         expect(slot.card).toBeNull();
 
         const other = createDrainingWeapon();
-        other.tactical.playWeapon(other.slot, 'phaserCannon', other.enemy.id);
+        other.tactical.playWeapon(other.slot, 'laserCannon', other.enemy.id);
         other.enemy.setMotion(new MotionKeyframe(other.state.currentTime, other.slot.getParameter('maxRange') + 1, 0, 0));
         other.wait(1);
         expect(other.slot.card).toBeNull();
 
         const ejected = createDrainingWeapon();
-        ejected.tactical.playWeapon(ejected.slot, 'phaserCannon', ejected.enemy.id);
+        ejected.tactical.playWeapon(ejected.slot, 'laserCannon', ejected.enemy.id);
         expect(ejected.tactical.ejectWeapon(ejected.slot.id)).toBe(true);
         expect(ejected.slot.isActive).toBe(false);
     });
 
     it('stays active outside its firing arc, as long as its target is in range', () => {
         const { state, tactical, enemy, slot, wait } = createDrainingWeapon();
-        tactical.playWeapon(slot, 'phaserCannon', enemy.id);
+        tactical.playWeapon(slot, 'laserCannon', enemy.id);
         enemy.setMotion(new MotionKeyframe(state.currentTime, -5, 0, 0));
         wait(1);
         expect(slot.isActive).toBe(true);
@@ -605,7 +605,7 @@ describe('TacticalState weapons that drain once fired', () => {
 
 describe('TacticalState helm influence', () => {
     it('tells the client how the helm is changing the weapons accuracy, and nothing while it is not', () => {
-        const { ship, tactical } = createTactical(['phaserCannon']);
+        const { ship, tactical } = createTactical(['laserCannon']);
         tactical.update(0);
         expect(tactical.helmAccuracy).toBe(0);
 
@@ -624,7 +624,7 @@ describe('TacticalState helm influence', () => {
     });
 
     it('tells the client the power an Attack Run adds', () => {
-        const { tactical } = createTactical(['phaserCannon']);
+        const { tactical } = createTactical(['laserCannon']);
         tactical.update(0);
         expect(tactical.helmAttackRunPower).toBe(0);
 
@@ -638,7 +638,7 @@ describe('TacticalState helm influence', () => {
     });
 
     it('tells the client which ship has its evasion ignored only while shadowing it from within its rear arc', () => {
-        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const { state, ship, tactical } = createTactical(['laserCannon']);
         const foe = new AiShip(state, { ...shipSetup('player'), goal: { type: 'search-and-destroy' as const }, skill: 1 });
         state.add(foe);
         // Whichever way the foe faces, only one of the ship being ahead of it and behind it is within a 60 degree arc.
@@ -660,7 +660,7 @@ describe('TacticalState helm influence', () => {
 describe('TacticalState vulnerabilities', () => {
     /** A raider at (10, 0), facing +x, that the tactical ship knows of. */
     function createVulnerable() {
-        const fight = createTactical(['phaserCannon']);
+        const fight = createTactical(['laserCannon']);
         const setup = { ...shipSetup('player', 10, 0), goal: { type: 'search-and-destroy' as const }, skill: 1 };
         const target = new AiShip(fight.state, setup);
         fight.state.add(target);
@@ -742,7 +742,7 @@ describe('TacticalState system sides', () => {
         tactical.subTargetsByTarget.get(targetId)!.subTargets.find(subTarget => subTarget.system === system)!.aspect;
 
     it('gives each identified system the aspect of the side of its ship it is on', () => {
-        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const { state, ship, tactical } = createTactical(['laserCannon']);
         const target = addTarget(state, ship);
 
         tactical.setSystemSubTargets(target.id, ['helm', 'tactical', 'science', 'engineer']);
@@ -753,7 +753,7 @@ describe('TacticalState system sides', () => {
     });
 
     it('puts a system where the ship design says, if it says', () => {
-        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const { state, ship, tactical } = createTactical(['laserCannon']);
         const target = addTarget(state, ship, 0, (setup) => {
             setup.helm = { ...setup.helm, side: 'port' };
         });
@@ -763,7 +763,7 @@ describe('TacticalState system sides', () => {
     });
 
     it("can't fire at a system on the far side of the target", () => {
-        const { state, ship, tactical } = createTactical(['phaserCannon']);
+        const { state, ship, tactical } = createTactical(['laserCannon']);
         const slot = loadWeapon(tactical);
         slot.charge = 10;
         slot.hasBeenFullyCharged = true;

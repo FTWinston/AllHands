@@ -21,7 +21,7 @@ Each station starts with 8 cards, and a system's maximum health is its card coun
 | Station | Deck | Styles |
 |---|---|---|
 | Helm | Slow & Steady, Pivot, Strafe, Broadside, Zig-zag, Sweep, Burn, Lock On | Gun Platform (Lock On) and Slipstream (Burn): four Gun Platform cards (Pivot, Strafe, Broadside, Lock On) to three Slipstream ones (Zig-zag, Sweep, Burn), and Slow & Steady |
-| Tactical | Phaser Strip × 2, Phaser Cannon, Photon Torpedo, Efficiency, High Yield, Power Cell, Acquire Lock | Gun Line (Power Cell) and Alpha Strike (Acquire Lock) |
+| Tactical | Laser Array × 2, Laser Cannon, Fusion Torpedo, Efficiency, High Yield, Power Cell, Acquire Lock | Gun Line (Power Cell) and Alpha Strike (Acquire Lock) |
 | Science | Passive Scan, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Cross-reference, Phased Chroniton Scan | Analyst (Cross-reference) and Catalyst (Phased Chroniton Scan) |
 | Engineer | Jury-rig, Purge, Focus Shields, Swap Systems, Priority Feed, Trickle Charge, Redline, Run Quiet | Reserve (Trickle Charge, Run Quiet) and Redline (Redline) |
 
@@ -156,7 +156,7 @@ Brace moved to engineer, as Brace for Impact. Hard Brake, Hold Steady (merged in
 
 Tactical's job is deciding what gets shot, with what, and when. Ships have two weapon slots, and holding a target in a firing arc for long takes a good helmsman, so nothing here depends on that.
 
-**Shots.** Every weapon loads with some charge, and each shot uses a whole number of it, which its card gives along with its total: "Shots use 2 of 8 total charge, dealing 15 damage". The card leaves the number of shots for the player to work out, as that's one number too many, and a modifier's effect on it is clearest from the charge per shot. Any charge left over once it's short of another shot is spare. A loaded weapon loses a point of charge for every 30s it goes without firing, so its meter (a cell per point of charge, with the cells its next shot will use solid once it's loaded, and the rest hatched) always shows just what it has. A weapon that fires only one shot loads with a point or two to spare, so it can wait a little longer for its shot. A loaded weapon is discarded as soon as it hasn't enough charge for another shot, decay included, unless it's rechargeable, as that can still be topped up (the AI ejects one of those, as it never recharges a weapon). Modifiers work on any weapon, apart from High Yield, Low Yield, Proximity Fuse and Plasma Warhead (torpedoes only), and Dynamic Lensing and Capacitor Bypass (energy weapons only), and change its charge per shot or what it takes to load, or both, so some do more for one weapon than another: Overcharge turns a Phaser Cannon's 4 shots into one of 75, but only adds a quarter to a Photon Torpedo's single shot. Any of those on the wrong kind of weapon is still worth its cost as charge, so the choice is between priming the weapon it suits and charging the one that's loaded. A modifier played on a weapon that's already loaded, leaving it short of a shot, sets it loading again, so it can be topped up. A ready weapon's slot says how many shots it has left, and the weapon's card shows what modifiers have done to its accuracy ("+30% accuracy"). That's only the weapon's own part of its chance to hit: the target's evasion is for science to find and pass on.
+**Shots.** Every weapon loads with some charge, and each shot uses a whole number of it, which its card gives along with its total: "Shots use 2 of 8 total charge, dealing 15 damage". The card leaves the number of shots for the player to work out, as that's one number too many, and a modifier's effect on it is clearest from the charge per shot. Any charge left over once it's short of another shot is spare. A loaded weapon loses a point of charge for every 30s it goes without firing, so its meter (a cell per point of charge, with the cells its next shot will use solid once it's loaded, and the rest hatched) always shows just what it has. A weapon that fires only one shot loads with a point or two to spare, so it can wait a little longer for its shot. A loaded weapon is discarded as soon as it hasn't enough charge for another shot, decay included, unless it's rechargeable, as that can still be topped up (the AI ejects one of those, as it never recharges a weapon). Modifiers work on any weapon, apart from High Yield, Low Yield, Proximity Fuse and Plasma Warhead (torpedoes only), and Dynamic Lensing and Capacitor Bypass (energy weapons only), and change its charge per shot or what it takes to load, or both, so some do more for one weapon than another: Overcharge turns a Laser Cannon's 4 shots into one of 75, but only adds a quarter to a Fusion Torpedo's single shot. Any of those on the wrong kind of weapon is still worth its cost as charge, so the choice is between priming the weapon it suits and charging the one that's loaded. A modifier played on a weapon that's already loaded, leaving it short of a shot, sets it loading again, so it can be topped up. A ready weapon's slot says how many shots it has left, and the weapon's card shows what modifiers have done to its accuracy ("+30% accuracy"). That's only the weapon's own part of its chance to hit: the target's evasion is for science to find and pass on.
 
 **Spending cards as charge.** Any weapon or weapon slot card can be spent on a weapon's charge meter, for its cost in charge. A weapon takes one modifier, played on its card before it's given any charge, and anything else dropped on it goes on its meter. Once it has charge, everything goes on its meter. So every modifier is a choice: played on the weapon it does what it says, and on the meter it's only charge. Only science's Calculated Shot is worth something other than its cost there (`chargeValue`), as it costs nothing.
 
@@ -198,12 +198,12 @@ The starter weapons and stat modifiers belong to no style.
 
 | Card | Cost | Effect |
 |---|---|---|
-| Phaser Strip | 2 | Short range, 270° arc (135° either side). 4 charge, 2 per shot: 2 shots of 12. Quick to ready, and only a target astern is out of its arc, but little damage for its charge. |
-| Phaser Cannon | 3 | Medium range, narrow arc (34° either side). 8 charge, 2 per shot: 4 shots of 15. More damage for its charge than the Strip, if the helm keeps it pointed. |
-| Photon Torpedo | 3 | Long range. 4 charge, 3 per shot: 1 shot of 40, and a point to spare. |
-| High Yield | 3 | Torpedoes only. 12 more damage a shot, but a point more charge a shot, and 2 more to load: a Photon Torpedo gets 1 shot of 52 from 6 charge. |
+| Laser Array | 2 | Short range, 270° arc (135° either side). 4 charge, 2 per shot: 2 shots of 12. Quick to ready, and only a target astern is out of its arc, but little damage for its charge. |
+| Laser Cannon | 3 | Medium range, narrow arc (34° either side). 8 charge, 2 per shot: 4 shots of 15. More damage for its charge than the Array, if the helm keeps it pointed. |
+| Fusion Torpedo | 3 | Long range. 4 charge, 3 per shot: 1 shot of 40, and a point to spare. |
+| High Yield | 3 | Torpedoes only. 12 more damage a shot, but a point more charge a shot, and 2 more to load: a Fusion Torpedo gets 1 shot of 52 from 6 charge. |
 | Precision Focus | 3 | 30% more accurate: enough to all but cancel a target's evasion. |
-| Dynamic Lensing | 2 | Energy weapons only. A wider field of fire, by 40° either side: a Phaser Cannon gets 74° either side, and a Phaser Strip reaches all but dead astern. |
+| Dynamic Lensing | 2 | Energy weapons only. A wider field of fire, by 40° either side: a Laser Cannon gets 74° either side, and a Laser Array reaches all but dead astern. |
 | Extended Range | 2 | Reaches 5 further. |
 | Proximity Fuse | 3 | Torpedoes only. Blast, and 15% more accurate. |
 
@@ -214,8 +214,8 @@ The starter weapons and stat modifiers belong to no style.
 | Efficiency | Builder | Each shot uses a point less charge (at least 1). |
 | Capacitor Bypass | Builder | Cost 1. Energy weapons only. Was Sub-Critical, which halved shots' charge and damage. The weapon has a hair trigger: it can fire as soon as it has charge for a shot, and goes on charging, but each shot fired before it's full takes its charge off the weapon's total, shown hatched red on the meter. So a load gives no more shots than usual, only sooner, and unlike Reload it adds nothing. Low Yield's counterpart. The AI only spends it as charge. |
 | Low Yield | Builder | Torpedoes only. A single quick shot, loading with half (rounded up) the charge of one of its shots, doing 6 less damage. Enemies use it a lot. |
-| Power Cell | Builder | Cost 1. The weapon gains 4 charge at once: enough to ready a Phaser Strip or Photon Torpedo outright, and half a Phaser Cannon. The way to get more charge, where Capacitor Bypass is the way to fire sooner. On a meter it's only worth its cost, like any other card. |
-| Autocharge | Builder | Cost 2. The weapon gains 1 charge every 4 seconds by itself, until it's fully charged (and again once reloaded). More charge in all than Power Cell on anything bigger than a Phaser Strip, but slow: 32s to fill a Phaser Cannon on its own. Replaced Hot Swap, which moved charge from one weapon to the other, and was rarely worth it when players charge one weapon at a time. |
+| Power Cell | Builder | Cost 1. The weapon gains 4 charge at once: enough to ready a Laser Array or Fusion Torpedo outright, and half a Laser Cannon. The way to get more charge, where Capacitor Bypass is the way to fire sooner. On a meter it's only worth its cost, like any other card. |
+| Autocharge | Builder | Cost 2. The weapon gains 1 charge every 4 seconds by itself, until it's fully charged (and again once reloaded). More charge in all than Power Cell on anything bigger than a Laser Array, but slow: 32s to fill a Laser Cannon on its own. Replaced Hot Swap, which moved charge from one weapon to the other, and was rarely worth it when players charge one weapon at a time. |
 | Reload | Builder | Cost 1. Once the weapon is used up, it can be charged one more time, instead of being discarded. Was Rechargeable, which made any weapon last for good. |
 | Steady Fire | Payoff | Uncommon. Each shot is 5% more accurate than the last, up to 20%. |
 | Ionic Surge | Payoff | The weapon is Overloading. |
@@ -237,7 +237,7 @@ Lock is held against one target ship. It's lost when another ship is locked, or 
 | Alpha Strike | Payoff | Rare. Fire every weapon that can fire at the locked ship at once. Spend all Lock: each level adds damage. The weapons that fired are emptied. |
 | Full Spread | Payoff | Uncommon, cost 4. One volley of three shots, each 4 weaker and 15% less accurate, loading with two and a half shots' charge. Took in Rapid Fire. Enemies use it. |
 | Phase Shift | Payoff | The weapon is Phasing, and each shot uses a point more charge. |
-| Quantum Torpedo | Payoff weapon | Uncommon, cost 4. Medium range, Phasing: 6 charge, 5 per shot: 1 shot of 50. A step up from the Photon Torpedo, quick enough to use often. |
+| Quantum Torpedo | Payoff weapon | Uncommon, cost 4. Medium range, Phasing: 6 charge, 5 per shot: 1 shot of 50. A step up from the Fusion Torpedo, quick enough to use often. |
 | Siege Lance | Payoff weapon | Rare, cost 5. Long range, narrow, Cumbersome and Phasing: 12 charge, 10 per shot: 1 shot of 90, and two points to spare. The heaviest hit there is, and the slowest to load. |
 
 Helm's Lock On and Whip Round are what make the style work.
@@ -270,7 +270,7 @@ Marked `enemyOnly`, so shops never sell them and the crew is never given them: t
 | Plasma Torpedo | 3 | Long range torpedo, Irradiating: 4 charge, 3 per shot: 1 shot of 30. |
 | Viral Torpedo | 3 | Long range torpedo, Hacking: 4 charge, 3 per shot: 1 shot of 20. |
 
-The Fighter carries a Plasma Torpedo in place of its Photon Torpedo, the Heavy Cruiser a Tetryon Pulse and a Viral Torpedo, the Flagship a Disruptor Cannon and an Antiproton Beam, and Quiet Running's pickets a Graviton Lance alongside their cannon. Nothing carries the Resonance Cannon yet.
+The Fighter carries a Plasma Torpedo in place of its Fusion Torpedo, the Heavy Cruiser a Tetryon Pulse and a Viral Torpedo, the Flagship a Disruptor Cannon and an Antiproton Beam, and Quiet Running's pickets a Graviton Lance alongside their cannon. Nothing carries the Resonance Cannon yet.
 
 ### Cut and moved
 

@@ -112,7 +112,7 @@ describe('ScienceState scanned systems', () => {
         scan(scanner, target, target.tacticalState.scannedSystemIndex);
         const slot = target.tacticalState.slots[0];
 
-        slot.card = new CardState(999, 'photonTorpedo');
+        slot.card = new CardState(999, 'fusionTorpedo');
         slot.modifierCard = 'lowYield';
         target.tacticalState.scienceScanDataChanged.invoke();
 

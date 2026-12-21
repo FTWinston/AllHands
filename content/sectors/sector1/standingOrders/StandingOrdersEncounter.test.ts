@@ -101,7 +101,7 @@ describe('StandingOrdersEncounter', () => {
 
         // The delivery matches what it's armed with.
         const weapons = new Set([...platform.tacticalState.deck, ...platform.tacticalState.hand, ...[...platform.tacticalState.slots].flatMap(slot => (slot.card ? [slot.card] : []))].map(card => card.type));
-        const expected = { Beam: ['phaserCannon'], Pulse: ['photonTorpedo'], Burst: ['phaserCannon', 'photonTorpedo'] }[signal.delivery as 'Beam' | 'Pulse' | 'Burst'];
+        const expected = { Beam: ['laserCannon'], Pulse: ['fusionTorpedo'], Burst: ['fusionTorpedo', 'laserCannon'] }[signal.delivery as 'Beam' | 'Pulse' | 'Burst'];
         expect([...weapons].sort()).toEqual(expected);
     });
 

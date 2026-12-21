@@ -36,7 +36,7 @@ function createGhostFight() {
     const owner = addShip('player', 5, 0);
     const friend = addShip('player', 6, 3);
     const raider = addShip('raiders', 0, 0, (setup) => {
-        setup.tactical = { ...setup.tactical, numSlots: 2, cards: ['phaserCannon', 'tractorBeam'], initialHandSize: 2 };
+        setup.tactical = { ...setup.tactical, numSlots: 2, cards: ['laserCannon', 'tractorBeam'], initialHandSize: 2 };
         setup.science = { ...setup.science, cards: ['passiveScan'], initialHandSize: 0 };
         setup.helm = { ...setup.helm, cards: ['orbit'], initialHandSize: 0 };
     });
@@ -248,7 +248,7 @@ describe('Sensor Ghost', () => {
             const ghost = leaveGhost();
             const tactical = raider.tacticalState;
             const slot = tactical.slots[0];
-            play(raider, 'tactical', 'phaserCannon', slot.id);
+            play(raider, 'tactical', 'laserCannon', slot.id);
             slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
             const chargeBefore = slot.charge;
             const damage = vi.spyOn(owner, 'damage');
@@ -256,14 +256,14 @@ describe('Sensor Ghost', () => {
             const effects = vi.spyOn(state, 'broadcastWeaponEffect');
             const hull = owner.hullState.health;
 
-            expect(tactical.playWeapon(slot, 'phaserCannon', ghost.id)).not.toBeNull();
+            expect(tactical.playWeapon(slot, 'laserCannon', ghost.id)).not.toBeNull();
 
             expect(state.objects.has(ghost.id)).toBe(false);
             expect(slot.charge).toBeLessThan(chargeBefore);
             expect(damage).not.toHaveBeenCalled();
             expect(friendDamage).not.toHaveBeenCalled();
             expect(owner.hullState.health).toBe(hull);
-            expect(effects).toHaveBeenCalledWith(expect.objectContaining({ type: 'shot', weapon: 'phaserCannon', targetId: ghost.id, missed: true }));
+            expect(effects).toHaveBeenCalledWith(expect.objectContaining({ type: 'shot', weapon: 'laserCannon', targetId: ghost.id, missed: true }));
         });
 
         it('spends a tractor beam, which holds nothing', () => {

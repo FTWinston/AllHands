@@ -127,7 +127,7 @@ describe('the quarantine gate\'s designs', () => {
         expect(pylon.hullState.powerLevel).toBe(5);
         expect(pylon.tacticalState.powerLevel).toBe(3);
         expect(pylon.tacticalState.slots).toHaveLength(1);
-        expect([...pylon.tacticalState.deck, ...pylon.tacticalState.hand].map(card => card.type)).toEqual(['photonTorpedo', 'photonTorpedo']);
+        expect([...pylon.tacticalState.deck, ...pylon.tacticalState.hand].map(card => card.type)).toEqual(['fusionTorpedo', 'fusionTorpedo']);
         expect([...pylon.helmState.deck, ...pylon.helmState.hand].every(card => card.type === 'pivot')).toBe(true);
         expect(createShipSetup('gatePylon', 'side', origin).fleeThreshold).toBe(0);
 

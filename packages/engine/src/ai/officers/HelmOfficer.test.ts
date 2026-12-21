@@ -56,7 +56,7 @@ describe('HelmOfficer', () => {
     it('holds position while a ready weapon is pointed at the target', () => {
         const { ship, officer, bb } = createWorld(['slowAndSteady', 'zigZag'], 5); // in band, facing the target
         const slot = ship.tacticalState.slots[0];
-        slot.card = new CardState(999, 'photonTorpedo');
+        slot.card = new CardState(999, 'fusionTorpedo');
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         const playSpy = vi.spyOn(ship.helmState, 'playCard');
         officer.think(bb, 0);
@@ -67,7 +67,7 @@ describe('HelmOfficer', () => {
         const { ship, enemy, officer, bb } = createWorld(['slowAndSteady'], 7);
         ship.setMotion(new MotionKeyframe(0, 0, 0, Math.PI)); // facing directly away
         const slot = ship.tacticalState.slots[0];
-        slot.card = new CardState(999, 'photonTorpedo');
+        slot.card = new CardState(999, 'fusionTorpedo');
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         bb.desiredRange = { min: 0, max: 20 };
         const playSpy = vi.spyOn(ship.helmState, 'playCard');

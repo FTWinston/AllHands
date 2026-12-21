@@ -35,13 +35,13 @@ function createWorld(tacticalCards: string[], targetDistance: number, numSlots =
 
 describe('TacticalOfficer', () => {
     it('loads a weapon into an empty slot', () => {
-        const { ship, officer, bb } = createWorld(['phaserCannon'], 5);
+        const { ship, officer, bb } = createWorld(['laserCannon'], 5);
         officer.think(bb, 0);
-        expect(ship.tacticalState.slots[0].card?.type).toBe('phaserCannon');
+        expect(ship.tacticalState.slots[0].card?.type).toBe('laserCannon');
     });
 
     it('modifies a loaded slot with a modifier card', () => {
-        const { ship, officer, bb } = createWorld(['photonTorpedo', 'lowYield'], 60); // out of range, so charging scores too low to compete
+        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'lowYield'], 60); // out of range, so charging scores too low to compete
         officer.think(bb, 0); // load
         const slot = ship.tacticalState.slots[0];
         officer.think(bb, 1000); // modify
@@ -50,7 +50,7 @@ describe('TacticalOfficer', () => {
 
     it('spends a weapon card to charge a loaded weapon in range', () => {
         // Capacitor Bypass can't go on a torpedo, and the AI never plays it anyway, so it's only charge.
-        const { ship, officer, bb } = createWorld(['photonTorpedo', 'capacitorBypass'], 5);
+        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'capacitorBypass'], 5);
         officer.think(bb, 0); // load
         officer.think(bb, 1000); // charge scores 55
         const slot = ship.tacticalState.slots[0];
@@ -59,7 +59,7 @@ describe('TacticalOfficer', () => {
     });
 
     it('plays a modifier on a fresh weapon before charging it, as it can\'t once it has charge', () => {
-        const { ship, officer, bb } = createWorld(['photonTorpedo', 'lowYield'], 5);
+        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'lowYield'], 5);
         officer.think(bb, 0); // load
         officer.think(bb, 1000); // modifying scores 62, beating charging at 55
         const slot = ship.tacticalState.slots[0];
@@ -68,7 +68,7 @@ describe('TacticalOfficer', () => {
     });
 
     it('holds charging while far outside weapon range', () => {
-        const { ship, officer, bb } = createWorld(['photonTorpedo', 'lowYield'], 60); // phaserCannon maxRange 10
+        const { ship, officer, bb } = createWorld(['fusionTorpedo', 'lowYield'], 60); // laserCannon maxRange 10
         officer.think(bb, 0); // load (45 clears threshold regardless of range)
         officer.think(bb, 1000); // modifying scores 62
         const chargeSpy = vi.spyOn(ship.tacticalState, 'chargeWeaponSlot');
@@ -77,7 +77,7 @@ describe('TacticalOfficer', () => {
     });
 
     it('fires a fully charged weapon at a target in range and arc, without modifying it', () => {
-        const { ship, officer, bb } = createWorld(['phaserCannon'], 5);
+        const { ship, officer, bb } = createWorld(['laserCannon'], 5);
         officer.think(bb, 0); // load
         const slot = ship.tacticalState.slots[0];
         slot.addCharge(slot.getParameter('totalCharge'), 0); // stage: fully charged
@@ -105,7 +105,7 @@ describe('TacticalOfficer', () => {
     });
 
     it('aims at a vulnerability sub-target when one is exposed', () => {
-        const { ship, enemy, officer, bb } = createWorld(['phaserCannon'], 5);
+        const { ship, enemy, officer, bb } = createWorld(['laserCannon'], 5);
         officer.think(bb, 0);
         const slot = ship.tacticalState.slots[0];
         slot.addCharge(slot.getParameter('totalCharge'), 0);
@@ -116,7 +116,7 @@ describe('TacticalOfficer', () => {
 
         const playSpy = vi.spyOn(ship.tacticalState, 'playCard');
         officer.think(bb, 1000);
-        expect(playSpy).toHaveBeenCalledWith(expect.any(Number), 'phaserCannon', 'enemy', `${enemy.id}:tactical:v1`);
+        expect(playSpy).toHaveBeenCalledWith(expect.any(Number), 'laserCannon', 'enemy', `${enemy.id}:tactical:v1`);
     });
 
     describe('a weapon it can\'t use', () => {
@@ -136,7 +136,7 @@ describe('TacticalOfficer', () => {
         }
 
         it('unloads a charged weapon that can\'t reach the target, after a wait, when one in hand could', () => {
-            const { officer, bb, tactical, wait } = createStuck(['phaserCannon'], ['photonTorpedo'], 15);
+            const { officer, bb, tactical, wait } = createStuck(['laserCannon'], ['fusionTorpedo'], 15);
             const slot = tactical.slots[0];
             const cannon = slot.card!;
 
@@ -150,11 +150,11 @@ describe('TacticalOfficer', () => {
             expect(tactical.deck).toContain(cannon);
 
             officer.think(bb, 12_000);
-            expect(slot.card?.type).toBe('photonTorpedo');
+            expect(slot.card?.type).toBe('fusionTorpedo');
         });
 
         it('doesn\'t unload it when the weapon in hand couldn\'t reach either', () => {
-            const { officer, bb, tactical } = createStuck(['phaserCannon'], ['phaserCannon'], 15);
+            const { officer, bb, tactical } = createStuck(['laserCannon'], ['laserCannon'], 15);
             const cannon = tactical.slots[0].card;
 
             for (let time = 1000; time <= 60_000; time += 1000) {
@@ -165,10 +165,10 @@ describe('TacticalOfficer', () => {
         });
 
         it('doesn\'t unload a weapon that\'s still charging, however far off the target is', () => {
-            const { ship, officer, bb } = createWorld(['phaserCannon', 'photonTorpedo'], 15);
+            const { ship, officer, bb } = createWorld(['laserCannon', 'fusionTorpedo'], 15);
             const tactical = ship.tacticalState;
-            const cannon = tactical.hand.find(card => card.type === 'phaserCannon')!;
-            tactical.playCard(cannon.id, 'phaserCannon', 'weapon-slot', tactical.slots[0].id);
+            const cannon = tactical.hand.find(card => card.type === 'laserCannon')!;
+            tactical.playCard(cannon.id, 'laserCannon', 'weapon-slot', tactical.slots[0].id);
             // Kept from charging it, as that isn't what's being tested.
             vi.spyOn(tactical, 'chargeWeaponSlot').mockReturnValue(false);
 
@@ -180,7 +180,7 @@ describe('TacticalOfficer', () => {
         });
 
         it('starts the wait over when the target comes into reach', () => {
-            const { enemy, officer, bb, tactical } = createStuck(['phaserCannon'], ['photonTorpedo'], 15);
+            const { enemy, officer, bb, tactical } = createStuck(['laserCannon'], ['fusionTorpedo'], 15);
             const slot = tactical.slots[0];
             const moveTo = (x: number) => {
                 enemy.motion.clear();
@@ -198,21 +198,21 @@ describe('TacticalOfficer', () => {
 
             officer.think(bb, 6000); // It starts again, to end at 16 seconds.
             officer.think(bb, 11_000);
-            expect(slot.card?.type).toBe('phaserCannon');
+            expect(slot.card?.type).toBe('laserCannon');
 
             officer.think(bb, 16_000);
             expect(slot.card).toBeNull();
         });
 
         it('empties the slot whose weapon is furthest from being able to fire', () => {
-            const { officer, bb, tactical } = createStuck(['phaserStrip', 'phaserCannon'], ['photonTorpedo'], 15);
+            const { officer, bb, tactical } = createStuck(['laserArray', 'laserCannon'], ['fusionTorpedo'], 15);
 
             officer.think(bb, 1000);
             officer.think(bb, 11_000);
 
-            // The strip (range 6) is further off than the cannon (range 10).
+            // The array (range 6) is further off than the cannon (range 10).
             expect(tactical.slots[0].card).toBeNull();
-            expect(tactical.slots[1].card?.type).toBe('phaserCannon');
+            expect(tactical.slots[1].card?.type).toBe('laserCannon');
         });
     });
 
@@ -248,14 +248,14 @@ describe('TacticalOfficer', () => {
             expect(play).not.toHaveBeenCalled();
 
             // Nor with one that's out of range, or still charging.
-            const loaded = createTow('phaserCannon', 15);
+            const loaded = createTow('laserCannon', 15);
             loaded.officer.think(loaded.bb, 1000);
             expect(loaded.beam.isActive).toBe(false);
             expect(other.card).toBeNull();
         });
 
         it('is fired first, then the weapon it sets up', () => {
-            const { enemy, officer, bb, beam, other } = createTow('phaserCannon');
+            const { enemy, officer, bb, beam, other } = createTow('laserCannon');
 
             officer.think(bb, 1000);
             expect(beam.isActive).toBe(true);
@@ -267,7 +267,7 @@ describe('TacticalOfficer', () => {
         });
 
         it('is never fired again while active, or charged', () => {
-            const { officer, bb, tactical, beam } = createTow('phaserCannon');
+            const { officer, bb, tactical, beam } = createTow('laserCannon');
             officer.think(bb, 1000);
             officer.think(bb, 2000);
             expect(beam.isActive).toBe(true);
@@ -294,7 +294,7 @@ describe('TacticalOfficer', () => {
         });
 
         it('doesn\'t fire at a friend', () => {
-            const { state, ship, enemy, officer, bb, beam } = createTow('phaserCannon');
+            const { state, ship, enemy, officer, bb, beam } = createTow('laserCannon');
             const friend = new AiShip(state, { ...shipSetup('raiders', 5, 1), goal: { type: 'search-and-destroy' }, skill: 1 });
             state.add(friend);
             ship.updateKnownObjects(0);
@@ -308,10 +308,10 @@ describe('TacticalOfficer', () => {
     });
 
     it('loads a weapon that reaches the target before one that doesn\'t', () => {
-        const { ship, officer, bb } = createWorld(['phaserCannon', 'photonTorpedo'], 15);
+        const { ship, officer, bb } = createWorld(['laserCannon', 'fusionTorpedo'], 15);
 
         officer.think(bb, 0);
 
-        expect(ship.tacticalState.slots[0].card?.type).toBe('photonTorpedo');
+        expect(ship.tacticalState.slots[0].card?.type).toBe('fusionTorpedo');
     });
 });

@@ -6,7 +6,7 @@ import { DeckView as Component } from './DeckView';
 import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-const tacticalCards: CardType[] = ['phaserStrip', 'phaserStrip', 'phaserCannon', 'photonTorpedo', 'efficiency', 'highYield', 'powerCell', 'acquireLock'];
+const tacticalCards: CardType[] = ['laserArray', 'laserArray', 'laserCannon', 'fusionTorpedo', 'efficiency', 'highYield', 'powerCell', 'acquireLock'];
 
 function createDeck(types: CardType[]): Snapshot<CardInstance>[] {
     return types.map((type, index) => ({ id: index + 1, type }));
@@ -85,11 +85,11 @@ export const AtStation: Story = {
     play: async ({ canvasElement, args }) => {
         const page = within(canvasElement.ownerDocument.body);
         // A card's Sell button only shows once it's focused.
-        await userEvent.click(await page.findByText('Phaser Cannon'));
+        await userEvent.click(await page.findByText('Laser Cannon'));
         await expect(page.getAllByRole('button', { name: 'Sell for 10 antimatter' })).toHaveLength(1);
 
         await userEvent.click(page.getByRole('button', { name: 'Sell for 10 antimatter' }));
-        await expect(await page.findByText('Sell Phaser Cannon for 10 antimatter? It will be removed from your deck.')).toBeInTheDocument();
+        await expect(await page.findByText('Sell Laser Cannon for 10 antimatter? It will be removed from your deck.')).toBeInTheDocument();
         await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
         await expect(args.sellCard).not.toHaveBeenCalled();
 
@@ -110,7 +110,7 @@ export const AtFirstOutfittingStation: Story = {
         const page = within(canvasElement.ownerDocument.body);
         await expect(await page.findByText(/Cards can be sold at later stations/)).toBeInTheDocument();
 
-        await userEvent.click(page.getByText('Phaser Cannon'));
+        await userEvent.click(page.getByText('Laser Cannon'));
         await expect(page.queryAllByRole('button', { name: 'Sell for 10 antimatter' })).toHaveLength(0);
     },
 };
@@ -125,7 +125,7 @@ export const AtStationMinimumDeck: Story = {
         const page = within(canvasElement.ownerDocument.body);
         await expect(await page.findByText(/your deck can't have fewer than 6 cards/)).toBeInTheDocument();
 
-        await userEvent.click(page.getByText('Phaser Cannon'));
+        await userEvent.click(page.getByText('Laser Cannon'));
         await expect(page.getByRole('button', { name: 'Sell for 10 antimatter' })).toBeDisabled();
     },
 };

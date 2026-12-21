@@ -11,7 +11,7 @@ export const designs = defineDesigns({
         ...fighterTemplate,
         appearance: 'wedge-destroyer',
         // The Graviton Lance slows the ship it hits, so a crew that's been found can't slip away so easily.
-        tactical: { ...system(['phaserCannon', 'gravitonLance']), numSlots: 1 },
+        tactical: { ...system(['laserCannon', 'gravitonLance']), numSlots: 1 },
         fleeThreshold: 0,
     },
     // Not a ship: a relay station, with nobody aboard to fly it or fight. 30 bare hull and no shields.

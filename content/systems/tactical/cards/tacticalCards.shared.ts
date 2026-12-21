@@ -16,19 +16,19 @@ export const cards = defineCards({
     },
 
     // Basic weapons: the starter deck's, and what most enemies carry.
-    phaserStrip: {
+    laserArray: {
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['energyWeapon'],
         parameters: { cost: 2, totalCharge: 4, chargePerShot: 2, maxRange: 6, firingArc: 2.36, damage: 12 },
     },
-    phaserCannon: {
+    laserCannon: {
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['energyWeapon'],
         parameters: { cost: 3, totalCharge: 8, chargePerShot: 2, maxRange: 10, firingArc: 0.6, damage: 15 },
     },
-    photonTorpedo: {
+    fusionTorpedo: {
         targetType: 'weapon-slot',
         system: 'tactical',
         traits: ['torpedoWeapon'],

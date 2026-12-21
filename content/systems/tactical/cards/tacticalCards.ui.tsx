@@ -16,8 +16,8 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    phaserStrip: {
-        name: 'Phaser Strip',
+    laserArray: {
+        name: 'Laser Array',
         description: <>
             A short-range, wide-arc
             {' '}
@@ -40,8 +40,8 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    phaserCannon: {
-        name: 'Phaser Cannon',
+    laserCannon: {
+        name: 'Laser Cannon',
         description: <>
             A medium-range, narrow-arc
             {' '}
@@ -64,8 +64,8 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    photonTorpedo: {
-        name: 'Photon Torpedo',
+    fusionTorpedo: {
+        name: 'Fusion Torpedo',
         description: <>
             A long-range
             {' '}

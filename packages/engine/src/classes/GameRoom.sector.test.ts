@@ -259,7 +259,7 @@ describe('GameRoom campaign messages', () => {
         clients.tactical.onMessage('orderPreview', preview => tacticalPreviews.push(preview));
         clients.helm.onMessage('orderPreview', preview => helmPreviews.push(preview));
 
-        const spec = ship.tacticalState.deck.find(card => card.type === 'photonTorpedo')!;
+        const spec = ship.tacticalState.deck.find(card => card.type === 'fusionTorpedo')!;
         await send(room, clients.tactical, 'previewOrder', { cardId: spec.id });
 
         await vi.waitFor(() => expect(tacticalPreviews).toEqual([expect.objectContaining({ specCardId: spec.id })]));
@@ -651,12 +651,12 @@ describe('GameRoom player ship destruction', () => {
         const effects: unknown[] = [];
         shipClient.onMessage('weaponEffect', effect => effects.push(effect));
 
-        const card = getCardDefinition('phaserCannon') as EngineWeaponSlotCardDefinition;
+        const card = getCardDefinition('laserCannon') as EngineWeaponSlotCardDefinition;
         card.fire(state, ship, ship, { cost: 0, damage: 1 }, 100, [], null);
         await wait();
 
         expect(effects).toEqual([
-            expect.objectContaining({ type: 'shot', weapon: 'phaserCannon', sourceId: ship.id, targetId: ship.id }),
+            expect.objectContaining({ type: 'shot', weapon: 'laserCannon', sourceId: ship.id, targetId: ship.id }),
             expect.objectContaining({ type: 'impact', sourceId: ship.id, targetId: ship.id, damage: expect.any(Number) }),
         ]);
     });
@@ -839,7 +839,7 @@ describe('GameRoom card rewards', () => {
 
         const tactical = ship.tacticalState;
         while (tactical.maxHealth <= tactical.maxDeckSize) {
-            tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserStrip'));
+            tactical.addDeckCard(new CardState(ship.getCardId(), 'laserArray'));
         }
         expect(tactical.excessDeckCards).toBe(1);
 

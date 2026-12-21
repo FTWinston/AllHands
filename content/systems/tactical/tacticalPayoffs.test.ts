@@ -134,7 +134,7 @@ describe('cumbersome weapons', () => {
 
     it('doesn\'t hold back other weapons', () => {
         const { load, wait, fire } = createFight();
-        load('phaserCannon', 0);
+        load('laserCannon', 0);
         wait(0);
 
         expect(fire(0)).toBe(true);
@@ -181,7 +181,7 @@ describe('Hold Fire', () => {
 
     it('stops weapons firing for 6s, then gives 2 Lock on the locked ship', () => {
         const { enemy, tactical, play, load, wait, fire } = createFight();
-        load('phaserCannon', 0);
+        load('laserCannon', 0);
         play('acquireLock', enemy.id);
         expect(play('holdFire')).toBe(true);
         expect(tactical.holdingFire).toBe(true);
@@ -240,7 +240,7 @@ describe('Called Shot', () => {
 
     it('is used up by the next shot at the ship, which can be aimed at any system', () => {
         const { enemy, tactical, play, load, fire } = createFight();
-        load('phaserCannon', 0);
+        load('laserCannon', 0);
         for (let i = 0; i < 3; i++) {
             play('acquireLock', enemy.id);
         }
@@ -289,7 +289,7 @@ describe('Steady Fire', () => {
 
     it('makes each shot 5% more accurate than the last, up to 20%, for as long as the weapon stays', () => {
         const { enemy, load, fire } = createFight();
-        const slot = load('phaserCannon', 0, 'steadyFire');
+        const slot = load('laserCannon', 0, 'steadyFire');
         // Plenty of shots, of the same charge each.
         slot.adjustParameter('totalCharge', 20);
         slot.adjustParameter('shots', 10);
@@ -311,7 +311,7 @@ describe('Steady Fire', () => {
 
     it('is lost when the weapon is', () => {
         const { tactical, load } = createFight();
-        const slot = load('phaserCannon', 0, 'steadyFire');
+        const slot = load('laserCannon', 0, 'steadyFire');
         tactical.ejectWeapon(slot.id);
 
         expect(slot.getParameter('accuracyPerShot')).toBe(0);
@@ -327,7 +327,7 @@ describe('Disabling Shot', () => {
     it('lets a hit damage the system aimed at without touching the hull', () => {
         const { enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['science']);
-        load('phaserCannon', 0, 'disablingShot');
+        load('laserCannon', 0, 'disablingShot');
         const hull = enemy.hullState.health;
         const science = enemy.scienceState.health;
 
@@ -340,7 +340,7 @@ describe('Disabling Shot', () => {
     it('does damage the hull for a shot without it', () => {
         const { enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['science']);
-        load('phaserCannon', 0);
+        load('laserCannon', 0);
         const hull = enemy.hullState.health;
 
         expect(fire(0, 'science')).toBe(true);
@@ -350,7 +350,7 @@ describe('Disabling Shot', () => {
 
     it('never lands an unaimed hit on the hull', () => {
         const { enemy, load, fire } = createFight();
-        const slot = load('phaserCannon', 0, 'disablingShot');
+        const slot = load('laserCannon', 0, 'disablingShot');
         // Plenty of shots, of the same charge each.
         slot.adjustParameter('totalCharge', 20);
         slot.adjustParameter('shots', 10);
@@ -375,7 +375,7 @@ describe('Tracer Round', () => {
     it('shows science the system a hit landed on, as a scan would', () => {
         const { ship, enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['helm']);
-        load('phaserCannon', 0, 'telemetryRound');
+        load('laserCannon', 0, 'telemetryRound');
         expect(ship.scienceState.getScannedSystemTarget()).toBeNull();
 
         expect(fire(0, 'helm')).toBe(true);
@@ -385,7 +385,7 @@ describe('Tracer Round', () => {
 
     it('does nothing without the modifier', () => {
         const { ship, enemy, load, fire } = createFight();
-        load('phaserCannon', 0);
+        load('laserCannon', 0);
 
         fire(0, 'helm');
 
@@ -397,7 +397,7 @@ describe('Tracer Round', () => {
         const { ship, enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['helm']);
         ship.scienceState.subscribeToSystem(enemy, 'engineer');
-        load('phaserCannon', 0, 'telemetryRound');
+        load('laserCannon', 0, 'telemetryRound');
 
         fire(0, 'helm');
 

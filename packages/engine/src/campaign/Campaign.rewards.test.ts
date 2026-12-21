@@ -62,9 +62,9 @@ describe('Deck cap', () => {
         expect(tactical.excessDeckCards).toBe(0);
         expect(ship.hasUnsettledRewards).toBe(false);
 
-        const extra = new CardState(ship.getCardId(), 'phaserCannon');
+        const extra = new CardState(ship.getCardId(), 'laserCannon');
         tactical.addDeckCard(extra);
-        tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserCannon'));
+        tactical.addDeckCard(new CardState(ship.getCardId(), 'laserCannon'));
 
         expect(tactical.deck.length).toBe(14);
         expect(tactical.deck).toContain(extra);
@@ -310,7 +310,7 @@ describe('Outfitting', () => {
         expect(campaign.economy.moveDeckCard(ship, tactical, tactical.deck[0].id, 2)).toBe(true);
 
         fillDeck(ship);
-        tactical.addDeckCard(new CardState(ship.getCardId(), 'phaserCannon'));
+        tactical.addDeckCard(new CardState(ship.getCardId(), 'laserCannon'));
         expect(campaign.economy.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(true);
         expect(tactical.excessDeckCards).toBe(0);
         expect(campaign.economy.sellDeckCard(ship, tactical, tactical.deck[0].id)).toBe(false);

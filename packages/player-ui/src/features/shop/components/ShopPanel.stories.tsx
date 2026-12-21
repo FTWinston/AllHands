@@ -107,7 +107,7 @@ export const Rarities: Story = {
         stationKind: 'armsDealer',
         antimatter: 30,
         cards: [
-            { id: 301, type: 'phaserStrip' },
+            { id: 301, type: 'laserArray' },
             { id: 302, type: 'tractorBeam' },
             { id: 303, type: 'alphaStrike' },
         ],

@@ -19,7 +19,7 @@ const bundles: Snapshot<OutfitBundleInfo>[] = [
         standout: 'engineer',
         cards: [
             { role: 'helm', card: { id: 5, type: 'sweep' } },
-            { role: 'tactical', card: { id: 6, type: 'phaserCannon' } },
+            { role: 'tactical', card: { id: 6, type: 'laserCannon' } },
             { role: 'science', card: { id: 7, type: 'polaronScan' } },
             { role: 'engineer', card: { id: 8, type: 'extremeMeasures' } },
         ],

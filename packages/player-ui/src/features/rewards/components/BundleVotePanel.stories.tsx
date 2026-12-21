@@ -5,7 +5,7 @@ import type { BundleOption } from '../types/RewardsModel';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const bundles: BundleOption[] = [
-    { index: 0, card: { id: 501, type: 'phaserCannon' }, standout: false, voters: ['helm'] },
+    { index: 0, card: { id: 501, type: 'laserCannon' }, standout: false, voters: ['helm'] },
     { index: 1, card: { id: 502, type: 'photonicCannon' }, standout: true, voters: [] },
     { index: 2, card: { id: 503, type: 'highYield' }, standout: false, voters: ['science', 'engineer'] },
 ];

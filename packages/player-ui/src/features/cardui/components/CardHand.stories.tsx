@@ -131,7 +131,7 @@ export const Three: Story = {
             },
             {
                 id: 2,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
             {
                 id: 3,
@@ -151,7 +151,7 @@ export const CardDamagedInHand: Story = {
             },
             {
                 id: 2,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
         ],
     },
@@ -177,7 +177,7 @@ export const Five: Story = {
             },
             {
                 id: 3,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
             {
                 id: 4,
@@ -204,7 +204,7 @@ export const Nine: Story = {
             },
             {
                 id: 3,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
             {
                 id: 4,
@@ -224,7 +224,7 @@ export const Nine: Story = {
             },
             {
                 id: 8,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
             {
                 id: 9,

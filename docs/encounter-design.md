@@ -76,7 +76,7 @@ and check that a captain would have something to add:
 
 > **Captain:** "Science, what's it tuned against?"
 > **Science:** "Torpedoes, for another ten seconds."
-> **Captain:** "Tactical, phasers only. Helm, keep us out of its forward arc until that drops."
+> **Captain:** "Tactical, lasers only. Helm, keep us out of its forward arc until that drops."
 
 If you can't write four lines involving at least three stations, the encounter isn't asking a question yet. If the captain's lines are only repeating what a station already said, the encounter has no captain's call.
 
@@ -220,7 +220,7 @@ Eight encounters, covering every question type, one graded encounter, one boss, 
 - **Objective:** Clear the jump point. Destroy or drive off all three.
 - **The question:** Which first? Break the cruiser's shields and it withdraws, taking its escorts with it, but that means sitting under its guns with two escorts on you. Peel the escorts first and it's safer and slower. Destroy the cruiser outright and the escorts stop guarding and hunt you with nothing to lose.
 - **Stations:** Science scans the cruiser's hull and calls what its shields are tuned against. Tactical loads the other weapon type and chooses the target. Helm keeps the cruiser's heavy arc off the ship. Engineer feeds whoever's turn it is.
-- **Talk:** "Kill the escorts first or they'll swarm us." / "It's tuned for torpedoes. Phasers, now, while it lasts."
+- **Talk:** "Kill the escorts first or they'll swarm us." / "It's tuned for torpedoes. Lasers, now, while it lasts."
 - **Exits:** Escorts flee at 40%. The cruiser withdraws once its shields are stripped.
 - **Elite:** A second cruiser arrives two minutes in, unless the first has already left.
 - **Engine:** Today's `EscortEncounter` plus ships that can leave. Specced in full in [encounter-specs.md](encounter-specs.md).

@@ -38,7 +38,7 @@ export const rerouteMs = 20_000;
  */
 export const warshipDecks: Readonly<Record<CrewRoleName, readonly CardType[]>> = {
     helm: ['zigZag', 'sweep', 'zigZag', 'sweep', 'strafe'],
-    tactical: ['photonTorpedo', 'phaserCannon', 'photonTorpedo', 'phaserCannon', 'photonTorpedo'],
+    tactical: ['fusionTorpedo', 'laserCannon', 'fusionTorpedo', 'laserCannon', 'fusionTorpedo'],
     science: ['antiprotonScan', 'chronitonScan', 'antiprotonScan', 'chronitonScan', 'antiprotonScan'],
     engineer: ['redline', 'redline', 'redline', 'distributePower', 'drawPower'],
 };

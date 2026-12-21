@@ -4,7 +4,7 @@ import { defineDesigns } from 'engine/content/EngineContent';
 
 /** The ship designs that only this encounter uses. */
 export const designs = defineDesigns({
-    // Not a warship: every system at 2, five cards in each crew system, and a strip for a gun. Its reactor runs at 3, so it draws often enough for that gun to be a threat.
+    // Not a warship: every system at 2, five cards in each crew system, and an array for a gun. Its reactor runs at 3, so it draws often enough for that gun to be a threat.
     // Its shields (60) are over 12 bare hull, so most hits to the hull don't cost it shield capacity. It never runs.
     hauler: {
         name: 'Hauler',
@@ -14,7 +14,7 @@ export const designs = defineDesigns({
         reactor: system(reactorCards(2, 'reactorPowerReactor'), 0),
         helm: system(['slowAndSteady', 'slowAndSteady', 'slowAndSteady', 'strafe', 'pivot']),
         science: system(['passiveScan', 'passiveScan', 'passiveScan', 'passiveScan', 'passiveScan']),
-        tactical: { ...system(['phaserStrip', 'phaserStrip', 'phaserStrip', 'phaserStrip', 'phaserStrip']), numSlots: 1 },
+        tactical: { ...system(['laserArray', 'laserArray', 'laserArray', 'laserArray', 'laserArray']), numSlots: 1 },
         engineer: system(['distributePower', 'distributePower', 'distributePower', 'drawPower', 'drawPower']),
         fleeThreshold: 0,
     },

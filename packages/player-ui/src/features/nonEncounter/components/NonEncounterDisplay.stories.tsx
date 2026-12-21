@@ -6,7 +6,7 @@ import type { OrdersModel } from 'src/features/orders/types/OrdersModel';
 
 function createDeckView(atStation: boolean): DeckViewModel {
     return {
-        cards: [{ id: 1, type: 'photonTorpedo' }, { id: 2, type: 'phaserStrip' }],
+        cards: [{ id: 1, type: 'fusionTorpedo' }, { id: 2, type: 'laserArray' }],
         isOpen: false,
         setOpen: fn(),
         atStation,
@@ -22,7 +22,7 @@ const tacticalOrders = {
     canOrder: true,
     price: 45,
     antimatter: 30,
-    deckCards: [{ id: 1, type: 'photonTorpedo' }, { id: 2, type: 'phaserStrip' }],
+    deckCards: [{ id: 1, type: 'fusionTorpedo' }, { id: 2, type: 'laserArray' }],
     orderableCardIds: [1, 2],
     pendingOrder: null,
     previewCardId: null,

@@ -13,7 +13,7 @@ export const designs = defineDesigns({
         reactor: system(reactorCards(2, 'reactorPowerHull', 'reactorPowerHull', 'reactorPowerHull'), 0),
         helm: system(['slowAndSteady', 'slowAndSteady', 'slowAndSteady', 'slowAndSteady']),
         // Its middle card is only ever spent as charge, a point's worth: the AI never plays Telemetry Round. It had Low Yield, which did the same while that only went on torpedoes.
-        tactical: { ...system(['phaserStrip', 'telemetryRound', 'phaserStrip']), numSlots: 1 },
+        tactical: { ...system(['laserArray', 'telemetryRound', 'laserArray']), numSlots: 1 },
         fleeThreshold: 0,
     },
 });

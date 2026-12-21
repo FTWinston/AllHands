@@ -49,7 +49,7 @@ export const WithCard: Story = {
         charge: 0,
         card: {
             id: 5,
-            type: 'phaserStrip',
+            type: 'laserArray',
         },
     },
 };
@@ -61,7 +61,7 @@ export const PartlyCharged: Story = {
         charge: 3,
         card: {
             id: 5,
-            type: 'phaserStrip',
+            type: 'laserArray',
         },
     },
 };
@@ -74,7 +74,7 @@ export const Modified: Story = {
         charge: 3,
         card: {
             id: 5,
-            type: 'phaserStrip',
+            type: 'laserArray',
         },
     },
 };
@@ -86,7 +86,7 @@ export const ModifiedWithExtraTraits: Story = {
         charge: 6,
         card: {
             id: 5,
-            type: 'phaserStrip',
+            type: 'laserArray',
             extraTraits: {
                 overloading: ExtraTraitType.RemoveOnPlay,
                 hacking: ExtraTraitType.RemoveOnPlay,
@@ -102,7 +102,7 @@ export const Charged: Story = {
         charge: 6,
         card: {
             id: 5,
-            type: 'phaserStrip',
+            type: 'laserArray',
         },
         decay,
     },
@@ -114,7 +114,7 @@ export const Rechargeable: Story = {
         charge: 2,
         card: {
             id: 5,
-            type: 'phaserStrip',
+            type: 'laserArray',
             extraTraits: {
                 rechargeable: ExtraTraitType.RemoveOnPlay,
             },
@@ -123,14 +123,14 @@ export const Rechargeable: Story = {
     },
 };
 
-/** A Phaser Cannon (2 charge per shot) that has lost a point of charge since it was loaded: its meter shows 3 shots, and a point to spare. */
+/** A Laser Cannon (2 charge per shot) that has lost a point of charge since it was loaded: its meter shows 3 shots, and a point to spare. */
 export const SpareCharge: Story = {
     args: {
         id: 'slot2',
         charge: 7,
         card: {
             id: 5,
-            type: 'phaserCannon',
+            type: 'laserCannon',
         },
         decay,
     },
@@ -145,7 +145,7 @@ export const HairTrigger: Story = {
         modified: true,
         card: {
             id: 5,
-            type: 'phaserCannon',
+            type: 'laserCannon',
             extraTraits: {
                 hairTrigger: ExtraTraitType.RemoveOnPlay,
             },
@@ -188,7 +188,7 @@ export const MoreAccurate: Story = {
         modified: true,
         card: {
             id: 5,
-            type: 'phaserCannon',
+            type: 'laserCannon',
         },
         modifiers: { accuracy: 30 },
     },
@@ -215,7 +215,7 @@ export const CantFire: Story = {
         charge: 6,
         card: {
             id: 5,
-            type: 'phaserStrip',
+            type: 'laserArray',
         },
         decay,
         firingSolution: {
@@ -283,7 +283,7 @@ export const HoldingFire: Story = {
         charge: 6,
         card: {
             id: 5,
-            type: 'phaserStrip',
+            type: 'laserArray',
         },
         decay,
         holdingFire: true,

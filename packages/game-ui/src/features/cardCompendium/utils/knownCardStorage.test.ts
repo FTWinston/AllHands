@@ -34,10 +34,10 @@ describe('known cards', () => {
     });
 
     it('loads known cards from storage, dropping any that are not knowable', async () => {
-        vi.stubGlobal('localStorage', createStorage({ [storageKey]: JSON.stringify(['phaserCannon', 'removedCard', 'auxPower', 3]) }));
+        vi.stubGlobal('localStorage', createStorage({ [storageKey]: JSON.stringify(['laserCannon', 'removedCard', 'auxPower', 3]) }));
         const { getKnownCardTypes } = await importKnownCards();
 
-        expect([...getKnownCardTypes()]).toEqual(['phaserCannon']);
+        expect([...getKnownCardTypes()]).toEqual(['laserCannon']);
     });
 
     it('ignores invalid stored data', async () => {
@@ -52,13 +52,13 @@ describe('known cards', () => {
         vi.stubGlobal('localStorage', storage);
         const { addKnownCardTypes, getKnownCardTypes } = await importKnownCards();
 
-        expect(addKnownCardTypes(['phaserCannon', 'auxPower', 'warpAway'])).toBe(true);
-        expect(addKnownCardTypes(['phaserCannon', 'auxPower'])).toBe(false);
+        expect(addKnownCardTypes(['laserCannon', 'auxPower', 'warpAway'])).toBe(true);
+        expect(addKnownCardTypes(['laserCannon', 'auxPower'])).toBe(false);
         expect(addKnownCardTypes(['sweep'])).toBe(true);
 
-        expect([...getKnownCardTypes()]).toEqual(['phaserCannon', 'sweep']);
+        expect([...getKnownCardTypes()]).toEqual(['laserCannon', 'sweep']);
         expect(storage.setItem).toHaveBeenCalledTimes(2);
-        expect(JSON.parse(storage.setItem.mock.lastCall![1])).toEqual(['phaserCannon', 'sweep']);
+        expect(JSON.parse(storage.setItem.mock.lastCall![1])).toEqual(['laserCannon', 'sweep']);
     });
 
     it('remembers known cards across sessions', async () => {
@@ -66,10 +66,10 @@ describe('known cards', () => {
         vi.stubGlobal('localStorage', storage);
 
         const first = await importKnownCards();
-        first.addKnownCardTypes(['phaserCannon']);
+        first.addKnownCardTypes(['laserCannon']);
 
         const second = await importKnownCards();
-        expect([...second.getKnownCardTypes()]).toEqual(['phaserCannon']);
+        expect([...second.getKnownCardTypes()]).toEqual(['laserCannon']);
     });
 
     it('still tracks known cards for this session when storage is unavailable', async () => {
@@ -84,8 +84,8 @@ describe('known cards', () => {
         const { addKnownCardTypes, getKnownCardTypes } = await importKnownCards();
 
         expect(getKnownCardTypes().size).toBe(0);
-        expect(addKnownCardTypes(['phaserCannon'])).toBe(true);
-        expect(getKnownCardTypes().has('phaserCannon')).toBe(true);
+        expect(addKnownCardTypes(['laserCannon'])).toBe(true);
+        expect(getKnownCardTypes().has('laserCannon')).toBe(true);
     });
 
     it('gives a new set when it changes, but the same one otherwise', async () => {
@@ -93,7 +93,7 @@ describe('known cards', () => {
         const before = getKnownCardTypes();
 
         expect(getKnownCardTypes()).toBe(before);
-        addKnownCardTypes(['phaserCannon']);
+        addKnownCardTypes(['laserCannon']);
         expect(getKnownCardTypes()).not.toBe(before);
     });
 });

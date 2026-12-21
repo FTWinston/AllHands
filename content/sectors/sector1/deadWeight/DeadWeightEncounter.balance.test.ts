@@ -146,7 +146,7 @@ describe('DeadWeightEncounter balance', () => {
         expect(crew.ship.hullState.shield).toBeLessThan(fullShield);
     });
 
-    it.each([3, 7])('a crew that sits at strip range for the whole tow, shooting nothing, loses half its shields or more to the bailiffs, if not the ship (seed %i)', (seed) => {
+    it.each([3, 7])('a crew that sits at array range for the whole tow, shooting nothing, loses half its shields or more to the bailiffs, if not the ship (seed %i)', (seed) => {
         const crew = createDeadWeight(seed);
 
         const { outcome } = run(crew, 300_000, follow(4, 1));

@@ -15,7 +15,7 @@ export const designs = defineDesigns({
         hull: system(['hullBare', 'hullBare', 'hullBare', 'hullShieldEmitter'], 0),
         reactor: system(reactorCards(2, 'reactorPowerHull', 'reactorPowerHull'), 0),
         helm: system(['slowAndSteady', 'slowAndSteady', 'slowAndSteady', 'slowAndSteady']),
-        tactical: { ...system(['phaserStrip']), numSlots: 1 },
+        tactical: { ...system(['laserArray']), numSlots: 1 },
         fleeThreshold: 0,
         priorities: { tactical: 0, science: 0 },
     },

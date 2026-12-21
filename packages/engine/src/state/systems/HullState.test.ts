@@ -252,17 +252,17 @@ describe('HullState shield tunings', () => {
         expect(ship.hullState.shield).toBe(110);
     });
 
-    it('reduces phaser hits, as their energy weapon trait is passed on to the damage they do', () => {
+    it('reduces laser hits, as their energy weapon trait is passed on to the damage they do', () => {
         const { state, ship } = createShipInState();
         ship.hullState.restoreShields();
         ship.hullState.adjustPowerLevel(2);
         drawHullCards(ship, 2);
 
         // Tactical fires a weapon with the weapon traits from its card, as here.
-        const phaser = getCardDefinition('phaserCannon');
-        const traits = (phaser.traits ?? []).filter(isWeaponTrait);
+        const laser = getCardDefinition('laserCannon');
+        const traits = (laser.traits ?? []).filter(isWeaponTrait);
         expect(traits).toContain('energyWeapon');
-        phaser.fire(state, ship, ship, { cost: 0, damage: 20 }, 100, traits, null);
+        laser.fire(state, ship, ship, { cost: 0, damage: 20 }, 100, traits, null);
 
         // Tuning makes it a hit of 12, all of which is absorbed at full power, for 60% drain.
         expect(ship.hullState.shield).toBe(113);

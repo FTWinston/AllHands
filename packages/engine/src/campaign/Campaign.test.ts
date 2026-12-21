@@ -862,7 +862,7 @@ describe('Campaign work orders', () => {
         const { campaign, ship, tactical } = createAtShop();
 
         expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBe(true);
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'phaserCannon').id)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'laserCannon').id)).toBe(false);
         expect(ship.antimatter).toBe(500 - baseOrderPrice);
     });
 

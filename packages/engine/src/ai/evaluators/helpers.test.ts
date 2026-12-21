@@ -93,8 +93,8 @@ describe('getDesiredRangeFromSlots', () => {
     });
 
     it('combines the tightest min/max range across loaded weapon slots', () => {
-        // phaserCannon: maxRange 10, no minRange (defaults to 0). phaserStrip: maxRange 6.
-        const slots = new ArraySchema<WeaponSlotState>(slotWith('0', 'phaserCannon'), slotWith('1', 'phaserStrip'));
+        // laserCannon: maxRange 10, no minRange (defaults to 0). laserArray: maxRange 6.
+        const slots = new ArraySchema<WeaponSlotState>(slotWith('0', 'laserCannon'), slotWith('1', 'laserArray'));
         expect(getDesiredRangeFromSlots(slots)).toEqual({ min: 0, max: 6 });
     });
 });

@@ -79,7 +79,7 @@ describe('Plasma Warhead', () => {
 
     it("halves a torpedo's damage, which then fires with the irradiating trait", () => {
         const { load, fire } = createFight();
-        const slot = load('photonTorpedo', 0, 'plasmaWarhead');
+        const slot = load('fusionTorpedo', 0, 'plasmaWarhead');
 
         expect(slot.getParameter('damage')).toBe(40 / 2);
         expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'irradiating']));
@@ -88,7 +88,7 @@ describe('Plasma Warhead', () => {
     it('is refused by an energy weapon', () => {
         const { tactical, play } = createFight();
         const slot = tactical.slots[0];
-        play('phaserCannon', slot.id);
+        play('laserCannon', slot.id);
 
         expect(play('plasmaWarhead', slot.id)).toBe(false);
         expect(slot.modified).toBe(false);
@@ -105,7 +105,7 @@ describe('Proximity Fuse', () => {
 
     it('makes a torpedo 15 more accurate, and fire with the blast trait', () => {
         const { load, fire } = createFight();
-        const slot = load('photonTorpedo', 0, 'proximityFuse');
+        const slot = load('fusionTorpedo', 0, 'proximityFuse');
 
         expect(slot.getParameter('accuracy')).toBe(15);
         expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'blast']));
@@ -114,7 +114,7 @@ describe('Proximity Fuse', () => {
     it('is refused by an energy weapon', () => {
         const { tactical, play } = createFight();
         const slot = tactical.slots[0];
-        play('phaserStrip', slot.id);
+        play('laserArray', slot.id);
 
         expect(play('proximityFuse', slot.id)).toBe(false);
         expect(slot.modified).toBe(false);
@@ -132,7 +132,7 @@ describe('Phase Shift', () => {
 
     it('makes each of a weapon\'s shots use a point more charge, from the same load, and fire with the phasing trait', () => {
         const { load, fire } = createFight();
-        const slot = load('phaserCannon', 0, 'phaseShift');
+        const slot = load('laserCannon', 0, 'phaseShift');
 
         expect(slot.getParameter('totalCharge')).toBe(8);
         expect(slot.getParameter('chargePerShot')).toBe(2 + 1);
@@ -142,7 +142,7 @@ describe('Phase Shift', () => {
 
     it('works on a torpedo too, using up its spare charge', () => {
         const { load, fire } = createFight();
-        const slot = load('photonTorpedo', 0, 'phaseShift');
+        const slot = load('fusionTorpedo', 0, 'phaseShift');
 
         expect(slot.getParameter('chargePerShot')).toBe(slot.getParameter('totalCharge'));
         expect(slot.hasBeenFullyCharged).toBe(true);
@@ -165,7 +165,7 @@ describe('the trait-giving weapon modifiers', () => {
 
     it.each(types)('lets the AI play %s on each weapon that has no modifier or charge yet', (type) => {
         const { state, ship, tactical, play } = createFight();
-        play('photonTorpedo', tactical.slots[0].id);
+        play('fusionTorpedo', tactical.slots[0].id);
         const ctx = { ship, world: state, blackboard: { targetId: null }, system: tactical, currentTime: state.currentTime } as never;
 
         const plays = getCardEvaluator(type)!(new CardState(ship.getCardId(), type), ctx);

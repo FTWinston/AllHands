@@ -47,7 +47,7 @@ export function inertTemplate(appearance: ObjectAppearance, hull: AiShipSetupInf
         reactor: system([] as ReactorCards, 0),
         helm: one('slowAndSteady'),
         science: one('passiveScan'),
-        tactical: { ...one('phaserStrip'), numSlots: 1 },
+        tactical: { ...one('laserArray'), numSlots: 1 },
         engineer: one('distributePower'),
         fleeThreshold: 0,
         priorities: inertPriorities,

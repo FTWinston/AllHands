@@ -5,10 +5,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CardInstance } from 'common-data/features/cards/types/CardInstance';
 
 const deck: Snapshot<CardInstance>[] = [
-    { id: 1, type: 'phaserStrip' },
-    { id: 2, type: 'phaserStrip' },
-    { id: 3, type: 'phaserCannon' },
-    { id: 4, type: 'photonTorpedo' },
+    { id: 1, type: 'laserArray' },
+    { id: 2, type: 'laserArray' },
+    { id: 3, type: 'laserCannon' },
+    { id: 4, type: 'fusionTorpedo' },
     { id: 5, type: 'efficiency' },
     { id: 6, type: 'highYield' },
     { id: 7, type: 'powerCell' },
@@ -48,7 +48,7 @@ export const SellOne: Story = {
 
 export const SellTwo: Story = {
     args: {
-        deckCards: [...deck, { id: 602, type: 'phaserCannon' }],
+        deckCards: [...deck, { id: 602, type: 'laserCannon' }],
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
