@@ -9,8 +9,8 @@ const config = (overrides: Partial<RunConfig> = {}): RunConfig => ({
     encounterId: 'skirmish', elite: false, seed: 3, skill: 0.7, decks: buildDecks({}), answers: 'first', maxSeconds: 40, tryEverything: false, trace: true, ...overrides,
 });
 
-// None of these say who should win, as that changes with the tuning.
-describe('an encounter played by crew bots', () => {
+// None of these say who should win, as that changes with the tuning. Each plays whole fights, so takes a few seconds, and longer on a busy computer.
+describe('an encounter played by crew bots', { timeout: 60_000 }, () => {
     it('goes the same way every time with the same seed, and otherwise with another', () => {
         const first = simulate(config());
 
@@ -67,5 +67,5 @@ describe('an encounter played by crew bots', () => {
             expect(problems, deck.join(', ')).toEqual({});
             expect(outcome).not.toBe('crash');
         }
-    }, 60_000);
+    });
 });
