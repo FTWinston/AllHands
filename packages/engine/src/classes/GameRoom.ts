@@ -2,7 +2,7 @@ import { StateView } from '@colyseus/schema';
 import { Room, Client } from 'colyseus';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
-import { crewRoleNames, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { crewRoleNames, getRole, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { customAlphabet } from 'nanoid/non-secure';
 import { Campaign } from '../campaign/Campaign';
@@ -20,11 +20,16 @@ import type { ServerConfig } from 'common-data/types/ServerConfig';
 interface JoinOptions {
     type?: 'ship' | 'crew';
     crewId?: string;
+    /** From a client that was connected before: the `reconnectionToken` it then had, which only it and the server know. */
+    rejoinToken?: string;
     /** From a ship client: the card types it knows from earlier games. */
     knownCardTypes?: unknown;
 }
 
-type ClientData = Required<Pick<JoinOptions, 'type' | 'crewId'>>;
+interface ClientData extends Required<Pick<JoinOptions, 'type' | 'crewId'>> {
+    /** The token it rejoined with, until it's known to have heard that it did, and so to have its new one. */
+    rejoinToken?: string;
+}
 
 /** How long the game waits to start once every role is claimed, in milliseconds, so anyone can still change role. */
 export const startCountdownDuration = 5000;
@@ -32,6 +37,9 @@ export const startCountdownDuration = 5000;
 /**
  * Looks after the clients: who's on which crew in which role, what each of them is sent, and the lobby until the game starts.
  * What they ask for is carried out by the commands (see `crewCommands` and `DevTools`), and the game itself by the campaign.
+ *
+ * The game carries on without anyone who leaves once it has started. They come back by joining afresh, however long they were away:
+ * their `rejoinToken` gets a crew member their old station back, unless someone else has taken it over. Anyone without a station can claim an empty one.
  */
 export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> implements DevToolsHost {
     private idGenerator = customAlphabet('ABCDEFGHJKLMNPQRSTUVWXYZ', 3);
@@ -79,7 +87,12 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     }
 
     private registerCommandHandlers() {
-        this.onMessage('ping', (client, message) => {
+        this.onMessage('ping', (client: Client<{ userData: ClientData }>, message) => {
+            // Clients ping as soon as they've joined.
+            if (client.userData) {
+                client.userData.rejoinToken = undefined;
+            }
+
             // Echo the client's timestamp back, and add the server's timestamp.
             client.send('pong', {
                 clientSendTime: message.clientSendTime,
@@ -236,16 +249,39 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     }
 
     onJoin(client: Client<{ userData: ClientData }>, options: JoinOptions) {
+        this.endPreviousConnection(options.rejoinToken);
+
         if (options.type === 'ship') {
-            this.onShipJoin(client, options.crewId, options.knownCardTypes);
+            this.onShipJoin(client, options);
         } else if (options.type === 'crew' && options.crewId) {
-            this.onCrewJoin(client, options.crewId);
+            this.onCrewJoin(client, options.crewId, options.rejoinToken);
         } else {
             throw new Error('Invalid join options');
         }
     }
 
-    private onShipJoin(client: Client<{ userData: ClientData }>, existingCrewId?: string, knownCardTypes?: unknown) {
+    /** The tokens that a client could rejoin with: its own (as it sees it) or, if it may not have that yet, the one it last used. */
+    private getRejoinTokens(client: Client<{ userData: ClientData }>): string[] {
+        const own = `${this.roomId}:${client.reconnectionToken}`;
+        const last = client.userData?.rejoinToken;
+        return last ? [own, last] : [own];
+    }
+
+    /** A client can be back before we notice that it lost its connection, so don't leave the old one holding its place. */
+    private endPreviousConnection(rejoinToken?: string) {
+        if (!rejoinToken) {
+            return;
+        }
+
+        const previous = this.clients.find((client: Client<{ userData: ClientData }>) => client.userData && this.getRejoinTokens(client).includes(rejoinToken));
+        if (previous) {
+            this.onLeave(previous);
+            previous.userData = undefined;
+            previous.leave();
+        }
+    }
+
+    private onShipJoin(client: Client<{ userData: ClientData }>, { crewId: existingCrewId, knownCardTypes, rejoinToken }: JoinOptions) {
         console.log(`${client.sessionId} ship joined`);
 
         // Allow reclaiming an existing crew, if present and un-owned. A single-crew game only has the one to claim.
@@ -253,7 +289,6 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         let crew = requestedId ? this.state.crews.get(requestedId) : undefined;
         let crewId: string;
 
-        // The server may not have noticed yet that the last viewscreen has gone, in which case it has to try again.
         if (crew?.shipClientId) {
             throw new Error(`Crew ${requestedId} already has a viewscreen`);
         }
@@ -282,6 +317,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         client.userData = {
             type: 'ship',
             crewId,
+            rejoinToken,
         };
 
         client.view = new StateView();
@@ -299,7 +335,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         this.devTools?.onShipClientJoined(client);
     }
 
-    private onCrewJoin(client: Client<{ userData: ClientData }>, crewId: string) {
+    private onCrewJoin(client: Client<{ userData: ClientData }>, crewId: string, rejoinToken?: string) {
         console.log(`${client.sessionId} player joined for crew ${crewId}`);
 
         const crew = this.state.crews.get(crewId);
@@ -315,11 +351,18 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         client.userData = {
             type: 'crew',
             crewId: crewId,
+            rejoinToken,
         };
 
         client.view = new StateView();
         client.view.add(crew);
         this.addFactionToViews([client]);
+
+        // Someone who dropped out of the game gets their station back, unless it's been taken over.
+        const lastRole = rejoinToken && crewRoleNames.find(name => crew.lastHolders.get(name)?.includes(rejoinToken));
+        if (lastRole && crew.tryAssignRole(client.sessionId, getRole(lastRole))) {
+            crew.assignToShip(this.state);
+        }
 
         // Send the crew ID back to the crew client, for reference.
         client.send('joined', { crewId, devTools: DEV_TOOLS_ENABLED });
@@ -378,9 +421,13 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
 
         // Remove crew member from their crew.
         if (crew) {
-            // Salvage is only hidden while its chooser holds a button, which they no longer are.
             const member = this.getCrewMember(client);
-            member?.ship.hideSalvage(member.role, false);
+            if (member) {
+                crew.lastHolders.set(member.role, this.getRejoinTokens(client));
+
+                // Salvage is only hidden while its chooser holds a button, which they no longer are.
+                member.ship.hideSalvage(member.role, false);
+            }
 
             crew.remove(client.sessionId);
 

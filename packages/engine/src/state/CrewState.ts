@@ -1,7 +1,7 @@
 import { ClientArray } from '@colyseus/core';
 import { Schema, type, view, ArraySchema } from '@colyseus/schema';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { CrewRole, ownHelmClientRole, ownScienceClientRole as scienceClientRole, ownTacticalClientRole, ownEngineerClientRole, ownShipClientRole, otherShipClientRole, otherHelmClientRole, otherTacticalClientRole, otherScienceClientRole } from 'common-data/features/ships/types/CrewRole';
+import { CrewRole, type CrewRoleName, ownHelmClientRole, ownScienceClientRole as scienceClientRole, ownTacticalClientRole, ownEngineerClientRole, ownShipClientRole, otherShipClientRole, otherHelmClientRole, otherTacticalClientRole, otherScienceClientRole } from 'common-data/features/ships/types/CrewRole';
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { GameObject } from './GameObject';
@@ -76,8 +76,12 @@ export class CrewState extends Schema {
 
     @view() @type(['string']) crewClientIds = new ArraySchema<string>(); // Client IDs of crew members, whether or not they have a role
 
+    /** Who last held each role that has been left empty since the game started, by the tokens they could rejoin with, so they get it back. */
+    readonly lastHolders = new Map<CrewRoleName, readonly string[]>();
+
     tryAdd(crewClientId: string): boolean {
-        if (this.crewClientIds.length >= 4) {
+        // There's no limit once the game has started, or someone without a role could keep out a player who's trying to rejoin.
+        if (this.crewClientIds.length >= 4 && !this.ship) {
             return false;
         }
 

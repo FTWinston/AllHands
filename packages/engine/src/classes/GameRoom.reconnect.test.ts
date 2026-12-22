@@ -37,7 +37,7 @@ async function send(room: GameRoom, client: TestClient, type: string, payload?: 
     await settle();
 }
 
-/** Disconnects a client, as closing its tab or losing its connection does: the server doesn't hold its place. */
+/** Disconnects a client, as closing its tab or losing its connection does. */
 async function leave(client: TestClient) {
     await client.leave();
     await settle();
@@ -69,8 +69,12 @@ async function setup(start = true) {
     return { room, crew, crewId, shipClient, clients };
 }
 
-/** Joins a new client for the crew, and claims a role with it. */
-async function rejoinAs(room: GameRoom, crewId: string, role: RoleName) {
+/** Joins a crew member's client again, as it does by itself after losing its connection or being reloaded. */
+const rejoin = (room: GameRoom, crewId: string, previous: TestClient) =>
+    connect(room, { type: 'crew', crewId, rejoinToken: previous.reconnectionToken });
+
+/** Joins a client that wasn't connected before, and claims a role with it. */
+async function takeOver(room: GameRoom, crewId: string, role: RoleName) {
     const client = await connect(room, { type: 'crew', crewId });
     await send(room, client, 'role', roleIds[role]);
     return client;
@@ -82,17 +86,101 @@ function withoutClientIds(state: Record<string, unknown>) {
 }
 
 describe('GameRoom rejoining mid-game', () => {
-    it.each(roles)('frees the %s station when its player drops, and gives a rejoining player everything it had', async (role) => {
+    it.each(roles)('gives the %s player their station back, with everything it had', async (role) => {
         const { room, crew, crewId, clients } = await setup();
         const before = withoutClientIds(await stateSeenBy(room, clients[role]));
 
         await leave(clients[role]);
         expect(crew[`${role}ClientId`]).toBe('');
 
-        const client = await rejoinAs(room, crewId, role);
+        const client = await rejoin(room, crewId, clients[role]);
 
         expect(crew[`${role}ClientId`]).toBe(client.sessionId);
         expect(withoutClientIds(await stateSeenBy(room, client))).toEqual(before);
+    });
+
+    it('lets someone else take over an empty station, with everything it had', async () => {
+        const { room, crew, crewId, clients } = await setup();
+        const before = withoutClientIds(await stateSeenBy(room, clients.tactical));
+        await leave(clients.tactical);
+
+        const client = await takeOver(room, crewId, 'tactical');
+
+        expect(crew.tacticalClientId).toBe(client.sessionId);
+        expect(withoutClientIds(await stateSeenBy(room, client))).toEqual(before);
+    });
+
+    it("gives a player their station back straight away, if the server hasn't noticed they'd gone", async () => {
+        const { room, crew, crewId, clients } = await setup();
+
+        const client = await rejoin(room, crewId, clients.helm);
+
+        expect(crew.helmClientId).toBe(client.sessionId);
+        expect([...crew.crewClientIds]).not.toContain(clients.helm.sessionId);
+        expect(room.clients.getById(clients.helm.sessionId)).toBeUndefined();
+    });
+
+    it.each([
+        ['noticed', true],
+        ["hasn't noticed", false],
+    ])("gives a player their station back if they lost their connection again before hearing they'd rejoined, and the server %s", async (_description, noticed) => {
+        const { room, crew, crewId, clients } = await setup();
+        await leave(clients.helm);
+        const unheard = await rejoin(room, crewId, clients.helm);
+        if (noticed) {
+            await leave(unheard);
+        }
+
+        const client = await rejoin(room, crewId, clients.helm);
+        expect(crew.helmClientId).toBe(client.sessionId);
+    });
+
+    it("doesn't let a token be used again by anything else, such as a copy of the tab, once a player is back", async () => {
+        const { room, crew, crewId, clients } = await setup();
+        const client = await rejoin(room, crewId, clients.helm);
+        await send(room, client, 'ping', { clientSendTime: 0 });
+
+        await rejoin(room, crewId, clients.helm);
+
+        expect(crew.helmClientId).toBe(client.sessionId);
+    });
+
+    it("doesn't give a station back once someone else has taken it over, even if they've since left", async () => {
+        const { room, crew, crewId, clients } = await setup();
+        await leave(clients.helm);
+        const newPlayer = await takeOver(room, crewId, 'helm');
+
+        await rejoin(room, crewId, clients.helm);
+        expect(crew.helmClientId).toBe(newPlayer.sessionId);
+
+        await leave(newPlayer);
+        await rejoin(room, crewId, clients.helm);
+        expect(crew.helmClientId).toBe('');
+
+        const returned = await rejoin(room, crewId, newPlayer);
+        expect(crew.helmClientId).toBe(returned.sessionId);
+    });
+
+    it("doesn't let people without a station keep out a player who drops", async () => {
+        const { room, crew, crewId, clients } = await setup();
+        await connect(room, { type: 'crew', crewId });
+        await leave(clients.science);
+        await connect(room, { type: 'crew', crewId });
+
+        const client = await rejoin(room, crewId, clients.science);
+
+        expect(crew.scienceClientId).toBe(client.sessionId);
+    });
+
+    it('takes commands from a player who has rejoined', async () => {
+        const { room, crew, crewId, clients } = await setup();
+        await leave(clients.helm);
+        const client = await rejoin(room, crewId, clients.helm);
+        const cancelManeuver = vi.spyOn(crew.ship!.helmState, 'cancelActiveManeuver');
+
+        await send(room, client, 'cancelManeuver');
+
+        expect(cancelManeuver).toHaveBeenCalledTimes(1);
     });
 
     it('carries on while a station is empty', async () => {
@@ -106,10 +194,10 @@ describe('GameRoom rejoining mid-game', () => {
         expect(room.state.currentTime).toBeGreaterThan(time);
     });
 
-    it('gives new patches to a player who took over a station', async () => {
+    it('sends changes to a player who has rejoined', async () => {
         const { room, crew, crewId, clients } = await setup();
         await leave(clients.science);
-        const client = await rejoinAs(room, crewId, 'science');
+        const client = await rejoin(room, crewId, clients.science);
 
         crew.ship!.antimatter += 7;
 
@@ -145,7 +233,7 @@ describe('GameRoom rejoining mid-game', () => {
         await send(room, clients.tactical, 'pause');
         await leave(clients.engineer);
 
-        const client = await rejoinAs(room, crewId, 'engineer');
+        const client = await takeOver(room, crewId, 'engineer');
         expect(crew.engineerClientId).toBe(client.sessionId);
 
         await send(room, client, 'resume');
@@ -159,14 +247,14 @@ describe('GameRoom rejoining mid-game', () => {
         await room.waitForNextPatch();
         await leave(clients.tactical);
 
-        const client = await rejoinAs(room, crewId, 'tactical');
+        const client = await takeOver(room, crewId, 'tactical');
 
         const state = await stateSeenBy(room, client) as { objects: Record<string, { comms?: { prompt?: { text: string } } }> };
         expect(state.objects[crew.shipId!].comms?.prompt?.text).toBe('Well?');
     });
 
     it('stops hiding the salvage if the player hiding it drops', async () => {
-        const { room, crew, clients } = await setup();
+        const { crew, clients } = await setup();
         const ship = crew.ship!;
         const hideSalvage = vi.spyOn(ship, 'hideSalvage');
 
@@ -186,7 +274,7 @@ describe('GameRoom rejoining mid-game', () => {
         expect(room.state.crews.get(crewId)).toBe(crew);
         expect(room.autoDispose).toBe(false);
 
-        const client = await rejoinAs(room, crewId, 'helm');
+        const client = await rejoin(room, crewId, clients.helm);
         expect(crew.helmClientId).toBe(client.sessionId);
     });
 });
@@ -216,7 +304,16 @@ describe('GameRoom viewscreen rejoining', () => {
         expect(withoutClientIds(await stateSeenBy(room, rejoined))).toEqual(before);
     });
 
-    it('is turned away while the last viewscreen is still connected, rather than replacing the crew', async () => {
+    it("replaces its last connection, if the server hasn't noticed that's gone", async () => {
+        const { room, crew, crewId, shipClient } = await setup();
+
+        const rejoined = await connect(room, { type: 'ship', crewId, rejoinToken: shipClient.reconnectionToken });
+
+        expect(room.state.crews.get(crewId)).toBe(crew);
+        expect(crew.shipClientId).toBe(rejoined.sessionId);
+    });
+
+    it('is turned away while another viewscreen is still connected, rather than taking its place', async () => {
         const { room, crew, crewId, shipClient } = await setup();
 
         await expect(connect(room, { type: 'ship', crewId })).rejects.toThrow();
@@ -228,14 +325,17 @@ describe('GameRoom viewscreen rejoining', () => {
 });
 
 describe('GameRoom rejoining the lobby', () => {
-    it('frees the role of a player who leaves, and lets them claim it again', async () => {
+    it('frees the role of a player who leaves, for them to choose again', async () => {
         const { room, crew, crewId, clients } = await setup(false);
 
         await leave(clients.helm);
         expect(crew.helmClientId).toBe('');
         expect(room.state.startCountdown).toBe(0);
 
-        await rejoinAs(room, crewId, 'helm');
+        const client = await rejoin(room, crewId, clients.helm);
+        expect(crew.helmClientId).toBe('');
+
+        await send(room, client, 'role', roleIds.helm);
         expect(room.state.startCountdown).toBe(startCountdownDuration / 1000);
         expect(room.autoDispose).toBe(true);
     });
