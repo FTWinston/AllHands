@@ -207,8 +207,8 @@ export const effects = defineEffects({
         category: SystemEffectCategory.Neutral,
         usesLevels: true,
     },
-    /** On the reactor: it gives the engineer Cue Up cards rather than Aux Power, until it's stopped (see the Dispatcher card). It has no time limit. */
-    dispatching: {
+    /** On the reactor: it gives the engineer Expedite cards rather than Aux Power, until it's stopped (see the Manual Override card). It has no time limit. */
+    manualOverride: {
         category: SystemEffectCategory.Neutral,
         usesLevels: false,
     },

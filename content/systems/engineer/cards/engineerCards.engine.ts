@@ -14,10 +14,10 @@ type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownSt
 /**
  * The effects that no card can move or copy to another system: banking power, emergency power and burning out do something when they're removed,
  * an auto-destruct request or countdown can only be the engineer system's, vented shields are only ever the hull's,
- * a cannibalised system is where its parts came from, and only the reactor can have a dispatcher.
+ * a cannibalised system is where its parts came from, and only the reactor can have a manual override.
  */
 const untransferable: ReadonlySet<SystemEffectType> = new Set([
-    'resetting', 'reactorBreach', 'relocating', 'bankingPower', 'burningOut', 'shieldsVented', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower', 'dispatching',
+    'resetting', 'reactorBreach', 'relocating', 'bankingPower', 'burningOut', 'shieldsVented', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower', 'manualOverride',
 ]);
 
 /** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so the Daisy Chain and Ground Out cards leave them alone. */
@@ -82,6 +82,12 @@ function drawCards(system: EngineerSystemTile, count: number) {
     for (let i = 0; i < count; i++) {
         system.systemState.scheduledDraw.invoke();
     }
+}
+
+/** Give the engineer Feedback, the price of making other systems draw more. Adds to any that's already there, and starts its time over. */
+function gainFeedback(engineer: EngineerSystemTile, level: number) {
+    engineer.adjustEffectLevel('feedback', level);
+    engineer.addEffect('feedback');
 }
 
 export const cards = defineEngineCards(sharedCards, {
@@ -387,13 +393,34 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            // The engineer pays for it, whichever system it was for. Adds to any Feedback that's already there, and starts its time over.
-            engineer.adjustEffectLevel('feedback', parameters['feedback'] ?? 1);
-            engineer.addEffect('feedback');
+            // The engineer pays for it, whichever system it was for.
+            gainFeedback(engineer, parameters['feedback'] ?? 1);
             return true;
         },
     },
-    dispatcher: {
+    flood: {
+        synergy: { provides: ['feed'] },
+        play: (_world, ship, system, parameters) => {
+            const engineer = ship.engineerState.systems.find(tile => tile.system === 'engineer');
+            const crew = system.systemState;
+            // Hull and reactor cards are played as they're drawn, so their hands never fill.
+            if (!engineer || !(crew instanceof CrewSystemState)) {
+                return false;
+            }
+
+            const handSize = crew.hand.length;
+            // An effect can stop a system from drawing, so it only gets as many tries as it has room for.
+            drawCards(system, crew.maxHandSize - handSize);
+            if (crew.hand.length <= handSize) {
+                return false;
+            }
+
+            // Only once it has drawn, so that flooding the engineer itself isn't also what sets it off.
+            gainFeedback(engineer, parameters['feedback'] ?? 1);
+            return true;
+        },
+    },
+    manualOverride: {
         synergy: { wants: ['feed'] },
         play: (_world, ship) => {
             const reactor = ship.engineerState.systems.find(tile => tile.system === 'reactor');
@@ -402,12 +429,12 @@ export const cards = defineEngineCards(sharedCards, {
             }
 
             // The same card goes back to Aux Power.
-            return reactor.hasEffect('dispatching')
-                ? reactor.removeEffect('dispatching', 'early')
-                : reactor.addEffect('dispatching');
+            return reactor.hasEffect('manualOverride')
+                ? reactor.removeEffect('manualOverride', 'early')
+                : reactor.addEffect('manualOverride');
         },
     },
-    cueUp: {
+    expedite: {
         play: (_world, ship, system, _parameters, chosenCard) => {
             // Putting a damaged card next would only waste the draw.
             if (!chosenCard || chosenCard.isDamaged || !system.systemState.moveToTopOfDeck(chosenCard.id)) {
@@ -618,6 +645,11 @@ export const cards = defineEngineCards(sharedCards, {
 
             // Stabilises a damaged card, if there is one: critically damaged cards can't be.
             return system.systemState.health > health;
+        },
+    },
+    triage: {
+        play: (_world, _ship, system, _parameters, chosenCard) => {
+            return chosenCard !== undefined && system.systemState.moveDamage(chosenCard.id);
         },
     },
     fabricate: {

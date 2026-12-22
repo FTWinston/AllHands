@@ -268,9 +268,9 @@ export const effects = defineUiEffects(sharedEffects, {
         </>,
         image: ExampleIcon,
     },
-    dispatching: {
-        name: 'Dispatching',
-        description: <>The reactor gives the engineer Cue Up cards instead of Aux Power, until Dispatcher is played again.</>,
+    manualOverride: {
+        name: 'Manual Override',
+        description: <>The reactor gives the engineer Expedite cards instead of Aux Power, until Manual Override is played again.</>,
         image: ExampleIcon,
     },
     emergencyPower: {

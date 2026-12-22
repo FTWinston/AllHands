@@ -83,10 +83,11 @@ export const CrewSystem: Story = {
     },
 };
 
-/** Choosing which card the system draws next, for the Cue Up card. The one that's next already can't be chosen, nor can damaged ones. */
+/** Choosing which card the system draws next, for the Expedite card. The one that's next already can't be chosen, nor can damaged ones. */
 export const ChoosingNext: Story = {
     args: {
-        onChooseNext: fn(),
+        choosing: 'next',
+        onChooseCard: fn(),
     },
     play: async ({ args, canvasElement }) => {
         const page = within(canvasElement.ownerDocument.body);
@@ -99,7 +100,32 @@ export const ChoosingNext: Story = {
 
         (deck.children[1].querySelector('[tabindex="0"]') as HTMLElement).focus();
         await userEvent.click(within(deck.children[1] as HTMLElement).getByRole('button', { name: 'Draw next', hidden: true }));
-        await expect(args.onChooseNext).toHaveBeenCalledWith(4);
+        await expect(args.onChooseCard).toHaveBeenCalledWith(4);
+    },
+};
+
+/** Choosing which card's damage to move, for the Triage card. Damaged and critically damaged cards can be chosen, in the hand as well as the deck. */
+export const ChoosingDamaged: Story = {
+    args: {
+        choosing: 'damaged',
+        onChooseCard: fn(),
+        hand: [
+            ...createCards(['fullSpread'], 1),
+            { id: 2, type: 'lowYield', extraTraits: { damaged: ExtraTraitType.Normal } },
+        ],
+    },
+    play: async ({ args, canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        await expect(await page.findByText('Choose a damaged tactical card')).toBeInTheDocument();
+        await expect(page.getByText('Its damage moves to the last working card in the deck.')).toBeInTheDocument();
+
+        const hand = page.getByRole('list', { name: 'Hand' });
+        await expect(within(hand).getAllByRole('button', { name: 'Move damage', hidden: true })).toHaveLength(1);
+        await expect(within(page.getByRole('list', { name: 'Deck' })).getAllByRole('button', { name: 'Move damage', hidden: true })).toHaveLength(2);
+
+        (hand.children[1].querySelector('[tabindex="0"]') as HTMLElement).focus();
+        await userEvent.click(within(hand.children[1] as HTMLElement).getByRole('button', { name: 'Move damage', hidden: true }));
+        await expect(args.onChooseCard).toHaveBeenCalledWith(2);
     },
 };
 

@@ -17,7 +17,13 @@ function createReactorCard(system: ShipSystem): NoTargetCardFunctionality {
             ship.getSystem(system).adjustEffectLevel('reducedPower', 1);
         },
         repaired: (_world, ship) => {
-            ship.getSystem(system).adjustEffectLevel('reducedPower', -1);
+            const tile = ship.engineerState.systems.find(candidate => candidate.system === system);
+            if (tile && tile.getEffectLevel('reducedPower') > 1) {
+                tile.adjustEffectLevel('reducedPower', -1);
+            } else {
+                // Lowering it to nothing would count as removing it early, which passes it on to another system (as Purge does). A repair ends it.
+                tile?.removeEffect('reducedPower', 'expired');
+            }
         },
     };
 }

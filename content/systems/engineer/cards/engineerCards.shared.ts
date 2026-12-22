@@ -189,16 +189,22 @@ export const cards = defineCards({
         system: 'engineer',
         parameters: { cost: 2, cards: 4, feedback: 1 },
     },
-    dispatcher: {
+    flood: {
+        targetType: 'system',
+        rarity: 'uncommon',
+        system: 'engineer',
+        parameters: { cost: 2, feedback: 1 },
+    },
+    manualOverride: {
         targetType: 'no-target',
         rarity: 'rare',
         system: 'engineer',
         parameters: { cost: 2 },
     },
-    // Dealt by the reactor in place of Aux Power, while the Dispatcher card is in effect.
-    cueUp: {
+    // Dealt by the reactor in place of Aux Power, while the Manual Override card is in effect.
+    expedite: {
         targetType: 'system',
-        choosesDeckCard: true,
+        choosesCard: 'next',
         system: 'engineer',
         traits: ['expendable'],
         // Free, as Aux Power is, so that it can't be spent on repairs either.
@@ -279,6 +285,12 @@ export const cards = defineCards({
         targetType: 'system',
         system: 'engineer',
         parameters: { cost: 2, cards: 1 },
+    },
+    triage: {
+        targetType: 'system',
+        choosesCard: 'damaged',
+        system: 'engineer',
+        parameters: { cost: 1 },
     },
     fabricate: {
         targetType: 'system',

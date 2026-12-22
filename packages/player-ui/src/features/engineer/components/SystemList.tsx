@@ -1,4 +1,5 @@
 import { IArray } from '@colyseus/react';
+import { SystemCardChoice } from 'common-data/features/cards/types/CardDefinition';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { isHullSystemTile } from 'common-data/features/space/types/GameObjectInfo';
 import { ComponentProps, FC, useState } from 'react';
@@ -17,11 +18,11 @@ type Props = {
     systems: IArray<TileInfo>;
     repairCapacity: number;
     maxRepairCapacity: number;
-    /** The system whose next card is being chosen (see the Cue Up card). Keep it once that's done, so the dialog's contents don't change as it fades out. */
-    choosingSystem: ShipSystem | null;
+    /** The system one of whose cards is being chosen, and which of them can be (see the Expedite and Triage cards). Keep it once that's done, so the dialog's contents don't change as it fades out. */
+    choice: { system: ShipSystem; choosing: SystemCardChoice } | null;
     isChoosing: boolean;
     setChoosing: (choosing: boolean) => void;
-    onChooseNext: (cardId: number) => void;
+    onChooseCard: (cardId: number) => void;
 };
 
 /** Whether the card being dragged can be spent on repairs: it adds capacity for the power it costs, so one that costs nothing can't. Mirrors the server's `EngineerState.playCard`. */
@@ -39,7 +40,7 @@ function getShieldInfo(system: SystemInfo & SystemCards): ShieldInfo | undefined
     };
 }
 
-type TileCardsDialogProps = Pick<ComponentProps<typeof SystemCardsDialog>, 'isOpen' | 'setOpen' | 'onChooseNext'> & { tile: TileInfo };
+type TileCardsDialogProps = Pick<ComponentProps<typeof SystemCardsDialog>, 'isOpen' | 'setOpen' | 'choosing' | 'onChooseCard'> & { tile: TileInfo };
 
 const TileCardsDialog: FC<TileCardsDialogProps> = ({ tile, ...props }) => (
     <SystemCardsDialog
@@ -62,7 +63,7 @@ export const SystemList = (props: Props) => {
     const [cardsSystem, setCardsSystem] = useState<ShipSystem | null>(null);
     const [isViewingCards, setViewingCards] = useState(false);
     const viewedSystem = props.systems.find(system => system.system === cardsSystem);
-    const choosingSystem = props.systems.find(system => system.system === props.choosingSystem);
+    const choosingSystem = props.systems.find(system => system.system === props.choice?.system);
 
     return (
         <>
@@ -105,7 +106,8 @@ export const SystemList = (props: Props) => {
                     tile={choosingSystem}
                     isOpen={props.isChoosing}
                     setOpen={props.setChoosing}
-                    onChooseNext={props.onChooseNext}
+                    choosing={props.choice?.choosing}
+                    onChooseCard={props.onChooseCard}
                 />
             )}
         </>

@@ -145,12 +145,12 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     }
 
     override playSystemCard(cardDefinition: EngineSystemTargetCardDefinition, targetId: string, parameters: CardParameters): boolean {
-        // A card that chooses a deck card names it after the system. It's found by its id, as the system may have drawn since it was chosen.
-        const [systemId, chosenCardId] = cardDefinition.choosesDeckCard ? targetId.split(':') : [targetId];
+        // A card that chooses one of the system's cards names it after the system. It's found by its id, as the system may have drawn since it was chosen.
+        const [systemId, chosenCardId] = cardDefinition.choosesCard ? targetId.split(':') : [targetId];
         const systemTile = this.systems.find(s => s.system === systemId);
-        const chosenCard = systemTile?.systemState.deck.find(card => String(card.id) === chosenCardId);
+        const chosenCard = systemTile && [...systemTile.systemState.hand, ...systemTile.systemState.deck].find(card => String(card.id) === chosenCardId);
 
-        if (!systemTile || (cardDefinition.choosesDeckCard && !chosenCard)
+        if (!systemTile || (cardDefinition.choosesCard && !chosenCard)
             || !cardDefinition.play(this.getWorld(), this.getShip(), systemTile, parameters, chosenCard)) {
             console.log('card refused to play');
             return false;

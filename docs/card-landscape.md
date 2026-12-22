@@ -8,7 +8,7 @@ The deck styles each crew station can be built towards, and the cards that belon
 - Each station has at least three styles: one **reliable** (steady value, few ways to go wrong), one **risky** (a bigger payoff with a way to lose it), and one **technical** (strong in the right situation, and usually the one that leans on another station).
 - Most styles are built around a **resource**: a levelled status effect that builder cards raise and payoff cards spend. Resources are named so they can be said aloud ("I've got three Charge on tactical").
 - Each card's **synergy tags** (its engine definition's `synergy`) follow its style: builders provide the style's tag and payoffs want it, so a work order for one offers the other. Work orders only match cards of the same station, so cross-station pairs (below) are left to the crew to find.
-- **Rarity** sets how often a shop offers a card and its price (common 15, uncommon 25, rare 40 antimatter; a rare card is offered a quarter as often as a common one). Builders stay common, a style's payoffs are uncommon, and only game-changing cards are rare (Extreme Measures, Relocate System, Dispatcher, Alpha Strike, Photonic Cannon, Coherent Chroniton Scan). Uncommon and rare cards are marked with one or two diamonds.
+- **Rarity** sets how often a shop offers a card and its price (common 15, uncommon 25, rare 40 antimatter; a rare card is offered a quarter as often as a common one). Builders stay common, a style's payoffs are uncommon, and only game-changing cards are rare (Extreme Measures, Relocate System, Manual Override, Alpha Strike, Photonic Cannon, Coherent Chroniton Scan). Uncommon and rare cards are marked with one or two diamonds.
 - Existing cards are listed under the style they already fit, so the starter deck can stay mostly neutral and the shop and rewards can pull a deck one way.
 - Status: **built** cards exist in `content/systems/`; **planned** ones don't yet.
 
@@ -80,10 +80,11 @@ The reactor plays a card by itself every second or so, and each makes the system
 |---|---|---|
 | Reroute | Builder | The next 4 reactor cards make the target system draw, instead of their own systems. Replaces an earlier Reroute. |
 | Split Feed | Builder | Uncommon. The next 4 reactor cards also make the target system draw, as well as their own. The engineer gains 1 Feedback: for 20s, each time it draws, one of its cards is damaged per level. |
-| Dispatcher | Payoff | Rare. The reactor deals Cue Up instead of Aux Power. Play again to stop. |
-| Cue Up | Dealt by the reactor | Free and expendable. Choose an undamaged card in a system's deck: it's drawn next. |
+| Flood | Builder | Uncommon. The target system draws until its hand is full, now. The engineer gains 1 Feedback. Better than Split Feed for a system that has run dry, but only as good as the room in its hand. |
+| Manual Override | Payoff | Rare. The reactor deals Expedite instead of Aux Power. Play again to stop. |
+| Expedite | Dealt by the reactor | Free and expendable. Choose an undamaged card in a system's deck: it's drawn next. |
 
-They're meant to be used together: Cue Up says what a system draws, and Reroute, Split Feed or Priority Feed says when. Rerouting the engineer's own draws away is also how to sit out Feedback. A system can hold 5 cards, so feeding one that's nearly full wastes the draws.
+They're meant to be used together: Expedite says what a system draws, and Reroute, Split Feed, Flood or Priority Feed says when. Rerouting the engineer's own draws away is also how to sit out Feedback. A system can hold 5 cards, so feeding one that's nearly full wastes the draws.
 
 Fits here from elsewhere: Priority Feed, Fabricate (which copies whichever card is on top), Surge Draw and Hot Start. Reroute replaced Reactor Priority, which put an extra card for one system before every card in the reactor's deck: far more draws than anything else gives, for 2.
 
@@ -103,6 +104,7 @@ A rare, expensive choice card, outside the styles, for when things have gone bad
 |---|---|---|
 | Priority Feed | built | The target system draws a card now. Tagged `feed`. |
 | Jury-rig | built | Stabilise a damaged card in the target system. |
+| Triage | built | Choose a damaged card in the target system's hand or deck: it swaps conditions with the last working card in the deck. Nothing is repaired, critical damage included, but the crew keep the card they need. |
 
 ## Helm
 
@@ -356,7 +358,9 @@ A few, not many: about a third of a deck should be better when someone else acts
 |---|---|---|---|
 | Priority Feed | Engineer | any | The target system draws a card now. |
 | Reroute, Split Feed | Engineer | Dispatch | The next 4 reactor cards make the target system draw, instead of or as well as their own. |
-| Cue Up | Engineer | Dispatch | Choose which card a system draws next. |
+| Flood | Engineer | Dispatch | The target system draws until its hand is full. |
+| Expedite | Engineer | Dispatch | Choose which card a system draws next. |
+| Triage | Engineer | any | Choose which of a system's cards is the damaged one. |
 | Fabricate | Engineer | Dispatch | Put an expendable copy of the top card of a system's deck into that station's hand. |
 | Firing Solution | Science | Analyst | Tactical gets an expendable accuracy card (above). |
 | Plotted Course | Science | Analyst | Helm gets an expendable, fast, high-evasion manoeuvre (aimed by helm, rather than flying automatically to the scanned ship's blind side). |
@@ -373,7 +377,7 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Helm: Dogfighting | Tactical: Saboteur | Tactical picks the system and calls its side, and Work the Angle or Shadow gets the ship there. |
 | Helm: Slipstream | Tactical: Gun Line | Wide arcs and cheap shots suit a ship that never stops. |
 | Engineer: Reserve | Tactical: Alpha Strike | Discharge on tactical pays for the cards the volley needs. |
-| Engineer: Dispatch | Tactical: Alpha Strike | Cue Up finds the weapon the volley needs, and Reroute brings the cards to charge it. |
+| Engineer: Dispatch | Tactical: Alpha Strike | Expedite finds the weapon the volley needs, and Reroute brings the cards to charge it. |
 | Engineer: Redline | Helm: Slipstream | Both are living on borrowed time, and Hot Start keeps manoeuvres coming. |
 | Science: Catalyst | Tactical: Saboteur | Exploit counts the particles science has left behind, and Phased Chroniton Scan keeps them there for longer. |
 | Science: Analyst | Helm: Gun Platform | Predictive Model covers the evasion that Lock On gives up. |

@@ -1,4 +1,5 @@
 import { Snapshot, IArray } from '@colyseus/react';
+import { SystemCardChoice } from 'common-data/features/cards/types/CardDefinition';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
@@ -24,11 +25,12 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     maxRepairCapacity: number;
 };
 
-/** A card that has been dropped on a system, but isn't played until one of that system's deck cards is chosen for it. */
+/** A card that has been dropped on a system, but isn't played until one of that system's cards is chosen for it. */
 type PendingChoice = {
     cardId: number;
     cardType: CardType;
     system: ShipSystem;
+    choosing: SystemCardChoice;
 };
 
 export const EngineerDisplay = (props: Props) => {
@@ -42,15 +44,15 @@ export const EngineerDisplay = (props: Props) => {
 
     const playOrChoose = useCallback((cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => {
         const definition = getCardDefinition(cardType);
-        if (targetType === 'system' && definition.targetType === 'system' && definition.choosesDeckCard) {
-            setChoice({ cardId, cardType, system: targetId as ShipSystem });
+        if (targetType === 'system' && definition.targetType === 'system' && definition.choosesCard) {
+            setChoice({ cardId, cardType, system: targetId as ShipSystem, choosing: definition.choosesCard });
             setChoosing(true);
         } else {
             playCard(cardId, cardType, targetType, targetId);
         }
     }, [playCard]);
 
-    const chooseNext = (chosenCardId: number) => {
+    const chooseCard = (chosenCardId: number) => {
         if (choice) {
             playCard(choice.cardId, choice.cardType, 'system', `${choice.system}:${chosenCardId}`);
         }
@@ -74,11 +76,11 @@ export const EngineerDisplay = (props: Props) => {
                     systems={systems}
                     repairCapacity={repairCapacity}
                     maxRepairCapacity={maxRepairCapacity}
-                    choosingSystem={choice?.system ?? null}
+                    choice={choice}
                     // If the card has left the hand meanwhile, there's nothing left to choose for.
                     isChoosing={isChoosing && cards.some(card => card.id === choice?.cardId)}
                     setChoosing={setChoosing}
-                    onChooseNext={chooseNext}
+                    onChooseCard={chooseCard}
                 />
             </CardUI>
         </Screen>

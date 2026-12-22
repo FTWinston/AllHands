@@ -512,6 +512,43 @@ export abstract class SystemState extends Schema implements SystemInfo {
         return cards.length;
     }
 
+    /**
+     * Move the damage from a card in the hand or deck onto the last working card in the deck, which is furthest from being drawn.
+     * They swap conditions, so a critically damaged card is replaced by another, and a stabilised card isn't made critical by it. Health doesn't change.
+     * Returns false if that card isn't damaged, or no card in the deck can take its place.
+     */
+    moveDamage(cardId: number): boolean {
+        const card = [...this.hand, ...this.deck].find(candidate => candidate.id === cardId);
+        const replacement = [...this.deck].reverse().find(candidate => this.damageQueue.includes(candidate));
+        if (!card || !card.isDamaged || !this.cardPool.has(card) || !replacement) {
+            return false;
+        }
+
+        // Neither is in a slot, so each can take the other's place in line.
+        this.damageQueue[this.damageQueue.indexOf(replacement)] = card;
+        const repairIndex = this.repairQueue.indexOf(card);
+        if (repairIndex !== -1) {
+            this.repairQueue[repairIndex] = replacement;
+        }
+
+        const damage = card.hasTrait('critical') ? 'critical' : 'damaged';
+        const wasStabilised = replacement.hasTrait('stabilised');
+
+        card.removeTrait(damage);
+        if (wasStabilised) {
+            card.addTrait('stabilised', ExtraTraitType.Normal);
+            replacement.removeTrait('stabilised');
+        }
+        replacement.addTrait(damage, ExtraTraitType.Normal);
+
+        getCardDefinition(card.type)?.repaired?.(this._world, this._ship, card);
+        getCardDefinition(replacement.type)?.damaged?.(this._world, this._ship, replacement);
+        this.cardDamaged(replacement);
+
+        this.syncHealth();
+        return true;
+    }
+
     cleanupAfterEncounter() {
         // First, so that whatever an effect did to this system's cards, such as their cost, is undone before they're put back.
         this.clearEffects();
@@ -591,8 +628,8 @@ export abstract class SystemState extends Schema implements SystemInfo {
         const [card] = order.splice(fromIndex, 1);
         order.splice(toIndex, 0, card);
 
-        // Splicing a card back into the ArraySchema isn't synced to clients correctly, so refill it instead.
-        // Once https://github.com/colyseus/schema/issues/246 is fixed, this can splice the card out and back in again.
+        // Splicing a card back into an ArraySchema that's behind a @view isn't synced to clients correctly, so refill it instead.
+        // Once we use a version with https://github.com/colyseus/schema/pull/270 in it, this can splice the card out and back in again.
         this.deck.clear();
         this.deck.push(...order);
     }

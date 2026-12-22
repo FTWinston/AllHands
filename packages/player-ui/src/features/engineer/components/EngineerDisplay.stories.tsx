@@ -456,12 +456,12 @@ export const WideWidth: Story = {
     play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 1200, 900),
 };
 
-/** Dropping Cue Up on a system opens that system's deck, and it's only played once a card is chosen there. Closing that keeps the card. */
-export const CueUp: Story = {
+/** Dropping Expedite on a system opens that system's deck, and it's only played once a card is chosen there. Closing that keeps the card. */
+export const Expedite: Story = {
     ...UI,
     args: {
         ...UI.args,
-        cards: [{ id: 1, type: 'cueUp' }],
+        cards: [{ id: 1, type: 'expedite' }],
         playCard: fn(),
     },
     render: args => <Component {...args} deckSize={18} />,
@@ -471,7 +471,7 @@ export const CueUp: Story = {
 
         const dropOnHelm = async () => {
             // Once it's been dropped, it's also shown where it was dropped for a moment.
-            const card = (await page.findByText('Cue Up', undefined, { timeout: 5_000 })).closest('[aria-roledescription="draggable"]')!;
+            const card = (await page.findByText('Expedite', undefined, { timeout: 5_000 })).closest('[aria-roledescription="draggable"]')!;
             const middleOf = (element: Element) => {
                 const rect = element.getBoundingClientRect();
                 return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
@@ -499,6 +499,6 @@ export const CueUp: Story = {
         await userEvent.click(within(pivot).getByRole('button', { name: 'Draw next', hidden: true }));
 
         await expect(args.playCard).toHaveBeenCalledTimes(1);
-        await expect(args.playCard).toHaveBeenCalledWith(1, 'cueUp', 'system', 'helm:104');
+        await expect(args.playCard).toHaveBeenCalledWith(1, 'expedite', 'system', 'helm:104');
     },
 };

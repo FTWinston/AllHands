@@ -251,13 +251,24 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    dispatcher: {
-        name: 'Dispatcher',
-        description: 'The reactor gives you Cue Up cards instead of Aux Power. Play again to stop.',
+    flood: {
+        name: 'Flood',
+        description: <>
+            A system draws until its hand is full. Engineer gains
+            {' '}
+            <Parameter name="feedback" />
+            {' '}
+            Feedback, taking damage whenever it draws.
+        </>,
         image: <ExampleIcon />,
     },
-    cueUp: {
-        name: 'Cue Up',
+    manualOverride: {
+        name: 'Manual Override',
+        description: 'The reactor gives you Expedite cards instead of Aux Power. Play again to stop.',
+        image: <ExampleIcon />,
+    },
+    expedite: {
+        name: 'Expedite',
         description: <>
             <Trait trait="expendable" />
             {' '}
@@ -430,6 +441,11 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             damaged card in a system.
         </>,
+        image: <ExampleIcon />,
+    },
+    triage: {
+        name: 'Triage',
+        description: 'Choose a damaged card in a system: the last working card in its deck is damaged instead.',
         image: <ExampleIcon />,
     },
     fabricate: {

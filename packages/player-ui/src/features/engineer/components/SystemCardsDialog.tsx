@@ -1,3 +1,4 @@
+import { SystemCardChoice } from 'common-data/features/cards/types/CardDefinition';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { getShieldAbsorption, getShieldDrainPercent, shieldCollapsePercent } from 'common-data/features/ships/utils/shieldStats';
@@ -7,7 +8,7 @@ import { ShieldsIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
 import { FullScreenDialog } from 'src/components/FullScreenDialog';
-import { DeckCardList } from 'src/features/deck/components/DeckCardList';
+import { CardChoice, DeckCardList } from 'src/features/deck/components/DeckCardList';
 import { HealthBar, HealthBreakdown, HealthSwatch, SegmentState } from './HealthBar';
 import { getShieldPercent, ShieldBar, ShieldInfo, ShieldPercent } from './ShieldBar';
 import styles from './SystemCardsDialog.module.css';
@@ -29,8 +30,28 @@ type Props = SystemCards & {
     shieldReinforced: boolean;
     isOpen: boolean;
     setOpen: (open: boolean) => void;
-    /** When provided, this is for choosing which of the system's deck cards it draws next (see the Cue Up card), so only the deck is shown. */
-    onChooseNext?: (cardId: number) => void;
+    /** When provided, this is for choosing one of the system's cards (see the Expedite and Triage cards), so only the cards that might be chosen are shown. */
+    choosing?: SystemCardChoice;
+    onChooseCard?: (cardId: number) => void;
+};
+
+const isDamaged = (card: Snapshot<CardInstance>) => card.extraTraits?.['damaged'] !== undefined || card.extraTraits?.['critical'] !== undefined;
+
+/** Which cards can be chosen mirrors what the server allows. */
+const choices: Record<SystemCardChoice, Omit<CardChoice, 'onChoose'> & { getTitle: (system: ShipSystem) => string; includesHand: boolean; note?: string }> = {
+    next: {
+        getTitle: system => `Choose ${system}'s next card`,
+        label: 'Draw next',
+        includesHand: false,
+        canChoose: (card, index) => index > 0 && !isDamaged(card),
+    },
+    damaged: {
+        getTitle: system => `Choose a damaged ${system} card`,
+        label: 'Move damage',
+        includesHand: true,
+        canChoose: isDamaged,
+        note: 'Its damage moves to the last working card in the deck.',
+    },
 };
 
 /** The system's health bar, as on its tile, which opens a breakdown of what's happened to its cards, as the tile has no room to say. */
@@ -87,32 +108,41 @@ const ShieldStat: FC<{ shield: ShieldInfo; power: number; reinforced: boolean }>
     </InfoPopup>
 );
 
-/** Lets the engineer see all of a system's cards, so they can advise on the order cards will be drawn in, and spot unusual traits. Read-only, unless they're choosing which it draws next. */
+/** Lets the engineer see all of a system's cards, so they can advise on the order cards will be drawn in, and spot unusual traits. Read-only, unless they're choosing one of them. */
 export const SystemCardsDialog: FC<Props> = (props) => {
     // Hull and reactor cards are played as soon as they're drawn, so only ever pass through their hand.
     const hasHand = props.system !== 'hull' && props.system !== 'reactor';
 
+    const choosing = props.choosing && choices[props.choosing];
+    const choice = choosing && {
+        label: choosing.label,
+        canChoose: choosing.canChoose,
+        onChoose: (cardId: number) => props.onChooseCard?.(cardId),
+    };
+
     return (
         <FullScreenDialog
-            title={props.onChooseNext
-                ? `Choose ${props.system}'s next card`
+            title={choosing
+                ? choosing.getTitle(props.system)
                 : `${props.system[0].toUpperCase()}${props.system.substring(1)} cards`}
             isOpen={props.isOpen}
             setOpen={props.setOpen}
             bodyClassName={styles.body}
         >
-            {!props.onChooseNext && (
+            {choosing?.note && <p className={styles.note}>{choosing.note}</p>}
+
+            {!choosing && (
                 <section className={styles.stats} aria-label="Status">
                     <HealthStat health={props.health} />
                     {props.shield && props.shield.max > 0 && <ShieldStat shield={props.shield} power={props.power} reinforced={props.shieldReinforced} />}
                 </section>
             )}
 
-            {hasHand && !props.onChooseNext && (
+            {hasHand && (!choosing || choosing.includesHand) && (
                 <section className={styles.section}>
                     <h3 className={styles.heading}>Hand</h3>
                     {props.hand.length > 0
-                        ? <DeckCardList cards={props.hand} showPositions={false} highlightExtraTraits animateShifts ariaLabel="Hand" />
+                        ? <DeckCardList cards={props.hand} showPositions={false} highlightExtraTraits animateShifts choice={choice} ariaLabel="Hand" />
                         : <p className={styles.note}>No cards in hand.</p>}
                 </section>
             )}
@@ -120,7 +150,7 @@ export const SystemCardsDialog: FC<Props> = (props) => {
             <section className={styles.section}>
                 <h3 className={styles.heading}>Deck</h3>
                 {props.deck.length > 0
-                    ? <DeckCardList cards={props.deck} highlightExtraTraits animateShifts onChooseNext={props.onChooseNext} />
+                    ? <DeckCardList cards={props.deck} highlightExtraTraits animateShifts choice={choice} />
                     : <p className={styles.note}>The deck is empty.</p>}
             </section>
         </FullScreenDialog>

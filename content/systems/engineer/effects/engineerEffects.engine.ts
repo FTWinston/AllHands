@@ -236,7 +236,7 @@ export const effects = defineEngineEffects(sharedEffects, {
     divertTacticalGain: createOneToOneTransferEffect('divertTacticalLoss', 1),
     divertTacticalLoss: createOneToOneTransferEffect('divertTacticalGain', -1),
     // Nothing to do here: the reactor looks for it when it gives the engineer a card.
-    dispatching: {
+    manualOverride: {
         apply: system => system.system === 'reactor',
         remove: () => {},
     },

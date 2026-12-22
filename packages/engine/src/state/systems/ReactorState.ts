@@ -28,10 +28,10 @@ export class ReactorState extends SystemState {
     }
 
     override performScheduledDraw() {
-        // When "triggered" to draw a card, instead check if the engineer has an 'auxPower' card, and add one if not. (Or a 'cueUp' card, while the Dispatcher card is in effect.)
+        // When "triggered" to draw a card, instead check if the engineer has an 'auxPower' card, and add one if not. (Or an 'expedite' card, while the Manual Override card is in effect.)
         // (Actual reactor card drawn is handled by checking drawProgress in update.)
         const engineerState = this.getShip().engineerState;
-        const cardType = this.hasEffect('dispatching') ? 'cueUp' : 'auxPower';
+        const cardType = this.hasEffect('manualOverride') ? 'expedite' : 'auxPower';
 
         if (engineerState.hand.some(card => card.type === cardType)) {
             return true;

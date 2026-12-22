@@ -174,13 +174,50 @@ describe('Split Feed', () => {
     });
 });
 
-describe('Cue Up', () => {
+describe('Flood', () => {
+    it('has a system draw until its hand is full, and leaves Feedback on the engineer', () => {
+        const { ship, tile, play, handSizes } = createShip();
+        expect(cardDefinitions.flood).toMatchObject({ rarity: 'uncommon', targetType: 'system', system: 'engineer', parameters: { cost: 2, feedback: 1 } });
+        ship.tacticalState.drawFromTop(2);
+        const health = ship.engineerState.health;
+
+        expect(play('flood', 'tactical')).toBe(true);
+        expect(handSizes()).toEqual({ helm: 0, science: 0, tactical: ship.tacticalState.maxHandSize });
+        expect(tile('engineer').getEffectLevel('feedback')).toBe(1);
+        expect(tile('tactical').hasEffect('feedback')).toBe(false);
+
+        expect(ship.engineerState.health).toBe(health);
+        ship.engineerState.scheduledDraw.invoke();
+        expect(ship.engineerState.health).toBe(health - 1);
+    });
+
+    it('can\'t be played on a system with a full hand, or one that doesn\'t keep a hand, and then leaves no Feedback', () => {
+        const { ship, tile, play } = createShip();
+        ship.tacticalState.drawFromTop(ship.tacticalState.maxHandSize);
+
+        expect(play('flood', 'tactical')).toBe(false);
+        expect(play('flood', 'hull')).toBe(false);
+        expect(play('flood', 'reactor')).toBe(false);
+        expect(tile('engineer').hasEffect('feedback')).toBe(false);
+    });
+
+    it('doesn\'t set off its own Feedback when the engineer is the one that draws', () => {
+        const { ship, tile, play } = createShip();
+        const health = ship.engineerState.health;
+
+        expect(play('flood', 'engineer')).toBe(true);
+        expect(ship.engineerState.health).toBe(health);
+        expect(tile('engineer').getEffectLevel('feedback')).toBe(1);
+    });
+});
+
+describe('Expedite', () => {
     it('makes the chosen card the next its system draws', () => {
         const { ship, play } = createShip();
         const chosen = ship.tacticalState.deck[3];
         const others = [...ship.tacticalState.deck].filter(card => card !== chosen);
 
-        expect(play('cueUp', `tactical:${chosen.id}`)).toBe(true);
+        expect(play('expedite', `tactical:${chosen.id}`)).toBe(true);
         expect([...ship.tacticalState.deck]).toEqual([chosen, ...others]);
 
         ship.tacticalState.scheduledDraw.invoke();
@@ -192,21 +229,22 @@ describe('Cue Up', () => {
         const [next, damaged, drawn] = ship.tacticalState.deck;
         damaged.addTrait('damaged', ExtraTraitType.Normal);
 
-        expect(play('cueUp', `tactical:${next.id}`)).toBe(false);
-        expect(play('cueUp', `tactical:${damaged.id}`)).toBe(false);
-        expect(play('cueUp', 'tactical')).toBe(false);
-        expect(play('cueUp', 'tactical:9999')).toBe(false);
+        expect(play('expedite', `tactical:${next.id}`)).toBe(false);
+        expect(play('expedite', `tactical:${damaged.id}`)).toBe(false);
+        expect(play('expedite', 'tactical')).toBe(false);
+        expect(play('expedite', 'tactical:9999')).toBe(false);
 
         // It was drawn while the engineer was choosing.
         ship.tacticalState.deck.splice(2, 1);
         ship.tacticalState.addCardToHand(drawn);
-        expect(play('cueUp', `tactical:${drawn.id}`)).toBe(false);
+        expect(play('expedite', `tactical:${drawn.id}`)).toBe(false);
+        expect(ship.tacticalState.hand.includes(drawn)).toBe(true);
     });
 
     it('can choose which system the reactor feeds next', () => {
         const { ship, tile, play } = createShip('helm', 'science', 'tactical');
 
-        expect(play('cueUp', `reactor:${ship.reactorState.deck[2].id}`)).toBe(true);
+        expect(play('expedite', `reactor:${ship.reactorState.deck[2].id}`)).toBe(true);
         expect(tile('tactical').generating).toBe(true);
     });
 
@@ -215,7 +253,7 @@ describe('Cue Up', () => {
         ship.cleanupAfterEncounter();
         const order = [...ship.tacticalState.deck].map(card => card.id);
 
-        play('cueUp', `tactical:${order[4]}`);
+        play('expedite', `tactical:${order[4]}`);
         ship.cleanupAfterEncounter();
         expect([...ship.tacticalState.deck].map(card => card.id)).toEqual(order);
     });
@@ -226,46 +264,46 @@ describe('Cue Up', () => {
         ship.tacticalState.drawFromTop(1);
         expect(tile('tactical').hasEffect('damagedCard')).toBe(true);
 
-        play('cueUp', `tactical:${ship.tacticalState.deck[2].id}`);
+        play('expedite', `tactical:${ship.tacticalState.deck[2].id}`);
         expect(tile('tactical').hasEffect('damagedCard')).toBe(false);
     });
 });
 
-describe('Dispatcher', () => {
-    it('has the reactor give the engineer Cue Up rather than Aux Power, until it\'s played again', () => {
+describe('Manual Override', () => {
+    it('has the reactor give the engineer Expedite rather than Aux Power, until it\'s played again', () => {
         const { ship, play } = createShip();
         const dealt = () => {
             ship.engineerState.discard(ship.engineerState.hand.length);
             ship.reactorState.scheduledDraw.invoke();
             return ship.engineerState.hand.map(card => card.type);
         };
-        expect(cardDefinitions.dispatcher).toMatchObject({ rarity: 'rare', targetType: 'no-target', parameters: { cost: 2 } });
+        expect(cardDefinitions.manualOverride).toMatchObject({ rarity: 'rare', targetType: 'no-target', parameters: { cost: 2 } });
         expect(dealt()).toEqual(['auxPower']);
 
-        expect(play('dispatcher')).toBe(true);
-        expect(dealt()).toEqual(['cueUp']);
+        expect(play('manualOverride')).toBe(true);
+        expect(dealt()).toEqual(['expedite']);
 
         // Only one at a time.
         ship.reactorState.scheduledDraw.invoke();
         expect(ship.engineerState.hand).toHaveLength(1);
 
-        expect(play('dispatcher')).toBe(true);
+        expect(play('manualOverride')).toBe(true);
         expect(dealt()).toEqual(['auxPower']);
     });
 
     it('stays on the reactor when its other effects are shunted', () => {
         const { tile, play } = createShip();
-        play('dispatcher');
+        play('manualOverride');
 
         play('shunt', 'reactor');
-        expect(tile('reactor').hasEffect('dispatching')).toBe(true);
+        expect(tile('reactor').hasEffect('manualOverride')).toBe(true);
     });
 });
 
 describe('the Dispatch cards', () => {
-    it('are sold to the engineer, other than Cue Up, which only the reactor gives', () => {
+    it('are sold to the engineer, other than Expedite, which only the reactor gives', () => {
         const shop = getShopCardTypes('engineer');
-        expect(shop).toEqual(expect.arrayContaining(['reroute', 'splitFeed', 'dispatcher']));
-        expect(shop).not.toContain('cueUp');
+        expect(shop).toEqual(expect.arrayContaining(['reroute', 'splitFeed', 'flood', 'manualOverride']));
+        expect(shop).not.toContain('expedite');
     });
 });

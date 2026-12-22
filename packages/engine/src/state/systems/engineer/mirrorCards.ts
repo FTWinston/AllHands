@@ -34,8 +34,8 @@ export function mirrorCards(source: ArraySchema<CardState>, target: ArraySchema<
         return;
     }
 
-    // Otherwise a card has been put in or moved, such as to the top. Splicing one into an ArraySchema isn't synced to clients correctly, so refill it instead.
-    // Once https://github.com/colyseus/schema/issues/246 is fixed, this can splice it in.
+    // Otherwise a card has been put in or moved, such as to the top. Splicing one into an ArraySchema that's behind a @view isn't synced to clients correctly, so refill it instead.
+    // Once we use a version with https://github.com/colyseus/schema/pull/270 in it, this can splice it in.
     target.clear();
     target.push(...order);
 }

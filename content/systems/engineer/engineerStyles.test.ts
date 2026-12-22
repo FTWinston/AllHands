@@ -28,8 +28,8 @@ function createShip() {
 
     const tile = (system: ShipSystem) => ship.engineerState.systems.find(candidate => candidate.system === system)!;
 
-    /** Plays a new card of the given type from the engineer's hand, on a system if one is given, and says whether it was played. */
-    const play = (type: CardType, system?: ShipSystem) => {
+    /** Plays a new card of the given type from the engineer's hand, on a system (and one of its cards, if the card chooses one) if one is given, and says whether it was played. */
+    const play = (type: CardType, system?: ShipSystem | `${ShipSystem}:${number}`) => {
         const card = new CardState(ship.getCardId(), type);
         ship.engineerState.addCardToHand(card);
         const played = ship.engineerState.playCard(card.id, type, system ? 'system' : 'no-target', system ?? '') !== null;
@@ -735,6 +735,106 @@ describe('Jury-rig', () => {
     });
 });
 
+describe('Triage', () => {
+    /** Tactical, with that many cards damaged. */
+    function createDamagedShip(damage: number) {
+        const { ship, tile, play } = createShip();
+        tile('tactical').adjustSystemHealth(-damage);
+        const system = ship.tacticalState;
+        const cards = () => [...system.hand, ...system.deck];
+        const triage = (card: { id: number }) => play('triage', `tactical:${card.id}`);
+        return { ship, tile, play, system, cards, triage };
+    }
+
+    it('moves the damage from the chosen card to the last working card in the deck', () => {
+        const { system, tile, cards, triage } = createDamagedShip(2);
+        expect(cardDefinitions.triage).toMatchObject({ targetType: 'system', choosesCard: 'damaged', system: 'engineer', parameters: { cost: 1 } });
+        const [chosen, other] = cards().filter(card => card.isDamaged);
+        const replacement = [...system.deck].reverse().find(card => !card.isDamaged)!;
+        const health = system.health;
+
+        expect(triage(chosen)).toBe(true);
+
+        // It's as good as new, not stabilised.
+        expect([...chosen.extraTraits.keys()]).toEqual([]);
+        expect([...replacement.extraTraits.keys()]).toEqual(['damaged']);
+        expect(other.hasTrait('damaged')).toBe(true);
+        expect(system.health).toBe(health);
+        expect(tile('tactical').damaged).toBe(2);
+    });
+
+    it('makes a damaged card in the hand playable', () => {
+        const { system, triage } = createDamagedShip(1);
+        system.discard(system.hand.length);
+        const inHand = system.deck.find(card => card.isDamaged)!;
+        system.moveToTopOfDeck(inHand.id);
+        system.drawFromTop(1);
+        expect(system.hand.includes(inHand)).toBe(true);
+
+        expect(triage(inHand)).toBe(true);
+        expect(system.hand.includes(inHand)).toBe(true);
+        expect(inHand.isDamaged).toBe(false);
+    });
+
+    it('swaps the cards\' conditions, so critical damage stays critical, and a stabilised card isn\'t made critical', () => {
+        const { system, tile, cards, triage } = createDamagedShip(0);
+        // Every card is stabilised, then one is critically damaged.
+        tile('tactical').adjustSystemHealth(-system.maxHealth);
+        tile('tactical').adjustSystemHealth(system.maxHealth);
+        tile('tactical').adjustSystemHealth(-1);
+        const critical = cards().find(card => card.hasTrait('critical'))!;
+
+        expect(triage(critical)).toBe(true);
+        expect([...critical.extraTraits.keys()]).toEqual(['stabilised']);
+        expect(cards().filter(card => card.hasTrait('critical'))).toHaveLength(1);
+        expect(tile('tactical')).toMatchObject({ health: system.maxHealth - 1, damaged: 0, critical: 1 });
+    });
+
+    it('leaves the system repairing and taking damage as it should', () => {
+        const { system, tile, cards, triage } = createDamagedShip(3);
+        for (let i = 0; i < 10; i++) {
+            expect(triage(cards().find(card => card.isDamaged)!)).toBe(true);
+            expect(cards().filter(card => card.isDamaged)).toHaveLength(3);
+        }
+
+        tile('tactical').adjustSystemHealth(3);
+        expect(cards().filter(card => card.isDamaged)).toHaveLength(0);
+        expect(system.health).toBe(system.maxHealth);
+
+        tile('tactical').adjustSystemHealth(-system.maxHealth);
+        expect(cards().filter(card => card.isDamaged)).toHaveLength(system.maxHealth);
+        expect(system.health).toBe(0);
+    });
+
+    it('moves the power that a damaged reactor card costs its system', () => {
+        const { ship, tile, play } = createShip();
+        const system = ship.reactorState;
+        tile('reactor').adjustSystemHealth(-1);
+        const reduced = () => ship.engineerState.systems.filter(candidate => candidate.hasEffect('reducedPower')).map(candidate => candidate.system);
+        const systemOf = (type: string) => type.replace('reactorPower', '').toLowerCase();
+        const chosen = system.deck.find(card => card.isDamaged)!;
+        expect(reduced()).toEqual([systemOf(chosen.type)]);
+        const replacement = [...system.deck].reverse().find(card => !card.isDamaged)!;
+
+        expect(play('triage', `reactor:${chosen.id}`)).toBe(true);
+        expect(reduced()).toEqual([systemOf(replacement.type)]);
+
+        // Repairing it gives that power back, rather than passing the loss on to another system.
+        tile('reactor').adjustSystemHealth(1);
+        expect(reduced()).toEqual([]);
+    });
+
+    it('needs a damaged card of that system, and a working one in its deck to take its place', () => {
+        const { system, tile, play, cards, triage } = createDamagedShip(1);
+        expect(triage(cards().find(card => !card.isDamaged)!)).toBe(false);
+        expect(play('triage', 'tactical')).toBe(false);
+        expect(play('triage', `helm:${cards().find(card => card.isDamaged)!.id}`)).toBe(false);
+
+        tile('tactical').adjustSystemHealth(-system.maxHealth);
+        expect(triage(cards()[0])).toBe(false);
+    });
+});
+
 describe('Fabricate', () => {
     it('puts an expendable copy of the top card of a system\'s deck in its hand, and leaves the card in the deck', () => {
         const { ship, play } = createShip();
@@ -1406,7 +1506,7 @@ describe('the engineer\'s style cards', () => {
         const shop = getShopCardTypes('engineer');
 
         for (const type of ['trickleCharge', 'bankPower', 'discharge', 'surgeDraw', 'redline', 'vent', 'railFeed', 'priorityFeed', 'buffer', 'hotStart', 'extremeMeasures',
-            'coolantFlush', 'burnout', 'busLink', 'daisyChain', 'groundOut', 'juryRig', 'fabricate'] as const) {
+            'coolantFlush', 'burnout', 'busLink', 'daisyChain', 'groundOut', 'juryRig', 'triage', 'fabricate'] as const) {
             expect(shop).toContain(type);
         }
     });

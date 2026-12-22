@@ -68,10 +68,13 @@ export type ScanTargetCardDefinition = CommonCardDefinition & {
     deflectorDelivery?: AssignableDeflectorEffectDelivery;
 };
 
+/** Which of a system's cards can be chosen: `next` is any working card in its deck that isn't already next to be drawn, and `damaged` is any damaged card in its hand or deck. */
+export type SystemCardChoice = 'next' | 'damaged';
+
 export type SystemTargetCardDefinition = CommonCardDefinition & {
     targetType: 'system';
-    /** Whether the engineer goes on to choose one of the cards in the system's deck. It's then played with a target id of `system:cardId`. */
-    choosesDeckCard?: boolean;
+    /** When given, the engineer goes on to choose one of the system's cards. It's then played with a target id of `system:cardId`. */
+    choosesCard?: SystemCardChoice;
 };
 
 /** Which other ships a ship-targeted card can be played on, by how the playing ship's faction regards theirs. */
