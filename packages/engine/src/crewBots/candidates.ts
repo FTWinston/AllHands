@@ -41,13 +41,14 @@ export interface BotContext extends EvaluationContext {
  */
 export type Understanding = 'judged' | 'rehearsed' | 'aimed' | 'never';
 
-const leastUnderstoodFirst = ['never', 'rehearsed', 'aimed', 'judged'] as const satisfies readonly Understanding[];
+const leastUnderstoodFirst = ['rehearsed', 'aimed', 'judged'] as const satisfies readonly Understanding[];
 
 export function getUnderstanding(type: CardType): Understanding {
     const definition = getCardDefinition(type);
 
     if (definition.targetType === 'choice') {
-        const options = definition.cards.map(getUnderstanding);
+        // One option that the bots won't touch, like Auto-destruct, doesn't stop them playing the others.
+        const options = definition.cards.map(getUnderstanding).filter(level => level !== 'never');
         return leastUnderstoodFirst.find(level => options.includes(level)) ?? 'never';
     }
 

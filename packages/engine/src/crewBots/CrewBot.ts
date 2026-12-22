@@ -208,9 +208,10 @@ export class CrewBot {
             }
 
             const open = plays.filter(play => (this.cooldowns.get(playKey(card.id, play)) ?? 0) <= now);
-            const status = open.length > 0
-                ? open.some(play => play.cost <= system.powerLevel) ? 'playable' : 'unaffordable'
-                : pointless.length > 0 ? 'pointless' : hadTargets ? 'refused' : 'noTarget';
+            const wanted = open.filter(play => play.score >= PLAY_THRESHOLD);
+            const status = wanted.length > 0
+                ? wanted.some(play => play.cost <= system.powerLevel) ? 'playable' : 'unaffordable'
+                : pointless.length > 0 || open.length > 0 ? 'pointless' : hadTargets ? 'refused' : 'noTarget';
             tracker.status(card.id, status, seconds);
 
             actions.push(...open.map(play => ({
@@ -564,9 +565,9 @@ export class CrewBot {
         const target = (targetId && ship.knownObjects.has(targetId) && state.objects.get(targetId)) || null;
         const own = ship.getPosition(now);
 
-        // Somewhere the crew has to get to, or something it has to get back, which the helm can see by name.
+        // Somewhere the crew has to get to, or something it has to get back, once nobody's in the way.
         const objective = state.encounter?.objective;
-        const subject = objective && (objective.type === 'reach' || objective.type === 'recover')
+        const subject = objective && (objective.type === 'reach' || (objective.type === 'recover' && !target))
             ? [...ship.knownObjects].map(id => state.objects.get(id)).find(object => object && isCalled(object.name, objective.subject))
             : undefined;
 
