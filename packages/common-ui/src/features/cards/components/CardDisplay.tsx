@@ -157,8 +157,7 @@ const RarityMarker: FC<{ rarity: CardRarity }> = ({ rarity }) => (
 
 function useCardDescription(props: Props, extraTraits: Props['extraTraits']) {
     // Memoized so that re-renders which don't change the description or extraTraits
-    // (e.g. focus/highlight state changes) don't hand RestrictedHeightText a new
-    // children reference, which would otherwise re-trigger its font-size measurement.
+    // (e.g. focus/highlight state changes) don't render it all again.
     return useMemo(() => (
         <>
             {props.description}

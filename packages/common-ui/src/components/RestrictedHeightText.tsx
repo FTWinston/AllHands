@@ -1,4 +1,4 @@
-import { ComponentPropsWithoutRef, ElementType, ReactNode, useLayoutEffect, useRef } from 'react';
+import { ComponentPropsWithoutRef, ElementType, ReactNode, useCallback, useLayoutEffect, useRef } from 'react';
 import styles from './RestrictedHeightText.module.css';
 
 type Props<T extends ElementType> = {
@@ -29,42 +29,62 @@ export const RestrictedHeightText = <T extends ElementType = 'div'>({ as, classN
     const containerRef = useRef<HTMLDivElement>(null);
     const innerRef = useRef<HTMLDivElement>(null);
 
-    useLayoutEffect(() => {
+    // What was last measured, to tell whether it needs measuring again.
+    const measured = useRef<{ content: string; width: number; height: number; fitWidth: boolean } | null>(null);
+
+    const fit = useCallback(() => {
         const container = containerRef.current;
         const inner = innerRef.current;
         if (!container || !inner) return;
 
-        const fit = () => {
-            const containerHeight = container.clientHeight;
-            const containerWidth = container.clientWidth;
-            const fits = () => inner.scrollHeight <= containerHeight && (!fitWidth || inner.scrollWidth <= containerWidth);
+        const containerHeight = container.clientHeight;
+        const containerWidth = container.clientWidth;
+        measured.current = { content: inner.innerHTML, width: containerWidth, height: containerHeight, fitWidth: !!fitWidth };
 
-            // Reset to full size before measuring — a stale, previously-computed
-            // shrunk font-size could still be applied from an earlier run, which
-            // would make the content appear to fit when it wouldn't at full size.
-            inner.style.fontSize = '';
+        const fits = () => inner.scrollHeight <= containerHeight && (!fitWidth || inner.scrollWidth <= containerWidth);
 
+        // Reset to full size before measuring — a stale, previously-computed
+        // shrunk font-size could still be applied from an earlier run, which
+        // would make the content appear to fit when it wouldn't at full size.
+        inner.style.fontSize = '';
+
+        if (fits()) {
+            return;
+        }
+
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 10; i++) {
+            const mid = (lo + hi) / 2;
+            inner.style.fontSize = `${mid}em`;
             if (fits()) {
-                return;
+                lo = mid;
+            } else {
+                hi = mid;
             }
+        }
+        inner.style.fontSize = `${lo}em`;
+    }, [fitWidth]);
 
-            let lo = 0, hi = 1;
-            for (let i = 0; i < 10; i++) {
-                const mid = (lo + hi) / 2;
-                inner.style.fontSize = `${mid}em`;
-                if (fits()) {
-                    lo = mid;
-                } else {
-                    hi = mid;
-                }
+    // Every measurement makes the browser lay the page out again, and `children` is usually a new object on every render,
+    // so only measure when what was actually rendered has changed. Comparing the content doesn't need any layout.
+    useLayoutEffect(() => {
+        const last = measured.current;
+        if (last?.content !== innerRef.current?.innerHTML || last?.fitWidth !== !!fitWidth) {
+            fit();
+        }
+    }, [children, fitWidth, fit]);
+
+    // What fits changes if the container is resized, or once a web font has loaded, as text in the fallback font that was measured is a different size.
+    useLayoutEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+
+        // This is also called as soon as it starts observing, when nothing has been resized.
+        const resizeObserver = new ResizeObserver(() => {
+            if (measured.current?.width !== container.clientWidth || measured.current.height !== container.clientHeight) {
+                fit();
             }
-            inner.style.fontSize = `${lo}em`;
-        };
-
-        fit();
-
-        // What fits changes if the container is resized, or once a web font has loaded, as text in the fallback font that was measured is a different size.
-        const resizeObserver = new ResizeObserver(fit);
+        });
         resizeObserver.observe(container);
         document.fonts.addEventListener('loadingdone', fit);
 
@@ -72,7 +92,7 @@ export const RestrictedHeightText = <T extends ElementType = 'div'>({ as, classN
             resizeObserver.disconnect();
             document.fonts.removeEventListener('loadingdone', fit);
         };
-    }, [children, fitWidth]);
+    }, [fit]);
 
     const OuterElement = (as ?? 'div') as ElementType;
 

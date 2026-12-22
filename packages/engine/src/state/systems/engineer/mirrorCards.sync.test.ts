@@ -16,7 +16,9 @@ describe('the cards that clients see', () => {
         state.add(ship);
         ship.startEncounter();
 
+        // Each client is a viewscreen, so needs a crew of its own.
         const room = rooms.getRoom();
+        Object.assign(room, { allowMultipleCrews: true });
         const server = rooms.getServer();
         const join = async (role: number) => {
             // The test server's typings only accept a plain Room, not a Room with a typed state.

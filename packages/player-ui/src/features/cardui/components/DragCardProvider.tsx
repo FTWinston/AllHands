@@ -6,7 +6,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
-import { createContext, useState, useContext, PropsWithChildren, RefObject, useRef, useCallback } from 'react';
+import { createContext, useState, useContext, PropsWithChildren, RefObject, useRef, useCallback, useMemo } from 'react';
 import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
 
@@ -275,6 +275,12 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         })
     );
 
+    // The provider re-renders on every move of the pointer, which mustn't re-render everything that uses this context.
+    const contextValue = useMemo(
+        () => ({ activeCard, droppedCard, overTargetId, dragDisplayMode: getDragDisplayMode(activeCard) }),
+        [activeCard, droppedCard, overTargetId]
+    );
+
     return (
         <DndContext
             sensors={sensors}
@@ -286,7 +292,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             onDragEnd={handleDragEnd}
             onDragCancel={handleDragCancel}
         >
-            <ActiveCardContext.Provider value={{ activeCard, droppedCard, overTargetId, dragDisplayMode: getDragDisplayMode(activeCard) }}>
+            <ActiveCardContext.Provider value={contextValue}>
                 {children}
                 {activeCard && dragPosition && getDragDisplayMode(activeCard) === 'arrow' && (
                     <DragArrow
