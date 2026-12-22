@@ -6,6 +6,7 @@ import { useWakeLock } from 'common-ui/hooks/useWakeLock';
 import { Suspense, useEffect, useState } from 'react';
 import { CrewGameEnded } from '../features/gameEnded/CrewGameEnded';
 import { GameLobby } from '../features/lobby/GameLobby';
+import { JoinRefused } from '../features/rejoin/JoinRefused';
 import { Rejoin } from '../features/rejoin/Rejoin';
 import { useRoomConnection } from '../hooks/useRoomConnection';
 import { LazyCrewUI, preloadCrewUI } from './LazyCrewUI';
@@ -14,7 +15,7 @@ export const PlayerUI = () => {
     const [connectionState, setConnectionState]
         = useState<ConnectionState>('connecting');
 
-    const [room, crewId, shipId, role, serverState, timeProvider, devTools] = useRoomConnection(setConnectionState);
+    const [room, crewId, shipId, role, serverState, timeProvider, devTools, refusal] = useRoomConnection(setConnectionState);
 
     useWakeLock();
     useDevTimeHotkeys(room, devTools, serverState);
@@ -94,6 +95,8 @@ export const PlayerUI = () => {
         } else {
             console.warn('unexpected serverState', serverState);
         }
+    } else if (refusal) {
+        return <JoinRefused refusal={refusal} />;
     } else if (connectionState === 'reconnecting') {
         return <Screen centered>Reconnecting…</Screen>;
     } else if (connectionState === 'disconnected') {

@@ -80,7 +80,7 @@ describe('keepConnected', () => {
         rooms[0].receive('joined');
 
         rooms[0].drop();
-        expect(onLost).toHaveBeenCalledExactlyOnceWith(true);
+        expect(onLost).toHaveBeenCalledExactlyOnceWith(true, undefined);
 
         await wait(500);
         expect(rooms).toHaveLength(2);
@@ -110,7 +110,7 @@ describe('keepConnected', () => {
 
         await wait(60_000);
 
-        expect(onLost).toHaveBeenCalledExactlyOnceWith(false);
+        expect(onLost).toHaveBeenCalledExactlyOnceWith(false, new Error('unreachable'));
         expect(join).toHaveBeenCalledTimes(1);
     });
 

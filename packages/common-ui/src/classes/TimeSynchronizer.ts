@@ -29,6 +29,9 @@ export class TimeSynchronizer implements ITimeProvider {
     /** The "actual" offset, which we lerp towards. */
     private targetOffset: number = 0;
 
+    /** Whether the server has said what time it is yet. */
+    private hasSynced = false;
+
     private pingTimerId: number | null = null;
     private smoothingTimerId: number | null = null;
     private pingHistory: number[] = [];
@@ -159,6 +162,12 @@ export class TimeSynchronizer implements ITimeProvider {
 
         // 6. Calculate Target
         this.targetOffset = this.calculateAverageOffset();
+
+        // Until now it was only a guess, which is well out when joining a game that's been paused, so there's nothing to drift from.
+        if (!this.hasSynced) {
+            this.hasSynced = true;
+            this.offset = this.targetOffset;
+        }
     }
 
     private calculateAverageOffset(): number {

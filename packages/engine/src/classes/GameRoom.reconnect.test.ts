@@ -1,4 +1,5 @@
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
+import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { PromptState } from 'src/state/PromptState';
 import { setupGameRoom } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
@@ -274,8 +275,31 @@ describe('GameRoom rejoining mid-game', () => {
         expect(room.state.crews.get(crewId)).toBe(crew);
         expect(room.autoDispose).toBe(false);
 
+        // It's paused, rather than being lost while there's nobody to play it.
+        const time = room.state.currentTime;
+        room.update(1000);
+        expect(room.state.currentTime).toBe(time);
+
         const client = await rejoin(room, crewId, clients.helm);
         expect(crew.helmClientId).toBe(client.sessionId);
+        expect(room.state.gameStatus).toBe('paused');
+
+        await send(room, client, 'resume');
+        expect(room.state.gameStatus).toBe('active');
+        const state = await stateSeenBy(room, client) as { objects: Record<string, unknown> };
+        expect(state.objects[crew.shipId!]).toBeDefined();
+    });
+
+    it("isn't paused by the only player left rejoining before the server notices they'd gone", async () => {
+        const { room, crewId, shipClient, clients } = await setup();
+        await leave(shipClient);
+        for (const role of roles.filter(role => role !== 'helm')) {
+            await leave(clients[role]);
+        }
+
+        await rejoin(room, crewId, clients.helm);
+
+        expect(room.state.gameStatus).toBe('active');
     });
 });
 
@@ -338,5 +362,105 @@ describe('GameRoom rejoining the lobby', () => {
         await send(room, client, 'role', roleIds.helm);
         expect(room.state.startCountdown).toBe(startCountdownDuration / 1000);
         expect(room.autoDispose).toBe(true);
+    });
+
+    it('says why it turns someone away', async () => {
+        const { room, crewId } = await setup(false);
+
+        await expect(connect(room, { type: 'crew', crewId })).rejects.toMatchObject({ code: joinRefusalCodes.crewFull });
+        await expect(connect(room, { type: 'crew', crewId: 'nonsense' })).rejects.toMatchObject({ code: joinRefusalCodes.noSuchCrew });
+    });
+
+    it('counts down just once if a role is released and claimed again while fading out', async () => {
+        const { room, clients } = await setup(false);
+        room.state.sceneChangeDelay = 100;
+        room.tickStartCountdown(startCountdownDuration);
+        expect(room.state.sceneChange).toBe('start');
+
+        await send(room, clients.helm, 'role', '');
+        await send(room, clients.helm, 'role', roleIds.helm);
+        await new Promise(resolve => setTimeout(resolve, 100));
+        room.clock.tick();
+
+        expect(room.state.gameStatus).toBe('active');
+        expect(room.state.startCountdown).toBe(0);
+        room.state.sceneChangeDelay = 0;
+        room.tickStartCountdown(startCountdownDuration);
+        expect(room.state.gameStatus).toBe('active');
+        expect(room.state.sceneChange).toBeNull();
+    });
+});
+
+describe('GameRoom rejoining a multi-crew game', () => {
+    /** Two crews, each with a viewscreen, and a full set of players if the game is to start. */
+    async function setupCrews(start: boolean) {
+        const room = rooms.getRoom();
+        Object.assign(room, { allowMultipleCrews: true });
+
+        const viewscreens = [await connect(room, { type: 'ship' }), await connect(room, { type: 'ship' })];
+        const crewIds = [...room.state.crews.keys()];
+        if (start) {
+            for (const crewId of crewIds) {
+                for (const role of roles) {
+                    await takeOver(room, crewId, role);
+                }
+            }
+            room.tickStartCountdown(startCountdownDuration);
+            expect(room.state.gameStatus).toBe('active');
+        }
+
+        return { room, viewscreens, crewIds };
+    }
+
+    it.each([
+        ['noticed', true],
+        ["hasn't noticed", false],
+    ])('gives a reloaded viewscreen its own crew back, though it no longer knows which it was, when the server %s it left', async (_description, noticed) => {
+        const { room, viewscreens, crewIds } = await setupCrews(true);
+        if (noticed) {
+            await leave(viewscreens[0]);
+            await leave(viewscreens[1]);
+        }
+
+        const returned = await connect(room, { type: 'ship', rejoinToken: viewscreens[1].reconnectionToken });
+
+        expect(room.state.crews.get(crewIds[1])!.shipClientId).toBe(returned.sessionId);
+        await expect(connect(room, { type: 'ship' })).rejects.toThrow();
+    });
+
+    it('gives a crew that all dropped out of the lobby the same ID again, which its players still have', async () => {
+        const { room, viewscreens: [viewscreen], crewIds: [crewId] } = await setupCrews(false);
+        const player = await connect(room, { type: 'crew', crewId });
+
+        await leave(viewscreen);
+        await leave(player);
+        expect(room.state.crews.has(crewId)).toBe(false);
+
+        await connect(room, { type: 'ship', crewId, rejoinToken: viewscreen.reconnectionToken });
+        await rejoin(room, crewId, player);
+
+        expect([...room.state.crews.get(crewId)!.crewClientIds]).toHaveLength(1);
+    });
+
+    it("doesn't let a viewscreen make up its own ID", async () => {
+        const { room } = await setupCrews(false);
+
+        await connect(room, { type: 'ship', crewId: 'made up' });
+
+        expect([...room.state.crews.keys()]).toHaveLength(3);
+        expect(room.state.crews.has('made up')).toBe(false);
+    });
+
+    it("doesn't wait for a crew that left the lobby before anyone joined it", async () => {
+        const { room, viewscreens, crewIds } = await setupCrews(false);
+        for (const role of roles) {
+            await takeOver(room, crewIds[0], role);
+        }
+        expect(room.state.startCountdown).toBe(0);
+
+        await leave(viewscreens[1]);
+
+        expect([...room.state.crews.keys()]).toEqual([crewIds[0]]);
+        expect(room.state.startCountdown).toBeGreaterThan(0);
     });
 });

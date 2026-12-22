@@ -1,6 +1,7 @@
 import { useRoomState } from '@colyseus/react';
 import { Room, getStateCallbacks } from '@colyseus/sdk';
 import { crewRoleNames, getRole, type CrewRole } from 'common-data/features/ships/types/CrewRole';
+import { getJoinRefusal, type JoinRefusal } from 'common-data/types/JoinRefusal';
 import { roomIdentifier, soloCrewIdentifier } from 'common-data/utils/constants';
 import { keepConnected } from 'common-ui/classes/keepConnected';
 import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
@@ -20,6 +21,8 @@ export function useRoomConnection(
     const [role, setRole] = useState<CrewRole | null>(null);
     // Whether the server has dev tools on, which it says when we join. There's no build-time flag for this, as the server decides.
     const [devTools, setDevTools] = useState(false);
+    // Why the server won't have us, if it last turned us away.
+    const [refusal, setRefusal] = useState<JoinRefusal | null>(null);
 
     const gameStatus = useRoomState(connectedRoom ?? emptyRoom, state => state.gameStatus) ?? 'setup';
 
@@ -70,6 +73,7 @@ export function useRoomConnection(
                     const callbacks = getStateCallbacks(joinedRoom);
                     callbacks(crew).onChange(updateRole);
 
+                    setRefusal(null);
                     setConnectionState('connected');
                 });
 
@@ -77,7 +81,8 @@ export function useRoomConnection(
                     console.log(`ship assigned: ${message.shipId}`);
                 });
             },
-            onLost: (hadJoined) => {
+            onLost: (hadJoined, error) => {
+                setRefusal(getJoinRefusal(error));
                 timeSynchronizer.current?.stop();
                 setConnectedRoom(null);
                 setRole(null);
@@ -91,5 +96,5 @@ export function useRoomConnection(
         };
     }, [setConnectionState, crewId]);
 
-    return [connectedRoom, crewId, shipId, role, gameStatus, timeSynchronizer.current, devTools] as const;
+    return [connectedRoom, crewId, shipId, role, gameStatus, timeSynchronizer.current, devTools, refusal] as const;
 }

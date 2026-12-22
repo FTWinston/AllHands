@@ -19,8 +19,8 @@ interface Connection<TState> {
     join(client: Client, rejoinToken: string | undefined): Promise<Room<unknown, TState>>;
     /** Set up a room that has just been joined. The server sends `joined` once it has welcomed us. */
     onRoom(room: Room<unknown, TState>): void;
-    /** The room's connection is gone, or couldn't be made. Another attempt follows, unless we leave. */
-    onLost(hadJoined: boolean): void;
+    /** The room's connection is gone, or couldn't be made, in which case the error says why. Another attempt follows, unless we leave. */
+    onLost(hadJoined: boolean, error?: unknown): void;
 }
 
 /**
@@ -59,20 +59,20 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
         room = null;
     };
 
-    const lose = () => {
+    const lose = (error?: unknown) => {
         // Closing without consent tells the server this is a drop.
         abandon(false);
 
         const delay = Math.min(500 * 2 ** failures++, maxRetryDelay);
         retryTimer = setTimeout(connect, delay);
 
-        onLost(hasJoined);
+        onLost(hasJoined, error);
     };
 
     const connect = () => {
         stopTimers();
         const thisAttempt = ++attempt;
-        joinTimer = setTimeout(lose, joinTimeout);
+        joinTimer = setTimeout(() => lose(), joinTimeout);
 
         join(client, sessionStorage.getItem(rejoinTokenKey) ?? undefined).then((joinedRoom) => {
             // The server doesn't hold the old session for the SDK to resume, so coming back is done by joining again.
@@ -113,7 +113,7 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
         }).catch((error) => {
             if (thisAttempt === attempt) {
                 console.error('join error', error);
-                lose();
+                lose(error);
             }
         });
     };

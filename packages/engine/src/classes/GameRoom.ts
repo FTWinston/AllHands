@@ -1,8 +1,9 @@
 import { StateView } from '@colyseus/schema';
-import { Room, Client } from 'colyseus';
+import { Room, Client, ServerError } from 'colyseus';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
 import { crewRoleNames, getRole, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { customAlphabet } from 'nanoid/non-secure';
 import { Campaign } from '../campaign/Campaign';
@@ -31,6 +32,12 @@ interface ClientData extends Required<Pick<JoinOptions, 'type' | 'crewId'>> {
     rejoinToken?: string;
 }
 
+const crewIdCharacters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const crewIdLength = 3;
+
+/** Whether something a client sent could be the ID of a crew in a multi-crew game. */
+const isCrewId = (id: unknown): id is string => typeof id === 'string' && id.length === crewIdLength && [...id].every(character => crewIdCharacters.includes(character));
+
 /** How long the game waits to start once every role is claimed, in milliseconds, so anyone can still change role. */
 export const startCountdownDuration = 5000;
 
@@ -38,11 +45,11 @@ export const startCountdownDuration = 5000;
  * Looks after the clients: who's on which crew in which role, what each of them is sent, and the lobby until the game starts.
  * What they ask for is carried out by the commands (see `crewCommands` and `DevTools`), and the game itself by the campaign.
  *
- * The game carries on without anyone who leaves once it has started. They come back by joining afresh, however long they were away:
+ * The game carries on without anyone who leaves once it has started, though it's paused if nobody at all is left. They come back by joining afresh, however long they were away:
  * their `rejoinToken` gets a crew member their old station back, unless someone else has taken it over. Anyone without a station can claim an empty one.
  */
 export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> implements DevToolsHost {
-    private idGenerator = customAlphabet('ABCDEFGHJKLMNPQRSTUVWXYZ', 3);
+    private idGenerator = customAlphabet(crewIdCharacters, crewIdLength);
     private allowMultipleCrews = false;
     /** Milliseconds left until the game starts, or null when not counting down. */
     private startCountdownRemaining: number | null = null;
@@ -285,8 +292,12 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         console.log(`${client.sessionId} ship joined`);
 
         // Allow reclaiming an existing crew, if present and un-owned. A single-crew game only has the one to claim.
-        const requestedId = existingCrewId ?? (this.allowMultipleCrews ? undefined : soloCrewIdentifier);
+        const requestedId = this.allowMultipleCrews ? existingCrewId : soloCrewIdentifier;
         let crew = requestedId ? this.state.crews.get(requestedId) : undefined;
+        if (!crew && rejoinToken) {
+            // It forgets its crew's ID if it's reloaded, but not its token.
+            crew = [...this.state.crews.values()].find(candidate => !candidate.shipClientId && candidate.lastViewscreen.includes(rejoinToken));
+        }
         let crewId: string;
 
         if (crew?.shipClientId) {
@@ -299,7 +310,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         } else if (this.state.gameStatus !== 'setup') {
             throw new Error('The game has already started');
         } else {
-            crewId = this.getCrewId();
+            // If its crew was removed because everyone dropped out of the lobby, the others will be looking for it under the ID it had.
+            crewId = this.allowMultipleCrews && isCrewId(requestedId) ? requestedId : this.getCrewId();
             crew = new CrewState(this.clients, client.sessionId, crewId);
             this.state.crews.set(crewId, crew);
 
@@ -341,11 +353,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         const crew = this.state.crews.get(crewId);
 
         if (!crew) {
-            throw new Error(`Invalid crew ID: ${crewId}`);
+            throw new ServerError(joinRefusalCodes.noSuchCrew, `Invalid crew ID: ${crewId}`);
         }
 
         if (!crew.tryAdd(client.sessionId)) {
-            throw new Error(`That crew is full: ${crewId}`);
+            throw new ServerError(joinRefusalCodes.crewFull, `That crew is full: ${crewId}`);
         }
 
         client.userData = {
@@ -390,6 +402,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     }
 
     onLeave(client: Client<{ userData: ClientData }>) {
+        // An empty bridge would soon lose the ship, and with it the game they're all trying to get back to.
+        if (this.clients.length === 0 && this.state.gameStatus === 'active') {
+            this.pause();
+        }
+
         const crewId = client.userData?.crewId;
         const type = client.userData?.type;
 
@@ -413,6 +430,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         // Mark the crew as unowned, so that its client can reclaim it if they rejoin.
         if (crew) {
             crew.shipClientId = '';
+            crew.lastViewscreen = this.getRejoinTokens(client);
+            this.removeCrewIfUnused(crew);
         }
     }
 
@@ -431,12 +450,17 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
 
             crew.remove(client.sessionId);
 
-            if (crew.isUnused() && this.state.gameStatus === 'setup') {
-                // If the crew has no members and no owner, remove it. Once the game has started, they can come back to it.
-                this.state.crews.delete(crew.crewId);
-            }
+            this.removeCrewIfUnused(crew);
 
             // A role may have been freed up.
+            this.updateStartCountdown();
+        }
+    }
+
+    /** Removes a crew with no members and no viewscreen, so it doesn't hold up the start. Once the game has started, they can come back to it. */
+    private removeCrewIfUnused(crew: CrewState) {
+        if (crew.isUnused() && this.state.gameStatus === 'setup') {
+            this.state.crews.delete(crew.crewId);
             this.updateStartCountdown();
         }
     }
@@ -501,6 +525,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         // Fade the lobby out before starting. If a role is released meanwhile, the lobby just fades back in.
         this.state.changeScene('start', () => {
             if (this.state.gameStatus === 'setup' && this.allRolesClaimed()) {
+                // Another countdown began if a role was released and claimed again during the fade.
+                this.cancelStartCountdown();
                 this.populateScenario();
                 this.startOrResume();
             }
