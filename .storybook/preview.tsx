@@ -3,6 +3,8 @@ import { uiContent } from '../content/content.ui';
 import { registerUiContent } from '../packages/common-ui/src/content/registerUiContent';
 import { TimeProviderContext } from '../packages/common-ui/src/contexts/TimeProviderContext';
 import '../packages/common-ui/src/baseline';
+import '../packages/player-ui/src/frame.css';
+import './preview.css';
 
 registerUiContent(uiContent);
 
@@ -26,6 +28,12 @@ const preview: Preview = {
     },
 
     decorators: [
+        // Player screens are confined to an upright frame, as they are in player-ui's index.html. A docs page isn't, as it's many stories together.
+        (Story, { title, viewMode }) => {
+            document.documentElement.classList.toggle('player-frame', viewMode === 'story' && title.startsWith('player-ui/'));
+
+            return <Story />;
+        },
         Story => (
             <TimeProviderContext.Provider value={timeProvider}>
                 <Story />

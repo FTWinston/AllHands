@@ -19,6 +19,8 @@
 
 .effectContainer {
     position: fixed;
+    /* It's put where the pointer is in the window, rather than in the frame (see frame.css). */
+    margin-left: calc(-1 * var(--frame-left, 0px));
     z-index: 9999;
     pointer-events: none;
 }

@@ -15,7 +15,7 @@
 
     outline: 0.1em solid var(--primary-mid);
     outline-offset: -0.1em;
-    max-width: 80vw;
+    max-width: calc(0.8 * var(--frame-width));
 }
 
 .arrow {

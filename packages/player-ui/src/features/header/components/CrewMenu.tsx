@@ -26,7 +26,7 @@ export const CrewMenu: FC<Props> = (props) => {
             />
             <Menu.Portal>
                 <Menu.Backdrop className={styles.backdrop} />
-                <Menu.Positioner className={styles.positioner} sideOffset={8}>
+                <Menu.Positioner className={styles.positioner} sideOffset={8} collisionBoundary={document.body}>
                     <Menu.Popup className={styles.popup}>
                         <Menu.Arrow className={styles.arrow} />
                         <Menu.Item

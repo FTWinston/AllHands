@@ -1,0 +1,4 @@
+/* A player screen never needs scrolling as a whole, but part of one shown by itself can be taller than its frame (see player-ui's frame.css). */
+.player-frame body.sb-show-main {
+    overflow-y: auto;
+}

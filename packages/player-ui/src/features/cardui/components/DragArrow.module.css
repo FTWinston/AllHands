@@ -1,9 +1,11 @@
 .arrow {
+    /* Drawn in the pointer's coordinates, so it covers the window, not just the frame (see frame.css). */
     position: fixed;
     top: 0;
-    left: 0;
+    left: calc(-1 * var(--frame-left, 0px));
     width: 100vw;
-    height: 100vh;
+    max-width: none;
+    height: 100dvh;
     pointer-events: none;
     z-index: 9999;
 }
