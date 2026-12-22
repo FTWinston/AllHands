@@ -86,8 +86,21 @@ server.stderr.on('data', data => serverLog.push(String(data)));
 
 let nextId = 0;
 const pending = new Map();
+let serverError = null;
+/** Nothing asked of the server will be answered now. */
+const serverFailed = (error) => {
+    serverError = error;
+    for (const { reject } of pending.values()) {
+        reject(error);
+    }
+    pending.clear();
+};
 const ready = new Promise((resolve, reject) => {
-    server.on('exit', code => reject(new Error(`Server exited (${code}): ${serverLog.join('').slice(-2000)}`)));
+    server.on('exit', (code) => {
+        const error = new Error(`Server exited (${code}): ${serverLog.join('').slice(-2000)}`);
+        reject(error);
+        serverFailed(error);
+    });
     server.on('message', (message) => {
         if (message.ready) {
             resolve();
@@ -103,6 +116,10 @@ const ready = new Promise((resolve, reject) => {
     });
 });
 const ask = (command, argument) => new Promise((resolve, reject) => {
+    if (serverError) {
+        reject(serverError);
+        return;
+    }
     const id = nextId++;
     pending.set(id, { resolve, reject });
     server.send({ id, command, argument });
@@ -206,6 +223,9 @@ try {
     await Promise.all(phones.map(({ page }) => page.locator('[aria-roledescription="draggable"]').first().waitFor({ timeout: 20_000 })));
     await wait(4000);
     result.state = await ask('sustain');
+    if (result.state.phase !== 'encounter') {
+        throw new Error(`Couldn't start encounter ${encounter}`);
+    }
 
     let playing = true;
     const play = async (client) => {
@@ -222,7 +242,9 @@ try {
         result.soak = [];
         for (const [index, encounterId] of soak.entries()) {
             if (index > 0) {
-                await ask('load', encounterId);
+                if (!await ask('load', encounterId)) {
+                    throw new Error(`Couldn't load encounter ${encounterId}`);
+                }
             }
             await wait(seconds * 1000);
             const memory = { encounterId, server: round(await ask('memory') / 2 ** 20) };

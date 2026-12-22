@@ -39,6 +39,12 @@ Room.prototype.broadcastPatch = function (...args) {
 
 const getRoom = async () => matchMaker.getLocalRoomById((await matchMaker.query({}))[0].roomId);
 
+/** An encounter's id, and whether it's the elite form that's wanted, from `id` or `id:elite`. */
+function parseEncounter(encounter) {
+    const [id, form] = encounter.split(':');
+    return [id, form === 'elite'];
+}
+
 const commands = {
     reset() {
         ticks = [];
@@ -52,9 +58,9 @@ const commands = {
     },
     /** Moves the game on to another encounter, as the dev tools' launcher does. */
     async load(encounterId) {
-        return (await getRoom()).campaign.devLoadEncounter(encounterId, false);
+        return (await getRoom()).campaign.devLoadEncounter(...parseEncounter(encounterId));
     },
-    /** Keeps the crew's ship alive and its hands full, so that every run measures a busy fight. */
+    /** Repairs a card in each of the crew's systems, which called often enough keeps their ship alive, so that every run measures a busy fight. */
     async sustain() {
         const room = await getRoom();
         for (const crew of room.state.crews.values()) {

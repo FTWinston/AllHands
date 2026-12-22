@@ -36,8 +36,8 @@ Science and the engineer changed by less than the difference between runs.
 
 ## What was fine
 
-- **The server**: a tick takes about 0.5ms, and never took over 2ms, of the 50ms it has.
-- **Memory**: flat over six encounters in a row, on the server and every screen. Each was only played for a few seconds, so this would show something left behind by each encounter, but not a slow leak within a long one.
+- **The server**: a tick takes about 0.5ms, and rarely took over 2ms, of the 50ms it has.
+- **Memory**: level over six encounters in a row, on the server and every screen. Each was only played for a few seconds, so this would show something left behind by each encounter, but not a slow leak within a long one.
 
 ## What's left
 
