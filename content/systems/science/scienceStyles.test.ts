@@ -79,6 +79,15 @@ describe('Insight', () => {
         expect(science.insight).toBe(4);
     });
 
+    it.each(['hull', 'reactor'])('isn\'t gained by aiming at the %s, which has nothing to scan', (system) => {
+        const { science, target, play } = createWorld();
+
+        expect(play('chronitonScan', 'scan', `vuln/${target.id}/${system}`)).toBe(false);
+        expect(play('antiprotonScan', 'scan', `hand/${target.id}/${system}`)).toBe(false);
+
+        expect(science.insight).toBe(0);
+    });
+
     it('is gained for each thing a single card does', () => {
         const { science, reveal } = createWorld();
 

@@ -1,4 +1,4 @@
-import { CrewRoleName } from './CrewRole';
+import { CrewRoleName, crewRoleNames } from './CrewRole';
 
 export type ShipSystem = 'hull' | 'reactor' | CrewRoleName;
 
@@ -24,10 +24,5 @@ export const isSystem = (system: string): system is ShipSystem => {
     throw new Error(`Invalid system: ${system}`);
 };
 
-export const isCrewSystem = (system: string): system is CrewRoleName => {
-    if (shipSystems.indexOf(system as ShipSystem) > 1) {
-        return true;
-    }
-
-    throw new Error(`Invalid crew system: ${system}`);
-};
+/** Whether this is a system with a crew member at it, so not the hull or reactor. */
+export const isCrewSystem = (system: string): system is CrewRoleName => crewRoleNames.includes(system as CrewRoleName);
