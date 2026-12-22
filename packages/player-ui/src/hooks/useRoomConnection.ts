@@ -3,7 +3,7 @@ import { Room, getStateCallbacks } from '@colyseus/sdk';
 import { crewRoleNames, getRole, type CrewRole } from 'common-data/features/ships/types/CrewRole';
 import { getJoinRefusal, type JoinRefusal } from 'common-data/types/JoinRefusal';
 import { roomIdentifier, soloCrewIdentifier } from 'common-data/utils/constants';
-import { keepConnected } from 'common-ui/classes/keepConnected';
+import { keepConnected } from 'common-ui/utils/keepConnected';
 import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
 import { useEffect, useRef, useState } from 'react';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
