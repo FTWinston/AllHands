@@ -3,6 +3,13 @@
     align-items: center;
     gap: 0.4em;
     position: relative;
+
+    /* Can be tapped anywhere in the height of the header. */
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -0.3125em 0;
+    }
 }
 
 .separator {

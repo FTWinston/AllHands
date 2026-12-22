@@ -268,6 +268,12 @@
   right: calc(100% + 0.5em);
 }
 
+.traitsAbove {
+  left: 0;
+  top: auto;
+  bottom: calc(100% + 0.5em);
+}
+
 @keyframes traitFadeIn {
   0%, 80% { opacity: 0; }
   100% { opacity: 1; }

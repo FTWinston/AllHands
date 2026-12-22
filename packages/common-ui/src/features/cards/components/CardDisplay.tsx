@@ -207,16 +207,38 @@ function useCardTraitDescriptions(
     traits: Props['traits'],
     extraTraits: Props['extraTraits']
 ) {
-    const [traitsOnLeft, setTraitsOnLeft] = useState(false);
+    const [traitsSide, setTraitsSide] = useState<'right' | 'left' | 'above'>('right');
     const traitsRef = useCallback((node: HTMLDivElement | null) => {
-        if (node) {
-            const rect = node.parentElement!.getBoundingClientRect();
-            setTraitsOnLeft(rect.right + node.offsetWidth + 8 > window.innerWidth);
+        if (!node) {
+            return;
         }
+
+        const updateSide = () => {
+            const card = node.parentElement!.getBoundingClientRect();
+            // The body rather than the window, as that's what screens are confined to (see player-ui's frame.css).
+            const screen = document.body.getBoundingClientRect();
+            const width = node.offsetWidth + 8;
+
+            if (card.right + width <= screen.right) {
+                setTraitsSide('right');
+            } else if (card.left - width < screen.left && card.top - node.offsetHeight - 8 >= screen.top) {
+                // Most phones have no room for them on either side of a card in the middle.
+                setTraitsSide('above');
+            } else {
+                setTraitsSide('left');
+            }
+        };
+
+        updateSide();
+
+        // A card that's just been picked out may still be on its way to where it'll be shown. They've barely begun to fade in by the time it arrives.
+        const timeout = setTimeout(updateSide, 340);
+
+        return () => clearTimeout(timeout);
     }, []);
 
     return showTraitDescriptions && (
-        <div ref={traitsRef} className={classNames(styles.traits, traitsOnLeft ? styles.traitsLeft : undefined)}>
+        <div ref={traitsRef} className={classNames(styles.traits, traitsSide === 'left' ? styles.traitsLeft : traitsSide === 'above' ? styles.traitsAbove : undefined)}>
             {traits?.map(trait => (
                 <TraitDescription key={trait} trait={trait} type={ExtraTraitType.Normal} />
             ))}

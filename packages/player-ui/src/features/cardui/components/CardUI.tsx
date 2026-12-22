@@ -9,6 +9,7 @@ import { CardChoiceToPlay } from './CardChoiceToPlay';
 import { CardDropTarget } from './CardDropTarget';
 import { CardHand } from './CardHand';
 import { DragCardProvider } from './DragCardProvider';
+import { HandSpace } from './HandSpace';
 
 type Props = PropsWithChildren<{
     availablePower: number;
@@ -69,6 +70,8 @@ export const CardUI: FC<Props> = ({ playCard, cardHand, availablePower, children
             />
 
             {children}
+
+            <HandSpace />
 
             {playChoice && (
                 <CardChoiceToPlay

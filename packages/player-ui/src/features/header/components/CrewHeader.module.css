@@ -9,10 +9,11 @@
     transition: background-color 1s, border-color 1s;
     font-size: 1em;
     gap: 1em;
-    padding: 0.25em 1em 0.25em 0.25em;
+    padding: calc(0.25em + var(--safe-top, 0px)) 1em 0.25em 0.25em;
     box-sizing: border-box;
     height: headerHeight;
     flex-shrink: 0;
+    container-type: inline-size;
 }
 
 /* Set by SystemDamageOverlay while this station's system is badly damaged, with --system-damage going from 0 up to 1 when wrecked. */
@@ -41,15 +42,24 @@
     line-height: 1em;
 }
 
-@media (max-width: 650px) {
+/* A phone only has room for the icon. */
+@container (width < 28rem) {
     .titleText {
+        display: none;
+    }
+}
+
+/* A narrow phone doesn't have room even for that beside three indicators, and it's the station's colour throughout. */
+@container (width < 23rem) {
+    .title:has(+ .indicators > :nth-child(3)) .titleIcon {
         display: none;
     }
 }
 
 .indicators {
     display: flex;
-    gap: 1em;
+    /* Closer together on narrow phones. */
+    gap: clamp(0.25em, 10cqw - 2.25em, 1em);
     align-items: center;
 }
 
