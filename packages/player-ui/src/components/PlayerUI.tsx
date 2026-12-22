@@ -6,6 +6,7 @@ import { useWakeLock } from 'common-ui/hooks/useWakeLock';
 import { Suspense, useEffect, useState } from 'react';
 import { CrewGameEnded } from '../features/gameEnded/CrewGameEnded';
 import { GameLobby } from '../features/lobby/GameLobby';
+import { Rejoin } from '../features/rejoin/Rejoin';
 import { useRoomConnection } from '../hooks/useRoomConnection';
 import { LazyCrewUI, preloadCrewUI } from './LazyCrewUI';
 
@@ -24,6 +25,11 @@ export const PlayerUI = () => {
     }, []);
 
     if (connectionState === 'connected') {
+        // Someone without a station in a game that's underway has to pick one.
+        if (room && role === null && (serverState === 'active' || serverState === 'paused')) {
+            return <Rejoin room={room} crewId={crewId} />;
+        }
+
         // With dev tools, the crew can still reach their cards while paused.
         if (serverState === 'active' || (devTools && serverState === 'paused')) {
             if (room && shipId && role && timeProvider) {
@@ -88,6 +94,8 @@ export const PlayerUI = () => {
         } else {
             console.warn('unexpected serverState', serverState);
         }
+    } else if (connectionState === 'reconnecting') {
+        return <Screen centered>Reconnecting…</Screen>;
     } else if (connectionState === 'disconnected') {
         return <Screen centered>Disconnected from game</Screen>;
     }

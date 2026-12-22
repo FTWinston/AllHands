@@ -14,6 +14,7 @@ type PongMessage = {
  */
 export class TimeSynchronizer implements ITimeProvider {
     private room: Room;
+    private stopped = false;
     private readonly localEpoch: number = Date.now();
 
     /** The current time scale, used to map local wall-clock to server game time. */
@@ -53,6 +54,11 @@ export class TimeSynchronizer implements ITimeProvider {
             await new Promise(r => setTimeout(r, 100)); // Tiny delay prevents packet merging
         }
 
+        // Stopped while those were being sent, so there's nothing to keep up.
+        if (this.stopped) {
+            return;
+        }
+
         // Start ping timer, adapting to changes in latency every 30 seconds.
         this.pingTimerId = setInterval(() => this.sendPing(), 3000) as unknown as number;
 
@@ -85,6 +91,8 @@ export class TimeSynchronizer implements ITimeProvider {
      * Stops the background sync. Call this when leaving the room.
      */
     public stop() {
+        this.stopped = true;
+
         if (this.pingTimerId) {
             clearInterval(this.pingTimerId);
             this.pingTimerId = null;

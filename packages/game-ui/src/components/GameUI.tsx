@@ -1,4 +1,5 @@
 import { ServerAddress } from 'common-data/types/ServerAddress';
+import { Button } from 'common-ui/components/Button';
 import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
@@ -62,6 +63,15 @@ export const GameUI = () => {
     }, [room]);
 
     const showPausedGame = devTools && serverState === 'paused' && !menuOpen;
+
+    if (connectionState === 'reconnecting') {
+        return (
+            <Screen centered>
+                <p>Reconnecting…</p>
+                <Button outlined onClick={disconnect}>Main menu</Button>
+            </Screen>
+        );
+    }
 
     if (connectionState === 'connected' && (serverState !== 'paused' || showPausedGame)) {
         // The viewscreen also covers 'ended', where it shows the outcome.
