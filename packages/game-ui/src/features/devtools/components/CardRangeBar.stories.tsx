@@ -13,8 +13,8 @@ const meta: Meta<typeof Component> = {
         info: {
             cards: [
                 { type: 'slowAndSteady', system: 'helm', status: 'pass' },
-                { type: 'phaserCannon', system: 'tactical', status: 'fail', note: 'Fires twice' },
-                { type: 'phaserStrip', system: 'tactical' },
+                { type: 'laserCannon', system: 'tactical', status: 'fail', note: 'Fires twice' },
+                { type: 'laserArray', system: 'tactical' },
                 { type: 'flare', system: 'tactical', status: 'skip' },
             ],
             currentIndex: 1,

@@ -253,10 +253,10 @@ export class CardRangeEncounter extends Encounter {
         }
     }
 
-    /** Puts a weapon in tactical's first slot, which the card can be played on: a torpedo if the card needs one, and otherwise a phaser. */
+    /** Puts a weapon in tactical's first slot, which the card can be played on: a torpedo if the card needs one, and otherwise a laser. */
     private loadWeapon(ship: PlayerShip, cardType: CardType): void {
         const definition = getCardRangeDefinition(cardType);
-        const weaponType = definition.targetType === 'weapon' && definition.requiredWeaponTrait === 'torpedoWeapon' ? 'photonTorpedo' : 'phaserCannon';
+        const weaponType = definition.targetType === 'weapon' && definition.requiredWeaponTrait === 'torpedoWeapon' ? 'fusionTorpedo' : 'laserCannon';
 
         const tactical = ship.tacticalState;
         const slot = tactical.slots[0];

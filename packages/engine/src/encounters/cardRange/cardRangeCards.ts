@@ -21,9 +21,9 @@ const chargeForWeapon: readonly CardType[] = ['photonicCannon', 'overcharge', 'f
 
 /**
  * Cards dealt with a tactical modifier, as the weapon loaded for it needs charging: a weapon to spend as charge, and a couple more modifiers,
- * worth at least 10 charge between them, which loads the Phaser Cannon put in the slot even with 2 more to load.
+ * worth at least 10 charge between them, which is more than enough to load the Laser Cannon put in the slot.
  */
-const chargeForModifier: readonly CardType[] = ['photonTorpedo', 'overcharge', 'fullSpread', 'precisionFocus'];
+const chargeForModifier: readonly CardType[] = ['fusionTorpedo', 'overcharge', 'fullSpread', 'precisionFocus'];
 
 /** Cards that need targets that shoot, which can't be told from their definitions. */
 const needEnemiesFiring: ReadonlySet<CardType> = new Set<CardType>(['flare']);

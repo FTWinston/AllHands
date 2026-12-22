@@ -441,12 +441,12 @@ describe('GameRoom campaign messages', () => {
         });
 
         it('starts on the card range at the card that DEV_START names, which the dev client can then step through', async () => {
-            Object.assign(rooms.getRoom()['devTools']!, { devStart: 'cardRange:phaserCannon' });
+            Object.assign(rooms.getRoom()['devTools']!, { devStart: 'cardRange:laserCannon' });
             const { room, crewId, shipClient } = await claimAllRoles();
             const ship = room.state.crews.get(crewId)!.ship!;
 
             expect(room.state.encounter?.encounterId).toBe('cardRange');
-            expect(ship.tacticalState.hand.some(card => card.type === 'phaserCannon')).toBe(true);
+            expect(ship.tacticalState.hand.some(card => card.type === 'laserCannon')).toBe(true);
 
             const infos: { active: boolean; currentIndex: number; cards: { type: string }[] }[] = [];
             shipClient.onMessage('cardRange', info => infos.push(info));
@@ -459,7 +459,7 @@ describe('GameRoom campaign messages', () => {
 
             await send(room, shipClient, 'devCardRange', { action: 'step', delta: 1 });
             await vi.waitFor(() => expect(currentCard()).toBeDefined());
-            await vi.waitFor(() => expect(currentCard()).not.toBe('phaserCannon'));
+            await vi.waitFor(() => expect(currentCard()).not.toBe('laserCannon'));
             expect(infos.at(-1)!.active).toBe(true);
 
             await send(room, shipClient, 'devLoadEncounter', { encounterId: 'skirmish' });

@@ -74,7 +74,7 @@ describe('Card range cards', () => {
         expect(systems[0]).toBe('helm');
         expect(systems.at(-1)).toBe('reactor');
         expect(new Set(cardTypes).size).toBe(cardTypes.length);
-        expect(cardTypes).toContain('phaserCannon');
+        expect(cardTypes).toContain('laserCannon');
         expect(cardTypes).toContain('hullShieldEmitter');
         expect(cardTypes).not.toContain('sweepLeft');
     });
@@ -97,20 +97,19 @@ describe('Card range cards', () => {
     });
 
     it('deals a modifier a weapon and a couple more modifiers, worth enough to charge the weapon loaded for it, but never itself', () => {
-        expect(getCardRangeExtras('highYield').helpers).toEqual(['photonTorpedo', 'overcharge', 'fullSpread']);
-        expect(getCardRangeExtras('overcharge').helpers.slice(0, 3)).toEqual(['photonTorpedo', 'fullSpread', 'precisionFocus']);
+        expect(getCardRangeExtras('highYield').helpers).toEqual(['fusionTorpedo', 'overcharge', 'fullSpread']);
+        expect(getCardRangeExtras('overcharge').helpers.slice(0, 3)).toEqual(['fusionTorpedo', 'fullSpread', 'precisionFocus']);
 
-        // The Phaser Cannon loaded for it, with however much more charge to load the modifier asks.
+        // The Laser Cannon loaded for it.
         for (const modifier of ['highYield', 'phaseShift', 'overcharge', 'fullSpread', 'powerCell'] as const) {
-            const loadIncrease = (getCardRangeDefinition(modifier).parameters as Record<string, number | undefined>)['loadIncrease'] ?? 0;
-            expect(chargeValue(getCardRangeExtras(modifier).helpers)).toBeGreaterThanOrEqual(getCardRangeDefinition('phaserCannon').parameters.totalCharge! + loadIncrease);
+            expect(chargeValue(getCardRangeExtras(modifier).helpers)).toBeGreaterThanOrEqual(getCardRangeDefinition('laserCannon').parameters.totalCharge!);
         }
     });
 
     it('puts charge first for a tactical card that also wants its style built up, keeping room in the hand for the card itself', () => {
         const helpers = getCardRangeExtras('steadyFire').helpers;
 
-        expect(helpers.slice(0, 3)).toEqual(['photonTorpedo', 'overcharge', 'fullSpread']);
+        expect(helpers.slice(0, 3)).toEqual(['fusionTorpedo', 'overcharge', 'fullSpread']);
         expect(helpers.length).toBe(4);
         expect(getEngineCardDefinition(helpers[3]).synergy?.provides).toContain('weaponCharge');
     });
@@ -161,19 +160,19 @@ describe('Card range', () => {
 
     it('deals the card again on replay, without setting the range up afresh', () => {
         const { campaign, ship, session } = createSession();
-        session.start('phaserCannon');
+        session.start('laserCannon');
         const encounter = getEncounter(campaign);
-        const before = handCount(ship.tacticalState.hand, 'phaserCannon');
+        const before = handCount(ship.tacticalState.hand, 'laserCannon');
 
         expect(session.handle({ action: 'replay' })).toBe(true);
 
         expect(getEncounter(campaign)).toBe(encounter);
-        expect(handCount(ship.tacticalState.hand, 'phaserCannon')).toBe(before + 1);
+        expect(handCount(ship.tacticalState.hand, 'laserCannon')).toBe(before + 1);
     });
 
     it('sets the range up afresh on reset', () => {
         const { state, campaign, session } = createSession();
-        session.start('phaserCannon');
+        session.start('laserCannon');
         const encounter = getEncounter(campaign);
 
         expect(session.handle({ action: 'reset' })).toBe(true);
@@ -214,7 +213,7 @@ describe('Card range', () => {
 
     it('keeps the setup chosen from card to card, and saves it', () => {
         const { state, store, session } = createSession();
-        session.start('phaserCannon');
+        session.start('laserCannon');
         expect(getAllies(state).length).toBe(0);
 
         expect(session.handle({ action: 'setup', setup: { ally: true } })).toBe(true);
@@ -243,8 +242,8 @@ describe('Card range', () => {
 
         session.start('extendedRange');
         const tactical = ship.tacticalState;
-        expect(tactical.slots[0].card?.type).toBe('phaserCannon');
-        for (const cardType of ['extendedRange', 'photonTorpedo', 'overcharge', 'fullSpread'] as const) {
+        expect(tactical.slots[0].card?.type).toBe('laserCannon');
+        for (const cardType of ['extendedRange', 'fusionTorpedo', 'overcharge', 'fullSpread'] as const) {
             expect(handCount(tactical.hand, cardType)).toBe(1);
         }
         expect(tactical.hand.length).toBeLessThanOrEqual(tactical.maxHandSize);
@@ -318,7 +317,7 @@ describe('Card range', () => {
 
     it('has the targets sit still, unless they\'re set to move', () => {
         const { state, ship, session } = createSession();
-        session.start('phaserCannon');
+        session.start('laserCannon');
         const before = targetDistances(state, ship);
 
         runGame(state, 8000);
@@ -329,7 +328,7 @@ describe('Card range', () => {
     it('has targets that sit still take aim at the player ship when set to fire, without moving', () => {
         const { state, ship, session } = createSession();
         session.handle({ action: 'setup', setup: { enemiesFire: true } });
-        session.start('phaserCannon');
+        session.start('laserCannon');
         const before = targetDistances(state, ship);
 
         runGame(state, 8000);
@@ -343,7 +342,7 @@ describe('Card range', () => {
     it('has the targets come at the player ship when set to attack it', () => {
         const { state, ship, session } = createSession();
         session.handle({ action: 'setup', setup: { enemyMove: 'attackYou' } });
-        session.start('phaserCannon');
+        session.start('laserCannon');
         const before = Math.max(...targetDistances(state, ship));
 
         runGame(state, 15000);
@@ -354,7 +353,7 @@ describe('Card range', () => {
     it('has the targets run from the player ship when set to flee, and brings them back once they get away', () => {
         const { state, campaign, ship, session } = createSession();
         session.handle({ action: 'setup', setup: { enemyMove: 'flee' } });
-        session.start('phaserCannon');
+        session.start('laserCannon');
         const before = Math.min(...targetDistances(state, ship));
 
         for (const target of getHostileShips(state)) {
@@ -374,7 +373,7 @@ describe('Card range', () => {
     it('has the targets go for the friendly ship when set to attack it', () => {
         const { state, session } = createSession();
         session.handle({ action: 'setup', setup: { enemyMove: 'attackAlly' } });
-        session.start('phaserCannon');
+        session.start('laserCannon');
 
         const [ally] = getAllies(state);
         expect(ally).toBeDefined();
@@ -391,7 +390,7 @@ describe('Card range', () => {
     it('points the targets at a new ally once the old one is destroyed', () => {
         const { state, campaign, session } = createSession();
         session.handle({ action: 'setup', setup: { enemyMove: 'attackAlly' } });
-        session.start('phaserCannon');
+        session.start('laserCannon');
 
         getAllies(state)[0].destroy();
         passTime(campaign, respawnDelayMs + 200);
@@ -423,7 +422,7 @@ describe('Card range', () => {
 
     it('brings a target back a while after it\'s destroyed', () => {
         const { state, campaign, session } = createSession();
-        session.start('phaserCannon');
+        session.start('laserCannon');
 
         getHostileShips(state)[0].destroy();
         expect(getHostileShips(state).length).toBe(1);
@@ -442,7 +441,7 @@ describe('Card range', () => {
         expect(hull.maxHealth).toBe(maxHealth + 1);
         expect(hull.deck.some(card => card.type === 'hullVolatileEmitter')).toBe(true);
 
-        session.handle({ action: 'go', cardType: 'phaserCannon' });
+        session.handle({ action: 'go', cardType: 'laserCannon' });
         expect(hull.maxHealth).toBe(maxHealth);
         expect(hull.deck.length).toBe(deckSize);
         expect(hull.deck.some(card => card.type === 'hullVolatileEmitter')).toBe(false);
@@ -489,7 +488,7 @@ describe('Card range progress file', () => {
             current: 3,
             system: 'bridge',
             setup: { enemyMove: 'dance', ally: true },
-            cards: { flare: { status: 'maybe', note: 'Kept' }, phaserCannon: {}, matchCourse: { preset: 'live' } },
+            cards: { flare: { status: 'maybe', note: 'Kept' }, laserCannon: {}, matchCourse: { preset: 'live' } },
         }));
         expect(store.load()).toEqual({ setup: { enemyMove: 'still', enemiesFire: false, ally: true, damageSystems: false }, cards: { flare: { note: 'Kept' } } });
     });
