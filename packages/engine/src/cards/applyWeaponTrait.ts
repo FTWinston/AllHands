@@ -4,8 +4,8 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import {
     annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, markingAccuracyIncrease, resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
-import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { ShipSystem, isCrewSystem } from 'common-data/features/ships/types/ShipSystem';
+import { CrewRoleName, isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { weaponTraitTunings } from 'common-data/features/ships/utils/shieldStats';
 import { LeveledSystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { Damage } from 'common-data/features/space/types/Damage';
@@ -113,7 +113,7 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
         // The firing ship's science sees the system hit, as scanning it would. Only systems with a crew can be scanned.
         // If it's scanning something already, a hit shouldn't take its scan away from it, so it only learns which system it is, which lets tactical aim at it.
         const shooter = damage.sourceId ? targetSystem.getWorld().objects.get(damage.sourceId) : undefined;
-        if (!shooter || !('scienceState' in shooter) || !isCrewSystem(targetSystem.system)) {
+        if (!shooter || !('scienceState' in shooter) || !isCrewRoleName(targetSystem.system)) {
             return;
         }
 

@@ -269,6 +269,22 @@ describe('the telemetry weapon trait', () => {
         expect(shooter.scienceState.getScannedSystemTarget()).toEqual({ ship: target, system: 'engineer' });
         expect(shooter.scienceState.hasRevealed(target, 'helm')).toBe(true);
     });
+
+    it.each(['hull', 'reactor'] as const)("does nothing when the %s is hit, as it can't be scanned", (system) => {
+        const { target, addShip } = createWorld();
+        const shooter = addShip(5);
+
+        target.damage({ amount: 0, traits: ['telemetry'], targetSystem: system, sourceId: shooter.id });
+        expect(shooter.scienceState.scannedShipId).toBeNull();
+
+        // Nor does it disturb a scan that's already under way.
+        target.damage({ amount: 0, traits: ['telemetry'], targetSystem: 'engineer', sourceId: shooter.id });
+        const { insight } = shooter.scienceState;
+        target.damage({ amount: 0, traits: ['telemetry'], targetSystem: system, sourceId: shooter.id });
+
+        expect(shooter.scienceState.getScannedSystemTarget()).toEqual({ ship: target, system: 'engineer' });
+        expect(shooter.scienceState.insight).toBe(insight);
+    });
 });
 
 describe('the scrambling weapon trait', () => {
