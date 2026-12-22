@@ -1,4 +1,5 @@
 import { Screen } from 'common-ui/components/Screen';
+import { expect } from 'storybook/test';
 import { StationDisplay as Component } from './StationDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -34,6 +35,15 @@ export const NavigationBeacon: Story = {
 
 export const ArmsDealer: Story = {
     args: { kind: 'armsDealer', name: 'Arms Dealer D6' },
+    play: async ({ canvas }) => {
+        // Only the menu button opens the menu, not the rest of the bar it's in.
+        const menu = canvas.getByRole('button', { name: 'Menu' });
+        const { left, right, top, height } = menu.getBoundingClientRect();
+        const at = (x: number) => menu.ownerDocument.elementFromPoint(x, top + height / 2)?.closest('button');
+        await expect(at((left + right) / 2)).toBe(menu);
+        await expect(at(right + 20)).not.toBe(menu);
+        await expect(at(menu.ownerDocument.documentElement.clientWidth / 2)).not.toBe(menu);
+    },
 };
 
 export const SalvageYard: Story = {

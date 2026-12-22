@@ -53,6 +53,14 @@ ul, ol {
 
 :root {
     user-select: none;
+
+    /*
+     * How much room a screen has. That's the whole window, unless something confines screens to part of it, as player-ui's frame.css does,
+     * so anything it might show should use these rather than vw and dvh.
+     */
+    --frame-width: 100vw;
+    --frame-height: 100dvh;
+
     --grey-darkest: oklch(0.322 0 0);
     --grey-dark: oklch(0.4 0 0);
     --grey-mid: oklch(0.7 0 0);

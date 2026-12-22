@@ -8,12 +8,18 @@
     bottom: 0;
     left: 0;
     right: 0;
-    overflow: hidden;
+    /* Not hidden, as that can still be scrolled: focusing a card, most of which is off the bottom, would lift the whole hand. */
+    overflow: clip;
     flex-grow: 1;
     pointer-events: none;
 
     --midIndex: calc((var(--numCards) - 1) / 2);
     transition: bottom 0.33s ease-in-out;
+}
+
+/* See HandSpace. */
+.space {
+    flex: 0 0 var(--hand-height);
 }
 
 .handShiftedDown {
@@ -27,27 +33,30 @@
     transform: translateX(var(--dx)) rotate(var(--r)) translateY(var(--dy)) scale(var(--scale));
     --midOffset: calc(var(--index) - var(--midIndex));
     --absMidOffset: sqrt((var(--midOffset)) * (var(--midOffset)));
-    --inHandDx: calc(min(8.5em, ((94vw - 8em) / (var(--numCards) - 1))) * (var(--index) - var(--midIndex)));
+    /* Side by side if they fit, or else overlapping, with a little to spare at the edges of the screen for their tilt. */
+    --inHandDx: calc(min(11.35em * var(--scale), ((0.94 * var(--frame-width) - 10.7em * var(--scale)) / (var(--numCards) - 1))) * (var(--index) - var(--midIndex)));
     --dx: var(--inHandDx);
-    --dy: calc(var(--absMidOffset) * var(--absMidOffset) * 0.2em + 3em);
+    /* Cards are 16em tall, and scale from their middles, so this puts the top of the middle one at --hand-height, with the rest curving down either side. */
+    --dy: calc(8em * (1 + var(--scale)) - var(--hand-height) + var(--absMidOffset) * var(--absMidOffset) * 0.2em);
     --r: calc((var(--index) - (var(--numCards) - 1) / 2) * 5deg);
-    --scale: 0.75;
+    --scale: var(--hand-scale);
 }
 
 .card:focus {
     /* Kept further from the left edge of the screen than the right, as the power cost and any Insight cost hang off the card's left side. */
-    --dx: clamp(calc(-50vw + 7em), var(--inHandDx), calc(50vw - 6em));
-    --dy: -12em;
+    --dx: clamp(-0.5 * var(--frame-width) + 7em, var(--inHandDx), 0.5 * var(--frame-width) - 6em);
+    /* Just clear of the rest of the hand. */
+    --dy: calc(-0.75em - var(--hand-height));
     --r: 0deg;
     --scale: 1;
 }
 
 .adding {
-    transform: translateX(calc(50vw + 7em)) scale(var(--scale));
+    transform: translateX(calc(0.5 * var(--frame-width) + 7em)) scale(var(--scale));
 }
 
 .removing {
-    --dy: -50vh;
+    --dy: calc(-0.5 * var(--frame-height));
     --r: 0deg;
     --scale: 0.1;
     opacity: 0;

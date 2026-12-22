@@ -14,10 +14,10 @@ const meta: Meta<typeof Component> = {
         getTargetName: id => (id === 'target2' ? 'Raider 2' : 'Raider 1'),
         persistent: true,
     },
-    // The toasts stack up from the bottom edge of the area above them, so give them some room.
+    // The toasts are laid over the middle of what they're in, so give them some room.
     decorators: [
         Story => (
-            <div style={{ height: '30dvh', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+            <div style={{ height: '20em', position: 'relative' }}>
                 <Story />
             </div>
         ),

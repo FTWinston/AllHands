@@ -1,14 +1,17 @@
 .screen {
     align-items: center;
+    padding: calc(1em + var(--safe-top, 0px)) 1em 0;
     background: radial-gradient(ellipse at 50% 100%, var(--primary-dark) 0%, var(--primary-darkest) 55%, var(--primary-darkest-muted) 100%);
 }
 
 .title {
     margin-bottom: 0;
+    font-size: 1.75em;
+    line-height: 1.2;
+    text-align: center;
 }
 
 .instructions {
     text-align: center;
-    min-height: 3em;
-    margin-bottom: 1em;
+    margin-top: 0.25em;
 }

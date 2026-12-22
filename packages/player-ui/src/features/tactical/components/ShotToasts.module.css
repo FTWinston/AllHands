@@ -1,26 +1,27 @@
-/* Takes no room itself: it sits just below the target list, and the toasts are placed over the list from there. */
+/* Laid over the target list, taking no room itself. */
 .anchor {
-    position: relative;
-    height: 0;
+    position: absolute;
+    inset: 0;
+    container-type: size;
     z-index: 2;
     pointer-events: none;
 }
 
 /*
- * Centred on the target list, which is 40dvh tall with its card centred in it (see TacticalTargetList.module.css),
+ * Centred on the target list, whose card is centred in it (see TacticalTargetList.module.css),
  * so the toasts sit over the ship drawing in the middle of the card, clear of its name, count, shield and hull readouts in the corners.
  * They're nudged up a little, as the shield and hull readouts at the bottom take more room than the name and count at the top.
  */
 .toasts {
     position: absolute;
-    bottom: calc(20dvh + 0.75em);
+    bottom: calc(50% + 0.75em);
     left: 50%;
     transform: translate(-50%, 50%);
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.2em;
-    max-width: 90vw;
+    max-width: 90cqw;
 }
 
 .toast {
@@ -40,15 +41,15 @@
     animation: toast var(--lifetime) ease-out forwards;
 }
 
-/* On short screens the target card is too short for three toasts between its name and its shield readout, so only the newest two show. */
-@media (max-height: 720px) {
+/* In a short list, the target card is too short for three toasts between its name and its shield readout, so only the newest two show. */
+@container (height < 18rem) {
     .toast:nth-last-child(n + 3) {
         display: none;
     }
 }
 
 /* And on the shortest, only the newest. */
-@media (max-height: 650px) {
+@container (height < 15.5rem) {
     .toast:nth-last-child(n + 2) {
         display: none;
     }

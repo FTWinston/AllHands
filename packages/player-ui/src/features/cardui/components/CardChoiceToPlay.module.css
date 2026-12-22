@@ -35,7 +35,7 @@
     justify-content: center;
     align-items: center;
     pointer-events: none;
-    width: 100vw;
+    width: var(--frame-width);
     height: 15em;
 
     --midIndex: calc((var(--numCards) - 1) / 2);
@@ -48,7 +48,7 @@
     transform: translateX(var(--dx)) rotate(var(--r)) translateY(var(--dy)) scale(var(--scale));
     --midOffset: calc(var(--index) - var(--midIndex));
     --absMidOffset: sqrt((var(--midOffset)) * (var(--midOffset)));
-    --inHandDx: calc(min(8.5em, ((94vw - 8em) / (var(--numCards) - 1))) * (var(--index) - var(--midIndex)));
+    --inHandDx: calc(min(8.5em, ((0.94 * var(--frame-width) - 8em) / (var(--numCards) - 1))) * (var(--index) - var(--midIndex)));
     --dx: var(--inHandDx);
     --dy: 0;
     --r: 0deg;

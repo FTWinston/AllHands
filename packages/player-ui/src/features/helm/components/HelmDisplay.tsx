@@ -110,6 +110,7 @@ export const HelmDisplay = (props: Props) => {
                     evasion={evasion}
                     cancelManeuver={cancelManeuver}
                     weaponEffectsRef={weaponEffectsRef}
+                    behindHand
                 />
             </CardUI>
         </Screen>

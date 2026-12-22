@@ -17,6 +17,7 @@ import { useReportSelectedTarget } from '../hooks/useReportSelectedTarget';
 import { ShotResult } from '../utils/shotResults';
 import { canPlayOnWeapon } from '../utils/weaponCards';
 import { ShotToasts } from './ShotToasts';
+import styles from './TacticalDisplay.module.css';
 import { TacticalTargetList } from './TacticalTargetList';
 import { WeaponSlots } from './WeaponSlots';
 
@@ -104,32 +105,34 @@ export const TacticalDisplay = (props: Props) => {
                     {...headerProps}
                 />
 
-                <TacticalTargetList
-                    targets={targets}
-                    subTargetsByTarget={subTargetsByTarget}
-                    scannedHull={scannedHull}
-                    onVisibleTargetChange={setCurrentTargetIndex}
-                    targetAspect={firingSolution?.targetAspect}
-                    viewer={viewer}
-                    contactLabels={contactLabels}
-                    lockTargetId={lockTargetId}
-                    lockLevel={lockLevel}
-                    helmInfluence={{
-                        accuracy: helmAccuracy,
-                        evasionIgnoredId: helmEvasionIgnoredId,
-                        attackRunPower: helmAttackRunPower,
-                        workedSideTargetId: helmWorkedSideTargetId,
-                        workedSide: helmWorkedSide,
-                        workedSideAccuracy: helmWorkedSideAccuracy,
-                    }}
-                />
+                <div className={styles.targets}>
+                    <TacticalTargetList
+                        targets={targets}
+                        subTargetsByTarget={subTargetsByTarget}
+                        scannedHull={scannedHull}
+                        onVisibleTargetChange={setCurrentTargetIndex}
+                        targetAspect={firingSolution?.targetAspect}
+                        viewer={viewer}
+                        contactLabels={contactLabels}
+                        lockTargetId={lockTargetId}
+                        lockLevel={lockLevel}
+                        helmInfluence={{
+                            accuracy: helmAccuracy,
+                            evasionIgnoredId: helmEvasionIgnoredId,
+                            attackRunPower: helmAttackRunPower,
+                            workedSideTargetId: helmWorkedSideTargetId,
+                            workedSide: helmWorkedSide,
+                            workedSideAccuracy: helmWorkedSideAccuracy,
+                        }}
+                    />
 
-                <ShotToasts
-                    results={shotResults ?? []}
-                    currentTargetId={currentTarget?.id ?? null}
-                    getTargetName={getTargetName}
-                    persistent={persistentShotResults}
-                />
+                    <ShotToasts
+                        results={shotResults ?? []}
+                        currentTargetId={currentTarget?.id ?? null}
+                        getTargetName={getTargetName}
+                        persistent={persistentShotResults}
+                    />
+                </div>
 
                 <WeaponSlots
                     slots={slots}

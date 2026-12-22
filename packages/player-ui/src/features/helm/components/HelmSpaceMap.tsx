@@ -24,7 +24,7 @@ import { useAnimationFrame } from 'common-ui/hooks/useAnimationFrame';
 import { useTimeProvider } from 'common-ui/hooks/useTimeProvider';
 import { default as EvasionIcon } from 'common-ui/icons/evasion.svg?react';
 import { classNames } from 'common-ui/utils/classNames';
-import { RefObject, useCallback, useRef, useState } from 'react';
+import { RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useActiveCard, useOverTargetId } from 'src/features/cardui/components/DragCardProvider';
 import { useVisibilityAnimation } from 'src/hooks/useVisibilityAnimation';
 import { useFreezeVector } from '../hooks/useFreezeVector';
@@ -53,6 +53,8 @@ type Props = {
     evasion?: number;
     cancelManeuver: () => void;
     weaponEffectsRef: RefObject<WeaponEffect[]>;
+    /** Whether there's a hand of cards below this (see HandSpace), for the map to carry on behind. */
+    behindHand?: boolean;
 };
 
 /** How far ahead of now to look, in milliseconds, to tell which way the ship is going and how fast. The same as the engine's. */
@@ -88,6 +90,21 @@ export const HelmSpaceMap = (props: Props) => {
 
     const canvas = useRef<HTMLCanvasElement>(null);
 
+    const container = useRef<HTMLDivElement>(null);
+    const map = useRef<HTMLDivElement>(null);
+
+    // How much of the map is behind the hand, in pixels.
+    const [hiddenHeight, setHiddenHeight] = useState(0);
+    useLayoutEffect(() => {
+        const updateHiddenHeight = () => setHiddenHeight(map.current!.offsetHeight - container.current!.offsetHeight);
+        updateHiddenHeight();
+
+        const resizeObserver = new ResizeObserver(updateHiddenHeight);
+        resizeObserver.observe(container.current!);
+        resizeObserver.observe(map.current!);
+        return () => resizeObserver.disconnect();
+    }, []);
+
     useAnimationFrame();
 
     const timeProvider = useTimeProvider();
@@ -98,7 +115,9 @@ export const HelmSpaceMap = (props: Props) => {
 
     // Freeze the center position while dropping cards, to make that easier.
     // Lerp to catch back up again when that's done.
-    const centerVector = useFreezeVector(draggingMapCard, shipPosition);
+    const viewCenter = useFreezeVector(draggingMapCard, shipPosition);
+    // The middle of the whole map is further down than the middle of what isn't behind the hand.
+    const centerVector = { x: viewCenter.x, y: viewCenter.y + hiddenHeight / 2 / cellRadius };
 
     // Calculate the motion path preview when hovering over a valid target
     const motionPath = draggingLocationCard && overTargetId && activeCard
@@ -196,37 +215,40 @@ export const HelmSpaceMap = (props: Props) => {
                 drawContactLabels(ctx, Object.values(props.objects), contactLabels, props.viewer, drawTime, pixelSize);
             }
             drawTargetReticles(ctx, props.objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize);
-            drawOffscreenTargetArrows(ctx, bounds, props.objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize, contactLabels);
+            const visibleBounds = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height - hiddenHeight * pixelSize };
+            drawOffscreenTargetArrows(ctx, visibleBounds, props.objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize, contactLabels);
             drawWeaponEffects(ctx, props.weaponEffectsRef.current, props.objects, drawTime, pixelSize);
         },
-        [motionPath, patternPath, momentumManeuverPath, shipTarget, pointerLocation, shipPosition, props.weaponEffectsRef, props.objects, props.viewer, timeProvider, contactLabels, tacticalTargetId, scienceTargetId]
+        [motionPath, patternPath, momentumManeuverPath, shipTarget, pointerLocation, shipPosition, props.weaponEffectsRef, props.objects, props.viewer, timeProvider, contactLabels, tacticalTargetId, scienceTargetId, hiddenHeight]
     );
 
     return (
-        <div className={styles.spaceMapContainer}>
-            {draggingMapCard && (
-                <DropCells
-                    className={styles.dropCellsOverlay}
-                    targetType={draggingShipCard ? 'ship' : 'location'}
-                    center={centerVector}
-                    shipPosition={shipPosition}
-                    cellRadius={cellRadius}
-                    disabled={draggingShipCard && !hasShipTarget}
-                />
-            )}
+        <div ref={container} className={styles.spaceMapContainer}>
+            <div ref={map} className={classNames(styles.map, props.behindHand ? styles.behindHand : null)}>
+                {draggingMapCard && (
+                    <DropCells
+                        className={styles.dropCellsOverlay}
+                        targetType={draggingShipCard ? 'ship' : 'location'}
+                        center={centerVector}
+                        shipPosition={shipPosition}
+                        cellRadius={cellRadius}
+                        disabled={draggingShipCard && !hasShipTarget}
+                    />
+                )}
 
-            <SpaceMap
-                className={styles.spaceMap}
-                center={centerVector}
-                objects={props.objects}
-                viewer={props.viewer}
-                cellRadius={cellRadius}
-                gridColor="green"
-                ref={canvas}
-                drawExtraBackground={drawExtraBackground}
-                drawExtraForeground={drawExtraForeground}
-                shipStyle="silhouette"
-            />
+                <SpaceMap
+                    className={styles.spaceMap}
+                    center={centerVector}
+                    objects={props.objects}
+                    viewer={props.viewer}
+                    cellRadius={cellRadius}
+                    gridColor="green"
+                    ref={canvas}
+                    drawExtraBackground={drawExtraBackground}
+                    drawExtraForeground={drawExtraForeground}
+                    shipStyle="silhouette"
+                />
+            </div>
 
             <Button
                 className={classNames(styles.zoomIn, draggingMapCard ? styles.zoomDisabled : null)}

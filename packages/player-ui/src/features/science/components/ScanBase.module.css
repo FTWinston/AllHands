@@ -45,7 +45,7 @@
 }
 
 .targetName {
-    font-size: 0.6875em;
+    font-size: max(0.6875em, 0.6875rem);
     letter-spacing: 0.14em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
@@ -160,13 +160,13 @@
     display: flex;
     flex-direction: column;
     gap: 0.0625em;
-    font-size: 0.8125em;
+    font-size: max(0.8125em, 0.6875rem);
     line-height: 1.25;
     color: var(--text-muted);
 }
 
 .vulnerabilityHeading {
-    font-size: 0.846em;
+    font-size: max(0.846em, 0.6875rem);
     letter-spacing: 0.14em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
@@ -240,7 +240,7 @@
 }
 
 .secondScanHint {
-    font-size: 0.75em;
+    font-size: max(0.75em, 0.6875rem);
     letter-spacing: 0.14em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
@@ -250,4 +250,35 @@
 /* The scanned ship's label, which is bigger than the line of small capitals around it, so it stands out. */
 .targetLabel {
     font-size: 1.3em;
+}
+
+/* With less height, there's less space between things. */
+@container (height < 19em) {
+    .root {
+        gap: 0.375em;
+    }
+}
+
+/* With little height, as on a short phone, there's less still, and the vulnerability has just its icon rather than a heading. */
+@container (height < 17em) {
+    .root {
+        padding: 0.625em 0.875em;
+    }
+
+    .systemChip, .closeButton {
+        width: 2.25em;
+        height: 2.25em;
+    }
+
+    .power {
+        height: 2em;
+    }
+
+    .vulnerability {
+        padding-block: 0.3125em;
+    }
+
+    .vulnerabilityHeading {
+        display: none;
+    }
 }

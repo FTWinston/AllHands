@@ -1,0 +1,8 @@
+/* The target list, and the shot toasts laid over it, which take up whatever height the weapons and the hand leave. */
+.targets {
+    flex: 1 1 0;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}

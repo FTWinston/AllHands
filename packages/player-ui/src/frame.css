@@ -1,0 +1,89 @@
+/*
+ * The frame that player screens are laid out in, which is always upright. It's the whole of the window on a phone or an upright tablet,
+ * and otherwise (on a computer, or a tablet on its side) an upright part of it, in the middle.
+ *
+ * The body is the frame. Containing its layout makes everything in it that's `position: fixed` relative to it, rather than to the window,
+ * including dialogs and popups, which are rendered straight into the body. Sizes in it come from --frame-width and --frame-height, never vw or dvh.
+ * Anything placed using pointer coordinates, which are the window's, allows for --frame-left.
+ *
+ * It takes the class `player-frame` on the root element, as Storybook has other packages' stories in it too.
+ */
+
+/* Lengths to divide by one another. Older browsers ignore units inside atan2, so only get it right given lengths that are already in pixels, as these are by being registered. */
+@property --frame-shortness-height {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+@property --frame-shortness-full {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+/* A plain number, so that scales can be worked out from it. */
+@property --frame-shortness {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+}
+
+:root.player-frame {
+    --frame-width: 100vw;
+    --frame-height: 100dvh;
+    --frame-left: calc((100vw - var(--frame-width)) / 2);
+
+    /* Room for a notch, and for the bar at the bottom that's swiped to leave. */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    /*
+     * Everything is sized in ems, so grows with the frame once that's bigger than an ordinary phone in both directions.
+     * It never shrinks: smaller phones have less room, but need their text just as big, so the layouts give way instead.
+     */
+    font-size: clamp(1em, min(var(--frame-width) / 24.4, var(--frame-height) / 50), 1.5em);
+
+    /* 1 where the frame is tall enough for everything at its usual size, down to about 0.7 on the shortest phones, for layouts to tighten up by. */
+    --frame-shortness-height: var(--frame-height);
+    --frame-shortness-full: 50rem;
+    --frame-shortness: min(1, tan(atan2(var(--frame-shortness-height), var(--frame-shortness-full))));
+
+    /*
+     * How much of the hand shows at the foot of the screen: down to the cards' names on the shortest phones, and some of their text on others.
+     * Screens keep everything else clear of it (see HandSpace). It's just nudged up from the bar at the bottom, as there's no harm in that being over the end of a card.
+     */
+    --hand-height: calc(clamp(7.375rem, 13rem * var(--frame-shortness) - 1.75rem, 11.25rem) + 0.25 * var(--safe-bottom));
+    --hand-scale: calc(0.44 + 0.31 * var(--frame-shortness));
+
+    overflow: hidden;
+    overscroll-behavior: none;
+    /* A dialog that stops the page scrolling can otherwise make room for a scrollbar that's never there. */
+    scrollbar-gutter: auto !important;
+    /* No double tap to zoom, as quick taps are part of playing. Pinching still zooms. */
+    touch-action: manipulation;
+}
+
+/* Important, as opening a dialog can otherwise size the body to the window, to stop it scrolling, and Storybook sets its margin. */
+.player-frame body {
+    position: relative !important;
+    width: var(--frame-width) !important;
+    height: var(--frame-height) !important;
+    margin-inline: auto !important;
+    contain: layout;
+}
+
+/*
+ * Any window that isn't clearly upright. That includes unfolded foldables, which are nearly square, so turning them wouldn't help,
+ * and tablets on their side, which may well be in a stand or a keyboard case, and are tall enough to play on like this.
+ * An upright phone never counts, even if its keyboard is showing.
+ */
+@media (min-aspect-ratio: 5/6) and (min-width: 480px) {
+    :root.player-frame {
+        --frame-width: min(100vw, max(320px, 0.6 * 100dvh));
+    }
+
+    .player-frame body {
+        outline: 1px solid var(--line);
+    }
+}

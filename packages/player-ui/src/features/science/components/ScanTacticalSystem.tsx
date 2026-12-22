@@ -37,16 +37,18 @@ const SlotDisplay = (props: SlotDisplayProps) => {
             modifiers={mergedModifiers}
             slotted
         >
-            <span className={classNames(styles.modifier, props.modifierCard ? null : styles.noModifier)}>
-                {props.modifierCard ? `+ ${getCardDefinition(props.modifierCard).name}` : 'No modifier'}
+            <span className={styles.details}>
+                <span className={classNames(styles.modifier, props.modifierCard ? null : styles.noModifier)}>
+                    {props.modifierCard ? `+ ${getCardDefinition(props.modifierCard).name}` : 'No modifier'}
+                </span>
+                <DiscreteProgress
+                    className={styles.charge}
+                    title="Charge progress"
+                    value={charge}
+                    maxValue={maxCharge}
+                    outlineInactiveBlocks
+                />
             </span>
-            <DiscreteProgress
-                className={styles.charge}
-                title="Charge progress"
-                value={charge}
-                maxValue={maxCharge}
-                outlineInactiveBlocks
-            />
         </ScanCardSlot>
     );
 };

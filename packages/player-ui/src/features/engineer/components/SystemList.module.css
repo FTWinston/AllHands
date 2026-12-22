@@ -1,15 +1,21 @@
 .list {
     display: grid;
-    grid-template-rows: 1fr 1fr 1fr;
-    grid-template-columns: 1fr 1fr 3em;
-    gap: 1em;
-    padding: 1em 0.5em 0.5em 0.5em;
+    /* Its badges and effects are raised above its tiles only within the list, never above cards from the hand. */
+    isolation: isolate;
+    /* Narrow screens have narrower gaps, as their tiles need the width. */
+    --gap: clamp(0.5em, 0.15 * var(--frame-width) - 2.75em, 1em);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75em;
+    gap: var(--gap);
+    padding: var(--gap) 0.5em 1.25em;
     grid-template-areas:
     "sys1 sys2 repair"
     "sys3 sys4 repair"
     "sys5 sys6 repair";
 
-    height: calc(100dvh - 17rem);
+    /* All the height that's left above the hand. */
+    flex: 1 1 0;
+    min-height: 0;
 }
 
 .itemWrapper {

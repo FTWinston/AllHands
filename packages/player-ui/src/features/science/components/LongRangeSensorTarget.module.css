@@ -1,6 +1,6 @@
 .rootOuter {
     aspect-ratio: 1 / 1;
-    height: min(calc(100vw - var(--scroll-padding) * 2), calc(40dvh - 4em));
+    height: min(100cqw, 100cqh);
     container-type: inline-size;
     display: grid;
     grid-template-columns: 1fr;

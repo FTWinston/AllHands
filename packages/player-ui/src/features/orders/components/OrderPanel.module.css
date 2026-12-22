@@ -26,10 +26,9 @@
     text-transform: uppercase;
 }
 
-/* A small copy of the card the order was placed for, in a grid of its own so that it zooms in like other offered cards. It grows away from the screen's top left corner. */
+/* A small copy of the card the order was placed for, in a grid of its own so that it zooms in like other offered cards. It grows away from the top of the screen. */
 .spec {
     --card-scale: 0.4;
-    --zoom-origin-x: left;
     --zoom-origin-y: top;
     flex-shrink: 0;
 }

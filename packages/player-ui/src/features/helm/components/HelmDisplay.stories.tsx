@@ -5,7 +5,8 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { useLoopingKeyframes } from 'common-ui/hooks/useLoopingKeyframes';
 import { useWeaponEffects } from 'common-ui/hooks/useWeaponEffects';
 import { useMemo, useState } from 'react';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import dropCellStyles from './DropCells.module.css';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
 import { HelmDisplay as Component } from './HelmDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -177,6 +178,10 @@ export const ManeuveringEvasion: Story = {
     },
     play: async ({ canvasElement }) => {
         await expect(within(canvasElement).getByRole('button', { name: 'Stop maneuver, evasion 36%' })).toHaveTextContent('36%');
+
+        // It lines up with the zoom buttons above it.
+        const widths = ['Stop maneuver, evasion 36%', '+', '-'].map(name => (within(canvasElement).getByRole('button', { name }) as HTMLElement).offsetWidth);
+        await expect(new Set(widths).size).toBe(1);
     },
 };
 
@@ -208,5 +213,36 @@ export const NoMomentum: Story = {
     },
     play: async ({ canvasElement }) => {
         await expect(within(canvasElement).queryByRole('button', { name: /Momentum \d of/ })).toBeNull();
+    },
+};
+
+/** Strafe only goes a short way, so the rest of the map is shaded red while it's dragged, including what's behind the hand. */
+export const DraggingShortRange: Story = {
+    args: {
+        ...UI.args,
+        cards: [
+            { id: 1, type: 'slowAndSteady' },
+            { id: 2, type: 'strafe' },
+            { id: 3, type: 'zigZag' },
+        ],
+    },
+    play: async ({ canvasElement }) => {
+        const card = (await within(canvasElement).findByText('Strafe')).closest('[aria-roledescription="draggable"]')!;
+        const pointer = { isPrimary: true, button: 0, pointerId: 1 };
+        const document = canvasElement.ownerDocument;
+        const { left, top } = card.getBoundingClientRect();
+        await fireEvent.pointerDown(card, { ...pointer, clientX: left + 20, clientY: top + 20 });
+        await fireEvent.pointerMove(document, { ...pointer, clientX: left + 20, clientY: top - 150 });
+
+        await waitFor(async () => {
+            const cells = [...canvasElement.querySelectorAll(`.${dropCellStyles.cell}`)];
+            const bottom = document.body.getBoundingClientRect().bottom;
+            const behindHand = cells.filter((cell) => {
+                const rect = cell.getBoundingClientRect();
+                return rect.top < bottom && rect.bottom >= bottom;
+            });
+            await expect(behindHand.length).toBeGreaterThan(3);
+            await expect(behindHand.filter(cell => cell.classList.contains(dropCellStyles.couldDrop))).toHaveLength(0);
+        });
     },
 };

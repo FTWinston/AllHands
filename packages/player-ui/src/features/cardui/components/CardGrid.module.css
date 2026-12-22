@@ -1,7 +1,20 @@
 /*
- * A grid of cards three across, shrunk to fit narrow screens, which zoom to full size when hovered or focused, like a focused card in a hand.
+ * A grid of cards three across, shrunk to fit narrow screens, which zoom to full size (or nearly, on small phones) when hovered or focused, like a focused card in a hand.
  * Put .scale on an element containing the .grid, the .grid's items as .item, and each card's focusable wrapper as .card.
  */
+
+/* Older browsers ignore units inside atan2, so need it given lengths that are already in pixels, as these are by being registered. */
+@property --card-scale-space {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --card-scale-needed {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
 
 /* Registered, so it's computed on .scale as a number, rather than its ems being resolved against each card's smaller font. */
 @property --card-scale {
@@ -10,12 +23,38 @@
     initial-value: 1;
 }
 
+@property --card-zoom-space {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --card-zoom-needed {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+/* How big a card is once it's zoomed in, next to its usual size. */
+@property --card-zoom {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+}
+
 .scale {
     /* Fit three cards (11.6em wide, with their borders) across narrow screens. */
-    --card-scale: clamp(0.4, tan(atan2(100vw - 4rem, 37em)), 1);
+    --card-scale-space: calc(var(--frame-width) - 4rem);
+    --card-scale-needed: 37em;
+    --card-scale: clamp(0.4, tan(atan2(var(--card-scale-space), var(--card-scale-needed))), 1);
 }
 
 .grid {
+    /* Leave room for a card's trait descriptions beside it, on phones that are too narrow for both at full size. */
+    --card-zoom-space: calc(var(--frame-width) - 1.25rem);
+    --card-zoom-needed: 21.7rem;
+    --card-zoom: clamp(0.6, tan(atan2(var(--card-zoom-space), var(--card-zoom-needed))), 1);
+
     font-size: calc(1em * var(--card-scale));
     list-style: none;
     margin: 0;
@@ -40,12 +79,6 @@
 
     & > .item:nth-child(3n + 1):last-child {
         grid-column: 3 / span 2;
-        --zoom-origin-x: center;
-    }
-
-    /* Moved in from the right edge, but still too close to it to grow from the centre. */
-    & > .item:nth-child(3n + 2):last-child {
-        --zoom-origin-x: right;
     }
 }
 
@@ -58,15 +91,7 @@
     padding: 0.5em;
 }
 
-/* Grow away from the screen's edges. */
-.item:nth-child(3n + 1) {
-    --zoom-origin-x: left;
-}
-
-.item:nth-child(3n) {
-    --zoom-origin-x: right;
-}
-
+/* Grow away from the top of the screen. GridCard keeps them off its sides. */
 .item:nth-child(-n + 3) {
     --zoom-origin-y: top;
 }
@@ -76,7 +101,7 @@
     /* Cards take their name and art colour from here: at full brightness, like the deck view, rather than dimmed like an unhovered card in a hand. */
     color: var(--grey-lightest);
     transition: opacity 0.15s, transform 0.2s ease-in-out, filter 0.2s;
-    transform-origin: var(--zoom-origin-x, center) var(--zoom-origin-y, center);
+    transform-origin: center var(--zoom-origin-y, center);
 
     &:focus {
         outline: none;
@@ -89,7 +114,7 @@
  */
 .grid:not(.noZoom) .card:is(:hover, :focus-within) {
     z-index: 1;
-    transform: scale(calc(1 / var(--card-scale)));
+    transform: translateX(var(--zoom-shift, 0)) scale(calc(var(--card-zoom) / var(--card-scale)));
     filter: drop-shadow(0 0 0.2em var(--space)) drop-shadow(0 0 0.45em var(--space));
 }
 

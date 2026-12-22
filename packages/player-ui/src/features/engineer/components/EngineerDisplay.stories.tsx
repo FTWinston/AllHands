@@ -4,6 +4,7 @@ import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType'
 import { Cooldown } from 'common-data/types/Cooldown';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { setViewport } from 'src/utils/setViewport';
 import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { EngineerDisplay as Component } from './EngineerDisplay';
 import healthBarStyles from './HealthBar.module.css';
@@ -367,21 +368,6 @@ export const UI: Story = {
     },
 };
 
-/**
- * Resize the browser to the given size, as the test runner can. Storybook itself can't (vitest/browser only loads under the test runner),
- * so there the story is checked at whatever size the window is, rather than failing to render.
- */
-async function setViewport(width: number, height: number): Promise<boolean> {
-    try {
-        const { page } = await import('vitest/browser');
-        await page.viewport(width, height);
-        return true;
-    } catch {
-        // Not under the test runner.
-        return false;
-    }
-}
-
 /** What's at the middle of the element, as a tap there would find it. */
 function elementAtMiddleOf(element: Element) {
     const rect = element.getBoundingClientRect();
@@ -435,9 +421,12 @@ const expectTilesFitAndOpenCards = async (canvasElement: HTMLElement, width: num
         }
 
         // Lots of effects overlap one another, so another effect might be on top, but not the cards button.
-        for (const other of tile.querySelectorAll('button')) {
-            if (other !== cardsButton) {
-                const tapped = elementAtMiddleOf(other)?.closest('button');
+        const effects = [...tile.querySelectorAll('button')].filter(button => button !== cardsButton);
+        for (const other of effects) {
+            const tapped = elementAtMiddleOf(other)?.closest('button');
+            if (effects.length <= 6) {
+                await expect(tapped, `${other.textContent} on the ${system} tile`).toBe(other);
+            } else {
                 await expect(tapped && tile.contains(tapped) && tapped !== cardsButton, `${other.textContent} on the ${system} tile`).toBe(true);
             }
         }
@@ -450,8 +439,19 @@ export const PhoneWidth: Story = {
     play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 390, 844),
 };
 
-/** Wide tiles put the effects beside the name and health, rather than below them. */
-export const WideWidth: Story = {
+/** The shortest phone. */
+export const ShortPhone: Story = {
+    ...UI,
+    play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 320, 568),
+};
+
+export const Tablet: Story = {
+    ...UI,
+    play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 768, 1024),
+};
+
+/** A window that's wider than it's tall has an upright screen in the middle of it. */
+export const WideWindow: Story = {
     ...UI,
     play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 1200, 900),
 };

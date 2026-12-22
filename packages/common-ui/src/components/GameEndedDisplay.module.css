@@ -21,7 +21,7 @@
 
 .title {
     /* Small enough for the longest title to fit across a phone screen. */
-    font-size: min(5em, 12vw);
+    font-size: min(5em, 0.12 * var(--frame-width));
     line-height: 1;
     letter-spacing: 0.2em;
     text-transform: uppercase;

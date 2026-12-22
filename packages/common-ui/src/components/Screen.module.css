@@ -1,6 +1,6 @@
 .screen {
-    width: 100vw;
-    height: 100dvh;
+    width: var(--frame-width);
+    height: var(--frame-height);
     overflow: hidden;
     display: flex;
     flex-direction: column;
