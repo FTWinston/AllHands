@@ -1,0 +1,242 @@
+import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
+import { PromptState } from 'src/state/PromptState';
+import { setupGameRoom } from 'src/testUtils';
+import { describe, expect, it, vi } from 'vitest';
+import { startCountdownDuration, type GameRoom } from './GameRoom';
+import type { ColyseusTestServer } from '@colyseus/testing';
+import type { GameState } from 'src/state/GameState';
+
+const rooms = setupGameRoom();
+
+type TestClient = Awaited<ReturnType<ColyseusTestServer['connectTo']>>;
+type RoleName = 'helm' | 'tactical' | 'science' | 'engineer';
+
+const roleIds: Record<RoleName, number> = {
+    helm: ownHelmClientRole,
+    tactical: ownTacticalClientRole,
+    science: ownScienceClientRole,
+    engineer: ownEngineerClientRole,
+};
+
+const roles = Object.keys(roleIds) as RoleName[];
+
+const settle = () => new Promise(resolve => setTimeout(resolve, 30));
+
+async function connect(room: GameRoom, options: object): Promise<TestClient> {
+    // The test server's typings only accept a plain Room, not a Room with a typed state.
+    const client = await rooms.getServer().connectTo(room as unknown as Parameters<ColyseusTestServer['connectTo']>[0], options);
+    client.onMessage('*', () => {});
+    await settle();
+    return client;
+}
+
+async function send(room: GameRoom, client: TestClient, type: string, payload?: unknown) {
+    const delivered = room.waitForNextMessage();
+    client.send(type, payload);
+    await delivered;
+    await settle();
+}
+
+/** Disconnects a client, as closing its tab or losing its connection does: the server doesn't hold its place. */
+async function leave(client: TestClient) {
+    await client.leave();
+    await settle();
+}
+
+/** Waits for the client's copy of the state to catch up, and returns it as plain data. */
+async function stateSeenBy(room: GameRoom, client: TestClient) {
+    await room.waitForNextPatch();
+    await settle();
+    return (client.state as unknown as GameState).toJSON() as unknown as Record<string, unknown>;
+}
+
+async function setup(start = true) {
+    const room = rooms.getRoom();
+    const shipClient = await connect(room, { type: 'ship' });
+    const [crewId] = [...room.state.crews.keys()];
+
+    const clients = {} as Record<RoleName, TestClient>;
+    for (const role of roles) {
+        clients[role] = await connect(room, { type: 'crew', crewId });
+        await send(room, clients[role], 'role', roleIds[role]);
+    }
+
+    if (start) {
+        room.tickStartCountdown(startCountdownDuration);
+    }
+
+    const crew = room.state.crews.get(crewId)!;
+    return { room, crew, crewId, shipClient, clients };
+}
+
+/** Joins a new client for the crew, and claims a role with it. */
+async function rejoinAs(room: GameRoom, crewId: string, role: RoleName) {
+    const client = await connect(room, { type: 'crew', crewId });
+    await send(room, client, 'role', roleIds[role]);
+    return client;
+}
+
+/** Each client has its own ID in the state, which is expected to differ after rejoining. */
+function withoutClientIds(state: Record<string, unknown>) {
+    return JSON.parse(JSON.stringify(state, (key, value) => key.endsWith('ClientId') || key === 'crewClientIds' ? undefined : value));
+}
+
+describe('GameRoom rejoining mid-game', () => {
+    it.each(roles)('frees the %s station when its player drops, and gives a rejoining player everything it had', async (role) => {
+        const { room, crew, crewId, clients } = await setup();
+        const before = withoutClientIds(await stateSeenBy(room, clients[role]));
+
+        await leave(clients[role]);
+        expect(crew[`${role}ClientId`]).toBe('');
+
+        const client = await rejoinAs(room, crewId, role);
+
+        expect(crew[`${role}ClientId`]).toBe(client.sessionId);
+        expect(withoutClientIds(await stateSeenBy(room, client))).toEqual(before);
+    });
+
+    it('carries on while a station is empty', async () => {
+        const { room, clients } = await setup();
+        await leave(clients.helm);
+
+        const time = room.state.currentTime;
+        room.update(1000);
+
+        expect(room.state.gameStatus).toBe('active');
+        expect(room.state.currentTime).toBeGreaterThan(time);
+    });
+
+    it('gives new patches to a player who took over a station', async () => {
+        const { room, crew, crewId, clients } = await setup();
+        await leave(clients.science);
+        const client = await rejoinAs(room, crewId, 'science');
+
+        crew.ship!.antimatter += 7;
+
+        const state = await stateSeenBy(room, client) as { objects: Record<string, { antimatter?: number }> };
+        expect(state.objects[crew.shipId!].antimatter).toBe(crew.ship!.antimatter);
+    });
+
+    it("doesn't let anyone take a station from a connected player, or give up their own", async () => {
+        const { room, crew, crewId, clients } = await setup();
+        await leave(clients.helm);
+        const spare = await connect(room, { type: 'crew', crewId });
+
+        await send(room, spare, 'role', roleIds.tactical);
+        expect(crew.tacticalClientId).toBe(clients.tactical.sessionId);
+
+        await send(room, clients.tactical, 'role', roleIds.helm);
+        await send(room, clients.tactical, 'role', '');
+        expect(crew.tacticalClientId).toBe(clients.tactical.sessionId);
+        expect(crew.helmClientId).toBe('');
+    });
+
+    it("doesn't let the viewscreen claim a station", async () => {
+        const { room, crew, shipClient, clients } = await setup();
+        await leave(clients.helm);
+
+        await send(room, shipClient, 'role', roleIds.helm);
+
+        expect(crew.helmClientId).toBe('');
+    });
+
+    it('lets a station be claimed while paused', async () => {
+        const { room, crew, crewId, clients } = await setup();
+        await send(room, clients.tactical, 'pause');
+        await leave(clients.engineer);
+
+        const client = await rejoinAs(room, crewId, 'engineer');
+        expect(crew.engineerClientId).toBe(client.sessionId);
+
+        await send(room, client, 'resume');
+        const state = await stateSeenBy(room, client) as { objects: Record<string, unknown> };
+        expect(state.objects[crew.shipId!]).toBeDefined();
+    });
+
+    it('shows what is being asked over comms to whoever takes over tactical', async () => {
+        const { room, crew, crewId, clients } = await setup();
+        room.state.prompt = new PromptState('Caller', 'Well?', [{ id: 'yes', label: 'Yes' }], room.state.currentTime, room.state.currentTime + 60_000);
+        await room.waitForNextPatch();
+        await leave(clients.tactical);
+
+        const client = await rejoinAs(room, crewId, 'tactical');
+
+        const state = await stateSeenBy(room, client) as { objects: Record<string, { comms?: { prompt?: { text: string } } }> };
+        expect(state.objects[crew.shipId!].comms?.prompt?.text).toBe('Well?');
+    });
+
+    it('stops hiding the salvage if the player hiding it drops', async () => {
+        const { room, crew, clients } = await setup();
+        const ship = crew.ship!;
+        const hideSalvage = vi.spyOn(ship, 'hideSalvage');
+
+        await leave(clients.helm);
+
+        expect(hideSalvage).toHaveBeenCalledExactlyOnceWith('helm', false);
+    });
+
+    it('keeps the game when every client has dropped', async () => {
+        const { room, crew, crewId, shipClient, clients } = await setup();
+
+        await leave(shipClient);
+        for (const role of roles) {
+            await leave(clients[role]);
+        }
+
+        expect(room.state.crews.get(crewId)).toBe(crew);
+        expect(room.autoDispose).toBe(false);
+
+        const client = await rejoinAs(room, crewId, 'helm');
+        expect(crew.helmClientId).toBe(client.sessionId);
+    });
+});
+
+describe('GameRoom viewscreen rejoining', () => {
+    it.each([
+        ['with the crew ID it had', true],
+        ['without a crew ID, in a single-crew game', false],
+    ])('gets the game back, %s', async (_description, withCrewId) => {
+        const { room, crew, crewId, shipClient } = await setup();
+        const before = withoutClientIds(await stateSeenBy(room, shipClient));
+        await leave(shipClient);
+
+        // Joined as a real client is, to hear the messages sent while joining.
+        const rejoined = await rooms.getServer().sdk.joinById(room.roomId, { type: 'ship', crewId: withCrewId ? crewId : undefined });
+        const shipIds: string[] = [];
+        rejoined.onMessage('*', (type, message: { shipId: string }) => {
+            if (type === 'ship') {
+                shipIds.push(message.shipId);
+            }
+        });
+        await settle();
+
+        expect(room.state.crews.get(crewId)).toBe(crew);
+        expect(crew.shipClientId).toBe(rejoined.sessionId);
+        expect(shipIds).toEqual([crew.shipId]);
+        expect(withoutClientIds(await stateSeenBy(room, rejoined))).toEqual(before);
+    });
+
+    it('is turned away while the last viewscreen is still connected, rather than replacing the crew', async () => {
+        const { room, crew, crewId, shipClient } = await setup();
+
+        await expect(connect(room, { type: 'ship', crewId })).rejects.toThrow();
+        await expect(connect(room, { type: 'ship' })).rejects.toThrow();
+
+        expect(room.state.crews.get(crewId)).toBe(crew);
+        expect(crew.shipClientId).toBe(shipClient.sessionId);
+    });
+});
+
+describe('GameRoom rejoining the lobby', () => {
+    it('frees the role of a player who leaves, and lets them claim it again', async () => {
+        const { room, crew, crewId, clients } = await setup(false);
+
+        await leave(clients.helm);
+        expect(crew.helmClientId).toBe('');
+        expect(room.state.startCountdown).toBe(0);
+
+        await rejoinAs(room, crewId, 'helm');
+        expect(room.state.startCountdown).toBe(startCountdownDuration / 1000);
+        expect(room.autoDispose).toBe(true);
+    });
+});

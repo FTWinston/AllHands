@@ -99,8 +99,10 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
                 return;
             }
 
-            if (this.state.gameStatus === 'active') {
-                console.warn('Cannot change roles while game is active');
+            // Once the game has started, the only change allowed is someone without a role taking over an empty one.
+            const inGame = this.state.gameStatus !== 'setup';
+            if (inGame && (client.userData?.type !== 'crew' || role === '' || this.getCrewMember(client))) {
+                console.warn('Cannot change roles once the game has started');
                 return;
             }
 
@@ -119,7 +121,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
                 return;
             }
 
-            this.updateStartCountdown();
+            if (inGame) {
+                crew.assignToShip(this.state);
+            } else {
+                this.updateStartCountdown();
+            }
         });
 
         this.onMessage('pause', () => {
@@ -242,29 +248,21 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     private onShipJoin(client: Client<{ userData: ClientData }>, existingCrewId?: string, knownCardTypes?: unknown) {
         console.log(`${client.sessionId} ship joined`);
 
-        // Allow reclaiming an existing crew, if present and un-owned.
-        const getExistingCrew = (id?: string) => {
-            if (!id) {
-                return undefined;
-            }
-
-            const crew = this.state.crews.get(id);
-            if (crew && crew.shipClientId == '') {
-                return crew;
-            }
-
-            return undefined;
-        };
-
+        // Allow reclaiming an existing crew, if present and un-owned. A single-crew game only has the one to claim.
+        const requestedId = existingCrewId ?? (this.allowMultipleCrews ? undefined : soloCrewIdentifier);
+        let crew = requestedId ? this.state.crews.get(requestedId) : undefined;
         let crewId: string;
-        let crew: CrewState;
 
-        const existingCrew = getExistingCrew(existingCrewId);
+        // The server may not have noticed yet that the last viewscreen has gone, in which case it has to try again.
+        if (crew?.shipClientId) {
+            throw new Error(`Crew ${requestedId} already has a viewscreen`);
+        }
 
-        if (existingCrew && existingCrewId) {
-            crewId = existingCrewId;
-            crew = existingCrew;
+        if (crew) {
+            crewId = crew.crewId;
             crew.shipClientId = client.sessionId;
+        } else if (this.state.gameStatus !== 'setup') {
+            throw new Error('The game has already started');
         } else {
             crewId = this.getCrewId();
             crew = new CrewState(this.clients, client.sessionId, crewId);
@@ -292,6 +290,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
 
         // Send the crew ID back to the ship client, for providing a link for crew members to join.
         client.send('joined', { crewId });
+
+        // A viewscreen rejoining a game that's underway needs its ship back.
+        if (this.state.gameStatus !== 'setup' && crew.ship) {
+            crew.assignToShip(this.state);
+        }
 
         this.devTools?.onShipClientJoined(client);
     }
@@ -375,10 +378,14 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
 
         // Remove crew member from their crew.
         if (crew) {
+            // Salvage is only hidden while its chooser holds a button, which they no longer are.
+            const member = this.getCrewMember(client);
+            member?.ship.hideSalvage(member.role, false);
+
             crew.remove(client.sessionId);
 
-            if (crew.isUnused()) {
-                // If the crew has no members and no owner, remove it.
+            if (crew.isUnused() && this.state.gameStatus === 'setup') {
+                // If the crew has no members and no owner, remove it. Once the game has started, they can come back to it.
                 this.state.crews.delete(crew.crewId);
             }
 
@@ -486,6 +493,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         }
 
         this.state.gameStatus = 'active';
+        // Everyone can drop at once, such as when the network does, and the game must still be there when they're back.
+        this.autoDispose = false;
         this.broadcastTimeScale();
     }
 
@@ -517,6 +526,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
 
         if (!this.isPaused) {
             this.state.tick(deltaTime);
+        }
+
+        // Once the game's over, there's nothing to keep the room for.
+        if (this.state.gameStatus === 'ended') {
+            this.autoDispose = true;
         }
     }
 }
