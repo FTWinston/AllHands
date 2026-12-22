@@ -1,4 +1,4 @@
-import { isCrewSystem } from 'common-data/features/ships/types/ShipSystem';
+import { isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { isLeveledSystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { particleEffects } from 'content/systems/science/effects/scienceEffects.shared';
@@ -251,7 +251,7 @@ export const cards = defineEngineCards(sharedCards, {
             ship.scienceState.subscribeToSystem(target, targetSystem);
 
             // Also read the hand of the system, if it's one that has a hand to read.
-            if (isCrewSystem(targetSystem)) {
+            if (isCrewRoleName(targetSystem)) {
                 ship.scienceState.readHand(target, targetSystem);
             }
             return true;

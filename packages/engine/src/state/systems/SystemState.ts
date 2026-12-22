@@ -5,8 +5,8 @@ import { CardTargetType } from 'common-data/features/cards/types/CardTargetType'
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isEligibleShipTarget } from 'common-data/features/cards/utils/isEligibleShipTarget';
-import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { isCrewSystem, ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { CrewRoleName, isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { getDefaultSystemSide, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { LeveledSystemEffectType, NonLeveledSystemEffectType, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { SystemInfo, SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
@@ -817,14 +817,14 @@ export abstract class SystemState extends Schema implements SystemInfo {
                 played = this.playScanCardReveal(cardDefinition, targetIdParts[1], systemIndex, parameters);
             } else if (targetIdParts[0] === 'vuln') {
                 const system = targetIdParts[2];
-                if (targetIdParts.length < 3 || !isCrewSystem(system)) {
+                if (targetIdParts.length < 3 || !isCrewRoleName(system)) {
                     console.error('unhandled scan card vulnerability target:' + targetId);
                     return null;
                 }
                 played = this.playScanCardIdentify(cardDefinition, targetIdParts[1], system, parameters);
             } else if (targetIdParts[0] === 'hand') {
                 const system = targetIdParts[2];
-                if (targetIdParts.length < 3 || !isCrewSystem(system)) {
+                if (targetIdParts.length < 3 || !isCrewRoleName(system)) {
                     console.error('unhandled scan card hand target:' + targetId);
                     return null;
                 }

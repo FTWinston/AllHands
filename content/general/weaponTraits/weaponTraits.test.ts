@@ -275,8 +275,15 @@ describe('the telemetry weapon trait', () => {
         const shooter = addShip(5);
 
         target.damage({ amount: 0, traits: ['telemetry'], targetSystem: system, sourceId: shooter.id });
+        expect(shooter.scienceState.scannedShipId).toBeNull();
 
-        expect(shooter.scienceState.getScannedSystemTarget()).toBeNull();
+        // Nor does it disturb a scan that's already under way.
+        target.damage({ amount: 0, traits: ['telemetry'], targetSystem: 'engineer', sourceId: shooter.id });
+        const { insight } = shooter.scienceState;
+        target.damage({ amount: 0, traits: ['telemetry'], targetSystem: system, sourceId: shooter.id });
+
+        expect(shooter.scienceState.getScannedSystemTarget()).toEqual({ ship: target, system: 'engineer' });
+        expect(shooter.scienceState.insight).toBe(insight);
     });
 });
 
