@@ -435,9 +435,12 @@ const expectTilesFitAndOpenCards = async (canvasElement: HTMLElement, width: num
         }
 
         // Lots of effects overlap one another, so another effect might be on top, but not the cards button.
-        for (const other of tile.querySelectorAll('button')) {
-            if (other !== cardsButton) {
-                const tapped = elementAtMiddleOf(other)?.closest('button');
+        const effects = [...tile.querySelectorAll('button')].filter(button => button !== cardsButton);
+        for (const other of effects) {
+            const tapped = elementAtMiddleOf(other)?.closest('button');
+            if (effects.length <= 6) {
+                await expect(tapped, `${other.textContent} on the ${system} tile`).toBe(other);
+            } else {
                 await expect(tapped && tile.contains(tapped) && tapped !== cardsButton, `${other.textContent} on the ${system} tile`).toBe(true);
             }
         }

@@ -194,11 +194,11 @@
         position: relative;
     }
 
-    /* As easy to tap as anything else, however small the tile makes them. */
+    /* As easy to tap as anything else, however small the tile makes them, but not so wide as to reach the middle of the next one. */
     & button::after {
         content: '';
         position: absolute;
-        inset: min(0em, (100% - 2.75rem) / 2) min(0em, (100% - 2.5rem) / 2);
+        inset: min(0em, (100% - 2.75rem) / 2) min(0em, max((100% - 2.5rem) / 2, (100% - var(--spacing)) / 2));
     }
 }
 

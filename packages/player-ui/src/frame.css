@@ -9,6 +9,19 @@
  * It takes the class `player-frame` on the root element, as Storybook has other packages' stories in it too.
  */
 
+/* Lengths to divide by one another. Older browsers ignore units inside atan2, so only get it right given lengths that are already in pixels, as these are by being registered. */
+@property --frame-shortness-height {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+@property --frame-shortness-full {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
 /* A plain number, so that scales can be worked out from it. */
 @property --frame-shortness {
     syntax: '<number>';
@@ -32,7 +45,9 @@
     font-size: clamp(1em, min(var(--frame-width) / 24.4, var(--frame-height) / 50), 1.5em);
 
     /* 1 where the frame is tall enough for everything at its usual size, down to about 0.7 on the shortest phones, for layouts to tighten up by. */
-    --frame-shortness: min(1, tan(atan2(var(--frame-height), 50rem)));
+    --frame-shortness-height: var(--frame-height);
+    --frame-shortness-full: 50rem;
+    --frame-shortness: min(1, tan(atan2(var(--frame-shortness-height), var(--frame-shortness-full))));
 
     /*
      * How much of the hand shows at the foot of the screen: down to the cards' names on the shortest phones, and some of their text on others.

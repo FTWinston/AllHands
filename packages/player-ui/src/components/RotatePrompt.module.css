@@ -42,12 +42,12 @@
 }
 
 /*
- * A phone on its side: worked mainly by touch, and too short for the frame to be any use. Only phones are this short:
+ * A phone on its side: worked mainly by touch, and too short for the frame to be any use. Only phones are this short, even with a browser's bars showing:
  * tablets and foldables have room for the frame, and computers aren't worked mainly by touch.
  * Some phones claim to be able to hover, so that isn't asked about. The width leaves out an upright phone whose keyboard is showing,
  * which can leave less height than width.
  */
-@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) and (pointer: coarse) {
+@media (orientation: landscape) and (max-height: 450px) and (min-width: 480px) and (pointer: coarse) {
     .rotatePrompt {
         display: flex;
     }

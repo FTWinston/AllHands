@@ -3,6 +3,19 @@
  * Put .scale on an element containing the .grid, the .grid's items as .item, and each card's focusable wrapper as .card.
  */
 
+/* Older browsers ignore units inside atan2, so need it given lengths that are already in pixels, as these are by being registered. */
+@property --card-scale-space {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --card-scale-needed {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
 /* Registered, so it's computed on .scale as a number, rather than its ems being resolved against each card's smaller font. */
 @property --card-scale {
     syntax: '<number>';
@@ -12,7 +25,9 @@
 
 .scale {
     /* Fit three cards (11.6em wide, with their borders) across narrow screens. */
-    --card-scale: clamp(0.4, tan(atan2(var(--frame-width) - 4rem, 37em)), 1);
+    --card-scale-space: calc(var(--frame-width) - 4rem);
+    --card-scale-needed: 37em;
+    --card-scale: clamp(0.4, tan(atan2(var(--card-scale-space), var(--card-scale-needed))), 1);
 }
 
 .grid {

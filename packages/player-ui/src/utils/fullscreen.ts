@@ -1,5 +1,5 @@
 /** The longest that the short side of a phone's screen gets, in CSS pixels. */
-const maxPhoneWidth = 600;
+const maxPhoneWidth = 550;
 
 /** Stops a phone turning the game sideways. It only works in full screen, and only on Android: anywhere else, RotatePrompt covers it. */
 const lockPortrait = async () => {
