@@ -27,7 +27,7 @@ export interface RunConfig {
  * - noTarget: there was nothing to play it on.
  * - pointless: there was something to play it on, but the bot could see no good in it (e.g. a power card with nobody asking for power). A person might have.
  * - unaffordable: the system hadn't the power.
- * - refused: the game turned down everything the bot could try, so whatever it needs wasn't there.
+ * - refused: when the bot tried it out in its mock-up (see `MockUp`), the game turned it down on everything, so whatever it needs wasn't there.
  */
 export type BlockedReason = 'damaged' | 'unplayable' | 'noTarget' | 'pointless' | 'unaffordable' | 'refused';
 
@@ -47,9 +47,9 @@ export interface CardTally {
     held: number;
     /** Copies that left the hand, or were held to the end, without the game ever being ready to accept them, as far as the bot could tell. */
     neverPlayable: number;
-    /** Plays the game turned down. */
+    /** Plays, and shots for a weapon or the deflector, that the game turned down. */
     refusals: number;
-    /** Shots fired, for a weapon. */
+    /** Shots fired, for a weapon, other than by a card that fires several at once. */
     shots: number;
     /** Game seconds held in hand while the bot had something worth playing it for. */
     playableSeconds: number;
@@ -65,13 +65,15 @@ export interface RunResult {
     elite: boolean;
     seed: number;
     outcome: RunOutcome;
+    /** From 0 to 1: how well it went, in encounters that grade a success, as the reward depends on it. 1 for any other success, and 0 without one. */
+    score: number;
     seconds: number;
     /** Hull health and shields lost by the player ship. */
     hullTaken: number;
     shieldTaken: number;
     /** Cards damaged across the player ship's four crew systems. */
     systemDamageTaken: number;
-    /** Hull health and shields lost by ships hostile to the player. */
+    /** Hull health and shields lost by ships hostile to the player, whoever did it. */
     damageDealt: number;
     cards: Partial<Record<CardType, CardTally>>;
     /** What was asked over comms, and what was answered (null if left alone). */

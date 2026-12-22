@@ -81,6 +81,9 @@ describe('a mock-up', () => {
             ship.getCrewSystem(other).adjustPowerLevel(1);
             ship.damage({ amount: 200, traits: [], targetSystem: other });
             ship.getCrewSystem(other).drawFromTop(1);
+
+            // Nor does its own screen show what's next in its draw pile, or which of those are damaged.
+            ship.getCrewSystem(role).deck.reverse();
         }
 
         expect(look()).toBe(before);

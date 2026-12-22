@@ -424,6 +424,8 @@ export class CrewBot {
             if (action.fires) {
                 tracker.tally(this.role, action.fires.type).shots++;
             }
+        } else if (action.fires) {
+            tracker.tally(this.role, action.fires.type).refusals++;
         } else if (action.card && action.card.fate !== 'discarded') {
             // The player is told straight away, and can try something else.
             this.nextThink = state.currentTime + thinkInterval / 2;

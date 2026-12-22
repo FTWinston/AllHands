@@ -1,5 +1,5 @@
 // The crew bots' command line: see docs/crew-bots.md. Built and started by packages/engine/crewBots.mjs.
-import { fork, type ChildProcess } from 'node:child_process';
+import { execFileSync, fork, type ChildProcess } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -31,7 +31,7 @@ const usage = `Usage: npm run crew-bots -- [options]
   --try-everything    Also play cards the bots can see no good in, to flush out bugs. Not for balance.
   --trace             Print everything each bot does. Best with one encounter and --runs 1.
   --workers <n>       Worker processes, at most ${maxWorkers}.
-  --out <dir>         Where to write report.md and report.json. Default: crew-bot-reports.`;
+  --out <dir>         Where to write report.md and report.json. Default: a new folder in crew-bot-reports.`;
 
 registerEngineContent(engineContent);
 
@@ -61,14 +61,23 @@ function parseEncounters(spec: string, elite: boolean): { id: string; elite: boo
         ids = spec.split(',');
     }
 
-    return ids.map((entry) => {
+    const chosen = [...new Set(ids)].map((entry) => {
         const [id, form] = entry.split(':');
         const info = known.find(candidate => candidate.id === id);
         if (!info || id === 'cardRange') {
             throw new Error(`Can't run encounter "${id}". There are: ${known.filter(i => i.id !== 'cardRange').map(i => i.id).join(', ')}`);
         }
+        if (form !== undefined && form !== 'elite') {
+            throw new Error(`Can't run "${entry}": the only other form is "${id}:elite"`);
+        }
+        if (form === 'elite' && !info.hasElite) {
+            throw new Error(`${id} has no elite form`);
+        }
         return { id, elite: (elite || form === 'elite') && info.hasElite };
     });
+
+    // Running the same seeds twice would say no more, but look as if it did.
+    return chosen.filter((entry, index) => chosen.findIndex(({ id, elite: isElite }) => id === entry.id && isElite === entry.elite) === index);
 }
 
 /** Runs every config in worker processes, giving the results in the configs' order, whichever finished first. */
@@ -86,12 +95,17 @@ function runAll(configs: RunConfig[], workers: number): Promise<RunResult[]> {
             const failed = (problem: string) => {
                 const { encounterId, elite, seed } = configs[index];
                 return {
-                    encounterId, elite, seed, outcome: 'crash' as const, seconds: 0, hullTaken: 0, shieldTaken: 0, systemDamageTaken: 0, damageDealt: 0,
+                    encounterId, elite, seed, outcome: 'crash' as const, score: 0, seconds: 0, hullTaken: 0, shieldTaken: 0, systemDamageTaken: 0, damageDealt: 0,
                     cards: {}, prompts: [], problems: { [problem]: 1 }, trace: [],
                 };
             };
 
             const finish = (result: RunResult) => {
+                // It can finish just as it's given up on.
+                if (index === -1) {
+                    return;
+                }
+
                 clearTimeout(watchdog);
                 results[index] = result;
                 index = -1;
@@ -133,6 +147,21 @@ function runAll(configs: RunConfig[], workers: number): Promise<RunResult[]> {
     });
 }
 
+/** The commit this was built from, and whether there were changes since, to tell reports from before and after a change apart. */
+function getCodeVersion() {
+    try {
+        return execFileSync('git', ['describe', '--always', '--dirty=, with changes'], { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch {
+        return 'unknown';
+    }
+}
+
+/** The time now, as part of a file name. */
+function getTimestamp() {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '');
+}
+
 async function main() {
     const { values } = parseArgs({
         options: {
@@ -145,7 +174,7 @@ async function main() {
             'answers': { type: 'string', default: 'first' },
             'max-seconds': { type: 'string', default: '360' },
             'workers': { type: 'string', default: String(Math.min(maxWorkers, availableParallelism())) },
-            'out': { type: 'string', default: 'crew-bot-reports' },
+            'out': { type: 'string', default: join('crew-bot-reports', getTimestamp()) },
             'try-everything': { type: 'boolean', default: false },
             'trace': { type: 'boolean', default: false },
             'help': { type: 'boolean', default: false },
@@ -157,10 +186,17 @@ async function main() {
         return;
     }
 
-    const number = (name: 'runs' | 'seed' | 'skill' | 'max-seconds' | 'workers') => {
+    const number = (name: 'skill' | 'max-seconds', min: number, max: number) => {
         const value = Number(values[name]);
-        if (!Number.isFinite(value) || value < 0) {
-            throw new Error(`--${name} should be a number\n${usage}`);
+        if (!values[name].trim() || !(value >= min && value <= max)) {
+            throw new Error(`--${name} should be a number from ${min} to ${max}`);
+        }
+        return value;
+    };
+    const whole = (name: 'runs' | 'seed' | 'workers', min: number) => {
+        const value = Number(values[name]);
+        if (!values[name].trim() || !Number.isSafeInteger(value) || value < min) {
+            throw new Error(`--${name} should be a whole number, at least ${min}`);
         }
         return value;
     };
@@ -179,19 +215,23 @@ async function main() {
     }
 
     const decks = buildDecks(deckSpecs);
-    const skill = Math.min(1, number('skill'));
+    const skill = number('skill', 0, 1);
+    const runs = whole('runs', 1);
+    const firstSeed = whole('seed', 0);
+    const maxSeconds = number('max-seconds', 1, 36_000);
+    const workers = Math.min(maxWorkers, whole('workers', 1));
     const configs: RunConfig[] = parseEncounters(values.encounter, values.elite).flatMap(({ id, elite }) =>
-        Array.from({ length: number('runs') }, (_, run) => ({
-            encounterId: id, elite, seed: number('seed') + run, skill, decks, answers: values.answers as AnswerPolicy, maxSeconds: number('max-seconds'), tryEverything: values['try-everything'], trace: values.trace,
+        Array.from({ length: runs }, (_, run) => ({
+            encounterId: id, elite, seed: firstSeed + run, skill, decks, answers: values.answers as AnswerPolicy, maxSeconds, tryEverything: values['try-everything'], trace: values.trace,
         })));
 
     const started = Date.now();
-    const results = await runAll(configs, Math.max(1, Math.min(maxWorkers, number('workers'))));
+    const results = await runAll(configs, workers);
     const report = summarise(results);
 
     const heading = [
-        `Skill ${skill}, ${values.runs} run(s) each from seed ${values.seed}, answers: ${values.answers}${values['try-everything'] ? ', trying everything' : ''}.`,
-        ...crewRoleNames.map(role => `- ${role}: ${decks[role].join(', ')}`),
+        `Skill ${skill}, ${runs} run(s) each from seed ${firstSeed}, up to ${maxSeconds}s, answers: ${values.answers}${values['try-everything'] ? ', trying everything' : ''}. Code: ${getCodeVersion()}.`,
+        ...crewRoleNames.map(role => `- ${role} (${decks[role].length} cards): ${decks[role].join(', ')}`),
     ].join('\n');
 
     const out = resolve(process.env.INIT_CWD ?? process.cwd(), values.out);

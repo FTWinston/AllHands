@@ -95,7 +95,7 @@ export class MockUp {
         this.state.currentTime = now;
         this.state.initFactions([{ id: playerFactionId }, ...contacts.map(({ object }) => ({ id: `side ${object.id}` }))], playerFactionId);
 
-        this.ship = this.addShip(real, playerFactionId, role === 'engineer' ? getDecks(real) : { [role]: getCards(real.getSystem(role)) });
+        this.ship = this.addShip(real, playerFactionId, role === 'engineer' ? getDecks(real) : { [role]: getCards(real.getSystem(role), role) });
         for (const contact of contacts) {
             const side = `side ${contact.object.id}`;
             this.state.factionRegistry.setRelationship(playerFactionId, side, contact.relationship);
@@ -119,7 +119,7 @@ export class MockUp {
         }
 
         for (const system of role === 'engineer' ? real.engineerState.systems.map(tile => tile.systemState) : [real.getSystem(role)]) {
-            copySystem(system, this.ship.getSystem(system.system), getShownEffects(role, system));
+            copySystem(getKnownCards(system, role), system, this.ship.getSystem(system.system), getShownEffects(role, system));
         }
         this.copyStation(real, role, now);
         this.ship.updateKnownObjects(now);
@@ -242,9 +242,34 @@ export function tickDelayed(clock: ClockTimer, ms: number) {
     clock.delayed = clock.delayed.filter(delayed => delayed.active);
 }
 
-const getCards = (system: SystemState): CardType[] => [...system.hand, ...system.deck].map(card => card.type);
+interface KnownCard {
+    card: CardState;
+    isDamaged: boolean;
+    /** Whether it's in the draw pile of a station that can't see it. */
+    unseen: boolean;
+}
 
-const getDecks = (ship: Ship) => Object.fromEntries(ship.engineerState.systems.map(tile => [tile.system, getCards(tile.systemState)])) as Record<ShipSystem, UntargetedCardType[]>;
+/**
+ * A system's hand and then its draw pile, as the station knows them. Only the engineer's screen shows a draw pile.
+ * Anyone else knows what's in their own, and how many of those are damaged, but not which, nor what comes next.
+ */
+function getKnownCards(system: SystemState, role: CrewRoleName): KnownCard[] {
+    const hand = system.hand.map(card => ({ card, isDamaged: card.isDamaged, unseen: false }));
+    if (role === 'engineer') {
+        return [...hand, ...system.deck.map(card => ({ card, isDamaged: card.isDamaged, unseen: false }))];
+    }
+
+    const pile = [...system.deck].sort((a, b) => a.id - b.id);
+    seededRandom(1).shuffle(pile);
+    const damaged = pile.filter(card => card.isDamaged).length;
+    // Spread the damaged ones evenly through it.
+    const damagedBefore = (index: number) => Math.floor(index * damaged / pile.length);
+    return [...hand, ...pile.map((card, index) => ({ card, isDamaged: damagedBefore(index + 1) > damagedBefore(index), unseen: true }))];
+}
+
+const getCards = (system: SystemState, role: CrewRoleName): CardType[] => getKnownCards(system, role).map(({ card }) => card.type);
+
+const getDecks = (ship: Ship) => Object.fromEntries(ship.engineerState.systems.map(tile => [tile.system, getCards(tile.systemState, 'engineer')])) as Record<ShipSystem, UntargetedCardType[]>;
 
 /** The one effect on its own system that each station's screen shows. Only the engineer sees the rest. */
 const ownEffects: Partial<Record<CrewRoleName, SystemEffectType>> = { helm: 'momentum', science: 'insight' };
@@ -266,13 +291,13 @@ function addEffect(system: SystemState, type: SystemEffectType, level: number, p
 }
 
 /** Make a mock system, built with the same cards as a real one, match it: the same hand, and the same condition of every card, power and effects. */
-function copySystem(from: SystemState, to: SystemState, effects: ReturnType<typeof getShownEffects>) {
-    const cards = [...from.hand, ...from.deck];
+function copySystem(cards: readonly KnownCard[], from: SystemState, to: SystemState, effects: ReturnType<typeof getShownEffects>) {
     const copies = [...to.deck];
 
     copies.forEach((copy, index) => {
-        (copy as { id: number }).id = cards[index].id;
-        if (cards[index].hasTrait('critical') || cards[index].hasTrait('stabilised')) {
+        const { card, unseen } = cards[index];
+        (copy as { id: number }).id = card.id;
+        if (!unseen && (card.hasTrait('critical') || card.hasTrait('stabilised'))) {
             copy.addTrait('stabilised', ExtraTraitType.Normal);
         }
     });
@@ -289,7 +314,13 @@ function copySystem(from: SystemState, to: SystemState, effects: ReturnType<type
     }
     to.adjustPowerLevel(from.powerLevel - to.powerLevel);
 
-    copies.forEach((copy, index) => copyCard(cards[index], copy));
+    copies.forEach((copy, index) => {
+        copyCard(cards[index].card, copy);
+        if (cards[index].unseen) {
+            copy.extraTraits.delete('critical');
+            copy.extraTraits.delete('stabilised');
+        }
+    });
     to.hand.push(...to.deck.splice(0, from.hand.length));
 }
 

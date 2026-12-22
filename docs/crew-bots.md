@@ -15,22 +15,23 @@ npm run crew-bots -- --encounter feverShip --seed 4 --runs 1 --trace   # replay 
 npm run crew-bots -- --try-everything --runs 3                 # look for bugs, not balance
 ```
 
-Runs are spread over up to four worker processes, and take a second or two each. The report is printed, and written to `crew-bot-reports/` (which git ignores) as `report.md`, and as `report.json` with every run's results.
+Runs are spread over up to four worker processes, and take a second or two each. The report is printed, and written to a new folder in `crew-bot-reports/` (which git ignores) as `report.md`, and as `report.json` with every run's results. It says which commit it's from, and what the options were.
 
 - **Seeds**: a run with the same seed, skill, decks and code always goes the same way. A change to anything can send every later moment of a run another way, so compare success rates over many runs, not the same seed before and after.
 - **Skill** (0 to 1) sets how long a bot takes to act (half a second to two and a half), how often it misses its moment, and how badly it misjudges what's worth doing. These are the enemy AI's own measures of skill.
-- **Decks**: `starting`, `tag:<synergy tag>` (every card a shop could sell that provides or wants the tag, topped up with starting cards), or `cards:` with an exact list.
+- **Decks**: `starting`, `tag:<synergy tag>` (cards a shop could sell that provide or want the tag, up to the 12 a deck can hold, topped up with starting cards), or `cards:` with an exact list. **A bigger deck is also a sturdier station**, as its cards are its health, so compare decks of the same size. The report gives each one's size.
 - **Answers** says what the crew replies when it's asked something over comms: the first option, a random one, or nothing. The bots don't understand the question.
 
 ## Reading the report
 
-**Encounters**: `success` and `failure` are the encounter's own outcomes. `lost` is the ship destroyed, `timeout` is still undecided after `--max-seconds`. **Likely rate** is the range that the true success rate is probably in: after five runs it's too wide to say anything, and telling 50% from 65% takes about 200.
+**Encounters**: `success` and `failure` are the encounter's own outcomes. `lost` is the ship destroyed, `timeout` is still undecided after `--max-seconds`. **Likely rate** is the range that the true success rate is probably in: after five runs it's too wide to say anything, and telling 50% from 65% takes about 200. **Score** is how well they went on average, from 0 to 1, with anything but a success as 0. It's the game's own measure, which sets the reward. Some encounters count a poor result as a success and grade it: *Last Shuttle Out* succeeds with one shuttle of six. Look at this as well as the successes. Runs that crashed are left out of the rate and every average. **Damage hostiles took** is from anyone, not just the crew.
 
 **Cards**, for each card in all runs together:
 
-- Drawn, then what became of it: played, spent (as weapon charge or repair capacity), discarded from a full hand, taken by the game, or still held at the end. A card that comes straight back to the hand can be played more often than it's drawn.
+- Drawn, then what became of it: played, spent (as weapon charge or repair capacity), discarded from a full hand, taken by the game, or still held at the end. A card that comes back to the hand can be played more often than it's drawn.
+- Shots: a weapon's own. A card that fires several weapons at once doesn't add to them.
 - Never playable: copies that weren't once playable for as long as they were held.
-- Mostly held because: the commonest reason a card wasn't being played. `damaged`, `unaffordable` (not enough power) and `noTarget` are what they say. `refused` means the game wouldn't accept it on anything, so what it needs wasn't there. **`pointless` is the bot's opinion**: the game would have allowed it, but the bot saw no good in it.
+- Mostly held because: the commonest reason a card wasn't being played. `damaged`, `unaffordable` (not enough power) and `noTarget` are what they say. `refused` means that when the bot tried it out in its mock-up (see below), the game turned it down on everything, so what it needs wasn't there. That's not the same as the **Refused** column, which counts plays and shots the real game turned down. **`pointless` is the bot's opinion**: the game would have allowed it, but the bot saw no good in it.
 - Judged by: how the bots decide to play it, which says how far to trust its row (see below).
 
 **Cards the bots can't use sensibly** lists the ones whose numbers say more about the bots than about the card. **Problems** are errors the engine logged, exceptions, workers that hung or died, and stretches of 90 seconds where nothing happened. Each comes with a run that shows it. **Drawn and never once playable** is worth looking at too, as it can be a card that never works.
@@ -50,7 +51,7 @@ No card is mentioned by name anywhere in the bots. A card is judged by whichever
 
 **Rehearsing**: the bot builds a small mock-up of the game holding only what its station can see, and plays the card in it, by the game's own rules. It compares how things stand over the next 14 seconds with how they'd stand without the card: power that's wanted, cards that can be played, damage, shields, good and bad effects, shots landed, and for helm where the ship is. `worth.ts` has what each of those counts for, and none of it is about particular cards. So a card that's renamed, changed or added is judged by what it does now, with nothing to update.
 
-**What each bot knows**: the mock-up has copies of what's on that station's screen, and an ordinary ship's stand-ins for everything else (another station's hand, an unscanned enemy's power). A test checks that changing something a station can't see changes nothing in its mock-up. What stations have to tell each other goes through `CrewTalk`, a second and a half late: tactical says what's loaded, and anyone can ask the engineer for power. Everyone knows the objective, and takes the ship it names as the one to protect, disable or reach.
+**What each bot knows**: the mock-up has copies of what's on that station's screen, and an ordinary ship's stand-ins for everything else (another station's hand, an unscanned enemy's power). Everyone but the engineer knows which cards are in their draw pile, and how many of those are damaged, but not which, or what comes next. A test checks that changing something a station can't see changes nothing in its mock-up. What stations have to tell each other goes through `CrewTalk`, a second and a half late: tactical says what's loaded, and anyone can ask the engineer for power. Everyone knows the objective, and takes the ship it names as the one to protect, disable or reach.
 
 **What's reused from the enemy AI**: card evaluators, firing solutions, charging, unloading and repairing. Not reused: its commander, which sees every station at once.
 
@@ -78,26 +79,27 @@ Things the bots never do: Warp Away (a run is played to its end), choose which w
 
 ### A sample
 
-Starting decks, December 2026, with cards still being reworked. Successes out of runs, at each skill:
+Starting decks, December 2026, with cards still being reworked. Successes out of runs, at each skill, with the mean score in brackets where it isn't simply the share that succeeded:
 
 | Encounter | 0.3 | 0.7 | 1 | 0.7, elite |
 |---|---|---|---|---|
-| skirmish | 3/6 | 12/12 | 6/6 | 2/8 |
+| skirmish | 4/6 | 12/12 | 6/6 | 2/8 |
 | ambush | 2/6 | 11/12 | 6/6 | 3/8 |
 | survive | 3/6 | 12/12 | 6/6 | 6/8 |
-| tollCollectors | 2/6 | 10/12 | 6/6 | 7/8 |
-| assault | 2/6 | 10/12 | 6/6 | 3/8 |
+| tollCollectors | 1/6 | 10/12 | 6/6 | 6/8 |
+| assault | 2/6 | 9/12 | 6/6 | 3/8 |
 | escort | 1/6 | 7/12 | 5/6 | 0/8 |
-| slowBoat | 0/6 | 4/12 | 6/6 | 8/8 (1) |
-| standingOrders (2) | 1/6 | 4/12 | 1/6 | 2/8 |
+| slowBoat | 0/6 | 5/12 | 6/6 | 8/8 (0.50) (1) |
+| standingOrders (2) | 1/6 | 3/12 | 0/6 | 2/8 |
 | feverShip (2) | 3/6 | 3/12 | 2/6 | 0/8 |
 | deadWeight | 5/6 | 12/12 | 6/6 | 7/8 |
-| lastShuttleOut | 6/6 | 12/12 | 6/6 | 8/8 (1) |
-| quietRunning | 6/6 | 12/12 | 5/6 | 8/8 |
+| lastShuttleOut (3) | 6/6 (0.17) | 12/12 (0.22) | 6/6 (0.19) | 8/8 (0.23) |
+| quietRunning (3) | 6/6 (0.50) | 12/12 (0.50) | 5/6 (0.42) | 8/8 (0.50) |
 | quarantineGate (2) | 0/6 | 0/12 | 0/6 | has none |
 
 1. The bots took the first answer offered, which in *Slow Boat* buys the attackers off.
 2. Asks the crew to work something out, so this says nothing about its tuning (see above).
+3. Successes, but poor ones. In *Last Shuttle Out* the bots save one or two shuttles of six, and in *Quiet Running* they're always seen.
 
 The fights that are only fights get easier with skill and harder in their elite forms, as they should. That's the most that this shows.
 

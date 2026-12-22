@@ -10,7 +10,7 @@ const tally = (overrides: Partial<CardTally>): CardTally => ({
 });
 
 const result = (overrides: Partial<RunResult>): RunResult => ({
-    encounterId: 'skirmish', elite: false, seed: 1, outcome: 'success', seconds: 60, hullTaken: 0, shieldTaken: 0, systemDamageTaken: 0, damageDealt: 0,
+    encounterId: 'skirmish', elite: false, seed: 1, outcome: 'success', score: 1, seconds: 60, hullTaken: 0, shieldTaken: 0, systemDamageTaken: 0, damageDealt: 0,
     cards: {}, prompts: [], problems: {}, trace: [], ...overrides,
 });
 
@@ -22,6 +22,17 @@ describe('the crew bots\' report', () => {
             { encounter: 'skirmish', runs: 2, seconds: 80, outcomes: { success: 1, lost: 1 } },
             { encounter: 'skirmish:elite', runs: 1 },
         ]);
+    });
+
+    it('leaves runs that crashed out of the averages, and the success rate', () => {
+        const crash = result({ outcome: 'crash', score: 0, seconds: 0 });
+        const report = summarise([result({ score: 0.5 }), result({ outcome: 'lost', score: 0 }), crash]);
+
+        expect(report.encounters).toMatchObject([{ runs: 3, seconds: 60, score: 0.25, outcomes: { success: 1, lost: 1, crash: 1 } }]);
+        const [low, high] = getSuccessRange(1, 2);
+        expect(formatReport(report, '')).toContain(`${Math.round(low * 100)}–${Math.round(high * 100)}%`);
+
+        expect(formatReport(summarise([crash]), '')).not.toContain('NaN');
     });
 
     it('adds up what became of each card, without changing the results', () => {

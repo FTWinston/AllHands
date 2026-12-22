@@ -1,6 +1,7 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { defaultMaxDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { playerShipSetup } from 'src/campaign/playerShipSetup';
 import { getCardSynergy, type SynergyTag } from 'src/cards/cardSynergies';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -15,7 +16,7 @@ export function startingDeck(role: CrewRoleName): CardType[] {
 /**
  * A deck for a station, from a description of it:
  * - `starting`: what the ship starts with.
- * - `tag:<synergy tag>`: every card a shop could sell that provides or wants the tag, made up to the starting deck's size with starting cards.
+ * - `tag:<synergy tag>`: the cards a shop could sell that provide or want the tag, as many as a deck can hold, made up to the starting deck's size with starting cards.
  * - `cards:<type>,<type>,...`: exactly those.
  */
 export function buildDeck(role: CrewRoleName, spec: string): CardType[] {
@@ -49,7 +50,7 @@ export function buildDeck(role: CrewRoleName, spec: string): CardType[] {
             rest.splice(rest.indexOf(weapon), 1);
         }
 
-        const deck = [...weapons, ...tagged];
+        const deck = [...weapons, ...tagged].slice(0, defaultMaxDeckSize);
         const size = Math.max(starting.length, deck.length);
         return [...deck, ...rest.filter(type => !deck.includes(type))].slice(0, size);
     }

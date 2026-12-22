@@ -74,7 +74,7 @@ export class CardTracker {
         for (const [cardId, card] of this.held) {
             const stillHeld = this.ship.getCrewSystem(card.role).hand.some(candidate => candidate.id === cardId);
             if (stillHeld) {
-                // A primary card comes straight back to hand once played.
+                // A primary card can come straight back to hand once played.
                 card.action = null;
                 continue;
             }
@@ -87,6 +87,15 @@ export class CardTracker {
                 tally.neverPlayable++;
             }
             this.held.delete(cardId);
+        }
+
+        // A primary card comes back without being drawn, once whatever it did is over (it was in a weapon slot, say). It's been playable already.
+        for (const role of crewRoleNames) {
+            for (const { id, type } of this.ship.getCrewSystem(role).hand) {
+                if (!this.held.has(id)) {
+                    this.held.set(id, { role, type, seen: false, everPlayable: true, action: null });
+                }
+            }
         }
     }
 

@@ -203,7 +203,9 @@ function getTargets(type: CardType, ctx: BotContext): Target[] {
                     : deck.slice(1).filter(candidate => !candidate.isDamaged);
                 return choices.slice(0, 1).map(({ id }) => ({ targetId: `${tile.system}:${id}` }));
             });
-        default:
+        case 'scan':
+        case 'choice':
+            // Scans are aimed (see `getScans`), and it's a choice's options that are played.
             return [];
     }
 }

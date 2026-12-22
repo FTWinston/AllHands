@@ -87,6 +87,7 @@ function run(config: RunConfig, problems: Record<string, number>, report: (probl
         elite: config.elite,
         seed: config.seed,
         outcome: 'timeout',
+        score: 0,
         seconds: 0,
         hullTaken: 0,
         shieldTaken: 0,
@@ -104,6 +105,9 @@ function run(config: RunConfig, problems: Record<string, number>, report: (probl
             throw new Error(`No such encounter: ${config.encounterId}`);
         }
         result.outcome = play(bot, config, result, report);
+        if (result.outcome === 'success') {
+            result.score = campaign.activeEncounter?.score ?? 1;
+        }
     } catch (error) {
         result.outcome = 'crash';
         report(`exception: ${error instanceof Error ? error.stack?.split('\n').slice(0, 4).join(' | ') : String(error)}`);

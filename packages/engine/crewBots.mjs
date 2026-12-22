@@ -1,5 +1,6 @@
 // Builds and runs the crew bots (src/crewBots): `npm run crew-bots -- --help`. See docs/crew-bots.md.
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -24,7 +25,10 @@ await build({
     logLevel: 'warning',
 });
 
-const { status } = spawnSync(process.execPath, ['--enable-source-maps', outfile, ...process.argv.slice(2)], { stdio: 'inherit' });
+// Ctrl+C stops the bots themselves, but this has to stay to clear up after them.
+process.on('SIGINT', () => {});
+const bots = spawn(process.execPath, ['--enable-source-maps', outfile, ...process.argv.slice(2)], { stdio: 'inherit' });
+const [status] = await once(bots, 'exit');
 rmSync(outfile, { force: true });
 rmSync(`${outfile}.map`, { force: true });
 process.exitCode = status ?? 1;

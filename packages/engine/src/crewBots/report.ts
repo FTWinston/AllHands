@@ -10,12 +10,13 @@ export interface EncounterSummary {
     encounter: string;
     runs: number;
     outcomes: Partial<Record<RunResult['outcome'], number>>;
-    /** Means over the runs. */
-    seconds: number;
-    hullTaken: number;
-    shieldTaken: number;
-    systemDamageTaken: number;
-    damageDealt: number;
+    /** Means over the runs that didn't crash, as those stopped short. Null if they all did. */
+    score: number | null;
+    seconds: number | null;
+    hullTaken: number | null;
+    shieldTaken: number | null;
+    systemDamageTaken: number | null;
+    damageDealt: number | null;
 }
 
 export interface CardSummary extends CardTally {
@@ -37,7 +38,10 @@ export interface Report {
 
 const encounterName = (result: RunResult) => (result.elite ? `${result.encounterId}:elite` : result.encounterId);
 
-const mean = (values: number[]) => values.reduce((total, value) => total + value, 0) / values.length;
+const mean = (values: number[]) => (values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null);
+
+/** Warping away comes after the encounter, so its card, dealt as a run ends, says nothing. */
+const ignoredCards: readonly CardType[] = ['warpAway'];
 
 export function summarise(results: readonly RunResult[]): Report {
     const encounters = [...new Set(results.map(encounterName))].map((encounter): EncounterSummary => {
@@ -47,15 +51,17 @@ export function summarise(results: readonly RunResult[]): Report {
             outcomes[outcome] = (outcomes[outcome] ?? 0) + 1;
         }
 
+        const finished = runs.filter(run => run.outcome !== 'crash');
         return {
             encounter,
             runs: runs.length,
             outcomes,
-            seconds: mean(runs.map(run => run.seconds)),
-            hullTaken: mean(runs.map(run => run.hullTaken)),
-            shieldTaken: mean(runs.map(run => run.shieldTaken)),
-            systemDamageTaken: mean(runs.map(run => run.systemDamageTaken)),
-            damageDealt: mean(runs.map(run => run.damageDealt)),
+            score: mean(finished.map(run => run.score)),
+            seconds: mean(finished.map(run => run.seconds)),
+            hullTaken: mean(finished.map(run => run.hullTaken)),
+            shieldTaken: mean(finished.map(run => run.shieldTaken)),
+            systemDamageTaken: mean(finished.map(run => run.systemDamageTaken)),
+            damageDealt: mean(finished.map(run => run.damageDealt)),
         };
     });
 
@@ -65,6 +71,10 @@ export function summarise(results: readonly RunResult[]): Report {
 
     for (const result of results) {
         for (const [type, tally] of Object.entries(result.cards) as [CardType, CardTally][]) {
+            if (ignoredCards.includes(type)) {
+                continue;
+            }
+
             const total = cards.get(type);
             if (!total) {
                 cards.set(type, { ...tally, blockedSeconds: { ...tally.blockedSeconds }, card: type, understanding: getUnderstanding(type) });
@@ -127,11 +137,18 @@ export function getSuccessRange(successes: number, runs: number): [low: number, 
 }
 
 function formatSuccessRange({ outcomes, runs }: EncounterSummary) {
-    const [low, high] = getSuccessRange(outcomes.success ?? 0, runs);
+    const finished = runs - (outcomes.crash ?? 0);
+    if (finished === 0) {
+        return '–';
+    }
+
+    const [low, high] = getSuccessRange(outcomes.success ?? 0, finished);
     return `${round(low * 100)}–${round(high * 100)}%`;
 }
 
 const round = (value: number) => Math.round(value);
+
+const format = (value: number | null, digits = 0) => value?.toFixed(digits) ?? '–';
 
 function mostBlocked({ blockedSeconds }: CardTally) {
     const total = Object.values(blockedSeconds).reduce((sum, seconds) => sum + seconds, 0);
@@ -150,13 +167,13 @@ export function formatReport(report: Report, heading: string): string {
         heading,
         '## Encounters',
         table(
-            ['Encounter', 'Runs', 'Success', 'Likely rate', 'Failure', 'Lost', 'Timeout', 'Crash', 'Seconds', 'Hull taken', 'Shields taken', 'System cards damaged', 'Damage dealt'],
+            ['Encounter', 'Runs', 'Success', 'Likely rate', 'Score', 'Failure', 'Lost', 'Timeout', 'Crash', 'Seconds', 'Hull taken', 'Shields taken', 'System cards damaged', 'Damage hostiles took'],
             report.encounters.map(e => [
-                e.encounter, e.runs, e.outcomes.success ?? 0, formatSuccessRange(e), e.outcomes.failure ?? 0, e.outcomes.lost ?? 0, e.outcomes.timeout ?? 0, e.outcomes.crash ?? 0,
-                round(e.seconds), round(e.hullTaken), round(e.shieldTaken), e.systemDamageTaken.toFixed(1), round(e.damageDealt),
+                e.encounter, e.runs, e.outcomes.success ?? 0, formatSuccessRange(e), format(e.score, 2), e.outcomes.failure ?? 0, e.outcomes.lost ?? 0, e.outcomes.timeout ?? 0, e.outcomes.crash ?? 0,
+                format(e.seconds), format(e.hullTaken), format(e.shieldTaken), format(e.systemDamageTaken, 1), format(e.damageDealt),
             ])
         ),
-        '"Likely rate" is the range that the true success rate is 95% likely to be in, going by this many runs.',
+        '"Likely rate" is the range that the true success rate is 95% likely to be in, going by this many runs. "Score" is the mean of how well they went, counting anything but a success as 0: some encounters call it a success to save one shuttle of six, and grade it. Runs that crashed count towards neither, nor the averages.',
         '## Cards',
         '"Never playable" counts copies that were never once playable while in hand. "Judged by" says how the bots decide to play it, so how far to trust its row: judged, aimed, rehearsed or never (see docs/crew-bots.md).',
         table(

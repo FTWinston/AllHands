@@ -38,6 +38,26 @@ describe('an encounter played by crew bots', { timeout: 60_000 }, () => {
         }
     });
 
+    it('counts every play, including of cards that come back to the hand after being played', () => {
+        const { cards, trace } = simulate(config({ maxSeconds: 60 }));
+        const played = trace.filter((line) => {
+            const [, message] = /\] playCard (\{.*\})$/.exec(line) ?? [];
+            const targetId = message && (JSON.parse(message) as { targetId: string }).targetId;
+            return targetId !== undefined && !targetId.startsWith('charge:') && targetId !== 'repair' && targetId !== 'discard';
+        });
+
+        const tallies = Object.values(cards);
+        expect(tallies.some(({ played: times, drawn }) => times > drawn)).toBe(true);
+        expect(tallies.reduce((total, tally) => total + tally.played, 0)).toBe(played.length);
+    });
+
+    it('says how well it went, where the encounter grades that', () => {
+        const { outcome, score } = simulate(config({ encounterId: 'lastShuttleOut', seed: 1, maxSeconds: 360 }));
+
+        // However it goes, it's no more than it looks.
+        expect(outcome === 'success' ? score > 0 && score <= 1 : score === 0).toBe(true);
+    });
+
     it('is given up on when it takes too long', () => {
         expect(simulate(config({ maxSeconds: 5 }))).toMatchObject({ outcome: 'timeout', seconds: 5 });
     });

@@ -1,4 +1,5 @@
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
+import { defaultMaxDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { playerShipSetup } from 'src/campaign/playerShipSetup';
 import { getCardSynergy } from 'src/cards/cardSynergies';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -25,6 +26,12 @@ describe('the decks bots play', () => {
         expect(deck.every(type => getCardDefinition(type).system === 'tactical')).toBe(true);
         // Whatever the style, there has to be something to shoot with.
         expect(deck.some(type => getCardDefinition(type).targetType === 'weapon-slot')).toBe(true);
+    });
+
+    it('are no bigger than the game allows, as a bigger one would make for a sturdier station too', () => {
+        for (const [role, tag] of [['helm', 'momentum'], ['tactical', 'weaponCharge']] as const) {
+            expect(buildDeck(role, `tag:${tag}`).length).toBeLessThanOrEqual(defaultMaxDeckSize);
+        }
     });
 
     it('can be given card by card', () => {
