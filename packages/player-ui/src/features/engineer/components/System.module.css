@@ -1,7 +1,7 @@
 /*
     Each tile is laid out to suit its own shape, as tiles are size containers (see SystemList.module.css).
     The font scales with the tile, so its shape decides what fits, more than its size does.
-    By default, the name is above health (and for the hull, shields above that), with effects below. Power is a badge sticking out of its top right corner.
+    The name is above health (and for the hull, shields above that), with effects below. Power is a badge sticking out of its top right corner.
 */
 .system {
     position: relative;
@@ -49,7 +49,7 @@
     justify-content: center;
     /* Centred in the width left of its power badge, on the tile's cut-off corner. */
     padding-right: 1.4em;
-    font-size: 1.75em;
+    font-size: 1.65em;
     font-weight: bold;
     line-height: 1.25;
     white-space: nowrap;
@@ -123,9 +123,9 @@
 }
 
 .max {
-    width: 1em;
+    min-width: 1em;
     display: inline-block;
-    font-size: 0.7em;
+    font-size: max(0.7em, 0.6875rem);
     font-weight: normal;
     color: var(--grey-light);
 }
@@ -191,6 +191,14 @@
 
     & button {
         pointer-events: auto;
+        position: relative;
+    }
+
+    /* As easy to tap as anything else, however small the tile makes them. */
+    & button::after {
+        content: '';
+        position: absolute;
+        inset: min(0em, (100% - 2.75rem) / 2) min(0em, (100% - 2.5rem) / 2);
     }
 }
 
@@ -219,26 +227,5 @@
 @container (aspect-ratio < 1/1) {
     .system {
         row-gap: 0.6em;
-    }
-}
-
-/* Wide tiles have the name and health on the left, leaving the right for effects. */
-@container (aspect-ratio > 8/5) and (min-width: 400px) {
-    .system {
-        font-size: min(4cqw, 12cqh, 1.75rem);
-        padding: 0.5em 1em 0.5em 0.75em;
-        column-gap: 1.25em;
-        align-content: center;
-        /* Wide enough for every system's name, so the columns line up from tile to tile. */
-        grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
-        grid-template-rows: auto auto;
-        grid-template-areas:
-            "name effects"
-            "rows effects";
-    }
-
-    .name {
-        justify-content: start;
-        padding-right: 0;
     }
 }

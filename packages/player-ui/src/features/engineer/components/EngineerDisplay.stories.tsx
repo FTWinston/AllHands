@@ -450,8 +450,19 @@ export const PhoneWidth: Story = {
     play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 390, 844),
 };
 
-/** Wide tiles put the effects beside the name and health, rather than below them. */
-export const WideWidth: Story = {
+/** The shortest phone. */
+export const ShortPhone: Story = {
+    ...UI,
+    play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 320, 568),
+};
+
+export const Tablet: Story = {
+    ...UI,
+    play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 768, 1024),
+};
+
+/** A window that's wider than it's tall has an upright screen in the middle of it. */
+export const WideWindow: Story = {
     ...UI,
     play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 1200, 900),
 };
