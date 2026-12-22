@@ -4,3 +4,4 @@ packages/game-app/release
 *.tsbuildinfo
 *storybook.log
 profiling/dist
+crew-bot-reports
