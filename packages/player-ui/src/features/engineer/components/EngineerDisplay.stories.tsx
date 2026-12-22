@@ -485,6 +485,8 @@ export const Expedite: Story = {
             await fireEvent.pointerMove(canvasElement.ownerDocument, { ...pointer, ...middleOf(helmTile) });
             await nextFrame();
             await fireEvent.pointerUp(canvasElement.ownerDocument, { ...pointer, ...middleOf(helmTile) });
+            // dnd-kit ignores clicks for the first 50ms after a drop.
+            await nextFrame();
         };
 
         await dropOnHelm();
