@@ -1,6 +1,8 @@
 .root {
     display: flex;
     flex-direction: column;
+    /* As big as one of science's targets in an encounter, about. */
+    height: calc(0.45 * var(--frame-height));
 }
 
 .title {

@@ -1,9 +1,13 @@
 .deflectorDisplay {
     display: flex;
     flex-direction: column;
-    gap: 0.625em;
+    gap: 0.5em;
     padding: 0.75em;
-    margin: 0 0.75em;
+    margin: 0 0.75em 0.875rem;
+    flex-shrink: 0;
+    /* Three slots with gaps between them, which the wires and card match the height of. Shorter screens have shorter slots. */
+    --slotHeight: clamp(2.375em, 4.75em * var(--frame-shortness, 1) - 0.8em, 3.875em);
+    --slotsHeight: calc(3 * var(--slotHeight) + 1em);
     background-color: var(--panel);
     border: 0.094em solid color-mix(in oklch, var(--primary-light) 45%, transparent);
     border-radius: 0 1.375em 0 1.375em;
@@ -16,6 +20,13 @@
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--label);
+}
+
+/* Its slots make plain what it is, where there's no height to spare. */
+@media (max-height: 620px) {
+    .title {
+        display: none;
+    }
 }
 
 .body {
@@ -31,11 +42,10 @@
     gap: 0.5em;
 }
 
-/* Matches the slots' height: three 3.875em slots with 0.5em gaps. */
 .wires {
     flex-shrink: 0;
     width: 1.625em;
-    height: 12.625em;
+    height: var(--slotsHeight);
     fill: none;
     stroke-width: 2.5;
     stroke-linecap: round;
@@ -56,7 +66,8 @@
     display: grid;
     align-items: center;
     justify-items: center;
-    font-size: 0.8em;
+    /* A card is 16em tall. */
+    font-size: calc(var(--slotsHeight) / 15.8);
 }
 
 .card {
