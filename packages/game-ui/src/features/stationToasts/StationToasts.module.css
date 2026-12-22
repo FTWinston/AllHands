@@ -1,0 +1,55 @@
+/*
+ * Halfway down the right of the viewscreen, sized with it, and big enough to read from across a room.
+ * That's clear of the objective above, what's said over comms below, and the menu on the left.
+ */
+.toasts {
+    position: fixed;
+    top: 50%;
+    right: 0.75em;
+    z-index: 10;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75em;
+    pointer-events: none;
+    font-size: min(1vw, 1.78vh);
+}
+
+.toast {
+    padding: 0.7em 1.25em 0.8em;
+    border: 0.094em solid color-mix(in oklch, var(--primary-light) 55%, transparent);
+    border-right-width: 0.5em;
+    border-radius: 0 0 0 1em;
+    background-color: color-mix(in oklch, var(--space) 88%, transparent);
+    text-align: right;
+    animation: arrive 0.25s ease-out both;
+}
+
+.title {
+    font-family: var(--readout-font-family);
+    font-size: 1.5em;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--primary-light);
+}
+
+.text {
+    margin-top: 0.2em;
+    font-size: 1.375em;
+    line-height: 1.25;
+    color: var(--text);
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateX(1em);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        animation: none;
+    }
+}
