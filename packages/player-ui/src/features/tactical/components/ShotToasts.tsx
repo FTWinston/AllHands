@@ -21,7 +21,7 @@ const palettes = {
 };
 
 /**
- * Brief notices of whether each shot hit or missed, stacked with the newest at the bottom. Meant to sit just below the target list, and shown over the middle of its card.
+ * Brief notices of whether each shot hit or missed, stacked with the newest at the bottom. Shown over the middle of whatever positioned element it's in: the target list's, so over its card.
  * The container is always present, so that screen readers announce each toast as it's added.
  */
 export const ShotToasts = (props: Props) => (

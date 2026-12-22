@@ -1,4 +1,5 @@
 .viewport {
+    height: 100%;
     overscroll-behavior: contain;
 }
 

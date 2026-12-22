@@ -10,8 +10,8 @@
 }
 
 .prompt {
-    width: min(32em, 90vw);
-    max-height: 80dvh;
+    width: min(32em, 0.9 * var(--frame-width));
+    max-height: calc(0.8 * var(--frame-height));
     overflow-y: auto;
     display: flex;
     flex-direction: column;

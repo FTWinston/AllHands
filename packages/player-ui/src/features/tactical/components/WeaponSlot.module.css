@@ -125,7 +125,9 @@
 }
 
 .chargeTarget {
-    flex: 0 0 1.625em;
+    /* A width rather than a flex basis, as only Chrome counts that towards the width of the slot. */
+    flex: none;
+    width: 1.625em;
     display: flex;
     flex-direction: column;
     corner-shape: bevel;
@@ -184,7 +186,7 @@
     gap: 0.375em;
     /* The title's capitals sit lower in their line than the hint's text does, so trim the top to look even. */
     /* The left padding keeps the text clear of the slot's bevelled bottom left corner. */
-    padding: 0.375em 0.625em 0.5em 0.9375em;
+    padding: 0.375em 0.625em 0.5em 0.75em;
     border-top: 0.094em solid var(--line);
     /* Round its tint into the slot's corners, without clipping the slot, which would cut off its card when zoomed. */
     border-end-start-radius: calc(1.125em - 0.094em);
@@ -233,7 +235,7 @@ As wide as the charge meter, and lined up beneath it: the body's padding is 0.12
 }
 
 .statusTitle {
-    font-size: 0.75em;
+    font-size: max(0.75em, 0.6875rem);
     line-height: 1.2;
     letter-spacing: 0.14em;
     font-family: var(--readout-font-family);
@@ -242,8 +244,9 @@ As wide as the charge meter, and lined up beneath it: the body's padding is 0.12
 }
 
 .statusHint {
-    font-size: 0.6875em;
+    font-size: max(0.6875em, 0.6875rem);
     line-height: 1.2;
+    letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

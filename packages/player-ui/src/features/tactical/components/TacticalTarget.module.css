@@ -1,8 +1,13 @@
 .target {
-    --targetSize: calc(100vw - var(--scroll-padding, 1em) * 2);
+    --targetSize: calc(var(--frame-width) - var(--scroll-padding, 1rem) * 2);
     --targetSidePadding: 1em;
+    /* Sub-targets, with which side of the ship each is on beneath it. */
+    --subTargetRow: 4.75em;
+    /* A little smaller in a list that's short, so there's room for all its readouts. */
+    font-size: clamp(0.8rem, 100cqh / 16, 1rem);
     width: var(--targetSize);
-    height: min(var(--targetSize), calc(40dvh - 4em));
+    /* The list's height, up to a little taller than it is wide. */
+    height: min(100cqh, 1.2 * var(--targetSize));
     background-color: var(--panel);
     border: 0.094em solid color-mix(in oklch, var(--primary-light) 45%, transparent);
     border-radius: 0 1.375em 0 1.375em;
@@ -12,7 +17,7 @@
     position: relative;
     display: grid;
     grid-template-columns: 1fr auto;
-    grid-template-rows: auto 1fr 4em;
+    grid-template-rows: auto minmax(0, 1fr) var(--subTargetRow);
 
     grid-template-areas:
         "name count"
@@ -28,7 +33,7 @@
 }
 
 .label {
-    font-size: 0.6875em;
+    font-size: max(0.6875em, 0.6875rem);
     letter-spacing: 0.14em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
@@ -44,7 +49,7 @@
 .count {
     grid-area: count;
     justify-self: end;
-    font-size: 0.8125em;
+    font-size: max(0.8125em, 0.6875rem);
     font-weight: 600;
     letter-spacing: 0.14em;
     color: var(--label);
@@ -67,7 +72,7 @@
 }
 
 .hasVulnerabilities .shipArea {
-    margin-bottom: 4.25em;
+    margin-bottom: calc(var(--subTargetRow) + 0.25em);
 }
 
 /* The scanned hull's readouts, in the card's bottom corners, below the target's name and count. Like the ship, they make way for sub-targets. */
@@ -89,7 +94,7 @@
 
 .hasVulnerabilities .shieldReadout,
 .hasVulnerabilities .hullReadout {
-    margin-bottom: 4.25em;
+    margin-bottom: calc(var(--subTargetRow) + 0.25em);
 }
 
 /*
@@ -132,7 +137,7 @@
 .dropTargetOverlay {
     position: absolute;
     inset: 0;
-    bottom: calc(4em + 0.5em);
+    bottom: calc(var(--subTargetRow) + 0.5em);
     border-radius: inherit;
     /* Outline is shown on the outer .target via :has() below */
     outline: none !important;
@@ -148,4 +153,40 @@
 
 .target:has(.couldDrop) {
     outline: solid var(--primary-mid) 0.25em;
+}
+
+/* If it's wide for its height, the hull's readouts are either side of the sub-targets rather than above them, leaving the ship more height. */
+@container (height < 15rem) or (aspect-ratio > 3/2) {
+    .hasVulnerabilities .shieldReadout,
+    .hasVulnerabilities .hullReadout {
+        margin-bottom: 0;
+    }
+}
+
+/* A short list (on a short phone) is tightened up, so that everything fits without overlapping. */
+@container (height < 15rem) {
+    .target {
+        padding-top: 0.625em;
+        --subTargetRow: 4.5em;
+        --max-spacing: 4em;
+    }
+
+    .name > .label {
+        display: none;
+    }
+
+    .nameText {
+        font-size: 1.125em;
+    }
+
+    .shipArea,
+    .hasVulnerabilities .shipArea {
+        margin-top: 0;
+        padding: 0.375em;
+    }
+
+    .lockReadout {
+        margin-top: 0.125em;
+        gap: 0;
+    }
 }
