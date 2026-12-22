@@ -79,7 +79,7 @@ function instrument() {
     document.exitFullscreen = () => Promise.resolve();
 }
 
-const server = fork(path.join(here, 'server.cjs'), [String(port), encounter, options.build ?? 'current'], { execArgv: ['--expose-gc'], silent: true });
+const server = fork(path.join(here, 'server.cjs'), [String(port), options.build ?? 'current'], { execArgv: ['--expose-gc'], silent: true });
 const serverLog = [];
 server.stdout.on('data', data => serverLog.push(String(data)));
 server.stderr.on('data', data => serverLog.push(String(data)));
@@ -192,12 +192,13 @@ try {
     // The viewscreen hosts the game, so has to be there first.
     const viewscreen = await openClient(browser, 'viewscreen', `http://127.0.0.1:${port + 1}/`, { viewport: { width: 1920, height: 1080 } }, (serverPort) => {
         window.electronAPI = {
-            getClientConfig: async () => ({ autoHost: true }),
+            getClientConfig: async () => ({}),
             startServer: async () => ({ ip: '127.0.0.1', port: serverPort }),
             stopServer: async () => {},
             quit: () => {},
         };
     });
+    await viewscreen.page.getByText('Start single-crew game').click();
     for (let tries = 0; !serverLog.join('').includes('ship joined'); tries++) {
         if (tries > 100) {
             throw new Error('The viewscreen never joined');
@@ -219,13 +220,18 @@ try {
         await page.mouse.up();
     }
 
+    // The game starts by itself once every role is claimed, after a countdown.
+    for (let tries = 0; !await ask('load', encounter); tries++) {
+        if (tries > 150) {
+            throw new Error(`Couldn't start encounter ${encounter}`);
+        }
+        await wait(100);
+    }
+
     // Wait for the station screens, whose code is loaded once the game starts, then for the fight to get going.
     await Promise.all(phones.map(({ page }) => page.locator('[aria-roledescription="draggable"]').first().waitFor({ timeout: 20_000 })));
     await wait(4000);
     result.state = await ask('sustain');
-    if (result.state.phase !== 'encounter') {
-        throw new Error(`Couldn't start encounter ${encounter}`);
-    }
 
     let playing = true;
     const play = async (client) => {

@@ -1,6 +1,6 @@
 # Performance
 
-Measured in December 2026, with a whole crew playing *Quarantine Gate*: a viewscreen at 1920x1080, and four phones slowed to a quarter of this computer's speed, to stand in for modest real ones. They play random cards throughout.
+Measured in December 2026, with a whole crew playing *Quarantine Gate*: a viewscreen at 1920x1080, and four phones slowed to a quarter of this computer's speed, to stand in for modest real ones. They play random cards throughout. This was on the branch that was reworking the cards, so the figures differ a little on others.
 
 ## Measuring it
 

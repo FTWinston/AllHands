@@ -1,10 +1,10 @@
 // Runs the profiling build of the engine without Electron, timing each tick and patch. Started by profile.mjs, which talks to it over IPC.
-// Usage: node --expose-gc profiling/server.cjs <port> <encounterId>[:elite] [build]
+// Usage: node --expose-gc profiling/server.cjs <port> [build]
 const os = require('os');
 const path = require('path');
 const Module = require('module');
 
-const [port, devStart, build = 'current'] = process.argv.slice(2);
+const [port, build = 'current'] = process.argv.slice(2);
 const dist = path.join(__dirname, 'dist', build);
 
 // Never the real docs/card-range.json.
@@ -56,9 +56,9 @@ const commands = {
         global.gc();
         return process.memoryUsage().heapUsed;
     },
-    /** Moves the game on to another encounter, as the dev tools' launcher does. */
+    /** Moves the game on to an encounter, as the dev tools' launcher does. False if the game hasn't started yet, or there's no such encounter. */
     async load(encounterId) {
-        return (await getRoom()).campaign.devLoadEncounter(...parseEncounter(encounterId));
+        return !!(await getRoom()).campaign?.devLoadEncounter(...parseEncounter(encounterId));
     },
     /** Repairs a card in each of the crew's systems, which called often enough keeps their ship alive, so that every run measures a busy fight. */
     async sustain() {
@@ -95,5 +95,4 @@ startServer({
     simulateLatencyMs: 0,
     multiship: false,
     timeScale: 1,
-    devStart,
 }).then(() => process.send({ ready: true }));

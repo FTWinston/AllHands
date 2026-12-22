@@ -69,7 +69,7 @@ export const CriticalTactical: Story = {
 export const TurningIntoAnother: Story = {
     args: {
         // Its description is short enough to be full size, which the next card's then starts at.
-        type: 'pivot',
+        type: 'strafe',
     },
     render: function Render(args) {
         const [type, setType] = useState(args.type);
@@ -77,9 +77,9 @@ export const TurningIntoAnother: Story = {
             <>
                 <div style={{ display: 'flex', gap: '1em' }}>
                     <Component type={type} />
-                    <Component type="phasedChronitonScan" />
+                    <Component type="antiprotonScan" />
                 </div>
-                <button onClick={() => setType('phasedChronitonScan')}>Change</button>
+                <button onClick={() => setType('antiprotonScan')}>Change</button>
             </>
         );
     },
@@ -89,7 +89,7 @@ export const TurningIntoAnother: Story = {
 
         await userEvent.click(canvas.getByRole('button', { name: 'Change' }));
 
-        const getSizes = () => canvas.getAllByText(getCardDefinition('phasedChronitonScan').name).map(name => name.getBoundingClientRect().height);
+        const getSizes = () => canvas.getAllByText(getCardDefinition('antiprotonScan').name).map(name => name.getBoundingClientRect().height);
         await waitFor(() => expect(getSizes()).toHaveLength(2));
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const [changed, fresh] = getSizes();
