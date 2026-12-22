@@ -76,8 +76,15 @@ export class CrewState extends Schema {
 
     @view() @type(['string']) crewClientIds = new ArraySchema<string>(); // Client IDs of crew members, whether or not they have a role
 
+    /** For each role (by name) that has been left empty since the game started, who last held it, as the tokens they could rejoin with, so they get it back. */
+    readonly lastHolders = new Map<string, readonly string[]>();
+
+    /** The tokens the last viewscreen to leave could rejoin with, to find its crew by. */
+    lastViewscreen: readonly string[] = [];
+
     tryAdd(crewClientId: string): boolean {
-        if (this.crewClientIds.length >= 4) {
+        // There's no limit once the game has started, or someone without a role could keep out a player who's trying to rejoin.
+        if (this.crewClientIds.length >= 4 && !this.ship) {
             return false;
         }
 

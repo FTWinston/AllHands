@@ -1,4 +1,7 @@
+import { useRoomState } from '@colyseus/react';
+import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ServerAddress } from 'common-data/types/ServerAddress';
+import { Button } from 'common-ui/components/Button';
 import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
@@ -7,6 +10,8 @@ import { DevTools } from 'src/features/devtools/DevTools';
 import { useRoomConnection } from 'src/hooks/useRoomConnection';
 import { GameLobby } from '../features/lobby/GameLobby';
 import { MenuSelector } from '../features/menus/MenuSelector';
+import { StationToasts } from '../features/stationToasts/StationToasts';
+import { useStationToasts } from '../features/stationToasts/useStationToasts';
 import { Viewscreen } from '../features/viewscreen/Viewscreen';
 import { useServerConnection } from '../hooks/useServerConnection';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
@@ -61,7 +66,24 @@ export const GameUI = () => {
         room?.send('resume');
     }, [room]);
 
+    // Shown over the menu as well as the game, as the crew may have paused to wait for someone.
+    const heldStations = useRoomState(room, ({ crews, gameStatus }) => {
+        // There are no crews for a moment after joining, until the state arrives.
+        const crew = crewId ? (crews as typeof crews | undefined)?.get(crewId) : undefined;
+        return crew && (gameStatus === 'active' || gameStatus === 'paused') ? crewRoleNames.filter(role => crew[`${role}ClientId`]).join() : null;
+    });
+    const stationToasts = <StationToasts toasts={useStationToasts(heldStations ?? null)} paused={serverState === 'paused'} />;
+
     const showPausedGame = devTools && serverState === 'paused' && !menuOpen;
+
+    if (connectionState === 'reconnecting') {
+        return (
+            <Screen centered>
+                <p>Reconnecting…</p>
+                <Button outlined onClick={disconnect}>Main menu</Button>
+            </Screen>
+        );
+    }
 
     if (connectionState === 'connected' && (serverState !== 'paused' || showPausedGame)) {
         // The viewscreen also covers 'ended', where it shows the outcome.
@@ -80,6 +102,7 @@ export const GameUI = () => {
                             showMenu={serverState === 'ended' ? disconnect : devTools ? openMenu : pause}
                         >
                             {children}
+                            {stationToasts}
                         </Viewscreen>
                     </TimeProviderContext.Provider>
                 );
@@ -118,24 +141,27 @@ export const GameUI = () => {
         }
     } else if (connectionState === 'disconnected' || serverState === 'paused') {
         return (
-            <MenuSelector
-                isConnectedToGame={connectionState === 'connected'}
-                hostSingleCrewServer={() => {
-                    setAllowMultipleCrews(false);
-                    setServerType('local');
-                }}
-                hostMultiCrewServer={() => {
-                    setAllowMultipleCrews(true);
-                    setServerType('local');
-                }}
-                joinServer={(address) => {
-                    setServerType('remote');
-                    setServerAddress(address);
-                }}
-                resumeGame={resume}
-                disconnect={disconnect}
-                quit={window.electronAPI.quit}
-            />
+            <>
+                <MenuSelector
+                    isConnectedToGame={connectionState === 'connected'}
+                    hostSingleCrewServer={() => {
+                        setAllowMultipleCrews(false);
+                        setServerType('local');
+                    }}
+                    hostMultiCrewServer={() => {
+                        setAllowMultipleCrews(true);
+                        setServerType('local');
+                    }}
+                    joinServer={(address) => {
+                        setServerType('remote');
+                        setServerAddress(address);
+                    }}
+                    resumeGame={resume}
+                    disconnect={disconnect}
+                    quit={window.electronAPI.quit}
+                />
+                {connectionState === 'connected' && stationToasts}
+            </>
         );
     }
 
