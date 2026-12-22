@@ -1,6 +1,5 @@
 import { boot, type ColyseusTestServer } from '@colyseus/testing';
 import { defineRoom } from 'colyseus';
-import { Random } from 'common-data/classes/Random';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSetupInfo, NonCrewSystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { roomIdentifier } from 'common-data/utils/constants';
@@ -16,6 +15,8 @@ import type { IArray } from '@colyseus/react';
 import type { IRandom } from 'common-data/types/IRandom';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 import type { GameState } from 'src/state/GameState';
+
+export { seededRandom } from 'src/utils/seededRandom';
 
 const testServerConfig: ServerConfig = {
     ipAddress: '127.0.0.1',
@@ -85,18 +86,6 @@ export function setupGameRoom() {
             return room;
         },
     };
-}
-
-/** A deterministic random source (mulberry32), so generated content can be reproduced. */
-export function seededRandom(seed: number): Random {
-    let a = seed >>> 0;
-    return new Random(() => {
-        a = (a + 0x6D2B79F5) >>> 0;
-        let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    });
 }
 
 type DrawMethod = 'getBoolean' | 'getFloat' | 'getInt';
