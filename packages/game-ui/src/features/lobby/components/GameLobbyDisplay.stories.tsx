@@ -23,6 +23,8 @@ const meta: Meta<typeof GameLobbyDisplay> = {
             port: 23552,
         },
         startCountdown: 0,
+        difficulty: 'normal',
+        setDifficulty: fn(),
     },
 };
 

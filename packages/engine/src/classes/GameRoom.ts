@@ -4,6 +4,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
 import { crewRoleNames, getRole, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
+import { difficultySpeeds, isGameDifficulty } from 'common-data/types/GameDifficulty';
 import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { customAlphabet } from 'nanoid/non-secure';
 import { Campaign } from '../campaign/Campaign';
@@ -146,6 +147,18 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
             } else {
                 this.updateStartCountdown();
             }
+        });
+
+        // Chosen on a viewscreen, for every crew, as they share a clock.
+        this.onMessage('difficulty', (client, difficulty: unknown) => {
+            if (client.userData?.type !== 'ship' || this.state.gameStatus !== 'setup' || !isGameDifficulty(difficulty)) {
+                console.warn(`Rejected difficulty ${JSON.stringify(difficulty)} from ${client.sessionId}`);
+                return;
+            }
+
+            this.state.difficulty = difficulty;
+            this.state.timeScale = difficultySpeeds[difficulty];
+            this.broadcastTimeScale();
         });
 
         this.onMessage('pause', () => {

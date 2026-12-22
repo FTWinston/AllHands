@@ -7,8 +7,10 @@ import QRCode from 'react-qr-code';
 import { ChaseLights } from 'src/components/ChaseLights';
 import { CrewStripe } from 'src/components/CrewStripe';
 import { TopBar } from 'src/components/TopBar';
+import { DifficultyChoice } from './DifficultyChoice';
 import styles from './GameLobbyDisplay.module.css';
 import { LobbyRole } from './LobbyRole';
+import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
 
 export type SystemState = 'unoccupied' | 'occupied';
@@ -24,6 +26,8 @@ export type Props = {
     engineerState: SystemState;
     numUnassigned: number;
     isFull: boolean;
+    difficulty: GameDifficulty;
+    setDifficulty: (difficulty: GameDifficulty) => void;
     /** Seconds until the game starts, once every role is claimed; 0 when not counting down. */
     startCountdown: number;
     /** The countdown has finished, and the lobby is fading out as the game starts. */
@@ -122,6 +126,10 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                         <LobbyRole system="science" state={scienceState} />
                         <LobbyRole system="engineer" state={engineerState} />
                     </ul>
+
+                    <div className={styles.difficulty}>
+                        <DifficultyChoice value={props.difficulty} onChange={props.setDifficulty} />
+                    </div>
 
                     {startCountdown > 0 || launching
                         ? (
