@@ -1,4 +1,13 @@
-/* A player screen never needs scrolling as a whole, but part of one shown by itself can be taller than its frame (see player-ui's frame.css). */
-.player-frame body.sb-show-main {
+/* A player screen never needs scrolling as a whole, but part of one shown by itself can be taller than its frame (see player-ui's frame.css). Not the body, so what covers it stays put. */
+.player-frame #storybook-root {
+    height: 100%;
     overflow-y: auto;
+}
+
+/* Over the body's padding rather than inside it, so that nothing in there gets cut off. */
+.player-frame body.sb-main-padded #storybook-root {
+    box-sizing: content-box;
+    height: 100%;
+    margin: -1rem;
+    padding: 1rem;
 }

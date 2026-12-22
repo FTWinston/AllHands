@@ -217,11 +217,13 @@ function useCardTraitDescriptions(
             const card = node.parentElement!.getBoundingClientRect();
             // The body rather than the window, as that's what screens are confined to (see player-ui's frame.css).
             const screen = document.body.getBoundingClientRect();
-            const width = node.offsetWidth + 8;
+            // They're as zoomed in as the card is.
+            const zoom = card.width / node.parentElement!.offsetWidth;
+            const width = node.offsetWidth * zoom + 8;
 
             if (card.right + width <= screen.right) {
                 setTraitsSide('right');
-            } else if (card.left - width < screen.left && card.top - node.offsetHeight - 8 >= screen.top) {
+            } else if (card.left - width < screen.left && card.top - node.offsetHeight * zoom - 8 >= screen.top) {
                 // Most phones have no room for them on either side of a card in the middle.
                 setTraitsSide('above');
             } else {

@@ -2,6 +2,7 @@ import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { useState } from 'react';
 import { DragCardProvider } from 'src/features/cardui/components/DragCardProvider';
+import { setViewport } from 'src/utils/setViewport';
 import { MomentumReadout } from 'src/features/helm/components/MomentumReadout';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { CrewHeader as Component } from './CrewHeader';
@@ -136,5 +137,21 @@ export const NoMomentum: Story = {
     },
     play: async ({ canvasElement }) => {
         await expect(within(canvasElement).queryByRole('button', { name: /Momentum/ })).toBeNull();
+    },
+};
+
+/** On the narrowest phones, its indicators are closer together and have smaller icons, so that they all fit. */
+export const WithMomentumOnNarrowPhone: Story = {
+    ...WithMomentum,
+    play: async ({ canvasElement }) => {
+        await setViewport(320, 568);
+        const canvas = within(canvasElement);
+        const header = canvasElement.querySelector('[data-crew-header]')!.getBoundingClientRect();
+        const menu = canvas.getByRole('button', { name: /menu/i }).getBoundingClientRect();
+        const momentum = canvas.getByRole('button', { name: /Momentum 3 of 5/ });
+        const indicators = momentum.parentElement!.getBoundingClientRect();
+
+        await expect(indicators.left).toBeGreaterThan(menu.right);
+        await expect(indicators.right).toBeLessThan(header.right);
     },
 };

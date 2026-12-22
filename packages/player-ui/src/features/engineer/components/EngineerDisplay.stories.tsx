@@ -4,6 +4,7 @@ import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType'
 import { Cooldown } from 'common-data/types/Cooldown';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { setViewport } from 'src/utils/setViewport';
 import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { EngineerDisplay as Component } from './EngineerDisplay';
 import healthBarStyles from './HealthBar.module.css';
@@ -366,21 +367,6 @@ export const UI: Story = {
         power: 5,
     },
 };
-
-/**
- * Resize the browser to the given size, as the test runner can. Storybook itself can't (vitest/browser only loads under the test runner),
- * so there the story is checked at whatever size the window is, rather than failing to render.
- */
-async function setViewport(width: number, height: number): Promise<boolean> {
-    try {
-        const { page } = await import('vitest/browser');
-        await page.viewport(width, height);
-        return true;
-    } catch {
-        // Not under the test runner.
-        return false;
-    }
-}
 
 /** What's at the middle of the element, as a tap there would find it. */
 function elementAtMiddleOf(element: Element) {

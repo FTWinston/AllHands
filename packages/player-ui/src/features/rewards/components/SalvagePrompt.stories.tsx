@@ -1,4 +1,5 @@
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { setViewport } from 'src/utils/setViewport';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { SalvagePrompt as Component } from './SalvagePrompt';
 import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -65,5 +66,25 @@ export const HoldToSeeMap: Story = {
         await expect(args.hideSalvage).toHaveBeenLastCalledWith(false);
         await expect(args.hideSalvage).toHaveBeenCalledTimes(2);
         await expect(canvas.getByText('Trickle Charge')).toBeVisible();
+    },
+};
+
+/** On a small phone, a card that's zoomed in reaches beyond the prompt, rather than being cut off by it. */
+export const GiveToCrewMemberOnSmallPhone: Story = {
+    play: async ({ canvasElement, args }) => {
+        await setViewport(320, 568);
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByText('Burn'));
+        const give = canvas.getByRole('button', { name: 'Give to Helm' });
+
+        await waitFor(async () => {
+            const rect = give.getBoundingClientRect();
+            const prompt = canvas.getByRole('alertdialog').getBoundingClientRect();
+            await expect(rect.bottom).toBeGreaterThan(prompt.bottom);
+            await expect(give).toContainElement(canvasElement.ownerDocument.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 3) as HTMLElement);
+        });
+
+        await userEvent.click(give);
+        await expect(args.takeSalvage).toHaveBeenCalledWith(401);
     },
 };

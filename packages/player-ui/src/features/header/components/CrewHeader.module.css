@@ -54,6 +54,14 @@
     .title:has(+ .indicators > :nth-child(3)) .titleIcon {
         display: none;
     }
+
+    /* Nor for those, at their usual size. */
+    .indicators:has(> :nth-child(3)) {
+        --indicator-icon-size: 1.5em;
+        --indicator-tightness: 0.4;
+        --indicator-value-width: 1em;
+        margin-right: -0.5em;
+    }
 }
 
 .indicators {

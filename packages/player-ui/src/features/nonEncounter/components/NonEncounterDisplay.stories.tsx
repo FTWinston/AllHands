@@ -1,4 +1,5 @@
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { setViewport } from 'src/utils/setViewport';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { NonEncounterDisplay as Component } from './NonEncounterDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { DeckViewModel } from 'src/features/deck/types/DeckViewModel';
@@ -104,5 +105,21 @@ export const AwayFromStation: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('button', { name: /My deck/ })).toBeInTheDocument();
         await expect(canvas.queryByText('30')).not.toBeInTheDocument();
+    },
+};
+
+/** On a small phone, picking out a card scrolls its button into view, above the hand. */
+export const BuyingOnSmallPhone: Story = {
+    args: AtShopStation.args,
+    play: async ({ canvasElement }) => {
+        await setViewport(320, 568);
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByText('Back Away'));
+        const buy = canvas.getByRole('button', { name: /Buy/ });
+
+        await waitFor(() => {
+            const rect = buy.getBoundingClientRect();
+            return expect(buy).toContainElement(canvasElement.ownerDocument.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 3) as HTMLElement);
+        }, { timeout: 3000 });
     },
 };
