@@ -1,8 +1,8 @@
 import { useRoomState } from '@colyseus/react';
 import { Room } from '@colyseus/sdk';
 import { roomIdentifier } from 'common-data/utils/constants';
-import { keepConnected } from 'common-ui/utils/keepConnected';
 import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
+import { keepConnected } from 'common-ui/utils/keepConnected';
 import { useEffect, useRef, useState } from 'react';
 import { getKnownCardTypes } from '../features/cardCompendium/utils/knownCardStorage';
 import type { DevEncounterInfo } from 'common-data/features/sectors/types/DevEncounterInfo';
