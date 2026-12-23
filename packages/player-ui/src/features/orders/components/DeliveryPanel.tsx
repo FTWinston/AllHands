@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * The cards delivered by a crew member's work order, laid out like a shop: they can take one for free, which goes to the bottom of their deck.
+ * The cards delivered by a crew member's work order, laid out like a shop: they can choose one for free, which goes to the bottom of their deck.
  * The delivery is lost if their ship leaves first, and only they are warned of this, so they have to tell the helm to wait.
  */
 export const DeliveryPanel: FC<Props> = ({ cards, takeDelivery }) => (
@@ -22,7 +22,7 @@ export const DeliveryPanel: FC<Props> = ({ cards, takeDelivery }) => (
         <h2 className={shopStyles.title}>Work order delivery</h2>
 
         <p className={shopStyles.instructions}>
-            Choose one card to take for free. It goes to the bottom of your deck.
+            Choose one card for free. It goes to the bottom of your deck.
             <strong className={shopStyles.blocked}>Choose a card before your ship leaves, or your delivery will be lost.</strong>
         </p>
 
@@ -30,7 +30,7 @@ export const DeliveryPanel: FC<Props> = ({ cards, takeDelivery }) => (
             {cards.map(card => (
                 <li key={card.id} className={cardGridStyles.item}>
                     {/* Its button only shows once it's focused, as it would otherwise be covered by the zoomed-in card. */}
-                    <GridCard card={card} action={<Button palette="good" onClick={() => takeDelivery(card.id)}>Take</Button>} />
+                    <GridCard card={card} action={<Button palette="good" onClick={() => takeDelivery(card.id)}>Choose</Button>} />
                 </li>
             ))}
         </ul>

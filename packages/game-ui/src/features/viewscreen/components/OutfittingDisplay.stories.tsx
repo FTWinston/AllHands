@@ -59,7 +59,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Bundles: Story = {};
 
-export const PickingCards: Story = {
+export const ChoosingCards: Story = {
     args: {
         bundles: [],
         votes: {},
@@ -67,7 +67,7 @@ export const PickingCards: Story = {
     },
 };
 
-export const AllPicked: Story = {
+export const AllChosen: Story = {
     args: {
         bundles: [],
         votes: {},
