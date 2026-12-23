@@ -12,6 +12,7 @@
     overflow: clip;
     flex-grow: 1;
     pointer-events: none;
+    outline: none;
 
     --midIndex: calc((var(--numCards) - 1) / 2);
     transition: bottom 0.33s ease-in-out;
@@ -42,11 +43,12 @@
     --scale: var(--hand-scale);
 }
 
-.card:focus {
+.card:focus-within {
+    z-index: 1;
     /* Kept further from the left edge of the screen than the right, as the power cost and any Insight cost hang off the card's left side. */
-    --dx: clamp(-0.5 * var(--frame-width) + 7em, var(--inHandDx), 0.5 * var(--frame-width) - 6em);
-    /* Just clear of the rest of the hand. */
-    --dy: calc(-0.75em - var(--hand-height));
+    --dx: clamp(-0.5 * var(--frame-width) + 7em, var(--inHandDx), 0.5 * var(--frame-width) - 6.5em);
+    /* High enough that the buttons beneath it are clear of the rest of the hand, whose cards are hard enough to tap without being covered. */
+    --dy: calc(-3em - var(--hand-height));
     --r: 0deg;
     --scale: 1;
 }

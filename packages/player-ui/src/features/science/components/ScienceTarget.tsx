@@ -38,6 +38,7 @@ type Props = GameObjectInfo & {
 
 type SystemSelectorProps = {
     targetId: ObjectId;
+    targetName: string;
     systemIndex: number;
     system?: ShipSystem;
 };
@@ -55,7 +56,7 @@ const SelectableSystem = (props: SystemSelectorProps) => {
             <>
                 <span className={styles.unknownSystem}>?</span>
                 <span className={styles.unknownLabel}>Unknown</span>
-                <span className={styles.dropLabel}>Drop to scan</span>
+                <span className={styles.dropLabel}>Scan this</span>
             </>
         );
 
@@ -63,6 +64,7 @@ const SelectableSystem = (props: SystemSelectorProps) => {
         <CardDropTarget
             targetType="scan"
             id={id}
+            label={`${props.system ?? `Unknown system ${props.systemIndex + 1}`}, on ${props.targetName}`}
             className={classNames(styles.selectableSystem, props.system ? crewStyles[props.system] : styles.unknown)}
             couldDropClassName={styles.selectableSystemCouldDrop}
             droppingClassName={styles.selectableSystemDropping}
@@ -117,7 +119,7 @@ const NonRevealedContent = (props: NonRevealedProps) => (
             </>
         )}
 
-        <p className={styles.prompt}>Drag a scan card onto this ship</p>
+        <p className={styles.prompt}>Play a scan card on this ship</p>
 
         <ul className={styles.systemSelector}>
             {systemSlots.map(systemIndex => (
@@ -125,6 +127,7 @@ const NonRevealedContent = (props: NonRevealedProps) => (
                     key={systemIndex}
                     systemIndex={systemIndex}
                     targetId={props.id}
+                    targetName={props.contactLabel ? `${props.contactLabel} ${props.name}` : props.name}
                     system={identifiedSystem(props.systemOrder, systemIndex)}
                 />
             ))}
@@ -163,6 +166,7 @@ export const ScienceTarget = (props: Props) => {
                 <CardDropTarget
                     targetType="enemy"
                     id={props.id}
+                    label={`${props.contactLabel ?? ''} ${props.name}`.trim()}
                     className={styles.dropTargetOverlay}
                     droppingClassName={styles.dropping}
                     couldDropClassName={styles.couldDrop}

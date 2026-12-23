@@ -19,11 +19,12 @@
 }
 
 .choiceRootActive {
-    .card:not(:focus), .cancelButton, .title {
+    .card:not(:focus-within), .cancelButton, .title {
         opacity: 0.01;
     }
 
-    .cancelButton {
+    /* What's beneath it may be about to be pressed. */
+    &, .card, .cancelButton {
         pointer-events: none;
     }
 }
@@ -55,7 +56,7 @@
     --scale: 0.75;
 }
 
-.card:focus {
+.card:focus-within {
     --scale: 1;
     z-index: 1;
 }

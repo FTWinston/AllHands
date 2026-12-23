@@ -4,6 +4,7 @@ import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
 import { useArrayChanges } from 'src/hooks/useArrayChanges';
 import styles from './CardHand.module.css';
+import { handAttributes } from './DragCardProvider';
 import { DraggableCard } from './DraggableCard';
 
 type Props = {
@@ -21,6 +22,7 @@ export const CardHand: FC<Props> = ({ cards, availablePower, shiftDown, isCardHi
 
     return (
         <div
+            {...handAttributes}
             className={classNames(styles.hand, shiftDown ? styles.handShiftedDown : null)}
             style={{
                 // @ts-expect-error CSS custom property

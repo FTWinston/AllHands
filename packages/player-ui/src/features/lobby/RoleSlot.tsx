@@ -27,7 +27,7 @@ export const RoleSlot: FC<Props> = ({ role, onRelease, isOccupied }) => {
             <div className={styles.slot}>
                 <CardBase className={classNames(styles.card, styles.emptySlot, awaitingCard ? styles.awaitingCard : null)}>
                     <div className={styles.emptyLabel}>
-                        {awaitingCard ? 'Drop to claim this system' : 'Drag a card here'}
+                        {awaitingCard ? 'Drop to claim this system' : 'No role yet'}
                     </div>
                 </CardBase>
             </div>

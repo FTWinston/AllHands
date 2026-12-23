@@ -5,6 +5,7 @@ import { getNonEncounterCardDefinition } from 'common-ui/features/cards/utils/ge
 import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
 import cardHandStyles from 'src/features/cardui/components/CardHand.module.css';
+import { handAttributes } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
 import { useArrayChanges } from 'src/hooks/useArrayChanges';
 import type { Snapshot } from '@colyseus/react';
@@ -22,6 +23,7 @@ export const NonEncounterHand: FC<Props> = ({ cards, system }) => {
 
     return (
         <div
+            {...handAttributes}
             className={cardHandStyles.hand}
             style={{
                 // @ts-expect-error CSS custom property

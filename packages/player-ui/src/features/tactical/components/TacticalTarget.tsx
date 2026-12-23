@@ -31,6 +31,8 @@ type Props = GameObjectInfo & {
 };
 
 export const TacticalTarget = (props: Props) => {
+    const fullName = `${props.contactLabel ?? ''} ${props.name}`.trim();
+
     return (
         <div
             className={classNames(
@@ -43,6 +45,7 @@ export const TacticalTarget = (props: Props) => {
             <CardDropTarget
                 targetType="enemy"
                 id={props.id}
+                label={fullName}
                 className={styles.dropTargetOverlay}
                 droppingClassName={styles.dropping}
                 couldDropClassName={styles.couldDrop}
@@ -93,6 +96,7 @@ export const TacticalTarget = (props: Props) => {
                 className={styles.vulnerabilities}
                 subTargets={props.subTargets ?? []}
                 targetId={props.id}
+                targetName={fullName}
                 targetAspect={props.targetAspect}
             />
         </div>

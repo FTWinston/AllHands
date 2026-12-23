@@ -14,6 +14,15 @@
     outline: solid var(--primary-mid) var(--drop-outline-width, 0.25em);
 }
 
+.button {
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: solid var(--text) var(--drop-outline-width, 0.25em) !important;
+        outline-offset: 0.125em;
+    }
+}
+
 .noSpecificTarget {
     position: absolute;
     left: 0;

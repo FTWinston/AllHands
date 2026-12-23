@@ -10,6 +10,7 @@ import styles from './SubTargetIndicator.module.css';
 type Props = {
     subTarget: SubTargetInfo;
     targetId: string;
+    targetName: string;
     index: number;
     /** Whether it can't be aimed at just now, as it's on the far side of its ship. */
     disabled?: boolean;
@@ -82,6 +83,7 @@ export const SubTargetIndicator = (props: Props) => {
         <CardDropTarget
             targetType="enemy"
             id={`${props.targetId}:${props.subTarget.id}`}
+            label={`${name}, on ${props.targetName}`}
             disabled={props.disabled}
             className={classNames(styles.dropTarget, props.disabled ? styles.obscured : null)}
             // @ts-expect-error CSS custom property
@@ -90,6 +92,7 @@ export const SubTargetIndicator = (props: Props) => {
             <InfoPopup
                 className={styles.vulnerability}
                 name={name}
+                ariaLabel={side ? `${name}, ${sideLabels[side].toLowerCase()}` : name}
                 description={fullDescription}
                 palette={isVulnerability ? 'good' : 'danger'}
             >

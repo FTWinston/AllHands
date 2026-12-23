@@ -68,6 +68,7 @@
     justify-items: center;
     /* A card is 16em tall. */
     font-size: calc(var(--slotsHeight) / 15.8);
+    --card-actions-size: 1rem;
 }
 
 .card {

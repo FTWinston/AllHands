@@ -7,6 +7,7 @@ import { SystemIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC, ReactNode } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
+import { discardTargetId } from 'src/features/cardui/components/DragCardProvider';
 import { DeckView } from 'src/features/deck/components/DeckView';
 import { DeckViewModel } from 'src/features/deck/types/DeckViewModel';
 import { default as DrawIcon } from '../assets/card-draw.svg?react';
@@ -50,6 +51,7 @@ export const CrewHeader: FC<Props> = (props) => {
                         value={props.power}
                         icon={PowerIcon}
                         name="Power"
+                        ariaLabel={`Power ${props.power}`}
                         description={(
                             <>
                                 You can play cards whose cost is not higher than this value. Power
@@ -68,6 +70,7 @@ export const CrewHeader: FC<Props> = (props) => {
                         value={props.antimatter}
                         icon={AntimatterIcon}
                         name="Antimatter"
+                        ariaLabel={`Antimatter ${props.antimatter}`}
                         description={(
                             <>
                                 Antimatter
@@ -94,14 +97,15 @@ export const CrewHeader: FC<Props> = (props) => {
                         </Button>
                     )
                     : (
-                        <CardDropTarget id="discard" targetType="any" className={styles.deckIndicator}>
+                        <CardDropTarget id={discardTargetId} label="Discard" targetType="any" className={styles.deckIndicator}>
                             <NumberIndicator
                                 value={props.deckSize}
                                 icon={DrawIcon}
                                 name="Deck"
+                                ariaLabel={`Deck, ${props.deckSize} ${props.deckSize === 1 ? 'card' : 'cards'}`}
                                 description={(
                                     <>
-                                        Drag cards here to return them to the bottom of your deck.
+                                        Discard a card to return it to the bottom of your deck. Tap the card for a button that does so, or drag it here.
                                     </>
                                 )}
                                 generation={props.cardGeneration}

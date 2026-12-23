@@ -35,6 +35,7 @@ export const EffectIndicator = (props: Props) => {
             <InfoPopup
                 className={classNames(styles.effect, props.hidden ? styles.hidden : undefined, props.className)}
                 name={title}
+                ariaLabel={`${props.name}${props.level ? ` ${props.level}` : ''}`}
                 description={props.description}
                 palette={getPaletteForCategory(props.category)}
             >

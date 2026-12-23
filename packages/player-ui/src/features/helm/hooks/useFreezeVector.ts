@@ -1,13 +1,15 @@
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
+import { distance } from 'common-data/features/space/utils/vectors';
 import { useRef } from 'react';
 
 const INTERPOLATION_DURATION_MS = 2000;
 
 /**
  * Returns the given Vector2D, but freezes it while isFrozen is true.
+ * If it's left more than maxDrift behind, it catches up in one go, and stays frozen there.
  * When isFrozen changes to false, interpolates smoothly from the frozen value to the current value.
  */
-export function useFreezeVector(isFrozen: boolean, value: Vector2D): Vector2D {
+export function useFreezeVector(isFrozen: boolean, value: Vector2D, maxDrift = Infinity): Vector2D {
     const frozenValue = useRef(value);
     const wasFrozen = useRef(false);
 
@@ -28,6 +30,10 @@ export function useFreezeVector(isFrozen: boolean, value: Vector2D): Vector2D {
         frozenValue.current = value;
     }
     wasFrozen.current = isFrozen;
+
+    if (isFrozen && distance(frozenValue.current, value) > maxDrift) {
+        frozenValue.current = value;
+    }
 
     if (isFrozen) {
         return frozenValue.current;

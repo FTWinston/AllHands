@@ -75,6 +75,7 @@ export const SystemList = (props: Props) => {
                         key={system.system}
                         targetType="system"
                         id={system.system}
+                        label={system.system}
                     >
                         <System
                             {...system}
@@ -92,6 +93,7 @@ export const SystemList = (props: Props) => {
                     className={styles.repairWrapper}
                     targetType="system"
                     id="repair"
+                    label="Repair capacity"
                     canAcceptCard={canRepairWith}
                     disabled={isAlternateDrag}
                 >
