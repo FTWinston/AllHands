@@ -35,16 +35,6 @@
     margin: 0;
 }
 
-.statsHeading {
-    margin-top: 0.75em;
-    font-size: 1.0625em;
-    font-weight: 400;
-    letter-spacing: 0.14em;
-    font-family: var(--readout-font-family);
-    text-transform: uppercase;
-    color: var(--label);
-}
-
 .stat {
     display: flex;
     justify-content: space-between;
@@ -61,6 +51,46 @@
         margin: 0;
         font-family: var(--readout-font-family);
         font-size: 1.375em;
+    }
+}
+
+/* Matches the stats above it. */
+.stationStats {
+    margin-top: 0.75em;
+    border-collapse: collapse;
+
+    & th, & td {
+        padding: 0;
+        text-align: right;
+        vertical-align: baseline;
+        font-weight: 400;
+        white-space: nowrap;
+    }
+
+    & > thead th {
+        padding: 0 0 0.6em 1em;
+        font-size: 1em;
+        letter-spacing: 0.03em;
+        font-family: var(--readout-font-family);
+        text-transform: uppercase;
+        color: var(--label);
+    }
+
+    & > tbody > tr {
+        border-top: 0.0625em solid var(--line);
+
+        & > th {
+            width: 100%;
+            text-align: left;
+            font-size: 1.1875em;
+            color: var(--text-muted);
+        }
+
+        & > td {
+            padding: 0.3em 0;
+            font-family: var(--readout-font-family);
+            font-size: 1.375em;
+        }
     }
 }
 

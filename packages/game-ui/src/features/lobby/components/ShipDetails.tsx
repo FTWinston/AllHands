@@ -1,6 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { getDeckLimit, getShipStats } from 'common-data/features/ships/utils/playerShipStats';
+import { getBasePower, getDeckLimit, getShipStats } from 'common-data/features/ships/utils/playerShipStats';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { Card } from 'common-ui/features/cards/components/Card';
 import { crewRoleLabels } from 'common-ui/features/crew/utils/crewRoleLabels';
@@ -33,12 +33,24 @@ export const ShipDetails: FC<Props> = ({ design, station, setStation }) => {
                     <Stat name="Shields" value={shields} />
                     <Stat name="Hull" value={hull} />
                 </dl>
-                <h4 className={styles.statsHeading}>Max cards</h4>
-                <dl className={styles.stats}>
-                    {crewRoleNames.map(role => (
-                        <Stat key={role} name={crewRoleLabels[role].name} value={getDeckLimit(design[role])} />
-                    ))}
-                </dl>
+                <table className={styles.stationStats}>
+                    <thead>
+                        <tr>
+                            <td />
+                            <th scope="col">Base power</th>
+                            <th scope="col">Max cards</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {crewRoleNames.map(role => (
+                            <tr key={role}>
+                                <th scope="row">{crewRoleLabels[role].name}</th>
+                                <td>{getBasePower(design, role)}</td>
+                                <td>{getDeckLimit(design[role])}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
             </div>
 
             <Tabs.Root className={styles.stations} value={station} onValueChange={setStation}>

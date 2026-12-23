@@ -1,7 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { getReactorCardTypeForSystem } from 'common-data/features/cards/utils/getReactorCardTypeForSystem';
 import { getReactorFeedTrait, isReactorFeedTrait, parseReactorFeedTrait, ReactorFeedKind } from 'common-data/features/cards/utils/reactorFeedTraits';
 import { ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
-import { getReactorCardTypeForSystem } from './getReactorCardTypeForSystem';
 import type { CardState } from 'src/state/CardState';
 import type { Ship } from 'src/state/Ship';
 

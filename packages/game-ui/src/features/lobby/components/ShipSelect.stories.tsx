@@ -74,9 +74,10 @@ export const Choosing: Story = {
         designs.test = {
             ...standard,
             label: 'Test',
-            description: 'A made-up ship, with a much bigger helm deck.',
+            description: 'A made-up ship, with more helm power and a much bigger helm deck.',
             appearance: 'circle',
             helm: { ...standard.helm, cards: [...standard.helm.cards, 'punchIt', 'juke', 'drift', 'orbit'], maxDeckSize: 16 },
+            reactor: { ...standard.reactor, cards: [...standard.reactor.cards, 'reactorPowerHelm'] },
         };
         types.push('test' as PlayerShipType);
 
@@ -90,7 +91,9 @@ export const Choosing: Story = {
         const panel = within(await screen.findByRole('dialog'));
         await userEvent.click(panel.getByRole('tab', { name: 'Test' }));
         const details = within(await panel.findByRole('tabpanel', { name: 'Test' }));
-        await expect(details.getAllByRole('definition').map(stat => stat.textContent)).toEqual(['120', '12', '16', '12', '12', '12']);
+        await expect(details.getAllByRole('definition').map(stat => stat.textContent)).toEqual(['120', '12']);
+        await expect(details.getByRole('row', { name: 'Helm 4 16' })).toBeInTheDocument();
+        await expect(details.getByRole('row', { name: 'Tactical 3 12' })).toBeInTheDocument();
         await expect(within(details.getByRole('tabpanel', { name: 'Helm' })).getAllByRole('listitem')).toHaveLength(12);
         await expect(args.onChange).not.toHaveBeenCalled();
 

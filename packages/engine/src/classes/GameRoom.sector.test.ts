@@ -3,7 +3,7 @@ import { getHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { cardSellPrice, minDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { playerShips, playerShipTypes, type PlayerShipDesign } from 'common-data/features/ships/utils/playerShips';
-import { countCrewCards, getDeckLimit, getShipStats } from 'common-data/features/ships/utils/playerShipStats';
+import { countCrewCards, getBasePower, getDeckLimit, getShipStats } from 'common-data/features/ships/utils/playerShipStats';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { difficultySpeeds } from 'common-data/types/GameDifficulty';
 import { offerAnswers, offerAtMs } from 'content/sectors/sector1/slowBoat/slowBoat.engine';
@@ -163,8 +163,8 @@ describe('GameRoom ship choice', () => {
     const [standard] = playerShipTypes;
 
     beforeEach(() => {
-        const { helm } = playerShips[standard];
-        designs.test = { ...playerShips[standard], label: 'Test', appearance: 'circle', helm: { ...helm, cards: ['pivot', 'pivot', 'burn'], maxDeckSize: 7 } };
+        const { helm, reactor } = playerShips[standard];
+        designs.test = { ...playerShips[standard], label: 'Test', appearance: 'circle', helm: { ...helm, cards: ['pivot', 'pivot', 'burn'], maxDeckSize: 7 }, reactor: { ...reactor, cards: [...reactor.cards, 'reactorPowerHelm'] } };
     });
 
     afterEach(() => {
@@ -203,6 +203,7 @@ describe('GameRoom ship choice', () => {
         for (const role of roles) {
             const system = ship.getCrewSystem(role);
             expect(system.maxDeckSize).toBe(getDeckLimit(designs[type][role]));
+            expect(system.powerLevel).toBe(getBasePower(designs[type], role));
             cards += system.maxHealth;
         }
         expect(cards).toBe(countCrewCards(designs[type]).cards);
