@@ -17,7 +17,7 @@ const tooLong = new Set<CardType>([
     'broadside', 'lockOn', 'standOff', 'holdFast', 'whipRound', 'orbit', 'interpose', 'shadow', 'workTheAngleBow', 'workTheAnglePort',
     'workTheAngleStarboard', 'pirouette', 'attackRun', 'capacitorBypass', 'steadyFire', 'photonicCannon', 'acquireLock', 'calledShot', 'alphaStrike',
     'siegeLance', 'tractorBeam', 'logicBomb', 'tetryonScan', 'coherentTetryonScan', 'coherentChronitonScan', 'invertedAntiprotonScan',
-    'phasedChronitonScan', 'sensorGhost', 'focusShields', 'autoDestruct',
+    'phasedChronitonScan', 'sensorGhost', 'focusShields', 'autoDestruct', 'paintTarget',
 
     // What the deflector fires. These are put together from its parts, so shortening a phrase in deflectors.ui.tsx shortens many of them.
     'deflectorPhasedAntiprotonBeam', 'deflectorPhasedAntiprotonBurst', 'deflectorPhasedAntiprotonField', 'deflectorPhasedTetryonBeam',
