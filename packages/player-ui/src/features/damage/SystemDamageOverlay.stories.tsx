@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
+import { isDamageInterferenceOn, setDamageInterference } from './damageInterferenceSetting';
 import { SystemDamageOverlay as Component } from './SystemDamageOverlay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -8,6 +9,13 @@ const getFlashPeak = (canvasElement: HTMLElement) => {
     const animations = canvasElement.getAnimations({ subtree: true }).filter(animation => !('animationName' in animation) && !('transitionProperty' in animation));
     const opacities = animations.flatMap(animation => (animation.effect as KeyframeEffect).getKeyframes().map(({ opacity }) => Number(opacity)));
     return opacities.length > 0 ? Math.max(...opacities) : null;
+};
+
+/** Sets whether there's interference while a story is shown, then puts it back, as it's remembered. */
+const withInterference = (on: boolean) => () => {
+    const wasOn = isDamageInterferenceOn();
+    setDamageInterference(on);
+    return () => setDamageInterference(wasOn);
 };
 
 const meta: Meta<typeof Component> = {
@@ -21,6 +29,7 @@ const meta: Meta<typeof Component> = {
             },
         },
     },
+    beforeEach: withInterference(true),
     args: {
         damage: 0.2,
         damagedCards: 2,
@@ -59,16 +68,11 @@ export const Flash: Story = {
     },
 };
 
-/** Someone who's asked their phone for less motion gets a slower, dimmer swell. */
-export const ReducedMotion: Story = {
-    beforeEach: () => {
-        const { matchMedia } = window;
-        window.matchMedia = query => query === '(prefers-reduced-motion: reduce)' ? { ...matchMedia.call(window, query), matches: true } : matchMedia.call(window, query);
-        return () => {
-            window.matchMedia = matchMedia;
-        };
-    },
+/** With interference turned off, a damaged system still shows that it's been hit, but with a slower, dimmer swell, and nothing keeps moving. */
+export const WithoutInterference: Story = {
+    beforeEach: withInterference(false),
     play: async ({ canvasElement }) => {
+        await expect(canvasElement.getAnimations({ subtree: true })).toEqual([]);
         await userEvent.click(within(canvasElement).getByRole('button', { name: 'Damage a card' }));
         await expect(getFlashPeak(canvasElement)).toBe(0.35);
     },

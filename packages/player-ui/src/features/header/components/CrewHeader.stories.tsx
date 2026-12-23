@@ -41,7 +41,7 @@ export const InEncounter: Story = {
     },
 };
 
-/** The menu's items can be told apart by keyboard, and its setting says whether it's on. A phone has no room for the station's name, but it can still be heard. */
+/** The menu's items can be told apart by keyboard, and its settings say whether they're on. A phone has no room for the station's name, but it can still be heard. */
 export const MenuByKeyboard: Story = {
     play: async ({ canvasElement }) => {
         await setViewport(390, 844);
@@ -51,22 +51,22 @@ export const MenuByKeyboard: Story = {
 
         canvas.getByRole('button', { name: 'Menu' }).focus();
         await userEvent.keyboard('{Enter}');
-        const sound = await page.findByRole('menuitemcheckbox', { name: /Sound effects/ });
+        const interference = await page.findByRole('menuitemcheckbox', { name: /Damage interference/ });
         const pause = page.getByRole('menuitem', { name: 'Pause game' });
-        await expect(sound.offsetHeight).toBeGreaterThanOrEqual(44);
+        await expect(interference.offsetHeight).toBeGreaterThanOrEqual(44);
 
         await userEvent.keyboard('{End}');
         await waitFor(() => expect(pause).toHaveFocus());
-        await expect(getComputedStyle(pause).backgroundColor).not.toBe(getComputedStyle(sound).backgroundColor);
+        await expect(getComputedStyle(pause).backgroundColor).not.toBe(getComputedStyle(interference).backgroundColor);
 
         await userEvent.keyboard('{ArrowUp}');
-        await waitFor(() => expect(sound).toHaveFocus());
-        const wasChecked = sound.getAttribute('aria-checked');
+        await waitFor(() => expect(interference).toHaveFocus());
+        const wasChecked = interference.getAttribute('aria-checked');
         await userEvent.keyboard('{Enter}');
         await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
 
         await userEvent.keyboard('{Enter}');
-        const reopened = await page.findByRole('menuitemcheckbox', { name: /Sound effects/ });
+        const reopened = await page.findByRole('menuitemcheckbox', { name: /Damage interference/ });
         await expect(reopened).toHaveAttribute('aria-checked', wasChecked === 'true' ? 'false' : 'true');
 
         // Put it back, as it's remembered.

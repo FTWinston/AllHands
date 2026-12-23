@@ -1,4 +1,5 @@
 import { FC, useEffect, useRef } from 'react';
+import { useDamageInterference } from './damageInterferenceSetting';
 import styles from './SystemDamageOverlay.module.css';
 
 type Props = {
@@ -17,7 +18,7 @@ const flashAnimation = {
     timing: { duration: 500, easing: 'ease-out' },
 };
 
-/** A slow, dim swell instead, for people who've asked their phone for less motion. */
+/** A slow, dim swell instead, while interference is turned off. */
 const calmFlashAnimation = {
     keyframes: [{ opacity: 0 }, { opacity: 0.35, offset: 0.25 }, { opacity: 0 }],
     timing: { duration: 1200, easing: 'ease-in-out' },
@@ -26,9 +27,11 @@ const calmFlashAnimation = {
 /**
  * Shows how damaged this station's system is: the screen flickers with interference, and the header turns red once it's bad.
  * Also flashes red whenever the system takes more damage. Doesn't block any interaction.
+ * The crew menu can turn the interference off, which also calms the flash.
  */
 export const SystemDamageOverlay: FC<Props> = ({ damage, damagedCards = damage }) => {
     const flash = useRef<HTMLDivElement>(null);
+    const hasInterference = useDamageInterference();
 
     // CrewHeader turns red once the system is badly damaged, brighter the worse it gets.
     useEffect(() => {
@@ -47,15 +50,15 @@ export const SystemDamageOverlay: FC<Props> = ({ damage, damagedCards = damage }
     const previousDamagedCards = useRef(damagedCards);
     useEffect(() => {
         if (damagedCards > previousDamagedCards.current) {
-            const { keyframes, timing } = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? calmFlashAnimation : flashAnimation;
+            const { keyframes, timing } = hasInterference ? flashAnimation : calmFlashAnimation;
             flash.current?.animate(keyframes, timing);
         }
         previousDamagedCards.current = damagedCards;
-    }, [damagedCards]);
+    }, [damagedCards, hasInterference]);
 
     return (
         <>
-            {damage > 0 && (
+            {hasInterference && damage > 0 && (
                 <div
                     className={styles.interference}
                     style={{ opacity: damage * 0.5 }}

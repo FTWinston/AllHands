@@ -31,9 +31,3 @@
     81% { transform: translateY(2px); }
     82% { transform: translateY(0); }
 }
-
-@media (prefers-reduced-motion: reduce) {
-    .interference {
-        animation: none;
-    }
-}
