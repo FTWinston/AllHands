@@ -3,13 +3,14 @@ import { Room, Client, ServerError } from 'colyseus';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
 import { crewRoleNames, getRole, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { isPlayerShipType } from 'common-data/features/ships/utils/playerShips';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { difficultySpeeds, easierDifficulty, isGameDifficulty } from 'common-data/types/GameDifficulty';
 import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { customAlphabet } from 'nanoid/non-secure';
 import { Campaign } from '../campaign/Campaign';
 import { playerFactionId } from '../campaign/factions';
-import { playerShipSetup } from '../campaign/playerShipSetup';
+import { getPlayerShipSetup } from '../campaign/playerShipSetup';
 import { crewCommands, type CrewCommand, type CrewCommandContext } from '../commands/crewCommands';
 import { DevTools, type DevCommand, type DevToolsHost } from '../commands/DevTools';
 import { DEV_TOOLS_ENABLED } from '../devTools';
@@ -162,6 +163,17 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
                 this.state.runDifficulty = difficulty;
             }
             this.broadcastTimeScale();
+        });
+
+        // Chosen on a viewscreen, for its own crew, before the game starts.
+        this.onMessage('shipType', (client, shipType: unknown) => {
+            const crew = this.state.crews.get(client.userData?.crewId ?? '');
+            if (client.userData?.type !== 'ship' || !crew || this.state.gameStatus !== 'setup' || !isPlayerShipType(shipType)) {
+                console.warn(`Rejected ship type ${JSON.stringify(shipType)} from ${client.sessionId}`);
+                return;
+            }
+
+            crew.shipType = shipType;
         });
 
         this.onMessage('pause', () => {
@@ -565,7 +577,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
 
         // Create a player ship for each crew.
         for (const crew of this.state.crews.values()) {
-            const ship = new PlayerShip(this.state, playerShipSetup, crew.knownCardTypes);
+            const ship = new PlayerShip(this.state, getPlayerShipSetup(crew.shipType), crew.knownCardTypes);
             this.state.add(ship);
             crew.setShip(ship);
         }

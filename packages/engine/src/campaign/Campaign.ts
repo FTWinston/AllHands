@@ -11,7 +11,7 @@ import { SectorMessageState } from '../state/SectorMessageState';
 import { Ship } from '../state/Ship';
 import { createRouteCards } from './campaignCards';
 import { Economy, type EconomyContext } from './Economy';
-import { playerShipSetup } from './playerShipSetup';
+import { playerStartPosition } from './playerShipSetup';
 import { generateSector } from './SectorGenerator';
 import { sectorThemes, type SectorTheme } from './sectorThemes';
 import type { Encounter } from '../encounters/Encounter';
@@ -330,9 +330,9 @@ export class Campaign implements Departures, EconomyContext {
             }
             ship.setMotion(new MotionKeyframe(
                 this.state.currentTime,
-                playerShipSetup.position.x,
-                playerShipSetup.position.y,
-                playerShipSetup.position.angle
+                playerStartPosition.x,
+                playerStartPosition.y,
+                playerStartPosition.angle
             ));
 
             this.playerShipsInEncounter.add(ship);

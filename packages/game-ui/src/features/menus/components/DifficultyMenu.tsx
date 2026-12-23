@@ -1,7 +1,7 @@
 import { easierDifficulty, type GameDifficulty } from 'common-data/types/GameDifficulty';
 import { difficultyNames } from 'common-ui/utils/difficultyNames';
 import { FC } from 'react';
-import { DifficultyChoice } from 'src/components/DifficultyChoice';
+import { DifficultySelect } from 'src/components/DifficultySelect';
 import styles from './DifficultyMenu.module.css';
 import { Menu } from './Menu';
 import { MenuItem } from './MenuItem';
@@ -22,7 +22,7 @@ export const DifficultyMenu: FC<Props> = ({ difficulty, runDifficulty, setDiffic
     return (
         <Menu heading="Game paused">
             <li className={styles.choice}>
-                <DifficultyChoice value={difficulty} onChange={setDifficulty} />
+                <DifficultySelect value={difficulty} onChange={setDifficulty} />
                 <p className={styles.effect} role="status">
                     {willCountAs !== runDifficulty
                         ? (
