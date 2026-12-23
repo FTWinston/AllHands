@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client';
 
 import { PlayerUI } from './components/PlayerUI';
 import { RotatePrompt } from './components/RotatePrompt';
+import { PinchZoom } from './features/zoom/components/PinchZoom';
 import 'common-ui/baseline';
 import './frame.css';
 
@@ -20,6 +21,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
         <ErrorBoundary suggestion={reloadSuggestion}>
             <PlayerUI />
         </ErrorBoundary>
+        <PinchZoom />
         <RotatePrompt />
     </StrictMode>
 );

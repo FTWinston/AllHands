@@ -62,6 +62,11 @@
     scrollbar-gutter: auto !important;
     /* No double tap to zoom, as quick taps are part of playing. Pinching still zooms. */
     touch-action: manipulation;
+
+    /* Set by PinchZoom. This applies to everything in the page, whatever touches it otherwise allows. */
+    &[data-no-pinch-zoom] {
+        touch-action: pan-x pan-y;
+    }
 }
 
 /* Important, as opening a dialog can otherwise size the body to the window, to stop it scrolling, and Storybook sets its margin. */

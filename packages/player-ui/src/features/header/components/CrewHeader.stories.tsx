@@ -51,22 +51,22 @@ export const MenuByKeyboard: Story = {
 
         canvas.getByRole('button', { name: 'Menu' }).focus();
         await userEvent.keyboard('{Enter}');
-        const interference = await page.findByRole('menuitemcheckbox', { name: /Damage interference/ });
+        const zoom = await page.findByRole('menuitemcheckbox', { name: /Pinch to zoom/ });
         const pause = page.getByRole('menuitem', { name: 'Pause game' });
-        await expect(interference.offsetHeight).toBeGreaterThanOrEqual(44);
+        await expect(zoom.offsetHeight).toBeGreaterThanOrEqual(44);
 
         await userEvent.keyboard('{End}');
         await waitFor(() => expect(pause).toHaveFocus());
-        await expect(getComputedStyle(pause).backgroundColor).not.toBe(getComputedStyle(interference).backgroundColor);
+        await expect(getComputedStyle(pause).backgroundColor).not.toBe(getComputedStyle(zoom).backgroundColor);
 
         await userEvent.keyboard('{ArrowUp}');
-        await waitFor(() => expect(interference).toHaveFocus());
-        const wasChecked = interference.getAttribute('aria-checked');
+        await waitFor(() => expect(zoom).toHaveFocus());
+        const wasChecked = zoom.getAttribute('aria-checked');
         await userEvent.keyboard('{Enter}');
         await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
 
         await userEvent.keyboard('{Enter}');
-        const reopened = await page.findByRole('menuitemcheckbox', { name: /Damage interference/ });
+        const reopened = await page.findByRole('menuitemcheckbox', { name: /Pinch to zoom/ });
         await expect(reopened).toHaveAttribute('aria-checked', wasChecked === 'true' ? 'false' : 'true');
 
         // Put it back, as it's remembered.
