@@ -50,6 +50,7 @@ export const LobbyHand: FC<Props> = ({ cards, isOccupied, hasRole }) => {
                     availablePower={0}
                     playLabel="Claim"
                     index={index}
+                    leaving={removingCardIds.has(card.id)}
                     className={classNames(
                         cardHandStyles.card,
                         removingCardIds.has(card.id) ? cardHandStyles.removing : inHandCardIds.has(card.id) ? null : cardHandStyles.adding

@@ -25,6 +25,8 @@ type Props = {
     slotted?: boolean;
     /** False if it isn't in a hand, so can only be played. A slotted card never is. */
     discardable?: boolean;
+    /** Whether it's no longer in the hand, and is only shown while it moves away. */
+    leaving?: boolean;
     highlighted?: boolean;
     /** Why the card can't be played now, for reasons other than its cost (see CardUI's `getCardProblem`). It's then outlined in red, but can still be discarded. */
     problem?: string | null;
@@ -137,6 +139,8 @@ export const DraggableCard: FC<Props> = (props) => {
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Only listens to the keyboard on behalf of the card and buttons in it.
         <div
             ref={setNodeRef}
+            // A keyboard mustn't get to it when it's about to go.
+            inert={props.leaving}
             className={classNames(
                 styles.card,
                 isBeingDragged || isDropped ? styles.dragging : null,
@@ -169,6 +173,8 @@ export const DraggableCard: FC<Props> = (props) => {
             <div
                 ref={faceRef}
                 data-card={props.type}
+                // It may be about to leave the hand, so the arrow keys skip it. It might not be, though, e.g. if it's a weapon that was fired.
+                data-just-played={isDropped || undefined}
                 className={styles.face}
                 {...listeners}
                 {...attributes}

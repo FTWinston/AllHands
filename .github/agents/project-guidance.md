@@ -278,6 +278,7 @@ The crew's screens aim for WCAG 2.2 AA wherever the game allows.
 - Anything pressed is at least 24px each way, and ideally 44px
 - Keyboard focus is shown by one ring, in common-ui's `baseline.css`. Don't remove an outline unless something else shows focus instead
 - Whatever covers the screen calls `useInertBehind`, so nothing behind it can be pressed or read out. Mark what must still work, such as **Resume**, with `alwaysUsable`
+- The left and right arrow keys move between the cards in a hand (`moveBetweenCards`), as well as Tab. Spread `handAttributes` on any new hand to get this
 - Movement that isn't needed to follow the game stops under `prefers-reduced-motion`
 - When a card can't be played, say why, in a few words (`getHelmCardProblem`, `getScienceCardProblem`)
 - Find cards in tests by their `data-card` attribute

@@ -38,6 +38,7 @@ export const CardHand: FC<Props> = ({ cards, availablePower, shiftDown, isCardHi
                     type={card.type}
                     availablePower={availablePower}
                     index={index}
+                    leaving={removingCardIds.has(card.id)}
                     modifiers={card.modifiers}
                     extraTraits={card.extraTraits}
                     highlighted={isCardHighlighted?.(card)}

@@ -185,6 +185,48 @@ export const KeyboardOnly: Story = {
     },
 };
 
+/** The arrow keys go straight from card to card, without stopping at each one's buttons. */
+export const ArrowKeysBetweenCards: Story = {
+    render: () => helm({ cards: [{ id: 1, type: 'strafe' }, { id: 2, type: 'slowAndSteady' }, { id: 3, type: 'pivot' }] }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const press = (keys: string) => userEvent.keyboard(keys);
+        const hand = canvas.getByRole('group', { name: 'Hand' });
+
+        // From the hand itself, which has focus once a card's been played.
+        hand.focus();
+        await press('{ArrowRight}');
+        await expect(getCard(canvasElement, 'strafe')).toHaveFocus();
+        await press('{ArrowRight}');
+        await expect(getCard(canvasElement, 'slowAndSteady')).toHaveFocus();
+        await expect(canvas.getByRole('button', { name: /^Play Slow/ })).toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: 'Play Strafe' })).toBeNull();
+
+        // From one of a card's buttons.
+        await press('{Enter}');
+        await expect(canvas.getByRole('button', { name: /^Play Slow/ })).toHaveFocus();
+        await press('{ArrowRight}');
+        await expect(getCard(canvasElement, 'pivot')).toHaveFocus();
+
+        // Around from one end to the other, and back.
+        await press('{ArrowRight}');
+        await expect(getCard(canvasElement, 'strafe')).toHaveFocus();
+        await press('{ArrowLeft}');
+        await expect(getCard(canvasElement, 'pivot')).toHaveFocus();
+
+        // Alt and an arrow is the browser's.
+        await press('{Alt>}{ArrowLeft}{/Alt}');
+        await expect(getCard(canvasElement, 'pivot')).toHaveFocus();
+
+        // A card that's just been played is on its way out, so it's skipped.
+        await press('{ArrowRight}{Enter}');
+        await userEvent.click(canvas.getByRole('button', { name: 'Discard Strafe' }));
+        await expect(hand).toHaveFocus();
+        await press('{ArrowRight}');
+        await expect(getCard(canvasElement, 'slowAndSteady')).toHaveFocus();
+    },
+};
+
 /** Some cards are a choice of others, one of which is then played in the same way. The choice takes focus, in place of the hand, until it's made or cancelled. */
 export const ChoosingACard: Story = {
     render: () => (
@@ -216,6 +258,16 @@ export const ChoosingACard: Story = {
 
         await tapCard(canvasElement, 'swapSystems');
         await expect(await canvas.findByText('Play one card:')).toBeInTheDocument();
+
+        // The arrow keys move between the choices too, but don't leave them for the hand.
+        const choices = canvas.getByRole('group', { name: 'Play one card:' });
+        const choiceCards = [...choices.querySelectorAll<HTMLElement>('[data-card]')];
+        await waitFor(() => expect(choices).toHaveFocus());
+        for (const card of [...choiceCards, choiceCards[0]]) {
+            await userEvent.keyboard('{ArrowRight}');
+            await expect(card).toHaveFocus();
+        }
+
         await tapCard(canvasElement, 'swapHorizontal');
         await userEvent.click(canvas.getByRole('button', { name: 'helm' }));
         await expect(playCard.mock.calls).toEqual([[1, 'swapHorizontal', 'system', 'helm']]);
