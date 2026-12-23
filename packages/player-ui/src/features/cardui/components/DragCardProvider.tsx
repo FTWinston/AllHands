@@ -11,6 +11,7 @@ import { usePaused } from 'src/hooks/usePaused';
 import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
 import { dragAccessibility } from '../utils/dragAccessibility';
+import { focusHand } from '../utils/focusHand';
 import { HeldCardBar } from './HeldCardBar';
 
 export type ActiveCardInfo = {
@@ -255,7 +256,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
                 playRef.current(card, targetId, target, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
                 letGo();
                 // The card that was focused is on its way out, and focusing the next one would zoom it in.
-                document.querySelector<HTMLElement>('[data-card-hand]')?.focus({ preventScroll: true });
+                focusHand();
             },
             chooseTarget: setOverTargetId,
             registerTarget: (targetId, target) => {
