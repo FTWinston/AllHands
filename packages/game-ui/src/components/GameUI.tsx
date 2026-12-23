@@ -15,6 +15,7 @@ import { useStationToasts } from '../features/stationToasts/useStationToasts';
 import { Viewscreen } from '../features/viewscreen/Viewscreen';
 import { useServerConnection } from '../hooks/useServerConnection';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
+import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 export const GameUI = () => {
     const [connectionState, setConnectionState]
@@ -64,6 +65,12 @@ export const GameUI = () => {
 
     const resume = useCallback(() => {
         room?.send('resume');
+    }, [room]);
+
+    const difficulty = useRoomState(room, state => state.difficulty) ?? 'normal';
+    const runDifficulty = useRoomState(room, state => state.runDifficulty) ?? 'normal';
+    const setDifficulty = useCallback((chosen: GameDifficulty) => {
+        room?.send('difficulty', chosen);
     }, [room]);
 
     // Shown over the menu as well as the game, as the crew may have paused to wait for someone.
@@ -156,6 +163,9 @@ export const GameUI = () => {
                         setServerType('remote');
                         setServerAddress(address);
                     }}
+                    difficulty={difficulty}
+                    runDifficulty={runDifficulty}
+                    setDifficulty={setDifficulty}
                     resumeGame={resume}
                     disconnect={disconnect}
                     quit={window.electronAPI.quit}

@@ -4,6 +4,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
 import { crewRoleNames, getRole, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
+import { difficultySpeeds, easierDifficulty, isGameDifficulty } from 'common-data/types/GameDifficulty';
 import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { customAlphabet } from 'nanoid/non-secure';
 import { Campaign } from '../campaign/Campaign';
@@ -146,6 +147,21 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
             } else {
                 this.updateStartCountdown();
             }
+        });
+
+        // Chosen on a viewscreen, for every crew, as they share a clock. Once the game has started, it has to be paused first.
+        this.onMessage('difficulty', (client, difficulty: unknown) => {
+            if (client.userData?.type !== 'ship' || !(this.state.gameStatus === 'setup' || this.state.gameStatus === 'paused') || !isGameDifficulty(difficulty)) {
+                console.warn(`Rejected difficulty ${JSON.stringify(difficulty)} from ${client.sessionId}`);
+                return;
+            }
+
+            this.state.difficulty = difficulty;
+            this.state.timeScale = difficultySpeeds[difficulty];
+            if (this.state.gameStatus === 'setup') {
+                this.state.runDifficulty = difficulty;
+            }
+            this.broadcastTimeScale();
         });
 
         this.onMessage('pause', () => {
@@ -565,6 +581,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
             crew.assignToShip(this.state);
         }
 
+        // Only what's played at counts, so trying out an easier one while paused doesn't.
+        this.state.runDifficulty = easierDifficulty(this.state.runDifficulty, this.state.difficulty);
         this.state.gameStatus = 'active';
         // Everyone can drop at once, such as when the network does, and the game must still be there when they're back.
         this.autoDispose = false;

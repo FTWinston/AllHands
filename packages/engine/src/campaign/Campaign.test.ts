@@ -417,6 +417,19 @@ describe('Campaign scene changes', () => {
         expect(state.map!.currentNodeId).toBe(first);
     });
 
+    it('gives screens the same real time to fade however fast the game is running', async () => {
+        const { state, campaign, ships: [ship] } = createCampaign();
+        leaveSectorStart(campaign);
+        state.sceneChangeDelay = 20;
+        state.timeScale = 0.1;
+
+        campaign.selectRoute(ship, state.map!.availableNodeIds[0]);
+        await finishSceneChange();
+
+        expect(state.sceneChange).toBeNull();
+        expect(state.phase).toBe('encounter');
+    });
+
     it('fades out before warping away from a completed encounter', async () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         leaveSectorStart(campaign);

@@ -42,7 +42,7 @@ export const SectorOutro: Story = {
 };
 
 export const Victory: Story = {
-    args: { phase: 'sectorOutro', isEnded: true, outcome: 'victory' },
+    args: { phase: 'sectorOutro', isEnded: true, outcome: 'victory', runDifficulty: 'hard' },
 };
 
 export const Defeat: Story = {

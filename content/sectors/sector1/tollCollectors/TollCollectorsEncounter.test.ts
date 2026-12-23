@@ -117,16 +117,10 @@ describe('TollCollectorsEncounter', () => {
 
         dropShields(cruiser);
 
-        // The whole game runs here, AI and all, with a player ship that does nothing. Its timers aren't otherwise running.
+        // The whole game runs here, AI and all, with a player ship that does nothing.
         const tick = 100;
         for (let elapsed = 0; elapsed < 120_000 && state.encounter!.outcome === null; elapsed += tick) {
             state.tick(tick);
-
-            for (const delayed of [...rooms.getClock().delayed]) {
-                if (delayed.active) {
-                    delayed.tick(tick);
-                }
-            }
         }
 
         expect(state.encounter!.outcome).toBe('success');
