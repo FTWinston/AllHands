@@ -18,7 +18,7 @@ export interface Play {
     targetId: string;
     score: number;
     cost: number;
-    /** Whether a manoeuvre would be cut short by it. */
+    /** Whether a maneuver would be cut short by it. */
     interrupts?: boolean;
 }
 
@@ -36,7 +36,7 @@ export interface BotContext extends EvaluationContext {
  * How a bot judges a card, which says how much its results can be trusted:
  * - judged: the card has its own `aiEvaluator`, shared with the enemy AI.
  * - rehearsed: the bot tries it out on a mock-up first (see `Rehearsals`), so knows what the card does by itself, but not what it sets up for others.
- * - aimed: the bot goes by what kind of card it is: a manoeuvre by where it ends up, a scan by what it finds out.
+ * - aimed: the bot goes by what kind of card it is: a maneuver by where it ends up, a scan by what it finds out.
  * - never: the bot won't play it, as it takes an agreement between the crew that the bots don't have.
  */
 export type Understanding = 'judged' | 'rehearsed' | 'aimed' | 'never';
@@ -122,7 +122,7 @@ function consider(card: CardState, type: CardType, ctx: BotContext, rehearse: Re
             return;
         }
 
-        // Its evaluator sees no reason to play it just now. For anything but a manoeuvre, which it would have tried out itself, there may still be some good in it.
+        // Its evaluator sees no reason to play it just now. For anything but a maneuver, which it would have tried out itself, there may still be some good in it.
         if (definition.targetType === 'location') {
             outlook.hadTargets = true;
             outlook.pointless.push(...getTargets(type, ctx).map(({ targetId }) => ({ cardType: type, targetType: definition.targetType, targetId, score: 0, cost })));

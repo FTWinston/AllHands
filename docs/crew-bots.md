@@ -44,8 +44,8 @@ No card is mentioned by name anywhere in the bots. A card is judged by whichever
 
 | Judged by | Which cards | How |
 |---|---|---|
-| judged | Those with an `aiEvaluator` in the content, shared with the enemy AI | Its evaluator scores it. If that sees no reason to play it, it's rehearsed as well, unless it's a manoeuvre. |
-| aimed | Scans, and manoeuvres with no evaluator of their own | By what it finds out or loads into the deflector, or where the ship ends up. |
+| judged | Those with an `aiEvaluator` in the content, shared with the enemy AI | Its evaluator scores it. If that sees no reason to play it, it's rehearsed as well, unless it's a maneuver. |
+| aimed | Scans, and maneuvers with no evaluator of their own | By what it finds out or loads into the deflector, or where the ship ends up. |
 | rehearsed | Everything else | The bot tries it out (see below). |
 | never | Those that ask others to confirm them, like Auto-destruct | Not played. |
 
@@ -172,7 +172,7 @@ The `reconnect-players` branch lets someone who dropped out take their station b
 
 - `CrewState` gets a synced list of the stations bots are minding. Claiming one works just as it does on that branch, and the person who left still gets theirs back, with no new rules. The rejoin screen would say "a bot has this one".
 - When someone drops out mid-fight, wait about 15 seconds before a bot steps in, as most are back by then. It says so: "Taking helm until you're back."
-- When a person takes over, whatever the bot was about to do is dropped. There's nothing to hand over: the hand, the manoeuvre and the slots are all in the ship's state.
+- When a person takes over, whatever the bot was about to do is dropped. There's nothing to hand over: the hand, the maneuver and the slots are all in the ship's state.
 - In the lobby, every station has to be claimed before the countdown starts (`allRolesClaimed`), so whoever is hosting needs a way to say that bots should fill the rest.
 - Between fights, bots should leave choices to people: go along with the first bundle a person votes for (three votes are needed, so two people can't choose one without them), scrap their salvage, buy nothing. If a bot has helm or tactical, someone else has to be able to choose the route or dismiss a message, or the game stops there.
 

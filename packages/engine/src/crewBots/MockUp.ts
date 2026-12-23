@@ -195,7 +195,7 @@ export class MockUp {
             case 'helm': {
                 const { followOn, activeManeuver: maneuver } = real.helmState;
                 if (followOn) {
-                    // The time left to follow one manoeuvre with another, which the helm's screen counts down.
+                    // The time left to follow one maneuver with another, which the helm's screen counts down.
                     this.ship.helmState.followOn = new CooldownState(followOn.startTime, followOn.endTime);
                     this.ship.helmState['lastManeuverEndTime'] = followOn.startTime;
                 }
