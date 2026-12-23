@@ -189,7 +189,7 @@ export const EvasionModifiedHelm: Story = {
 /** Science's Flank Run is flown by the helm, so it has evasion on its frame too, and not in its text as well. */
 export const EvasionScience: Story = {
     args: {
-        type: 'plottedCourseManoeuvre',
+        type: 'plottedCourseManeuver',
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);

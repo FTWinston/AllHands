@@ -369,7 +369,7 @@ describe('FeverShipEncounter', () => {
         });
 
         it('flies like a fighter with the update in her helm, and like a hauler without', () => {
-            const manoeuvres = (infected: CrewRoleName) => {
+            const maneuvers = (infected: CrewRoleName) => {
                 const { state, ostler } = createFeverShip({ infected });
                 const played = new Set<string>();
 
@@ -384,8 +384,8 @@ describe('FeverShipEncounter', () => {
                 return played;
             };
 
-            expect([...manoeuvres('helm')].some(card => card === 'zigZag' || card.startsWith('sweep'))).toBe(true);
-            expect([...manoeuvres('tactical')].some(card => card === 'zigZag' || card.startsWith('sweep'))).toBe(false);
+            expect([...maneuvers('helm')].some(card => card === 'zigZag' || card.startsWith('sweep'))).toBe(true);
+            expect([...maneuvers('tactical')].some(card => card === 'zigZag' || card.startsWith('sweep'))).toBe(false);
         });
 
         it('holds her fire once she\'s stopped, even with the crew in reach of her array', () => {

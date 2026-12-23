@@ -57,7 +57,7 @@ export const sounds = {
         playTone({ type: 'triangle', frequency: 660, delay: 0.35, duration: 0.25, volume: 0.1, envelope: 'decay' });
     },
 
-    /** Helm starts a manoeuvre: a long thruster burn over a low engine thrum. */
+    /** Helm starts a maneuver: a long thruster burn over a low engine thrum. */
     maneuver() {
         playNoise({ filterType: 'bandpass', filterFrequency: 250, endFilterFrequency: 1000, attack: 0.25, duration: 1.6, volume: 0.35 });
         playTone({ type: 'sawtooth', frequency: 55, endFrequency: 85, envelope: 'decay', attack: 0.25, duration: 1.6, volume: 0.25, filter: { frequency: 300 }, warble: { rate: 8, cents: 30 } });

@@ -49,7 +49,7 @@ export const effects = defineEffects({
     },
     /**
      * On a ship's tactical system: it's painting another ship (see `TacticalState.paintTargetId`). Each time it ticks, it gains a level of Lock on that ship,
-     * if the helm is flying a Gun Platform manoeuvre (holding steady) just then.
+     * if the helm is flying a Gun Platform maneuver (holding steady) just then.
      */
     paintingTarget: {
         category: SystemEffectCategory.Positive,
@@ -74,9 +74,9 @@ export const effects = defineEffects({
         maxLevel: 5,
     },
     /**
-     * On the helm of a ship held in another's tractor beam. Its level is the percentage of speed that manoeuvres started under it lose.
+     * On the helm of a ship held in another's tractor beam. Its level is the percentage of speed that maneuvers started under it lose.
      * It lasts for as long as the Tractor Beam weapon holding the ship stays active, unless the ships get too far apart first,
-     * or the held ship starts a manoeuvre with more power at its helm, plus its Momentum, than the holder has at its tactical, which breaks it.
+     * or the held ship starts a maneuver with more power at its helm, plus its Momentum, than the holder has at its tactical, which breaks it.
      */
     heldByTractorBeam: {
         category: SystemEffectCategory.Negative,
@@ -84,7 +84,7 @@ export const effects = defineEffects({
         tickInterval: 250,
     },
     /**
-     * On the helm of a ship holding another in its tractor beam. Its level is the percentage of speed that its own manoeuvres lose, as it's towing.
+     * On the helm of a ship holding another in its tractor beam. Its level is the percentage of speed that its own maneuvers lose, as it's towing.
      * It lasts for as long as its Tractor Beam weapon stays active, unless the ships get too far apart first.
      */
     tractorBeamEngaged: {

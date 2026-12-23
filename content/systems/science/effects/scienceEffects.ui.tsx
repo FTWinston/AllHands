@@ -86,7 +86,7 @@ export const effects = defineUiEffects(sharedEffects, {
     gravitonDrag: {
         name: 'Graviton Drag',
         description: <>
-            Gravitons from enemy sensors are dragging on this ship: manoeuvres it starts are
+            Gravitons from enemy sensors are dragging on this ship: maneuvers it starts are
             {' '}
             <EffectLevel />
             % slower.
@@ -154,7 +154,7 @@ export const effects = defineUiEffects(sharedEffects, {
     gravitonLift: {
         name: 'Graviton Lift',
         description: <>
-            Gravitons from a friendly deflector are lifting this ship: manoeuvres it starts are
+            Gravitons from a friendly deflector are lifting this ship: maneuvers it starts are
             {' '}
             <EffectLevel />
             % faster.

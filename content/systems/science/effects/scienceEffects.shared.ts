@@ -49,7 +49,7 @@ export const effects = defineEffects({
         usesLevels: false,
         duration: 10_000,
     },
-    // Sits on a ship's helm. Its level is the percentage of speed that manoeuvres started under it lose.
+    // Sits on a ship's helm. Its level is the percentage of speed that maneuvers started under it lose.
     gravitonDrag: {
         category: SystemEffectCategory.Negative,
         usesLevels: true,
@@ -100,7 +100,7 @@ export const effects = defineEffects({
         usesLevels: true,
         duration: 10_000,
     },
-    // Sits on a ship's helm, left by an Inverted Graviton deflector, the opposite of Graviton Drag. Its level is the percentage of speed that manoeuvres started under it gain.
+    // Sits on a ship's helm, left by an Inverted Graviton deflector, the opposite of Graviton Drag. Its level is the percentage of speed that maneuvers started under it gain.
     gravitonLift: {
         category: SystemEffectCategory.Positive,
         usesLevels: true,

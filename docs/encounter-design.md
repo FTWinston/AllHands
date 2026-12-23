@@ -326,7 +326,7 @@ The first difficulty knob is the game clock: run everything faster and there's l
 
 It has two limits:
 
-- **Hands don't scale.** Dragging a card or aiming a manoeuvre takes the same real time at any speed. Past some point the game stops testing communication and starts testing thumbs. Where that is needs playtesting; a guess is somewhere around 1.4×. `maxTimeScale` is 2 today, which is probably beyond it.
+- **Hands don't scale.** Dragging a card or aiming a maneuver takes the same real time at any speed. Past some point the game stops testing communication and starts testing thumbs. Where that is needs playtesting; a guess is somewhere around 1.4×. `maxTimeScale` is 2 today, which is probably beyond it.
 - **So it runs out of rungs.** At steps of 0.1 that's four or five levels, not twenty.
 
 The lobby's difficulty choice is this clock and nothing else, and says so: from 20% to 140% speed, in steps of 20% (`GameDifficulty.ts`). It can be changed from the viewscreen's menu while the game is paused, and the run then counts as the easiest it was played at (`GameState.runDifficulty`). The slowest is as much for accessibility as for difficulty. The rungs below aren't built.

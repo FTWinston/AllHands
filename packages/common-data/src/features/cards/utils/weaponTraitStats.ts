@@ -28,7 +28,7 @@ export const annihilatingDamageIncrease = 25;
 /** How much more accurate, in percentage points, shots aimed at the system hit by a marking weapon are while its Tetryon Saturation lasts. */
 export const markingAccuracyIncrease = 20;
 
-/** How much slower, in percent, the manoeuvres of a ship hit by an ensnaring weapon are while its Graviton Drag lasts. */
+/** How much slower, in percent, the maneuvers of a ship hit by an ensnaring weapon are while its Graviton Drag lasts. */
 export const ensnaringSlowdown = 30;
 
 /** How long a cumbersome weapon's target has to be held in its firing arc and range before it can fire, in ms. */

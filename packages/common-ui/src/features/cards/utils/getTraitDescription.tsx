@@ -42,7 +42,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'unplayable':
             return 'This card cannot be played.';
         case 'caught':
-            return 'Your ship is in a tractor beam. Manoeuvre with high power to break free.';
+            return 'Your ship is in a tractor beam. Maneuver with high power to break free.';
 
         // Weapon traits
         case 'energyWeapon':
@@ -82,7 +82,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'marking':
             return `Shots aimed at the system hit are ${markingAccuracyIncrease}% more accurate, for a while.`;
         case 'ensnaring':
-            return `The ship hit's manoeuvres are ${ensnaringSlowdown}% slower for a while, wherever the hit lands.`;
+            return `The ship hit's maneuvers are ${ensnaringSlowdown}% slower for a while, wherever the hit lands.`;
 
         // Deflector effects
         case 'Phased':

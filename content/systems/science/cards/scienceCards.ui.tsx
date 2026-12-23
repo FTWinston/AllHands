@@ -256,11 +256,11 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="expendable" external />
             {' '}
-            manoeuvre, that flies fast and is hard to hit.
+            maneuver, that flies fast and is hard to hit.
         </>,
         image: <ExampleIcon />,
     },
-    plottedCourseManoeuvre: {
+    plottedCourseManeuver: {
         name: 'Flank Run',
         description: <>
             <Trait trait="expendable" />

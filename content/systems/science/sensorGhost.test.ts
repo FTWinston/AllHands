@@ -305,7 +305,7 @@ describe('Sensor Ghost', () => {
             expect(helm.activeManeuver).not.toBeNull();
 
             ghost.expose();
-            // The helm notices the target has gone, calls the manoeuvre off, and the next update ends it.
+            // The helm notices the target has gone, calls the maneuver off, and the next update ends it.
             helm.update(state.currentTime + 100);
             helm.update(state.currentTime + 200);
 
