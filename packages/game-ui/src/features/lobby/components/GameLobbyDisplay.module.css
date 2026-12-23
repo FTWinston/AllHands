@@ -36,7 +36,7 @@
 }
 
 .body {
-    /* Between the lobby's panels: the join panel, each station, and the status below them. */
+    /* Between the join panel and what's beside it. */
     --panel-gap: 3em;
 
     flex-grow: 1;
@@ -161,17 +161,20 @@
     flex-grow: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--panel-gap);
+    gap: 1.25em;
+}
+
+.difficulty {
+    margin-top: 0.5em;
 }
 
 .status, .countdown {
-    /* On top of the column's own gap, which is kept small for the header. */
-    margin-top: calc(var(--panel-gap) - var(--header-gap));
-    min-height: 8em;
+    min-height: 7em;
+    margin-top: 0.5em;
     display: flex;
     align-items: center;
     gap: 1.5em;
-    padding: 1em 2em;
+    padding: 0.6em 2em;
     border-radius: 0 1.625em 0 1.625em;
     corner-shape: bevel;
 }

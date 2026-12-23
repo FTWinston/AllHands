@@ -1,3 +1,5 @@
+import { easierDifficulty } from 'common-data/types/GameDifficulty';
+import { useState } from 'react';
 import { fn, expect, userEvent, within } from 'storybook/test';
 
 import { MenuSelector as Component } from './MenuSelector';
@@ -13,6 +15,9 @@ const meta = {
         hostMultiCrewServer: fn(),
         joinServer: fn(),
         disconnect: fn(),
+        difficulty: 'normal',
+        runDifficulty: 'normal',
+        setDifficulty: fn(),
         resumeGame: fn(),
         quit: fn(),
     },
@@ -125,5 +130,41 @@ export const InGame: Story = {
         // Going back returns to the in-game menu, not the main menu.
         await user.click(goBack);
         await expect(canvas.getByText('Game paused')).toBeInTheDocument();
+    },
+};
+
+/** Slowing the game down says what the run will count as before it's resumed, and speeding it up again doesn't undo that. */
+export const ChangingDifficulty: Story = {
+    args: {
+        isConnectedToGame: true,
+    },
+    render: (args) => {
+        const [difficulty, setDifficulty] = useState(args.difficulty);
+        const [runDifficulty, setRunDifficulty] = useState(args.runDifficulty);
+        const resumeGame = () => setRunDifficulty(easierDifficulty(difficulty, runDifficulty));
+        return <Component {...args} difficulty={difficulty} runDifficulty={runDifficulty} setDifficulty={setDifficulty} resumeGame={resumeGame} />;
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const user = userEvent.setup();
+
+        await user.click(canvas.getByRole('button', { name: 'Difficulty: Normal' }));
+        await expect(canvas.getByRole('radio', { name: /^Normal/ })).toBeChecked();
+        const effect = canvas.getByRole('status');
+        await expect(effect).toHaveTextContent('This run counts as Normal.');
+
+        await user.click(canvas.getByRole('radio', { name: /^Easy/ }));
+        await expect(effect).toHaveTextContent('Once you resume, this run will count as Easy, even if you change it back later.');
+
+        // It's only what's played at that counts.
+        await user.click(canvas.getByRole('radio', { name: /^Hard/ }));
+        await expect(effect).toHaveTextContent('This run counts as Normal, the easiest it has been played at.');
+
+        await user.click(canvas.getByRole('radio', { name: /^Easy/ }));
+        await user.click(canvas.getByRole('button', { name: 'Go back' }));
+        await user.click(canvas.getByRole('button', { name: 'Resume game' }));
+        await user.click(canvas.getByRole('button', { name: 'Difficulty: Easy' }));
+        await user.click(canvas.getByRole('radio', { name: /^Very hard/ }));
+        await expect(canvas.getByRole('status')).toHaveTextContent('This run counts as Easy, the easiest it has been played at.');
     },
 };

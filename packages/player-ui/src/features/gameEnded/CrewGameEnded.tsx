@@ -14,12 +14,13 @@ type Props = {
 /** What a crew member sees once the game is over. Their station needs a ship, which they might no longer have. */
 export const CrewGameEnded: FC<Props> = ({ room }) => {
     const outcome = (useRoomState(room, state => state.outcome) ?? null) as GameOutcome | null;
+    const runDifficulty = useRoomState(room, state => state.runDifficulty);
     // Snapshots are plain objects, so the shared info interface describes this.
     const message = (useRoomState(room, state => state.message) ?? null) as unknown as SectorMessageInfo | null;
 
     return (
         <Screen>
-            <GameEndedDisplay outcome={outcome} message={message} />
+            <GameEndedDisplay outcome={outcome} message={message} runDifficulty={runDifficulty} />
         </Screen>
     );
 };
