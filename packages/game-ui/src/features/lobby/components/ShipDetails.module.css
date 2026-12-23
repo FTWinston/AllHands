@@ -68,12 +68,16 @@
     }
 
     & > thead th {
-        padding: 0 0 0.6em 1em;
+        padding-bottom: 0.6em;
         font-size: 1em;
         letter-spacing: 0.03em;
         font-family: var(--readout-font-family);
         text-transform: uppercase;
         color: var(--label);
+
+        & + th {
+            padding-left: 2em;
+        }
     }
 
     & > tbody > tr {
