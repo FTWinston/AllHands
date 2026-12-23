@@ -63,15 +63,10 @@ function wait({ state, campaign }: Run, ms: number) {
     }
 }
 
-/** Plays the game on, AI and all. The room's timers aren't otherwise running, so those are moved on as well. */
+/** Plays the game on, AI and all. */
 function playOut({ state }: Run, ms: number, each?: () => void) {
     for (let elapsed = 0; elapsed < ms; elapsed += 100) {
         state.tick(100);
-        for (const delayed of [...rooms.getClock().delayed]) {
-            if (delayed.active) {
-                delayed.tick(100);
-            }
-        }
         each?.();
     }
 }

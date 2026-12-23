@@ -152,12 +152,24 @@ export class GameState extends Schema implements World {
         this.objectRemoved.triggerListeners({ object, reason });
     }
 
+    /** What's waiting on `setTimeout`, and the game time that each is due. */
+    private delayed: { dueTime: number; callback: () => void }[] = [];
+
     /**
-     * Schedule a callback after a delay, automatically adjusted by timeScale.
+     * Schedule a callback after a delay in game time, so it waits while the game is paused, and keeps up with changes to timeScale.
      * Use this instead of clock.setTimeout for all game logic delays.
      */
     public setTimeout(callback: () => void, delay: number) {
-        return this.clock.setTimeout(callback, delay / this.timeScale);
+        this.delayed.push({ dueTime: this.currentTime + delay, callback });
+    }
+
+    private runDelayed() {
+        const due = this.delayed.filter(({ dueTime }) => dueTime <= this.currentTime);
+        if (due.length > 0) {
+            // Taken out first, as these can schedule more.
+            this.delayed = this.delayed.filter(({ dueTime }) => dueTime > this.currentTime);
+            due.sort((a, b) => a.dueTime - b.dueTime).forEach(({ callback }) => callback());
+        }
     }
 
     /**
@@ -198,6 +210,7 @@ export class GameState extends Schema implements World {
     public tick(deltaTime: number) {
         const scaledDelta = deltaTime * this.timeScale;
         this.currentTime += scaledDelta;
+        this.runDelayed();
 
         for (const object of this.objects.values()) {
             object.tick(scaledDelta, this.currentTime);
