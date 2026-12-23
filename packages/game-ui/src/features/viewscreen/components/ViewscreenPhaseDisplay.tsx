@@ -8,12 +8,15 @@ import styles from './ViewscreenPhaseDisplay.module.css';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { SectorMapInfo } from 'common-data/features/sectors/types/SectorMapInfo';
 import type { SectorMessageInfo } from 'common-data/features/sectors/types/SectorMessageInfo';
+import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 type Props = PropsWithChildren<{
     phase: GamePhase | null;
     /** When the game is over, whatever the phase was, the outcome is shown instead. */
     isEnded?: boolean;
     outcome: GameOutcome | null;
+    /** What the run counts as, shown with its outcome. */
+    runDifficulty?: GameDifficulty;
     map: SectorMapInfo | null;
     message: SectorMessageInfo | null;
     /** The ship's antimatter, shown alongside the sector map. Omitted when unknown. */
@@ -21,10 +24,10 @@ type Props = PropsWithChildren<{
     showMenu: () => void;
 }>;
 
-export const ViewscreenPhaseDisplay: FC<Props> = ({ phase, isEnded, outcome, map, message, antimatter, showMenu, children }) => {
+export const ViewscreenPhaseDisplay: FC<Props> = ({ phase, isEnded, outcome, runDifficulty, map, message, antimatter, showMenu, children }) => {
     let content;
     if (isEnded) {
-        content = <GameEndedDisplay outcome={outcome} message={message} />;
+        content = <GameEndedDisplay outcome={outcome} message={message} runDifficulty={runDifficulty} />;
     } else if (phase === 'map' && map) {
         content = <SectorMapDisplay map={map} antimatter={antimatter} showMenu={showMenu} />;
     } else if ((phase === 'sectorIntro' || phase === 'sectorOutro') && message) {

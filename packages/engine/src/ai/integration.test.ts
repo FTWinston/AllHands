@@ -44,15 +44,8 @@ function totalHealth(ship: PlayerShip): number {
         + ship.reactorState.health;
 }
 
-/** Advance the game, and its timers as well, as these aren't otherwise running. Torpedoes rely on them to land. */
 function tick(state: GameState) {
     state.tick(TICK);
-
-    for (const delayed of [...rooms.getClock().delayed]) {
-        if (delayed.active) {
-            delayed.tick(TICK);
-        }
-    }
 }
 
 function run(state: GameState, ms: number, until?: () => boolean) {

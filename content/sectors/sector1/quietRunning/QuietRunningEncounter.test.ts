@@ -284,15 +284,10 @@ describe('QuietRunningEncounter', () => {
     });
 
     describe('played out, AI and all', () => {
-        /** Plays the game on. The room's timers aren't otherwise running, so those are moved on as well. */
+        /** Plays the game on. */
         function play(state: GameState, ms: number) {
             for (let elapsed = 0; elapsed < ms; elapsed += 100) {
                 state.tick(100);
-                for (const delayed of [...rooms.getClock().delayed]) {
-                    if (delayed.active) {
-                        delayed.tick(100);
-                    }
-                }
             }
         }
 

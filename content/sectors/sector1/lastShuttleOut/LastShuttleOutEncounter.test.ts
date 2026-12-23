@@ -62,16 +62,10 @@ function hearUntil({ state, campaign, elapsed }: Evacuation, seconds: number): s
     return heard;
 }
 
-/** Plays the game on, AI and all. The room's timers aren't otherwise running, so those are moved on as well. */
+/** Plays the game on, AI and all. */
 function play(state: GameState, ms: number) {
     for (let elapsed = 0; elapsed < ms; elapsed += 100) {
         state.tick(100);
-
-        for (const delayed of [...rooms.getClock().delayed]) {
-            if (delayed.active) {
-                delayed.tick(100);
-            }
-        }
     }
 }
 

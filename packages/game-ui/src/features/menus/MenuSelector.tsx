@@ -1,16 +1,22 @@
 import { ServerAddress } from 'common-data/types/ServerAddress';
 import { FC, useState } from 'react';
 import { CardCompendium } from '../cardCompendium/CardCompendium';
+import { DifficultyMenu } from './components/DifficultyMenu';
 import { InGameMenu } from './components/InGameMenu';
 import { JoinMenu } from './components/JoinMenu';
 import { MainMenu } from './components/MainMenu';
 import { SettingsMenu } from './components/SettingsMenu';
+import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 type Props = {
     isConnectedToGame: boolean;
     hostSingleCrewServer: () => void;
     hostMultiCrewServer: () => void;
     joinServer: (address: ServerAddress) => void;
+    difficulty: GameDifficulty;
+    /** What the game being played counts as so far (see `GameState`). */
+    runDifficulty: GameDifficulty;
+    setDifficulty: (difficulty: GameDifficulty) => void;
     resumeGame: () => void;
     disconnect: () => void;
     quit: () => void;
@@ -20,6 +26,7 @@ export const MenuSelector: FC<Props> = (props) => {
     const [joining, setJoining] = useState(false);
     const [viewingCardCompendium, setViewingCardCompendium] = useState(false);
     const [viewingSettings, setViewingSettings] = useState(false);
+    const [viewingDifficulty, setViewingDifficulty] = useState(false);
 
     // Settings can be reached from both the main menu and the in-game menu, and go back to whichever it was.
     if (viewingSettings) {
@@ -27,9 +34,22 @@ export const MenuSelector: FC<Props> = (props) => {
     }
 
     if (props.isConnectedToGame) {
+        if (viewingDifficulty) {
+            return (
+                <DifficultyMenu
+                    difficulty={props.difficulty}
+                    runDifficulty={props.runDifficulty}
+                    setDifficulty={props.setDifficulty}
+                    back={() => setViewingDifficulty(false)}
+                />
+            );
+        }
+
         return (
             <InGameMenu
                 resumeGame={props.resumeGame}
+                difficulty={props.difficulty}
+                showDifficulty={() => setViewingDifficulty(true)}
                 showSettings={() => setViewingSettings(true)}
                 disconnect={props.disconnect}
             />
