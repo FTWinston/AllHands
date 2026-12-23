@@ -36,3 +36,11 @@
 .difficulty {
     color: var(--grey-light);
 }
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1em;
+    margin-top: 1em;
+}

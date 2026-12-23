@@ -67,6 +67,11 @@ export const GameUI = () => {
         room?.send('resume');
     }, [room]);
 
+    // The server closes the finished game, and rejoining, as after any lost connection, leads to the lobby of a new one.
+    const newGame = useCallback(() => {
+        room?.send('newGame');
+    }, [room]);
+
     const difficulty = useRoomState(room, state => state.difficulty) ?? 'normal';
     const runDifficulty = useRoomState(room, state => state.runDifficulty) ?? 'normal';
     const setDifficulty = useCallback((chosen: GameDifficulty) => {
@@ -107,6 +112,8 @@ export const GameUI = () => {
                             shipId={shipId}
                             // A game that's over can't be paused or resumed, so the only place left to go is the main menu.
                             showMenu={serverState === 'ended' ? disconnect : devTools ? openMenu : pause}
+                            // Only a multi-crew game can be joined, rather than hosted.
+                            newGame={serverType === 'local' && !allowMultipleCrews ? newGame : undefined}
                         >
                             {children}
                             {stationToasts}

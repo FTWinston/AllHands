@@ -13,6 +13,7 @@ const meta: Meta<typeof Component> = {
         map: null,
         message: null,
         showMenu: fn(),
+        newGame: fn(),
     },
 };
 
@@ -47,6 +48,10 @@ export const Victory: Story = {
 
 export const Defeat: Story = {
     args: { phase: 'encounter', isEnded: true, outcome: 'defeat', message: { kind: 'defeat', title: 'Placeholder Sector 1', text: 'Placeholder defeat message for sector 1.' } },
+};
+
+export const MultiCrewDefeat: Story = {
+    args: { ...Defeat.args, newGame: undefined },
 };
 
 export const SectorMapWithAntimatter: Story = {

@@ -1,5 +1,6 @@
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
+import { roomIdentifier } from 'common-data/utils/constants';
 import { PromptState } from 'src/state/PromptState';
 import { setupGameRoom } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
@@ -388,6 +389,50 @@ describe('GameRoom rejoining the lobby', () => {
         room.tickStartCountdown(startCountdownDuration);
         expect(room.state.gameStatus).toBe('active');
         expect(room.state.sceneChange).toBeNull();
+    });
+});
+
+describe('GameRoom starting a new game', () => {
+    it('closes a finished game when a viewscreen asks, so that everyone rejoins in the lobby of a new one', async () => {
+        const { room, crewId, shipClient, clients } = await setup();
+        room.state.gameStatus = 'ended';
+        const left = vi.fn();
+        shipClient.onLeave(left);
+        clients.helm.onLeave(left);
+
+        await send(room, shipClient, 'newGame');
+        expect(left).toHaveBeenCalledTimes(2);
+
+        const { sdk } = rooms.getServer();
+        const viewscreen = await sdk.joinOrCreate(roomIdentifier, { type: 'ship', crewId, rejoinToken: shipClient.reconnectionToken });
+        viewscreen.onMessage('*', () => {});
+        const player = await sdk.join(roomIdentifier, { type: 'crew', crewId, rejoinToken: clients.helm.reconnectionToken });
+        player.onMessage('*', () => {});
+        await settle();
+
+        expect(viewscreen.roomId).not.toBe(room.roomId);
+        expect(player.roomId).toBe(viewscreen.roomId);
+        expect((viewscreen.state as unknown as GameState).gameStatus).toBe('setup');
+    });
+
+    it('leaves a finished multi-crew game open, as its crews might not all be done with it', async () => {
+        const { room, shipClient } = await setup();
+        Object.assign(room, { allowMultipleCrews: true });
+        room.state.gameStatus = 'ended';
+
+        await send(room, shipClient, 'newGame');
+
+        expect(room.clients).toHaveLength(5);
+    });
+
+    it('ignores crew members, and a game that is still being played', async () => {
+        const { room, shipClient, clients } = await setup();
+        await send(room, shipClient, 'newGame');
+        expect(room.clients).toHaveLength(5);
+
+        room.state.gameStatus = 'ended';
+        await send(room, clients.helm, 'newGame');
+        expect(room.clients).toHaveLength(5);
     });
 });
 

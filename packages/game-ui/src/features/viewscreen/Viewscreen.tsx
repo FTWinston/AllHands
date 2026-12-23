@@ -35,6 +35,8 @@ type Props = PropsWithChildren<{
     room: Room<unknown, GameState>;
     shipId: string;
     showMenu: () => void;
+    /** Omitted in a multi-crew game. */
+    newGame?: () => void;
 }>;
 
 /** The main screen, fading out and back in around scene changes. */
@@ -117,6 +119,7 @@ const ViewscreenScene: FC<Props> = (props) => {
                 message={message}
                 antimatter={antimatter}
                 showMenu={props.showMenu}
+                newGame={props.newGame}
             >
                 {props.children}
                 {/* Over the sector map, unless the chooser is holding it out of the way. */}

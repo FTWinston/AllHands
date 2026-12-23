@@ -140,11 +140,11 @@ export class Campaign implements Departures, EconomyContext {
             return false;
         }
 
-        this.state.message = null;
-
         if (phase === 'sectorIntro') {
-            this.dockAtStart();
-        } else if (this.sectorNumber < this.themes.length) {
+            return this.dockAtStart();
+        }
+
+        if (this.sectorNumber < this.themes.length) {
             this.enterSector(this.sectorNumber + 1);
         } else {
             this.finish('victory');
@@ -258,11 +258,13 @@ export class Campaign implements Departures, EconomyContext {
     }
 
     /** Every sector starts at an outfitting station, where the crew gains new cards before setting off (see `offerOutfitting`). */
-    private dockAtStart(): void {
+    private dockAtStart(): boolean {
         const start = this.sector!.nodes.find(node => node.id === this.state.map!.startNodeId)!;
 
-        this.state.changeScene('travel', () => {
+        return this.state.changeScene('travel', () => {
             if (!this.isEnded) {
+                // Kept until now, so the viewscreen still shows it while fading out.
+                this.state.message = null;
                 this.startEncounter(start);
             }
         });

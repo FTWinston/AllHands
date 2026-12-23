@@ -192,6 +192,18 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
             }
         });
 
+        // Chosen on the viewscreen once a single-crew game is over. Closing the room has everyone rejoin by themselves,
+        // which makes a new one, in its lobby. With several crews, one of them shouldn't get to move the others on.
+        this.onMessage('newGame', (client) => {
+            if (client.userData?.type !== 'ship' || this.allowMultipleCrews || this.state.gameStatus !== 'ended') {
+                console.warn(`Rejected new game from ${client.sessionId}`);
+                return;
+            }
+
+            console.log('Closing the finished game, for a new one');
+            void this.disconnect();
+        });
+
         for (const [type, command] of Object.entries(crewCommands)) {
             this.onMessage(type, (client, message: unknown) => this.runCrewCommand(type, command, client, message));
         }

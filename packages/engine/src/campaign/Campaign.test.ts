@@ -417,6 +417,21 @@ describe('Campaign scene changes', () => {
         expect(state.map!.currentNodeId).toBe(first);
     });
 
+    it('keeps the sector intro message until screens have faded out, but only lets it be dismissed once', async () => {
+        const { state, campaign } = createCampaign();
+        state.sceneChangeDelay = 20;
+
+        expect(campaign.dismissMessage()).toBe(true);
+        expect(state.sceneChange).toBe('travel');
+        expect(state.message).toMatchObject({ kind: 'intro' });
+        expect(campaign.dismissMessage()).toBe(false);
+
+        await finishSceneChange();
+
+        expect(state.message).toBeNull();
+        expect(state.encounterKind).toBe('outfitting');
+    });
+
     it('gives screens the same real time to fade however fast the game is running', async () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         leaveSectorStart(campaign);

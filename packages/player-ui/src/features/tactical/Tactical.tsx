@@ -40,6 +40,8 @@ export const Tactical = (props: Props) => {
     const rewards = useRewards(props.room, 'tactical', localShip?.tacticalState, localShip);
     const salvage = useSalvage(props.room, 'tactical', localShip);
     const message = (useRoomState(props.room, state => state.message) ?? null) as unknown as SectorMessageInfo | null;
+    // Dismissing the sector intro fades the screen out, and by then it has been answered.
+    const isChangingScene = useRoomState(props.room, state => state.sceneChange) != null;
     const shotResults = useShotResults(props.room, props.shipId);
     const prompt = (localShip?.comms?.prompt ?? null) as unknown as PromptInfo | null;
 
@@ -89,7 +91,7 @@ export const Tactical = (props: Props) => {
                 deckView={deckView}
                 cardGeneration={tacticalState.cardGeneration}
             >
-                {(phase === 'sectorIntro' || phase === 'sectorOutro') && (
+                {(phase === 'sectorIntro' || phase === 'sectorOutro') && !isChangingScene && (
                     <SectorMessagePrompt message={message} onDismiss={dismissMessage} />
                 )}
             </NonEncounterDisplay>

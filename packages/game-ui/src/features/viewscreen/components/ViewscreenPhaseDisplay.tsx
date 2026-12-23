@@ -1,3 +1,4 @@
+import { Button } from 'common-ui/components/Button';
 import { GameEndedDisplay } from 'common-ui/components/GameEndedDisplay';
 import { Screen } from 'common-ui/components/Screen';
 import { FC, PropsWithChildren } from 'react';
@@ -22,12 +23,19 @@ type Props = PropsWithChildren<{
     /** The ship's antimatter, shown alongside the sector map. Omitted when unknown. */
     antimatter?: number;
     showMenu: () => void;
+    /** Goes to the lobby of a new game with the same crew, once this one is over. Omitted in a multi-crew game, which can't. */
+    newGame?: () => void;
 }>;
 
-export const ViewscreenPhaseDisplay: FC<Props> = ({ phase, isEnded, outcome, runDifficulty, map, message, antimatter, showMenu, children }) => {
+export const ViewscreenPhaseDisplay: FC<Props> = ({ phase, isEnded, outcome, runDifficulty, map, message, antimatter, showMenu, newGame, children }) => {
     let content;
     if (isEnded) {
-        content = <GameEndedDisplay outcome={outcome} message={message} runDifficulty={runDifficulty} />;
+        content = (
+            <GameEndedDisplay outcome={outcome} message={message} runDifficulty={runDifficulty}>
+                {newGame && <Button onClick={newGame}>New game</Button>}
+                <Button outlined onClick={showMenu}>Main menu</Button>
+            </GameEndedDisplay>
+        );
     } else if (phase === 'map' && map) {
         content = <SectorMapDisplay map={map} antimatter={antimatter} showMenu={showMenu} />;
     } else if ((phase === 'sectorIntro' || phase === 'sectorOutro') && message) {
@@ -38,8 +46,8 @@ export const ViewscreenPhaseDisplay: FC<Props> = ({ phase, isEnded, outcome, run
 
     return (
         <Screen>
-            {/* The sector map has its own top bar, which holds the menu button. */}
-            {!(phase === 'map' && map && !isEnded) && <ViewscreenMenuButton showMenu={showMenu} />}
+            {/* The sector map has its own top bar, which holds the menu button. Once the game is over, its outcome has a button for the menu. */}
+            {!isEnded && !(phase === 'map' && map) && <ViewscreenMenuButton showMenu={showMenu} />}
             {content}
             {children}
         </Screen>
