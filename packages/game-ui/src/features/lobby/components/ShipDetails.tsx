@@ -37,7 +37,7 @@ export const ShipDetails: FC<Props> = ({ design, station, setStation }) => {
                     <thead>
                         <tr>
                             <td />
-                            <th scope="col">Base power</th>
+                            <th scope="col">Power</th>
                             <th scope="col">Max cards</th>
                         </tr>
                     </thead>

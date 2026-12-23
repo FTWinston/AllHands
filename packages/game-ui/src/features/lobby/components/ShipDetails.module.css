@@ -70,13 +70,13 @@
     & > thead th {
         padding-bottom: 0.6em;
         font-size: 1em;
-        letter-spacing: 0.03em;
+        letter-spacing: 0.08em;
         font-family: var(--readout-font-family);
         text-transform: uppercase;
         color: var(--label);
 
         & + th {
-            padding-left: 2em;
+            padding-left: 2.5em;
         }
     }
 
