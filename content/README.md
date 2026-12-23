@@ -51,6 +51,14 @@ Each part's content is listed in a manifest: `content.shared.ts`, `content.engin
 common-data builds `cardDefinitions`, `systemEffectDefinitions` and `shipAppearanceDefinitions` (in `ObjectAppearance.ts`) from the shared manifest. The engine (in `index.ts`) and each client (in `main.tsx`) register the other two when they start, as do Storybook and the test setup (`vitest.setup.ts`).
 After that, content is reached through the registries: `getCardDefinition`, `getSystemEffectDefinition`, `createShipSetup`, `getShipDrawing`, `getEncounterDefinition` and `sectorThemes`.
 
+## How long a card's text can be
+
+Keep it to about 125 characters, counting the names of its traits. A card's text shrinks to fit, so much more than that is too small to read on a phone, even zoomed in.
+
+That's only a guide, as how the text wraps matters too, especially around trait names. What counts is that it's at least 12px, which the Card Text Size story checks for every card: `npx vitest run --project storybook CardTextSize`. It lists the cards that were already too long. Take each one off as it's shortened, rather than adding more.
+
+A trait that a card gains during play isn't counted. One of those takes a card that's within the limit down to 11px at worst.
+
 ## What can import what
 
 `eslint.content.js` checks that:
