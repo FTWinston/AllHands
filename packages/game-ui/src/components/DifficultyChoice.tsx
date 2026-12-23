@@ -1,16 +1,7 @@
 import { difficultySpeeds, gameDifficulties, type GameDifficulty } from 'common-data/types/GameDifficulty';
+import { difficultyNames } from 'common-ui/utils/difficultyNames';
 import { FC, useId } from 'react';
 import styles from './DifficultyChoice.module.css';
-
-const labels: Record<GameDifficulty, string> = {
-    easiest: 'Easiest',
-    veryEasy: 'Very easy',
-    easy: 'Easy',
-    fairlyEasy: 'Fairly easy',
-    normal: 'Normal',
-    hard: 'Hard',
-    veryHard: 'Very hard',
-};
 
 type Props = {
     value: GameDifficulty;
@@ -39,7 +30,7 @@ export const DifficultyChoice: FC<Props> = ({ value, onChange }) => {
                             checked={difficulty === value}
                             onChange={() => onChange(difficulty)}
                         />
-                        <span className={styles.name}>{labels[difficulty]}</span>
+                        <span className={styles.name}>{difficultyNames[difficulty]}</span>
                         <span className={styles.speed}>{`${Math.round(difficultySpeeds[difficulty] * 100)}% speed`}</span>
                     </label>
                 ))}

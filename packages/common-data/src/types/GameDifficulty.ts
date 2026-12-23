@@ -16,4 +16,6 @@ export type GameDifficulty = keyof typeof difficultySpeeds;
 
 export const gameDifficulties = Object.keys(difficultySpeeds) as readonly GameDifficulty[];
 
+export const easierDifficulty = (a: GameDifficulty, b: GameDifficulty) => difficultySpeeds[a] < difficultySpeeds[b] ? a : b;
+
 export const isGameDifficulty = (value: unknown): value is GameDifficulty => (gameDifficulties as readonly unknown[]).includes(value);

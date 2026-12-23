@@ -113,15 +113,44 @@ describe('GameRoom difficulty', () => {
         expect(room.state).toMatchObject({ difficulty: 'normal', timeScale: 1 });
     });
 
-    it('can\'t be changed once the game has started', async () => {
-        const { room, shipClient } = await claimAllRoles();
+    it('can only be changed during the game while it\'s paused, and only on the viewscreen', async () => {
+        const { room, shipClient, clients } = await claimAllRoles();
         await send(room, shipClient, 'difficulty', 'hard');
         room.tickStartCountdown(startCountdownDuration);
         expect(room.state).toMatchObject({ gameStatus: 'active', timeScale: difficultySpeeds.hard });
 
         await send(room, shipClient, 'difficulty', 'veryEasy');
-
         expect(room.state).toMatchObject({ difficulty: 'hard', timeScale: difficultySpeeds.hard });
+
+        await send(room, clients.helm, 'pause');
+        await send(room, clients.helm, 'difficulty', 'veryEasy');
+        expect(room.state).toMatchObject({ difficulty: 'hard', timeScale: difficultySpeeds.hard });
+
+        await send(room, shipClient, 'difficulty', 'veryEasy');
+        expect(room.state).toMatchObject({ gameStatus: 'paused', difficulty: 'veryEasy', timeScale: difficultySpeeds.veryEasy });
+    });
+
+    it('has the run count as the easiest it was played at, even once it\'s made harder again', async () => {
+        const { room, shipClient } = await claimAllRoles();
+        // Trying out others in the lobby doesn't count.
+        await send(room, shipClient, 'difficulty', 'easiest');
+        await send(room, shipClient, 'difficulty', 'hard');
+        room.tickStartCountdown(startCountdownDuration);
+        expect(room.state.runDifficulty).toBe('hard');
+
+        // Nor does it while paused.
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'difficulty', 'easiest');
+        await send(room, shipClient, 'difficulty', 'easy');
+        expect(room.state.runDifficulty).toBe('hard');
+
+        await send(room, shipClient, 'resume');
+        expect(room.state.runDifficulty).toBe('easy');
+
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'difficulty', 'veryHard');
+        await send(room, shipClient, 'resume');
+        expect(room.state).toMatchObject({ gameStatus: 'active', difficulty: 'veryHard', timeScale: difficultySpeeds.veryHard, runDifficulty: 'easy' });
     });
 });
 

@@ -31,8 +31,10 @@ import type { GameDifficulty } from 'common-data/types/GameDifficulty';
  */
 export class GameState extends Schema implements World {
     @type('string') gameStatus: GameStatus = 'setup';
-    /** Chosen in the lobby. All it does is set the time scale. */
+    /** Chosen in the lobby, and can be changed while paused. All it does is set the time scale. */
     @type('string') difficulty: GameDifficulty = 'normal';
+    /** What this run counts as: the easiest difficulty that any of it has been played at. */
+    @type('string') runDifficulty: GameDifficulty = 'normal';
     /** Whole seconds until the game starts, once every role is claimed during setup; 0 when not counting down. */
     @type('number') startCountdown = 0;
     /** Null until the campaign starts. */
