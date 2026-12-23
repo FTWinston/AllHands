@@ -12,7 +12,7 @@ import { TacticalDisplay } from 'src/features/tactical/components/TacticalDispla
 import { UI as TacticalUI } from 'src/features/tactical/components/TacticalDisplay.stories';
 import { PauseContext } from 'src/hooks/usePaused';
 import { setViewport } from 'src/utils/setViewport';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { ComponentProps } from 'react';
@@ -38,7 +38,7 @@ export default meta;
 type Story = StoryObj;
 
 const getCard = (canvasElement: HTMLElement, type: CardType) =>
-    within(canvasElement).getAllByText(getCardDefinition(type).name).map(name => name.closest<HTMLElement>('[aria-roledescription="draggable"]')).find(card => card !== null)!;
+    canvasElement.querySelector<HTMLElement>(`[data-card="${type}"]`)!;
 
 /** Taps a card in the hand, and then one of its buttons. */
 async function tapCard(canvasElement: HTMLElement, type: CardType, action = 'Play') {
@@ -89,7 +89,7 @@ export const FiringAWeapon: Story = {
     },
 };
 
-/** A card can be put back once it's been picked up, or discarded instead. */
+/** A card can be put back once it's been picked up, which leaves it zoomed in, or discarded instead. */
 export const CancellingAndDiscarding: Story = {
     render: () => tactical(),
     play: async ({ canvasElement }) => {
@@ -97,14 +97,41 @@ export const CancellingAndDiscarding: Story = {
         await tapCard(canvasElement, 'laserCannon');
         await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
         await expect(canvas.queryByRole('group', { name: /Choose a target/ })).toBeNull();
+        await expect(getCard(canvasElement, 'laserCannon')).toHaveFocus();
 
         await tapCard(canvasElement, 'laserCannon');
         await userEvent.keyboard('{Escape}');
         await expect(canvas.queryByRole('group', { name: /Choose a target/ })).toBeNull();
+        await expect(getCard(canvasElement, 'laserCannon')).toHaveFocus();
+        await expect(canvas.getByRole('button', { name: 'Play Laser Cannon' })).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByRole('button', { name: 'Play Laser Cannon' })).toBeNull();
         await expect(playCard).not.toHaveBeenCalled();
 
         await tapCard(canvasElement, 'laserCannon', 'Discard');
         await expect(playCard.mock.calls).toEqual([[1, 'laserCannon', 'any', 'discard']]);
+    },
+};
+
+/** A finger can slip further than the browser allows a tap to, but not as far as it takes to drag a card. */
+export const SlippingWhileTapping: Story = {
+    render: () => tactical(),
+    play: async ({ canvasElement }) => {
+        const card = getCard(canvasElement, 'laserCannon');
+        const touch = { isPrimary: true, button: 0, pointerId: 1, pointerType: 'touch' };
+        const { left, top } = card.getBoundingClientRect();
+        const slideUp = async (distance: number) => {
+            await fireEvent.pointerDown(card, { ...touch, clientX: left + 20, clientY: top + 20 });
+            await fireEvent.pointerMove(card, { ...touch, clientX: left + 20, clientY: top + 20 - distance });
+            await fireEvent.pointerUp(card, { ...touch, clientX: left + 20, clientY: top + 20 - distance });
+            await fireEvent.touchEnd(card);
+        };
+
+        await slideUp(130);
+        await expect(card).not.toHaveFocus();
+        await slideUp(60);
+        await expect(card).toHaveFocus();
+        await expect(within(canvasElement).getByRole('button', { name: 'Play Laser Cannon' })).toBeInTheDocument();
     },
 };
 
@@ -121,9 +148,15 @@ export const KeyboardOnly: Story = {
     ),
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
+        // Unlike a real Tab key, userEvent's gets stuck on anything that's inert.
+        const tab = () => {
+            const stops = [...canvasElement.querySelectorAll<HTMLElement>('button, [tabindex="0"]')].filter(stop => stop.tabIndex >= 0 && !stop.closest('[inert]'));
+            const isNext = (stop: HTMLElement) => document.activeElement!.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING;
+            (stops.find(isNext) ?? stops[0]).focus();
+        };
         const tabTo = async (name: string | RegExp) => {
             for (let i = 0; i < 40; i++) {
-                await userEvent.tab();
+                tab();
                 if (canvas.queryAllByRole('button', { name }).includes(document.activeElement as HTMLElement)) {
                     return;
                 }
@@ -131,12 +164,16 @@ export const KeyboardOnly: Story = {
             throw new Error(`Couldn't tab to ${name}`);
         };
 
-        await tabTo(/^Aux Power 0/);
+        await tabTo(/^Aux Power Costs 0 power/);
         await userEvent.keyboard('{Enter}');
         await expect(canvas.getByRole('button', { name: new RegExp(`^Play ${getCardDefinition('auxPower').name}`) })).toHaveFocus();
         await userEvent.keyboard('{Enter}');
+        // What's usually pressed in a target waits while it's a button itself.
+        const viewCards = canvasElement.querySelector('[aria-label="View helm cards"]')!;
+        await expect(viewCards.closest('[inert]')).not.toBeNull();
         await tabTo('helm');
         await userEvent.keyboard('{Enter}');
+        await expect(viewCards.closest('[inert]')).toBeNull();
         await expect(playCard.mock.calls).toEqual([[2, 'auxPower', 'system', 'helm']]);
 
         await tabTo(/Repair capacity/);
@@ -148,7 +185,7 @@ export const KeyboardOnly: Story = {
     },
 };
 
-/** Some cards are a choice of others, one of which is then played in the same way. */
+/** Some cards are a choice of others, one of which is then played in the same way. The choice takes focus, in place of the hand, until it's made or cancelled. */
 export const ChoosingACard: Story = {
     render: () => (
         <EngineerDisplay
@@ -160,6 +197,14 @@ export const ChoosingACard: Story = {
     ),
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
+        await tapCard(canvasElement, 'swapSystems');
+        const hand = canvas.getByRole('group', { name: 'Hand' });
+        await waitFor(() => expect(canvas.getByRole('group', { name: 'Play one card:' })).toHaveFocus());
+        await expect(hand).toHaveAttribute('inert');
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(hand).toHaveFocus());
+        await expect(canvas.queryByText('Play one card:')).toBeNull();
+
         await tapCard(canvasElement, 'swapSystems');
         await expect(await canvas.findByText('Play one card:')).toBeInTheDocument();
         await tapCard(canvasElement, 'swapHorizontal');
@@ -184,6 +229,28 @@ const helm = (props: Partial<ComponentProps<typeof HelmDisplay>> = {}) => (
         {...props}
     />
 );
+
+/** A card that can't be played says why, though playing it is still offered, as that can change at any moment. */
+export const UnaffordableCard: Story = {
+    render: () => helm({ power: 0 }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(getCard(canvasElement, 'strafe'));
+        await expect(canvas.getByText('Not enough power')).toBeInTheDocument();
+        await expect(canvas.getByRole('button', { name: 'Play Strafe, not enough power' })).toBeInTheDocument();
+    },
+};
+
+/** Drift needs Momentum, whatever the power. */
+export const BlockedCard: Story = {
+    render: () => helm({ cards: [{ id: 1, type: 'drift' }], momentumLevel: 0 }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(getCard(canvasElement, 'drift'));
+        await expect(canvas.getByText('Needs 1 Momentum')).toBeInTheDocument();
+        await expect(canvas.getByRole('button', { name: 'Play Drift, needs 1 momentum' })).toBeInTheDocument();
+    },
+};
 
 /** Tapping the map first shows the path that would be flown, and tapping there again flies it. */
 export const FlyingAManeuver: Story = {
@@ -254,14 +321,15 @@ export const ClaimingARole: Story = {
     render: () => <GameLobbyDisplay {...SoloCrewNoRole.args as ComponentProps<typeof GameLobbyDisplay>} helmOccupied onRoleChange={onRoleChange} />,
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        const [helmCard, tacticalCard] = canvasElement.querySelectorAll<HTMLElement>('[aria-roledescription="draggable"]');
+        const [helmCard, tacticalCard] = canvasElement.querySelectorAll<HTMLElement>('[data-card]');
 
         // Someone else has this one.
         await userEvent.click(helmCard);
-        await expect(canvas.queryByRole('button', { name: /^Play / })).toBeNull();
+        await expect(canvas.queryByRole('button', { name: /^Claim / })).toBeNull();
+        await expect(within(helmCard).getByText('Someone else has taken this role.')).toBeInTheDocument();
 
         await userEvent.click(tacticalCard);
-        await userEvent.click(canvas.getByRole('button', { name: /^Play / }));
+        await userEvent.click(canvas.getByRole('button', { name: /^Claim / }));
         await expect(onRoleChange).toHaveBeenCalledTimes(1);
     },
 };
@@ -277,7 +345,7 @@ export const Paused: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await userEvent.click(getCard(canvasElement, 'laserCannon'));
-        await waitFor(() => expect(canvas.getByRole('button', { name: /^Play Laser Cannon/ })).toBeDisabled());
+        await waitFor(() => expect(canvas.getByRole('button', { name: /^Play Laser Cannon/ })).toHaveAttribute('aria-disabled', 'true'));
         await userEvent.click(canvas.getByRole('button', { name: 'Resume' }));
         await expect(resume).toHaveBeenCalledTimes(1);
     },

@@ -9,7 +9,7 @@ import { ComponentProps, useCallback } from 'react';
 import { CardUI } from 'src/features/cardui/components/CardUI';
 import { useRootClassName } from 'src/hooks/useRootClassName';
 import { CrewHeader } from '../../header';
-import { isScienceCardPlayable } from '../utils/isScienceCardPlayable';
+import { getScienceCardProblem } from '../utils/getScienceCardProblem';
 import { DeflectorDisplay } from './DeflectorDisplay';
 import { GhostNotice } from './GhostNotice';
 import { InsightMeter } from './InsightMeter';
@@ -58,8 +58,8 @@ export const ScienceDisplay = (props: Props) => {
     const isScanningShip = scannedShipId !== null;
     const isScanningSystem = isScanningShip && (scannedHelm !== null || scannedTactical !== null || scannedScience !== null || scannedEngineer !== null);
 
-    const isCardPlayable = useCallback(
-        (card: Snapshot<CardInstance>) => isScienceCardPlayable(card, { insight, isScanningShip, isScanningSystem }),
+    const getCardProblem = useCallback(
+        (card: Snapshot<CardInstance>) => getScienceCardProblem(card, { insight, isScanningShip, isScanningSystem }),
         [insight, isScanningShip, isScanningSystem]
     );
 
@@ -69,7 +69,7 @@ export const ScienceDisplay = (props: Props) => {
                 playCard={playCard}
                 cardHand={cards}
                 availablePower={headerProps.power}
-                isCardPlayable={isCardPlayable}
+                getCardProblem={getCardProblem}
             >
                 <CrewHeader
                     crew="science"

@@ -55,10 +55,9 @@
     bottom: calc(var(--controls-bottom) + 4em);
 }
 
-.zoomDisabled {
-  box-shadow: none !important;
-  color: transparent !important;
-  pointer-events: none;
+/* Out of the way of the cells beneath, and of a keyboard. */
+.zoomHidden {
+    visibility: hidden;
 }
 
 .activeManeuver {

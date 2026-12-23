@@ -37,13 +37,14 @@ export const CrewMenu: FC<Props> = (props) => {
                         >
                             Toggle full screen
                         </Menu.Item>
-                        <Menu.Item
+                        <Menu.CheckboxItem
                             className={classNames(styles.item, styles.toggleItem)}
-                            data-checked={soundEnabled || undefined}
-                            onClick={toggleSoundEnabled}
+                            checked={soundEnabled}
+                            onCheckedChange={toggleSoundEnabled}
+                            closeOnClick
                         >
                             Sound effects
-                        </Menu.Item>
+                        </Menu.CheckboxItem>
                         <Menu.Separator className={styles.separator} />
                         <Menu.Item
                             className={styles.item}

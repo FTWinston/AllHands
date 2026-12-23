@@ -37,10 +37,10 @@
 
 /*
     Gone for good: scorched, with dull red stripes on black.
-    Dark, so the bright red of damage that can be repaired stands out beside it, and textured, so it differs from that by more than colour.
+    Darker, so the bright red of damage that can be repaired stands out beside it, and textured, so it differs from that by more than colour.
 */
 .critical {
-    background: repeating-linear-gradient(-45deg, var(--danger-dark) 0 0.12em, black 0.12em 0.3em);
+    background: repeating-linear-gradient(-45deg, var(--danger-mid) 0 0.12em, black 0.12em 0.3em);
 }
 
 /* The bar, with the number of cards that can be repaired beneath it. */
@@ -74,7 +74,7 @@
     justify-content: center;
     gap: 0.1em;
     font-weight: bold;
-    font-size: 1.15em;
+    font-size: max(1.15em, 0.75rem);
     line-height: 1;
     /* Bright red, like its section's border. */
     color: var(--danger-light);

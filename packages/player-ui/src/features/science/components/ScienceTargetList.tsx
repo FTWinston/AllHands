@@ -32,6 +32,8 @@ export const ScienceTargetList = (props: Props) => {
             contentClassName={styles.content}
             contentRender={<ul />}
             snap={true}
+            ariaLabel="Targets"
+            itemName="target"
         >
             {targets.map((target, index) => (
                 <li className={styles.itemWrapper} key={target.id}>

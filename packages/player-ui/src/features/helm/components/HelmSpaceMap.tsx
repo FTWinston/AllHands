@@ -86,6 +86,17 @@ export const HelmSpaceMap = (props: Props) => {
     const draggingShipCard = activeCard?.targetType === 'ship';
     const draggingMapCard = draggingLocationCard || draggingShipCard;
 
+    // The cells are hard to tap when zoomed out, so a card that's been picked up by tapping can still be zoomed in with.
+    const canZoomIn = zoomOutSteps > 0 && (!draggingMapCard || isHeld);
+    const zoomIn = () => {
+        setZoomOutSteps(steps => Math.max(0, steps - 1));
+
+        // With a card held, the button goes once it's zoomed all the way in, so focus moves on to the cells.
+        if (isHeld && zoomOutSteps === 1) {
+            map.current?.querySelector<HTMLElement>('[role="application"]')?.focus({ preventScroll: true });
+        }
+    };
+
     // Calculate cell radius based on zoom level
     const cellRadius = BASE_CELL_RADIUS * zoomLevel;
 
@@ -253,13 +264,14 @@ export const HelmSpaceMap = (props: Props) => {
                     drawExtraBackground={drawExtraBackground}
                     drawExtraForeground={drawExtraForeground}
                     shipStyle="silhouette"
+                    ariaLabel="Map of the space around the ship"
                 />
             </div>
 
             <Button
-                className={classNames(styles.zoomIn, draggingMapCard ? styles.zoomDisabled : null)}
-                onClick={() => setZoomOutSteps(steps => Math.max(0, steps - 1))}
-                disabled={draggingMapCard || zoomOutSteps <= 0}
+                className={classNames(styles.zoomIn, draggingMapCard && !canZoomIn ? styles.zoomHidden : null)}
+                onClick={zoomIn}
+                disabled={!canZoomIn}
                 focusableWhenDisabled
                 aria-label="Zoom in"
             >
@@ -267,7 +279,7 @@ export const HelmSpaceMap = (props: Props) => {
             </Button>
 
             <Button
-                className={classNames(styles.zoomOut, draggingMapCard ? styles.zoomDisabled : null)}
+                className={classNames(styles.zoomOut, draggingMapCard ? styles.zoomHidden : null)}
                 onClick={() => setZoomOutSteps(steps => Math.min(maxZoomOutSteps, steps + 1))}
                 disabled={draggingMapCard || zoomOutSteps >= maxZoomOutSteps}
                 focusableWhenDisabled

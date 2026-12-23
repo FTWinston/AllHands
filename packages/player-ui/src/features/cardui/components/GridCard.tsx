@@ -54,14 +54,15 @@ export const GridCard: FC<Props> = ({ card, action, disabled, hideTraitDescripti
     const [isFocused, setIsFocused] = useState(false);
     const hasTraits = !!getCardDefinition(card.type).traits?.length || Object.keys(card.extraTraits ?? {}).length > 0;
 
-    // On a short screen, its action can be out of sight once it has zoomed in.
+    // On a short screen, some of it can be out of sight once it has zoomed in: the action beneath it, or its foot if it has none.
+    const focusedCard = useRef<HTMLDivElement>(null);
     const actionRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!isFocused) {
             return;
         }
 
-        const timeout = setTimeout(() => actionRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), zoomDuration);
+        const timeout = setTimeout(() => (actionRef.current ?? focusedCard.current)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), zoomDuration);
         return () => clearTimeout(timeout);
     }, [isFocused]);
 
@@ -76,6 +77,7 @@ export const GridCard: FC<Props> = ({ card, action, disabled, hideTraitDescripti
             onPointerEnter={e => setZoomShift(e.currentTarget, isFocused && hasTraits)}
             onFocus={(e) => {
                 setIsFocused(true);
+                focusedCard.current = e.currentTarget;
                 setZoomShift(e.currentTarget, hasTraits);
             }}
             // Focus moving to its action doesn't count as leaving it.

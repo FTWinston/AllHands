@@ -65,9 +65,9 @@
 .cell:not(.couldDrop, .dropping) {
     background: repeating-linear-gradient(
         -45deg,
-        var(--danger-dark),
-        var(--danger-dark) 4px,
-        transparent 4px,
+        var(--danger-mid),
+        var(--danger-mid) 3px,
+        transparent 3px,
         transparent 12px
     );
 }

@@ -27,7 +27,7 @@ export type ActiveCardInfo = {
     cost?: number;
     /** Whether there isn't enough power to play this card. */
     isUnaffordable?: boolean;
-    /** Whether this card can't be played now, for reasons other than its cost (see CardUI's `isCardPlayable`). */
+    /** Whether this card can't be played now, for reasons other than its cost (see CardUI's `getCardProblem`). */
     isBlocked?: boolean;
     /** Whether it's somewhere other than a hand, such as in a weapon slot, so it can't be discarded. */
     isNotInHand?: boolean;

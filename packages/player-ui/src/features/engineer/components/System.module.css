@@ -9,12 +9,12 @@
     corner-shape: bevel;
     border: solid 0.1em var(--primary-mid);
     background-color: var(--primary-darkest-muted);
-    padding: 0.25em 0.6em 0.5em 0.6em;
+    padding: 0.25em 0.6em;
     font-size: min(8cqw, 10cqh, 1.25rem);
 
     display: grid;
     align-content: start;
-    row-gap: 0.35em;
+    row-gap: 0.25em;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
@@ -125,7 +125,7 @@
 .max {
     min-width: 1em;
     display: inline-block;
-    font-size: max(0.7em, 0.6875rem);
+    font-size: max(0.7em, 0.75rem);
     font-weight: normal;
     color: var(--grey-light);
 }
@@ -153,7 +153,7 @@
     align-items: center;
     gap: 0.1em;
     padding: 0.1em 0.35em 0.1em 0.25em;
-    font-size: 1.15em;
+    font-size: max(1.15em, 0.75rem);
     font-weight: bold;
     line-height: 1.1;
     color: var(--grey-lightest);
@@ -186,19 +186,19 @@
     position: relative;
     z-index: 1;
     pointer-events: none;
-    /* So the effects can spread across exactly the space they have. */
-    container-type: inline-size;
+    /* So the effects can spread across exactly the space they have, in as many rows as fit. */
+    container-type: size;
 
     & button {
         pointer-events: auto;
         position: relative;
     }
 
-    /* As easy to tap as anything else, however small the tile makes them, but not so wide as to reach the middle of the next one. */
+    /* As easy to tap as anything else, however small the tile makes them, but not so big as to reach the middle of the next one. */
     & button::after {
         content: '';
         position: absolute;
-        inset: min(0em, (100% - 2.75rem) / 2) min(0em, max((100% - 2.5rem) / 2, (100% - var(--spacing)) / 2));
+        inset: min(0em, max((100% - 2.75rem) / 2, (100% - var(--row-spacing)) / 2)) min(0em, max((100% - 2.5rem) / 2, (100% - var(--spacing)) / 2));
     }
 }
 

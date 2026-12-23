@@ -198,11 +198,44 @@ export const EvasionScience: Story = {
     },
 };
 
+/** A card whose costs have been raised or lowered has an arrow by each, as they're read better in white than in the usual colours. */
+export const ChangedCostsScience: Story = {
+    args: {
+        type: 'eureka',
+    },
+    render: args => (
+        <div style={{ display: 'flex', gap: '3em', padding: '1em' }}>
+            <Component {...args} modifiers={{ cost: 1, insightCost: 1 }} />
+            <Component {...args} modifiers={{ cost: -1, insightCost: -1 }} />
+        </div>
+    ),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const base = getCardDefinition('eureka').parameters['cost'] ?? 0;
+        await expect(canvas.getByRole('img', { name: `Costs ${base + 1} power` })).toBeInTheDocument();
+        await expect(canvas.getByRole('img', { name: `Costs ${base - 1} power` })).toBeInTheDocument();
+    },
+};
+
+/** A card there isn't the power for has a dark, dashed cost, which a screen reader hears of too. */
+export const UnaffordableHelm: Story = {
+    args: {
+        type: 'drift',
+        sufficientPower: false,
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByRole('img', { name: /^Costs \d+ power, more than you have$/ })).toBeInTheDocument();
+    },
+};
+
 /** A card that can't be played just now, other than for its cost (a helm card needing Momentum the ship hasn't got), keeps its look but is outlined in glowing red. */
 export const BlockedHelm: Story = {
     args: {
         type: 'drift',
         blocked: true,
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).getByRole('img', { name: /^Costs \d+ power, can't be played now$/ })).toBeInTheDocument();
     },
 };
 

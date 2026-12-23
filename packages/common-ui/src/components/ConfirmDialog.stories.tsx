@@ -29,3 +29,12 @@ export const ConfirmDialog: Story = {
         isOpen: true,
     },
 };
+
+export const NamedAction: Story = {
+    args: {
+        title: 'Sell card',
+        prompt: 'Sell Laser Array for 10 antimatter?',
+        confirmLabel: 'Sell',
+        isOpen: true,
+    },
+};

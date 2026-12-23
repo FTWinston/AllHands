@@ -17,6 +17,15 @@
     }
 }
 
+@keyframes cardDropFade {
+    0%, 100% {
+        opacity: 0;
+    }
+    20%, 40% {
+        opacity: 1;
+    }
+}
+
 .effectContainer {
     position: fixed;
     /* It's put where the pointer is in the window, rather than in the frame (see frame.css). */
@@ -27,4 +36,12 @@
 
 .effectCard {
     animation: cardDropEffect 1.5s ease-out forwards;
+}
+
+/* Fades without growing. It can't just go without, as the effect is removed once its animation ends. */
+@media (prefers-reduced-motion: reduce) {
+    .effectCard {
+        transform: translate(-50%, -50%) scale(0.95);
+        animation-name: cardDropFade;
+    }
 }

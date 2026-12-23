@@ -38,9 +38,9 @@ export const CrewHeader: FC<Props> = (props) => {
                 <CrewMenu onPause={props.onPause} />
 
                 <SystemIcon system={props.crew} className={styles.titleIcon} />
-                <div className={styles.titleText}>
+                <h1 className={styles.titleText}>
                     {props.crew}
-                </div>
+                </h1>
             </div>
 
             <div className={styles.indicators}>

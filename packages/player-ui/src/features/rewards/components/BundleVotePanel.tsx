@@ -26,7 +26,7 @@ export const BundleVotePanel: FC<Props> = ({ bundles, vote, votesNeeded, voteBun
         <h2 className={shopStyles.title}>Outfitting bundles</h2>
 
         <p className={shopStyles.instructions}>
-            {`Each bundle has a card for every crew member. These are yours: the main screen shows everyone's. Vote for a bundle, and once ${votesNeeded} of you agree, everyone gets their card from it.`}
+            {`Each bundle has a card for every crew member. These are yours: the viewscreen shows everyone's. Vote for a bundle, and once ${votesNeeded} of you agree, everyone gets their card from it.`}
         </p>
 
         <ul className={classNames(cardGridStyles.grid, styles.bundles)} aria-label="Bundles">

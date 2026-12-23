@@ -23,6 +23,7 @@ const SystemInfo = (props: ScannedEngineerTileInfo) => {
         <InfoPopup
             className={styles.system}
             name={`${name} status`}
+            ariaLabel={`${name}, power ${props.power}, health ${props.health}`}
             description={(
                 <>
                     <p>

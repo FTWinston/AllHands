@@ -23,21 +23,21 @@ const scanRequirements: Partial<Record<CardType, 'ship' | 'system'>> = {
 };
 
 /**
- * Whether the server would play a science card, as far as its client can tell: any Insight it costs is held, and what it needs scanned is being scanned.
+ * Why the server wouldn't play a science card, or null if it would, as far as its client can tell: any Insight it costs has to be held, and what it needs scanned has to be being scanned.
  * The particles on a scanned system aren't known to the client, so a card that needs them may still be refused.
  */
-export function isScienceCardPlayable(card: { type: CardType; modifiers?: Partial<Record<string, number>> }, context: ScienceCardPlayContext): boolean {
+export function getScienceCardProblem(card: { type: CardType; modifiers?: Partial<Record<string, number>> }, context: ScienceCardPlayContext): string | null {
     const insightCost = resolveParameter('insightCost', cardDefinitions[card.type].parameters, card.modifiers);
     if (context.insight < insightCost) {
-        return false;
+        return `Needs ${insightCost} Insight`;
     }
 
     switch (scanRequirements[card.type]) {
         case 'ship':
-            return context.isScanningShip;
+            return context.isScanningShip ? null : 'Scan a ship first';
         case 'system':
-            return context.isScanningSystem;
+            return context.isScanningSystem ? null : 'Scan a system first';
         default:
-            return true;
+            return null;
     }
 }

@@ -47,6 +47,8 @@ export const TacticalTargetList = (props: Props) => {
             contentClassName={styles.content}
             contentRender={<ul />}
             snap={true}
+            ariaLabel="Targets"
+            itemName="target"
             onScrollFractionChange={handleScrollFractionChange}
         >
             {targets.map((target, index) => (

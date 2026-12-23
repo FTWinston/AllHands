@@ -10,3 +10,20 @@
     color: var(--danger-light);
 }
 
+/* Which way it has changed, for anyone who can't tell those colours apart. Given twice, as older browsers don't know how to keep it from being read out. */
+.increased::after, .decreased::after {
+    font-size: 0.6em;
+    margin-left: 0.1em;
+    vertical-align: 0.15em;
+}
+
+.increased::after {
+    content: '▲';
+    content: '▲' / '';
+}
+
+.decreased::after {
+    content: '▼';
+    content: '▼' / '';
+}
+

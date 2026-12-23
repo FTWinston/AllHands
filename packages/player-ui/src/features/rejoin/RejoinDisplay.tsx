@@ -15,7 +15,7 @@ type Props = {
 export const RejoinDisplay: FC<Props> = ({ emptyStations, claim }) => (
     <Screen centered padded className={styles.screen}>
         <h1>Rejoin the crew</h1>
-        <p>{emptyStations.length > 0 ? 'Take over an empty station:' : 'Every station is taken.'}</p>
+        <p>{emptyStations.length > 0 ? 'Take over an empty station:' : 'Every station is taken. You can take one over if someone leaves.'}</p>
         {crewRoleNames.map(station => (
             <Button
                 key={station}

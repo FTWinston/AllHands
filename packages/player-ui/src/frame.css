@@ -87,3 +87,10 @@
         outline: 1px solid var(--line);
     }
 }
+
+/* Things still fade and change colour, but nothing slides, grows or shrinks. */
+@media (prefers-reduced-motion: reduce) {
+    .player-frame *, .player-frame *::before, .player-frame *::after {
+        transition-property: opacity, color, background-color, border-color, box-shadow, filter !important;
+    }
+}

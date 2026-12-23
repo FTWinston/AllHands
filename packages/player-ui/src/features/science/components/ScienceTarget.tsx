@@ -121,7 +121,7 @@ const NonRevealedContent = (props: NonRevealedProps) => (
 
         <p className={styles.prompt}>Play a scan card on this ship</p>
 
-        <ul className={styles.systemSelector}>
+        <div className={styles.systemSelector}>
             {systemSlots.map(systemIndex => (
                 <SelectableSystem
                     key={systemIndex}
@@ -131,7 +131,7 @@ const NonRevealedContent = (props: NonRevealedProps) => (
                     system={identifiedSystem(props.systemOrder, systemIndex)}
                 />
             ))}
-        </ul>
+        </div>
     </div>
 );
 

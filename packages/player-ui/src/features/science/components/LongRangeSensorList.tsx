@@ -24,6 +24,8 @@ export const LongRangeSensorList = (props: Props) => {
                 contentClassName={targetListStyles.content}
                 contentRender={<ul aria-labelledby={headingId} />}
                 snap={true}
+                ariaLabel="Destinations"
+                itemName="destination"
             >
                 {destinations.map((destination, index) => (
                     <li className={targetListStyles.itemWrapper} key={destination.id}>

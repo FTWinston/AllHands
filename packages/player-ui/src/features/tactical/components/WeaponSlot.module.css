@@ -125,6 +125,7 @@
 }
 
 .chargeTarget {
+    position: relative;
     /* A width rather than a flex basis, as only Chrome counts that towards the width of the slot. */
     flex: none;
     width: 1.625em;
@@ -148,10 +149,17 @@
     outline: solid var(--grey-lightest) var(--drop-outline-width);
 }
 
+/* Narrow on a small phone, so while it can be pressed, the gaps either side of it count too. */
+.chargeTarget[role="button"]::after {
+    content: '';
+    position: absolute;
+    inset: 0 -0.5em 0 -0.375em;
+}
+
 .progress {
     /* Unlit cells are just outlined, so the lit ones stand out. */
     --energy-dark: transparent;
-    --energy-mid: color-mix(in oklch, var(--energy-light) 35%, transparent);
+    --energy-mid: color-mix(in oklch, var(--energy-light) 50%, transparent);
     flex-basis: 0;
     flex-grow: 1;
     gap: 0.25em;
@@ -235,16 +243,16 @@ As wide as the charge meter, and lined up beneath it: the body's padding is 0.12
 }
 
 .statusTitle {
-    font-size: max(0.75em, 0.6875rem);
+    font-size: max(0.75em, 0.75rem);
     line-height: 1.2;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--status-color);
 }
 
 .statusHint {
-    font-size: max(0.6875em, 0.6875rem);
+    font-size: max(0.6875em, 0.75rem);
     line-height: 1.2;
     letter-spacing: -0.02em;
     white-space: nowrap;

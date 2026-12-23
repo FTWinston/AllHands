@@ -4,6 +4,8 @@ import styles from './Canvas.module.css';
 
 type Props = {
     className?: string;
+    /** Says what the picture is, for anyone who can't see it. */
+    ariaLabel?: string;
     style?: CSSProperties;
     animate?: boolean;
     boundsChanged?: (bounds: DOMRect) => void;
@@ -26,6 +28,7 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
 
     const {
         className,
+        ariaLabel,
         style,
         animate,
         boundsChanged,
@@ -127,6 +130,8 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
         >
             <canvas
                 className={styles.display}
+                role={ariaLabel ? 'img' : undefined}
+                aria-label={ariaLabel}
                 style={displaySizeStyle}
                 ref={canvasRef}
             />

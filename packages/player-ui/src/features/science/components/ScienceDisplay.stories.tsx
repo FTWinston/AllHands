@@ -1,5 +1,7 @@
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
-import { fn } from 'storybook/test';
+import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
+import { setViewport } from 'src/utils/setViewport';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
 import { ScienceDisplay as Component } from './ScienceDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -172,5 +174,62 @@ export const NothingScanned: Story = {
         scannedHull: null,
         scannedHelm: null,
         cards: Insight.args?.cards,
+    },
+};
+
+const playCard = fn();
+
+/** The deflector's card is small, so it zooms to the size of a focused card in the hand, over the slots, until something else is focused. It's played from there like any other. */
+export const PlayingTheDeflector: Story = {
+    args: UI.args,
+    render: args => <Component {...args} playCard={playCard} />,
+    beforeEach: () => {
+        playCard.mockClear();
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const { name } = getCardDefinition('deflectorCoherentGravitonPulse');
+        const deflector = within(canvas.getByRole('region', { name: 'Deflector' }));
+
+        // The copy that stays behind while it's dragged isn't read out as well.
+        await expect(deflector.getAllByRole('heading', { name })).toHaveLength(1);
+
+        for (const [width, height] of [[320, 568], [390, 844]]) {
+            await setViewport(width, height);
+            const fullHeight = 16 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+
+            const face = deflector.getByRole('heading', { name }).closest<HTMLElement>('[tabindex="0"]')!;
+            // How big it is next to a full size card, once it's finished zooming.
+            const getSize = async () => {
+                await Promise.all(face.parentElement!.getAnimations().map(animation => animation.finished));
+                return face.getBoundingClientRect().height / fullHeight;
+            };
+            await expect(await getSize()).toBeLessThan(0.85);
+
+            await userEvent.click(face);
+            await expect(await getSize()).toBeCloseTo(1);
+
+            // All of it is on the screen, along with its button.
+            const { left, top } = face.getBoundingClientRect();
+            await expect(Math.min(left, top)).toBeGreaterThanOrEqual(0);
+            const playButton = deflector.getByRole('button', { name: `Play ${name}` });
+            await expect(playButton.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+
+            // Focusing its button keeps it zoomed in, and picking it up puts it back down.
+            await userEvent.keyboard('{Enter}');
+            await expect(playButton).toHaveFocus();
+            await expect(await getSize()).toBeCloseTo(1);
+            await userEvent.keyboard('{Enter}');
+            await expect(await getSize()).toBeLessThan(0.85);
+
+            // The ship can be tapped anywhere, including on its scan readout.
+            const target = canvas.getByRole('button', { name: 'Enemy Ship 1' });
+            const { x, y, width: targetWidth, height: targetHeight } = target.getBoundingClientRect();
+            await expect(document.elementFromPoint(x + targetWidth / 2, y + targetHeight / 2)).toBe(target);
+            await userEvent.click(target);
+            await expect(playCard).toHaveBeenLastCalledWith(4, 'deflectorCoherentGravitonPulse', 'enemy', 'target1');
+        }
+
+        await expect(playCard).toHaveBeenCalledTimes(2);
     },
 };

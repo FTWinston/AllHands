@@ -2,7 +2,7 @@ import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 
 /** How long a shot result stays on screen, in milliseconds. */
-export const shotResultLifetime = 1500;
+export const shotResultLifetime = 3000;
 
 /** The most results shown at once. Beyond that, the oldest go early. */
 export const maxShotResults = 3;

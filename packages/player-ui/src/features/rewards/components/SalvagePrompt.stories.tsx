@@ -32,7 +32,7 @@ export const GiveToCrewMember: Story = {
     play: async ({ canvasElement, args }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('alertdialog', { name: 'Salvage' })).toBeInTheDocument();
-        await expect(canvas.getByText('12/12')).toHaveAttribute('title', 'Tactical\'s deck is full, so they\'d replace a card');
+        await expect(canvas.getByText('12/12 full')).toHaveAttribute('title', 'Tactical\'s deck is full, so they\'d replace a card');
 
         // A card's button only shows once it's focused.
         await expect(canvas.queryByRole('button', { name: 'Give to Engineer' })).not.toBeInTheDocument();

@@ -37,15 +37,21 @@
 .titleText {
     font-family: var(--title-font-family);
     font-size: 1.125em;
+    font-weight: 400;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     line-height: 1em;
 }
 
-/* A phone only has room for the icon. */
+/* A phone only has room for the icon, so screen readers are all that get the name. */
 @container (width < 28rem) {
     .titleText {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 

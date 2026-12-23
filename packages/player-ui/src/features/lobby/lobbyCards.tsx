@@ -27,6 +27,7 @@ export function getLobbyCardDefinition(system: CrewRoleName, occupied = false): 
         system,
         parameters: { cost: occupied ? 1 : 0 },
         ...crewRoleLabels[system],
+        ...(occupied ? { description: 'Someone else has taken this role.' } : {}),
         image: <SystemIcon system={system} className={styles.image} />,
     };
 }

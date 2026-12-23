@@ -12,11 +12,11 @@ export type HelmCardPlayContext = {
 };
 
 /**
- * Whether a helm card can be played now, besides whether there's the power for it: a card that needs or spends Momentum can't be played without enough of it,
+ * Why a helm card can't be played now, or null if it can, besides whether there's the power for it: a card that needs or spends Momentum can't be played without enough of it,
  * Snap Roll can't be played unless a maneuver is being flown, and Hold Fast can't be played unless a Gun Platform maneuver is being flown.
- * The engine refuses such cards too; this is so the helm can see that, by the card being greyed out.
+ * The engine refuses such cards too; this is so the helm can see that, by the card being outlined in red, and what it needs.
  */
-export function isHelmCardPlayable(card: { type: CardType; modifiers?: Partial<Record<string, number>> }, context: HelmCardPlayContext): boolean {
+export function getHelmCardProblem(card: { type: CardType; modifiers?: Partial<Record<string, number>> }, context: HelmCardPlayContext): string | null {
     const parameters = cardDefinitions[card.type].parameters;
     const needed = Math.max(
         resolveParameter('minMomentum', parameters, card.modifiers),
@@ -25,12 +25,12 @@ export function isHelmCardPlayable(card: { type: CardType; modifiers?: Partial<R
 
     // Snap Roll cuts a maneuver short, so needs one to cut.
     if (card.type === 'snapRoll' && !context.maneuvering) {
-        return false;
+        return 'Only during a maneuver';
     }
 
     if (card.type === 'holdFast' && !context.flyingSteadyPlatform) {
-        return false;
+        return 'Only during a maneuver it lists';
     }
 
-    return context.momentumLevel >= needed;
+    return context.momentumLevel < needed ? `Needs ${needed} Momentum` : null;
 }

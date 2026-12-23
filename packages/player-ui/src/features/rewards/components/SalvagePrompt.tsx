@@ -71,7 +71,7 @@ export const SalvagePrompt: FC<SalvageModel> = ({ cards, takeSalvage, scrapSalva
                                 <span className={styles.recipient}>
                                     {name}
                                     <span className={classNames(styles.deckSize, full ? styles.full : null)} title={full ? `${name}'s deck is full, so they'd replace a card` : undefined}>
-                                        {`${deckSize}/${maxDeckSize}`}
+                                        {`${deckSize}/${maxDeckSize}${full ? ' full' : ''}`}
                                     </span>
                                 </span>
                                 <GridCard card={card} action={<Button palette="good" onClick={() => takeSalvage(card.id)}>{`Give to ${name}`}</Button>} />
@@ -100,7 +100,7 @@ export const SalvagePrompt: FC<SalvageModel> = ({ cards, takeSalvage, scrapSalva
                         Hold to see the map
                     </Button>
 
-                    <Button className={styles.scrap} palette="energy" outlined onClick={scrapSalvage} endIcon={<AntimatterIcon />}>
+                    <Button className={styles.scrap} palette="energy" outlined onClick={scrapSalvage} aria-label={`Scrap all for ${cardSellPrice} antimatter`} endIcon={<AntimatterIcon />}>
                         {`Scrap all for ${cardSellPrice}`}
                     </Button>
                 </div>

@@ -21,6 +21,7 @@ export const InsightMeter: FC<Props> = ({ insight }) => {
             aria-valuemin={0}
             aria-valuemax={maxInsight}
             aria-valuenow={insight}
+            aria-valuetext={`${insight} of ${maxInsight}`}
         >
             <span className={styles.label}>Insight</span>
 

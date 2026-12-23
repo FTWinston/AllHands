@@ -27,7 +27,8 @@ export const RepairIndicator = (props: Props) => {
         }
     };
 
-    const { attributes: { 'aria-describedby': _instructions, ...attributes }, listeners, setNodeRef, isDragging } = useDraggable({
+    // It's a button too, so isn't described as only being draggable.
+    const { attributes: { 'aria-describedby': _instructions, 'aria-roledescription': _roleDescription, ...attributes }, listeners, setNodeRef, isDragging } = useDraggable({
         id: 'repair-energy',
         data: repairInfo,
         disabled,

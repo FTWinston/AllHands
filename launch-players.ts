@@ -75,7 +75,7 @@ for (let i = 0; i < TOTAL_PLAYERS; i++) {
         await page.waitForLoadState('load');
 
         // Wait for the hand of system cards to be dealt.
-        const cards = page.locator('[aria-roledescription="draggable"]');
+        const cards = page.locator('[data-card]');
         await cards.nth(3).waitFor();
 
         // Drag the specific system card (1st, 2nd, 3rd, 4th) up out of the hand, to claim that role.

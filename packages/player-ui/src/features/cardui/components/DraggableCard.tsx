@@ -10,7 +10,7 @@ import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefin
 import { resolveParameter } from 'common-ui/types/resolveParameters';
 import { Button } from 'common-ui/components/Button';
 import { classNames } from 'common-ui/utils/classNames';
-import { FC, KeyboardEvent, MouseEvent, useEffect, useRef, useState } from 'react';
+import { FC, KeyboardEvent, MouseEvent, PointerEvent, TouchEvent, useEffect, useRef, useState } from 'react';
 import { usePaused } from 'src/hooks/usePaused';
 import { ActiveCardInfo, discardTargetId, useActiveCard, useDragDisplayMode, useDroppedCard, useIsHeld, useIsOverValidTarget, useTapToPlay } from './DragCardProvider';
 import styles from './DraggableCard.module.css';
@@ -26,8 +26,10 @@ type Props = {
     /** False if it isn't in a hand, so can only be played. A slotted card never is. */
     discardable?: boolean;
     highlighted?: boolean;
-    /** False if the card can't be played now, for reasons other than its cost (see CardUI's `isCardPlayable`). It's outlined in red, but can still be discarded. */
-    playable?: boolean;
+    /** Why the card can't be played now, for reasons other than its cost (see CardUI's `getCardProblem`). It's then outlined in red, but can still be discarded. */
+    problem?: string | null;
+    /** What playing it is called, if not that, e.g. for a card that claims a role. */
+    playLabel?: string;
     modifiers?: CardParametersBase;
     extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
     type: CardType;
@@ -48,13 +50,14 @@ export const DraggableCard: FC<Props> = (props) => {
     const isDamaged = hasTrait('damaged') || hasTrait('critical');
     const isUnplayable = hasTrait('unplayable');
     const isPriority = hasTrait('priority');
-    const isBlocked = props.playable === false;
+    const isBlocked = !!props.problem;
 
     const isPaused = usePaused();
 
     const cardInfo: ActiveCardInfo = { id: props.id, targetType, cardType: props.type, isDamaged, isPriority, extraTraits: props.extraTraits, cost: resolvedCost, isUnaffordable: !props.slotted && props.availablePower < resolvedCost, isBlocked, isNotInHand: props.slotted || props.discardable === false, definition: props.definition };
 
-    const { attributes: { 'aria-describedby': _instructions, ...attributes }, listeners, setNodeRef, transform } = useDraggable({
+    // Pressing it is how it's played, so it's described as the button it is, rather than as something to drag.
+    const { attributes: { 'aria-describedby': _instructions, 'aria-roledescription': _roleDescription, ...attributes }, listeners, setNodeRef, transform } = useDraggable({
         id: props.elementId ?? props.id.toString(),
         disabled: isUnplayable || isPaused,
         data: cardInfo,
@@ -73,6 +76,7 @@ export const DraggableCard: FC<Props> = (props) => {
     const [isFocused, setIsFocused] = useState(false);
 
     const { hold, release, playOn, findTarget } = useTapToPlay();
+    const faceRef = useRef<HTMLDivElement>(null);
     const actionsRef = useRef<HTMLDivElement>(null);
 
     // Put it back if it leaves the hand, e.g. as someone else has discarded it.
@@ -92,6 +96,8 @@ export const DraggableCard: FC<Props> = (props) => {
 
     const play = (event: MouseEvent) => {
         if (isAimed) {
+            // What had focus is what's returned to if it's put back, but its buttons go away while it's held.
+            faceRef.current?.focus();
             hold(cardInfo);
             return;
         }
@@ -110,10 +116,25 @@ export const DraggableCard: FC<Props> = (props) => {
     };
 
     const focusActions = () => actionsRef.current?.querySelector('button')?.focus();
-    const playLabel = props.slotted ? 'Fire' : 'Play';
-    const problem = cardInfo.isUnaffordable ? ', not enough power' : isBlocked ? ', can\'t be played now' : '';
+    const playLabel = props.playLabel ?? (props.slotted ? 'Fire' : 'Play');
+    const problem = cardInfo.isUnaffordable ? 'Not enough power' : props.problem;
+
+    // A finger that slips a little is too far for the browser to count as a tap, but not far enough to drag the card, so any press that isn't a drag zooms it in.
+    const wasPressed = useRef(false);
+    const notePress = (event: PointerEvent) => {
+        wasPressed.current = event.pointerType === 'touch' && activeCard === null;
+    };
+    const endPress = (event: TouchEvent) => {
+        if (wasPressed.current) {
+            wasPressed.current = false;
+            // The card moves as it zooms in, so the click that follows a tap could otherwise land on something else.
+            event.preventDefault();
+            faceRef.current?.focus();
+        }
+    };
 
     return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Only listens to the keyboard on behalf of the card and buttons in it.
         <div
             ref={setNodeRef}
             className={classNames(
@@ -136,13 +157,23 @@ export const DraggableCard: FC<Props> = (props) => {
             onFocus={() => setIsFocused(true)}
             // Focus moving to its buttons doesn't count as leaving it.
             onBlur={event => setIsFocused(event.currentTarget.contains(event.relatedTarget))}
+            onKeyDown={(event) => {
+                // Zooms it back out, whether it or one of its buttons has focus.
+                if (event.key === 'Escape' && document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur();
+                }
+            }}
         >
             {/* Pressing a card zooms it in, which focusing it does, so a keyboard or screen reader goes on to its buttons. */}
             {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- dnd-kit's attributes make it a button that can be focused. */}
             <div
+                ref={faceRef}
+                data-card={props.type}
                 className={styles.face}
                 {...listeners}
                 {...attributes}
+                onPointerUp={notePress}
+                onTouchEnd={endPress}
                 onClick={(event) => {
                     if (isAnyHeld) {
                         release(false);
@@ -174,13 +205,15 @@ export const DraggableCard: FC<Props> = (props) => {
             {(canPlay || canDiscard) && (
                 // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Keeps the card focused, and so zoomed in, while a button is pressed.
                 <div ref={actionsRef} className={styles.actions} onMouseDown={event => event.preventDefault()}>
+                    {canPlay && problem && <p className={styles.problem}>{problem}</p>}
+                    {/* Pausing the game doesn't take focus from them, so a keyboard needn't find its way back. */}
                     {canPlay && (
-                        <Button palette="good" disabled={isPaused} onClick={play} aria-label={`${playLabel} ${definition.name}${problem}`}>
+                        <Button palette="good" disabled={isPaused} focusableWhenDisabled onClick={play} aria-label={`${playLabel} ${definition.name}${problem ? `, ${problem.toLowerCase()}` : ''}`}>
                             {playLabel}
                         </Button>
                     )}
                     {canDiscard && (
-                        <Button palette="grey" disabled={isPaused} onClick={discard} aria-label={`Discard ${definition.name}`}>
+                        <Button palette="grey" disabled={isPaused} focusableWhenDisabled onClick={discard} aria-label={`Discard ${definition.name}`}>
                             Discard
                         </Button>
                     )}

@@ -8,9 +8,9 @@
 }
 
 .label {
-    flex: 0 0 8.4em;
-    font-size: max(0.6875em, 0.6875rem);
-    letter-spacing: 0.14em;
+    flex: 0 0 7.7em;
+    font-size: max(0.6875em, 0.75rem);
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--label);

@@ -90,7 +90,7 @@ export const SubTargetIndicator = (props: Props) => {
             style={{ '--index': props.index }}
         >
             <InfoPopup
-                className={styles.vulnerability}
+                className={classNames(styles.vulnerability, isVulnerability ? styles.weakPoint : null)}
                 name={name}
                 ariaLabel={side ? `${name}, ${sideLabels[side].toLowerCase()}` : name}
                 description={fullDescription}

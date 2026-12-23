@@ -61,7 +61,7 @@ export const OrderPanel: FC<OrdersModel> = (props) => {
                 aria-label={`Place order for ${props.price} antimatter`}
                 endIcon={<AntimatterIcon />}
             >
-                {`Place order ${props.price}`}
+                {`Place order for ${props.price}`}
             </Button>
 
             <OrderDialog {...props} isOpen={isDialogOpen} setOpen={setDialogOpen} />

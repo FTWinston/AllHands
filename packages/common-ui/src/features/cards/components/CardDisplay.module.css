@@ -3,7 +3,7 @@
   display: grid;
   /* However long its traits are, as a wider column would leave the name fitted to that width. */
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 7.5em 2em 1fr;
+  grid-template-rows: 6.5em 2em 1fr;
   gap: 0.25em;
 }
 
@@ -13,8 +13,10 @@
   filter: grayscale(0.85) brightness(0.55);
 }
 
+/* Dashed, like the cost of a card there isn't the power for, as red alone can look like the yellow of a card that's highlighted. */
 .blocked {
   border-color: var(--danger-light) !important;
+  border-style: dashed !important;
   box-shadow: 0 0 0.8em 0.4em color-mix(in srgb, var(--danger-light) 60%, transparent);
 }
 
@@ -71,7 +73,7 @@
   border-color: var(--danger-mid);
   .cost {
     background-color: var(--danger-dark);
-    color: var(--danger-light);
+    color: var(--danger-lightest);
   }
 
   .image {
@@ -98,7 +100,12 @@
 }
 
 .description {
-  height: 4.75em;
+  height: 5.75em;
+}
+
+/* Lines closer together than elsewhere, as the text shrinks to fit, so the less room is spent between them, the bigger it can be. */
+.card .description > * {
+  line-height: 1.4em;
 }
 
 .cost {
@@ -118,6 +125,25 @@
   border: solid var(--primary-lightest) 0.05em;
   font-family: monospace;
   transition: transform 0.333s ease;
+}
+
+/* The badge is too bright for a changed cost's usual colours to be read on, so only its arrow says which way it has changed. */
+.card .cost > *, .card .insightCost > * {
+  color: inherit;
+}
+
+/* There's only room for a power cost's arrow beneath it. */
+.card .cost > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.8em;
+
+  &::after {
+    margin: 0;
+    font-size: 0.32em;
+    line-height: 0.7em;
+  }
 }
 
 .targetType {
@@ -208,6 +234,12 @@
   justify-self: center;
   padding: 0 0.4em;
   white-space: nowrap;
+  /* A slotted card is small until it's zoomed in, but this says something that only it does. */
+  font-size: max(0.9em, 0.75rem);
+  font-family: var(--readout-font-family);
+  font-weight: normal;
+  /* Clear of the card's name, as it's big for a card this small. */
+  translate: 0 30%;
 }
 
 .accuracyIncreased {
@@ -249,7 +281,9 @@
 }
 
 .insufficientPower .cost {
-  color: var(--danger-light);
+  color: var(--danger-lightest);
+  background-color: var(--danger-dark);
+  border: dashed var(--danger-light) 0.07em;
 }
 
 .traits {
@@ -260,17 +294,21 @@
   display: flex;
   flex-direction: column;
   gap: 0.4em;
+  /* Above the badges, as it can cover the top of a card. */
+  z-index: 3;
   opacity: 0;
   animation: traitFadeIn 375ms ease-in forwards;
 }
 
-.traitsLeft {
+.traits[data-side="left"] {
   left: auto;
   right: calc(100% + 0.5em);
 }
 
-.traitsAbove {
-  left: 0;
+/* Wider than the card, as they can be, so that they cover less of it if there isn't enough room above. Kept on the screen by CardDisplay. */
+.traits[data-side="above"] {
+  width: 14em;
+  left: calc(50% - 7em);
   top: auto;
   bottom: calc(100% + 0.5em);
 }

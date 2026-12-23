@@ -33,11 +33,9 @@
     margin: 0;
     flex-grow: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-wrap: balance;
     font-size: 1.25em;
-    line-height: 1em;
+    line-height: 1.1;
     font-weight: 500;
     color: var(--primary-light);
 }

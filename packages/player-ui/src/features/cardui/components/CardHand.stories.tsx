@@ -1,7 +1,9 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { Button } from 'common-ui/components/Button';
+import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { setViewport } from 'src/utils/setViewport';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { CardDropTarget } from './CardDropTarget';
 import { CardHand } from './CardHand';
 import { DragCardProvider } from './DragCardProvider';
@@ -231,5 +233,40 @@ export const Nine: Story = {
                 type: 'slowAndSteady',
             },
         ],
+    },
+};
+
+/** On the smallest phones, there's no room for a card's trait descriptions beside it, nor always above it, so they cover its picture rather than going off the screen. */
+export const TraitsOnASmallPhone: Story = {
+    args: {
+        cards: [
+            { id: 1, type: 'jam' },
+            { id: 2, type: 'siegeLance' },
+            { id: 3, type: 'lowYield' },
+        ],
+    },
+    beforeEach: async () => {
+        await setViewport(320, 568);
+    },
+    play: async ({ canvasElement }) => {
+        const card = canvasElement.querySelector<HTMLElement>('[data-card="siegeLance"]')!;
+        await userEvent.click(card);
+        const { name, traits } = getCardDefinition('siegeLance');
+        const headings = await waitFor(() => {
+            const headings = within(card).getAllByRole('heading').filter(heading => heading.textContent !== name);
+            expect(headings).toHaveLength(traits!.length);
+            // They've faded in once the card has got to where it's going.
+            expect(getComputedStyle(headings[0].parentElement!.parentElement!).opacity).toBe('1');
+            return headings;
+        }, { timeout: 3_000 });
+
+        const screen = document.body.getBoundingClientRect();
+        for (const heading of headings) {
+            const trait = heading.parentElement!.getBoundingClientRect();
+            await expect(trait.left).toBeGreaterThanOrEqual(screen.left);
+            await expect(trait.right).toBeLessThanOrEqual(screen.right);
+            await expect(trait.top).toBeGreaterThanOrEqual(screen.top);
+            await expect(trait.bottom).toBeLessThan(within(card).getByText(name).getBoundingClientRect().top + 10);
+        }
     },
 };

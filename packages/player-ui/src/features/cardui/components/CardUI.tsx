@@ -22,10 +22,10 @@ type Props = PropsWithChildren<{
      */
     isCardHighlighted?: (card: Snapshot<CardInstance>) => boolean;
     /**
-     * Determines whether a given card in the hand can be played now, for reasons other than its cost, e.g. needing something to target.
-     * A card that can't be is shown greyed out, and is refused straight away if played (though it can still be discarded). Omitted, every card can be.
+     * Says why a given card in the hand can't be played now, in a few words, for reasons other than its cost, e.g. needing something to target. Null if it can be.
+     * A card that can't be is outlined in red, gives the reason once it's zoomed in, and is refused straight away if played (though it can still be discarded). Omitted, every card can be.
      */
-    isCardPlayable?: (card: Snapshot<CardInstance>) => boolean;
+    getCardProblem?: (card: Snapshot<CardInstance>) => string | null;
 }>;
 
 type ChoiceInfo = {
@@ -37,7 +37,7 @@ type ChoiceInfo = {
  * The full UI for displaying and interacting with a hand of cards.
  * Any CardDropTarget components these cards should interact with should be nested within this component.
  */
-export const CardUI: FC<Props> = ({ playCard, cardHand, availablePower, children, onAlternateDrop, isCardHighlighted, isCardPlayable }) => {
+export const CardUI: FC<Props> = ({ playCard, cardHand, availablePower, children, onAlternateDrop, isCardHighlighted, getCardProblem }) => {
     const [playChoice, setPlayChoice] = useState<ChoiceInfo | null>(null);
 
     const dropCard = useCallback((cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => {
@@ -87,7 +87,7 @@ export const CardUI: FC<Props> = ({ playCard, cardHand, availablePower, children
                 availablePower={availablePower}
                 shiftDown={!!playChoice}
                 isCardHighlighted={isCardHighlighted}
-                isCardPlayable={isCardPlayable}
+                getCardProblem={getCardProblem}
             />
         </DragCardProvider>
     );

@@ -10,6 +10,7 @@ import { JoinRefused } from '../features/rejoin/JoinRefused';
 import { Rejoin } from '../features/rejoin/Rejoin';
 import { PauseContext } from '../hooks/usePaused';
 import { useRoomConnection } from '../hooks/useRoomConnection';
+import { ConnectionNotice } from './ConnectionNotice';
 import { LazyCrewUI, preloadCrewUI } from './LazyCrewUI';
 import { PausedBar } from './PausedBar';
 
@@ -90,11 +91,9 @@ export const PlayerUI = () => {
     } else if (refusal) {
         return <JoinRefused refusal={refusal} />;
     } else if (connectionState === 'reconnecting') {
-        return <Screen centered>Reconnecting…</Screen>;
-    } else if (connectionState === 'disconnected') {
-        return <Screen centered>Disconnected from game</Screen>;
+        return <ConnectionNotice text="Reconnecting…" />;
     }
 
     // Whether connectionState is "connecting" or one of the expected/required props is missing, show "connecting" screen.
-    return <Screen centered>connecting...</Screen>;
+    return <ConnectionNotice text="Connecting…" />;
 };

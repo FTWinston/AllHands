@@ -30,10 +30,21 @@
     border-width: 0.2em;
 }
 
+/* Round, where a system is bevelled, so that they differ by more than colour. */
+.vulnerability.weakPoint {
+    border-radius: 50%;
+    corner-shape: round;
+}
+
 /* On the far side of its ship from this one, so it can't be aimed at just now. */
 .obscured .vulnerability {
     opacity: 0.4;
     border-style: dashed;
+
+    /* It can still be pressed, for its description, so its focus ring mustn't fade with it. */
+    &:focus-visible {
+        opacity: 1;
+    }
 }
 
 /* Which side of its ship it's on, so tactical can tell the helm where to go. */
@@ -43,15 +54,15 @@
     top: 100%;
     transform: translateX(-50%);
     margin-top: 0.1em;
-    font-size: max(0.7em, 0.6875rem);
+    font-size: max(0.7em, 0.75rem);
     line-height: 1.3;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.02em;
     white-space: nowrap;
     pointer-events: none;
 
     .obscured & {
-        opacity: 0.6;
+        opacity: 0.8;
         text-decoration: line-through;
     }
 }

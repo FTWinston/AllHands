@@ -1,3 +1,16 @@
+/* Older browsers ignore units inside atan2, so need it given lengths that are already in pixels, as these are by being registered. */
+@property --slotsHeight {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+@property --fullCardHeight {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
 .deflectorDisplay {
     display: flex;
     flex-direction: column;
@@ -15,8 +28,8 @@
 }
 
 .title {
-    font-size: 0.6875em;
-    letter-spacing: 0.14em;
+    font-size: 0.75em;
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--label);
@@ -68,9 +81,22 @@
     justify-items: center;
     /* A card is 16em tall. */
     font-size: calc(var(--slotsHeight) / 15.8);
-    --card-actions-size: 1rem;
+    --fullCardHeight: 15.8rem;
+}
+
+/* Lets screen readers skip the copy without affecting where it goes. */
+.copy {
+    display: contents;
 }
 
 .card {
     grid-area: 1 / 1;
+    transition: transform 0.33s ease-in-out;
+    transform-origin: bottom right;
+
+    /* Zooms to full size over the slots, like a focused card in a hand. */
+    &:focus-within {
+        z-index: 10;
+        transform: scale(tan(atan2(var(--fullCardHeight), var(--slotsHeight))));
+    }
 }

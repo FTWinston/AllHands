@@ -1,9 +1,10 @@
 import { Snapshot } from '@colyseus/react';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { SystemEffectInstance } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { Cooldown } from 'common-data/types/Cooldown';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ComponentProps, useCallback, useEffect, useRef, useState } from 'react';
 import { setViewport } from 'src/utils/setViewport';
 import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { EngineerDisplay as Component } from './EngineerDisplay';
@@ -433,6 +434,23 @@ const expectTilesFitAndOpenCards = async (canvasElement: HTMLElement, width: num
     }
 };
 
+/** On every tile, each effect has at least 24px to tap, and none of them overlap one another, or the health above. */
+const expectEffectsClear = (canvasElement: HTMLElement) => {
+    const overlap = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
+        && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+
+    for (const list of canvasElement.querySelectorAll(`.${systemStyles.effects}`)) {
+        const effects = [...list.querySelectorAll('button')].map(button => ({ button, rect: button.getBoundingClientRect() }));
+        const health = [...list.parentElement!.querySelectorAll(`.${systemStyles.stats} *`)].map(element => element.getBoundingClientRect());
+
+        for (const { button, rect } of effects) {
+            expect(Math.min(rect.width, rect.height), button.ariaLabel!).toBeGreaterThanOrEqual(24);
+            expect(effects.filter(other => other.button !== button && overlap(other.rect, rect)), `overlapping ${button.ariaLabel}`).toEqual([]);
+            expect(health.filter(other => overlap(other, rect)), `health overlapping ${button.ariaLabel}`).toEqual([]);
+        }
+    }
+};
+
 /** The hull's tile has shields too, as dots along its border and a number. */
 export const PhoneWidth: Story = {
     ...UI,
@@ -456,6 +474,70 @@ export const WideWindow: Story = {
     play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 1200, 900),
 };
 
+/** Good, bad and neutral effects, some of them with levels. */
+const mixedEffects: SystemEffectInstance[] = [
+    { type: 'feedback', level: 3, progress: null },
+    { type: 'auxPower', level: 1, progress: null },
+    { type: 'disruptGeneration', level: 12, progress: null },
+    { type: 'distributePowerGain', level: 2, progress: null },
+    { type: 'reducedPower', level: 1, progress: null },
+    { type: 'shieldScrambled', level: 5, progress: null },
+    { type: 'drawPowerGain', level: 4, progress: null },
+    { type: 'irradiated', level: 9, progress: null },
+];
+
+/** Every tile has the same number of effects, which go in two rows once there are too many to tap in one, clear of one another and of everything else on the tile. */
+export const EffectCounts: StoryObj<ComponentProps<typeof Component> & { effectCount: number }> = {
+    args: {
+        ...UI.args,
+        effectCount: 8,
+    },
+    argTypes: {
+        effectCount: { control: { type: 'range', min: 0, max: mixedEffects.length } },
+    },
+    render: ({ effectCount, ...args }) => (
+        <Component
+            {...args}
+            deckSize={18}
+            systems={args.systems.map(system => ({ ...system, effects: mixedEffects.slice(0, effectCount) }))}
+        />
+    ),
+    play: async ({ canvasElement }) => {
+        await expectTilesFitAndOpenCards(canvasElement, 320, 568);
+        expectEffectsClear(canvasElement);
+    },
+};
+
+/** The most that fit in a single row. */
+export const FourEffects: typeof EffectCounts = {
+    ...EffectCounts,
+    args: { ...EffectCounts.args, effectCount: 4 },
+};
+
+/** The fewest that need two rows, and an odd number, so the second isn't full. */
+export const FiveEffects: typeof EffectCounts = {
+    ...EffectCounts,
+    args: { ...EffectCounts.args, effectCount: 5 },
+};
+
+/** Repair capacity that's been picked up can be put back, and focus stays on it. It can't be spent on itself. */
+export const PuttingRepairBack: Story = {
+    ...UI,
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const repair = canvas.getByRole('button', { name: /^Repair capacity/ });
+        await expect(repair).not.toHaveAttribute('aria-roledescription');
+        repair.focus();
+        await userEvent.keyboard('{Enter}');
+        await expect(canvas.getByRole('button', { name: 'helm' })).toBeInTheDocument();
+        await expect(canvas.getAllByRole('button', { name: /^Repair capacity/ })).toEqual([repair]);
+
+        await userEvent.keyboard('{Escape}');
+        await expect(canvas.queryByRole('button', { name: 'helm' })).toBeNull();
+        await expect(repair).toHaveFocus();
+    },
+};
+
 /** Dropping Expedite on a system opens that system's deck, and it's only played once a card is chosen there. Closing that keeps the card. */
 export const Expedite: Story = {
     ...UI,
@@ -471,7 +553,7 @@ export const Expedite: Story = {
 
         const dropOnHelm = async () => {
             // Once it's been dropped, it's also shown where it was dropped for a moment.
-            const card = (await page.findByText('Expedite', undefined, { timeout: 5_000 })).closest('[aria-roledescription="draggable"]')!;
+            const card = (await page.findByText('Expedite', undefined, { timeout: 5_000 })).closest('[data-card]')!;
             const middleOf = (element: Element) => {
                 const rect = element.getBoundingClientRect();
                 return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };

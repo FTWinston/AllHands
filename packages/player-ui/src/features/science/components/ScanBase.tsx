@@ -76,15 +76,15 @@ export const ScanBase = (props: Props) => {
 
                 <div className={styles.titles}>
                     <span className={styles.targetName}>
-                        Scan ·
-                        {' '}
+                        {/* A small phone only has room for one or the other, and the label matters more. */}
+                        {!props.targetLabel && 'Scan · '}
                         <ContactLabel label={props.targetLabel} className={styles.targetLabel} />
                         {props.targetName}
                     </span>
                     <h2 className={styles.systemName}>{props.system}</h2>
                 </div>
 
-                <span className={styles.power} title="Power">
+                <span className={styles.power} role="img" aria-label={`Power ${props.power}`} title="Power">
                     <PowerIcon className={styles.powerIcon} aria-hidden={true} />
                     {props.power}
                 </span>

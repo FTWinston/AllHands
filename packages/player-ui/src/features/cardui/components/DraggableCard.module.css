@@ -8,7 +8,8 @@
 }
 
 .face {
-    touch-action: none;
+    /* Dragging it moves the card, but the screen can still be pinched to zoom in. */
+    touch-action: pinch-zoom;
 
     &:focus {
         outline: none;
@@ -23,6 +24,8 @@
     translate: -50%;
     z-index: 1;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.35em;
     width: max-content;
     padding: 0.4em 0.25em;
@@ -34,6 +37,23 @@
     @starting-style {
         opacity: 0;
     }
+
+    /* A lone button is too narrow for a reason to fit above it. */
+    &:has(.problem) {
+        min-width: 9em;
+    }
+}
+
+/* Why it can't be played, above the buttons. As it has no width of its own, a long reason wraps rather than widening them. */
+.problem {
+    width: 0;
+    min-width: 100%;
+    margin: 0;
+    text-align: center;
+    text-wrap: balance;
+    font-size: 0.9em;
+    line-height: 1.2;
+    color: var(--danger-light);
 }
 
 /* Picked up by tapping, for its target to be chosen next. */

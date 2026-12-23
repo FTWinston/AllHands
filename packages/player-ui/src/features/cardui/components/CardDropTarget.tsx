@@ -1,7 +1,7 @@
 import { useDroppable } from '@dnd-kit/core';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { classNames } from 'common-ui/utils/classNames';
-import { ComponentPropsWithRef, ElementType, KeyboardEvent, MouseEvent, PropsWithChildren, RefObject, useCallback, useEffect } from 'react';
+import { ComponentPropsWithRef, ElementType, KeyboardEvent, MouseEvent, PropsWithChildren, RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import styles from './CardDropTarget.module.css';
 import { ActiveCardInfo, canPlayOn, useActiveCard, useIsHeld, useOverTargetId, useTapToPlay } from './DragCardProvider';
 
@@ -48,7 +48,9 @@ export function CardDropTarget<C extends ElementType = 'div'>(props: Props<C>) {
         },
     });
 
+    const nodeRef = useRef<Element | null>(null);
     const mergedRef = useCallback((node: Element | null) => {
+        nodeRef.current = node;
         setNodeRef(node as HTMLElement | null);
         if (typeof ref === 'function') {
             ref(node as never);
@@ -64,8 +66,21 @@ export function CardDropTarget<C extends ElementType = 'div'>(props: Props<C>) {
     const Component = render ?? 'div';
 
     const isButton = isHeld && matchesActiveCard && !ignoreTaps;
+
+    // Anything within it that would usually be pressed has to wait, apart from any smaller targets, which are marked as buttons by the time this runs.
+    useLayoutEffect(() => {
+        if (!isButton || !nodeRef.current) {
+            return;
+        }
+
+        const contents = [...nodeRef.current.children].filter((child): child is HTMLElement => child instanceof HTMLElement
+            && !child.inert && !child.matches('[data-target-button]') && !child.querySelector('[data-target-button]'));
+
+        contents.forEach(child => child.inert = true);
+        return () => contents.forEach(child => child.inert = false);
+    }, [isButton, children]);
+
     const press = (event: MouseEvent | KeyboardEvent) => {
-        // Anything within it that would usually be pressed has to wait.
         event.preventDefault();
         event.stopPropagation();
         playOn(activeCard!, id, { targetType, canAcceptCard }, event.currentTarget);
@@ -73,6 +88,7 @@ export function CardDropTarget<C extends ElementType = 'div'>(props: Props<C>) {
     const buttonProps = isButton
         ? {
             'role': 'button',
+            'data-target-button': '',
             'tabIndex': 0,
             'aria-label': label,
             'onClickCapture': press,

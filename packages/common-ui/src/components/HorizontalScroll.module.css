@@ -1,6 +1,48 @@
+/* Keeps the step buttons from being drawn over anything outside it, such as a card zoomed in from the hand. */
+.root {
+    isolation: isolate;
+}
+
 .viewport {
     height: 100%;
     overscroll-behavior: contain;
+
+    /* Inside, as it would be clipped otherwise. */
+    &:focus-visible {
+        outline-offset: -0.125rem;
+    }
+}
+
+/* Over the edges of what's scrolled, as it's narrower than the screen. Only shown if there's anything that way. */
+.step {
+    position: absolute;
+    z-index: 2;
+    /* A little above the middle, clear of a row of sub-targets on the smallest phones. */
+    top: calc(50% - 2.2rem);
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.5rem;
+    color: var(--primary-light);
+
+    &:focus-visible {
+        outline-offset: -0.25rem;
+    }
+}
+
+.previous {
+    left: 0;
+
+    .root:not([data-overflow-x-start]) > & {
+        visibility: hidden;
+    }
+}
+
+.next {
+    right: 0;
+
+    .root:not([data-overflow-x-end]) > & {
+        visibility: hidden;
+    }
 }
 
 .snapViewport {

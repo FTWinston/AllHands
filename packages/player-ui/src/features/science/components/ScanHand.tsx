@@ -22,7 +22,7 @@ const HandCard = ({ card }: { card: Snapshot<CardInstance> }) => {
         <li className={styles.item}>
             <InfoPopup
                 className={classNames(styles.card, crewStyles[cardDef.system], isDamaged ? styles.damaged : null)}
-                description={<Card {...card} disabled={true} />}
+                description={<Card {...card} />}
             >
                 <RestrictedHeightText className={styles.cardName} fitWidth>{cardDef.name}</RestrictedHeightText>
             </InfoPopup>
