@@ -43,6 +43,8 @@ const getTextSizes = (canvasElement: HTMLElement) => cardTypes.map((type) => {
 const meta: Meta = {
     title: 'common-ui/features/cards/Card Text Size',
     parameters: {
+        // Checking every card at once is slow enough to time out, and other stories check them.
+        a11y: { test: 'off' },
         docs: {
             description: {
                 component: 'Every card there is, as big as it gets when zoomed in on a phone, to check that none has so much text that it\'s too small to read.',
