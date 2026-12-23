@@ -12,6 +12,7 @@ import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
 import { dragAccessibility } from '../utils/dragAccessibility';
 import { focusHand } from '../utils/focusHand';
+import { moveBetweenCards } from '../utils/moveBetweenCards';
 import { HeldCardBar } from './HeldCardBar';
 
 export type ActiveCardInfo = {
@@ -160,8 +161,8 @@ const clearFocus = () => {
 /** The target that cards are discarded on. */
 export const discardTargetId = 'discard';
 
-/** Marks a hand of cards, which is where focus goes once one of them has been played. */
-export const handAttributes = { 'data-card-hand': true, 'tabIndex': -1, 'role': 'group', 'aria-label': 'Hand' } as const;
+/** Marks a hand of cards, which is where focus goes once one of them has been played. The arrow keys move between its cards. */
+export const handAttributes = { 'data-card-hand': true, 'tabIndex': -1, 'role': 'group', 'aria-label': 'Hand', 'onKeyDown': moveBetweenCards } as const;
 
 type Props = PropsWithChildren<{
     onCardDropped: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;
