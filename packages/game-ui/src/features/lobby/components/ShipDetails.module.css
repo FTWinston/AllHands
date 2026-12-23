@@ -61,10 +61,11 @@
     flex-direction: column;
 }
 
+/* The tabs are joined into one strip, so only its outer corners are cut. */
 .stationList {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.6em;
+    isolation: isolate;
 }
 
 .station {
@@ -73,19 +74,37 @@
     justify-content: center;
     gap: 0.5em;
     min-height: 2.6em;
-    border: 0.094em solid color-mix(in oklch, var(--primary-light) 55%, transparent);
-    border-radius: 0 0.7em 0 0.7em;
+    border: 0.094em solid var(--line);
     corner-shape: bevel;
     font-size: 1.1875em;
     font-weight: 700;
+
+    &:first-child {
+        border-bottom-left-radius: 0.7em;
+    }
+
+    &:last-child {
+        border-top-right-radius: 0.7em;
+    }
+
+    /* Neighbours share an edge. */
+    &:not(:first-child) {
+        margin-left: -0.094em;
+    }
 
     &:hover {
         background-color: var(--panel-raised);
     }
 
+    /* Its whole border shows, above its neighbours'. */
     &[data-active] {
+        z-index: 1;
         border-color: var(--primary-light);
         background-color: var(--primary-darkest);
+    }
+
+    &:focus-visible {
+        z-index: 2;
     }
 }
 
