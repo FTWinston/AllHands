@@ -1,8 +1,8 @@
 import { Button } from 'common-ui/components/Button';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
-import { FC, useEffect, useId, useRef } from 'react';
+import { FC } from 'react';
+import { ChoiceBar } from './ChoiceBar';
 import { ActiveCardInfo, useOverTargetId, useTapToPlay } from './DragCardProvider';
-import styles from './HeldCardBar.module.css';
 
 type Props = {
     card: ActiveCardInfo;
@@ -21,40 +21,28 @@ function getPrompt(card: ActiveCardInfo) {
     }
 }
 
-/** Shown over the foot of the hand once a card has been picked up by tapping, to say that its target comes next, and let it be put back. */
+/** Shown once a card in a hand, or a loaded weapon, has been picked up by tapping, as its target comes next. */
 export const HeldCardBar: FC<Props> = ({ card }) => {
     const { release, playOn } = useTapToPlay();
     const chosenTargetId = useOverTargetId();
-    const promptId = useId();
-    const ref = useRef<HTMLDivElement>(null);
 
-    // Has a screen reader say what to do next, and a keyboard carry on from here.
-    useEffect(() => ref.current?.focus({ preventScroll: true }), [card]);
-
-    const name = card.isAlternateDrag ? null : (card.definition ?? getCardDefinition(card.cardType)).name;
+    const name = card.isAlternateDrag ? undefined : (card.definition ?? getCardDefinition(card.cardType)).name;
 
     // On a map, pressing somewhere first shows what the card would do there.
     const { targetType } = card;
     const isOnMap = targetType === 'location' || targetType === 'ship';
 
     return (
-        <div ref={ref} className={styles.bar} role="group" aria-labelledby={promptId} tabIndex={-1}>
-            <div id={promptId} className={styles.text}>
-                {name && <span className={styles.name}>{name}</span>}
-                {' '}
-                <span>{getPrompt(card)}</span>
-            </div>
-
+        <ChoiceBar name={name} prompt={getPrompt(card)} onCancel={() => release()}>
             {isOnMap && (
                 <Button
                     palette="good"
                     disabled={chosenTargetId === null}
-                    onClick={() => chosenTargetId !== null && playOn(card, chosenTargetId, { targetType }, ref.current!)}
+                    onClick={event => chosenTargetId !== null && playOn(card, chosenTargetId, { targetType }, event.currentTarget)}
                 >
                     Play here
                 </Button>
             )}
-            <Button palette="grey" onClick={() => release()}>Cancel</Button>
-        </div>
+        </ChoiceBar>
     );
 };

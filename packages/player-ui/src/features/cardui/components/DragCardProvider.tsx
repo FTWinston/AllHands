@@ -10,6 +10,7 @@ import { createContext, useState, useContext, PropsWithChildren, RefObject, useE
 import { usePaused } from 'src/hooks/usePaused';
 import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
+import { dragAccessibility } from '../utils/dragAccessibility';
 import { HeldCardBar } from './HeldCardBar';
 
 export type ActiveCardInfo = {
@@ -160,17 +161,6 @@ export const discardTargetId = 'discard';
 
 /** Marks a hand of cards, which is where focus goes once one of them has been played. */
 export const handAttributes = { 'data-card-hand': true, 'tabIndex': -1, 'role': 'group', 'aria-label': 'Hand' } as const;
-
-/** Cards are played by tapping or with a keyboard through their buttons, which say what they do, so dragging has nothing to add for a screen reader. */
-const dragAccessibility = {
-    announcements: {
-        onDragStart: () => undefined,
-        onDragOver: () => undefined,
-        onDragEnd: () => undefined,
-        onDragCancel: () => undefined,
-    },
-    screenReaderInstructions: { draggable: '' },
-};
 
 type Props = PropsWithChildren<{
     onCardDropped: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;

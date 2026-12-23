@@ -52,3 +52,44 @@
 .extraTraits {
     filter: drop-shadow(0 0 0.4em var(--energy-light)) drop-shadow(0 0 0.15em var(--energy-light));
 }
+
+/* Leaves room to scroll the last cards clear of the bar at the foot of the screen. */
+.moving {
+    padding-bottom: 5rem;
+}
+
+.pickedUp {
+    filter: drop-shadow(0 0 0.4em var(--primary-light)) drop-shadow(0 0 0.8em var(--primary-light));
+}
+
+/* Covers a card's place while another is being moved, to put it before that. A line marks the gap it would go in. */
+.slotButton {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0.5em;
+        bottom: 0.5em;
+        left: -0.625em;
+        width: 0.25em;
+        border-radius: 0.125em;
+        background-color: var(--primary-mid);
+    }
+
+    &:is(:hover, :focus-visible)::before {
+        background-color: var(--primary-light);
+        box-shadow: 0 0 0.75em var(--primary-light);
+    }
+
+    &:focus-visible {
+        outline: 0.2em solid var(--primary-light);
+        outline-offset: -0.1em;
+        border-radius: 1em;
+    }
+}

@@ -133,6 +133,8 @@
     top: 100%;
     left: 50%;
     translate: -50%;
+    display: flex;
+    gap: 0.5em;
     width: max-content;
     padding: 0.5em 0.75em;
     border-radius: 0 0 1em 1em;
