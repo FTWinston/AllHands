@@ -39,6 +39,7 @@ export const NonEncounterHand: FC<Props> = ({ cards, system }) => {
                     definition={getNonEncounterCardDefinition(card, system)}
                     availablePower={0}
                     index={index}
+                    leaving={removingCardIds.has(card.id)}
                     className={classNames(
                         cardHandStyles.card,
                         removingCardIds.has(card.id) ? cardHandStyles.removing : inHandCardIds.has(card.id) ? null : cardHandStyles.adding

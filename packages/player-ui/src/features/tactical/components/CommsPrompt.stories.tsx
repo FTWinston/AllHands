@@ -1,4 +1,5 @@
-import { fn } from 'storybook/test';
+import { Button } from 'common-ui/components/Button';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import { CommsPrompt as Component } from './CommsPrompt';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -18,7 +19,21 @@ type Story = StoryObj<typeof meta>;
 
 const now = Date.now();
 
+/** It takes focus, and nothing behind it can be used until it's answered. */
 export const Offer: Story = {
+    render: args => (
+        <>
+            <Button>Behind</Button>
+            <Component {...args} />
+        </>
+    ),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('alertdialog', { name: 'Stranded Lead' })).toHaveFocus();
+        await expect(canvas.getByText('Behind').closest('[inert]')).not.toBeNull();
+        await userEvent.tab();
+        await expect(canvas.getByRole('button', { name: 'Hand it over' })).toHaveFocus();
+    },
     args: {
         prompt: {
             speaker: 'Stranded Lead',

@@ -52,7 +52,7 @@ export const ScanScienceSystem = (props: Props) => {
                 card={deflectorCard}
                 emptyText="No deflector"
                 end={(
-                    <span className={styles.cost} title="Power cost">
+                    <span className={styles.cost} role="img" aria-label={`Costs ${deflectorCost} power`} title="Power cost">
                         <PowerIcon className={styles.costIcon} aria-hidden={true} />
                         {deflectorCost}
                     </span>

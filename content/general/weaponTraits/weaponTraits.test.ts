@@ -405,7 +405,7 @@ describe('the marking weapon trait', () => {
 });
 
 describe('the ensnaring weapon trait', () => {
-    it('leaves Graviton Drag on the helm, wherever the hit lands, slowing the ship\'s manoeuvres', () => {
+    it('leaves Graviton Drag on the helm, wherever the hit lands, slowing the ship\'s maneuvers', () => {
         const { target, tile, hit } = createWorld();
         expect(ensnaringSlowdown).toBe(30);
         const speed = target.helmState.maneuverSpeedModifier;

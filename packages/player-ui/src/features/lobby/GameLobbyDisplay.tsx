@@ -72,7 +72,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                 <p className={styles.instructions}>
                     {role === null
                         ? 'Tap a card to read it and claim that role, or drag it up from your hand.'
-                        : 'When every role is claimed, the game will start.'}
+                        : 'When every role is claimed, the game will start. To swap, press Change role.'}
                 </p>
 
                 <RoleSlot role={role} onRelease={() => onRoleChange('')} isOccupied={isOccupied} />

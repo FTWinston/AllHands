@@ -595,7 +595,7 @@ describe('Commander', () => {
             expect(bb.targetId).toBe(hostile.id);
         });
 
-        it('a ship told to stand down calls off the manoeuvre it was flying', () => {
+        it('a ship told to stand down calls off the maneuver it was flying', () => {
             const state = createWorld();
             const setup = aiSetup({ helm: { cards: ['slowAndSteady'], maxPowerLevel: 5, initialHandSize: 1 } });
             const ai = new AiShip(state, setup);

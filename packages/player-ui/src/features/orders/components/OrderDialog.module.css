@@ -29,11 +29,8 @@
     gap: 1em;
 }
 
-.unknown {
-    opacity: 0.6;
-}
-
 .label {
+    font-size: max(1em, 0.75rem);
     color: var(--grey-light);
 }
 

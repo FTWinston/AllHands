@@ -386,11 +386,11 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            ship.helmState.addCard('plottedCourseManoeuvre', true);
+            ship.helmState.addCard('plottedCourseManeuver', true);
             return true;
         },
     },
-    plottedCourseManoeuvre: {
+    plottedCourseManeuver: {
         play: applyMotionCard,
     },
     eureka: {

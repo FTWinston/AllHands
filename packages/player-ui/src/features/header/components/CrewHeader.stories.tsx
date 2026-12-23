@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { DragCardProvider } from 'src/features/cardui/components/DragCardProvider';
 import { setViewport } from 'src/utils/setViewport';
 import { MomentumReadout } from 'src/features/helm/components/MomentumReadout';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { CrewHeader as Component } from './CrewHeader';
 import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -38,6 +38,39 @@ type Story = StoryObj<typeof meta>;
 export const InEncounter: Story = {
     args: {
         cardGeneration: { startTime: Date.now(), endTime: Date.now() + 10000 },
+    },
+};
+
+/** The menu's items can be told apart by keyboard, and its settings say whether they're on. A phone has no room for the station's name, but it can still be heard. */
+export const MenuByKeyboard: Story = {
+    play: async ({ canvasElement }) => {
+        await setViewport(390, 844);
+        const canvas = within(canvasElement);
+        const page = within(canvasElement.ownerDocument.body);
+        await expect(canvas.getByRole('heading', { level: 1, name: 'helm' })).toBeInTheDocument();
+
+        canvas.getByRole('button', { name: 'Menu' }).focus();
+        await userEvent.keyboard('{Enter}');
+        const zoom = await page.findByRole('menuitemcheckbox', { name: /Pinch to zoom/ });
+        const pause = page.getByRole('menuitem', { name: 'Pause game' });
+        await expect(zoom.offsetHeight).toBeGreaterThanOrEqual(44);
+
+        await userEvent.keyboard('{End}');
+        await waitFor(() => expect(pause).toHaveFocus());
+        await expect(getComputedStyle(pause).backgroundColor).not.toBe(getComputedStyle(zoom).backgroundColor);
+
+        await userEvent.keyboard('{ArrowUp}');
+        await waitFor(() => expect(zoom).toHaveFocus());
+        const wasChecked = zoom.getAttribute('aria-checked');
+        await userEvent.keyboard('{Enter}');
+        await waitFor(() => expect(page.queryByRole('menu')).toBeNull());
+
+        await userEvent.keyboard('{Enter}');
+        const reopened = await page.findByRole('menuitemcheckbox', { name: /Pinch to zoom/ });
+        await expect(reopened).toHaveAttribute('aria-checked', wasChecked === 'true' ? 'false' : 'true');
+
+        // Put it back, as it's remembered.
+        await userEvent.click(reopened);
     },
 };
 

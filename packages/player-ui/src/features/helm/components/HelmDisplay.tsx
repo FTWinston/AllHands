@@ -18,7 +18,7 @@ import { CardUI } from 'src/features/cardui/components/CardUI';
 import { useRootClassName } from 'src/hooks/useRootClassName';
 import { CrewHeader } from '../../header';
 import { findNearestEligibleShip, getShipTargetRelationship } from '../utils/findNearestEligibleShip';
-import { isHelmCardPlayable } from '../utils/isHelmCardPlayable';
+import { getHelmCardProblem } from '../utils/getHelmCardProblem';
 import { HelmSpaceMap } from './HelmSpaceMap';
 import { MomentumReadout } from './MomentumReadout';
 
@@ -77,9 +77,9 @@ export const HelmDisplay = (props: Props) => {
         }
     }, [playCard, objects, viewer, timeProvider]);
 
-    // Cards that need or spend Momentum are greyed out without enough of it, and those that need a Gun Platform maneuver without one.
-    const isCardPlayable = useCallback(
-        (card: Snapshot<CardInstance>) => isHelmCardPlayable(card, { momentumLevel: momentumLevel ?? 0, flyingSteadyPlatform: flyingSteadyPlatform ?? false, maneuvering: !!activeManeuver }),
+    // Cards that need or spend Momentum can't be played without enough of it, and those that need a Gun Platform maneuver without one.
+    const getCardProblem = useCallback(
+        (card: Snapshot<CardInstance>) => getHelmCardProblem(card, { momentumLevel: momentumLevel ?? 0, flyingSteadyPlatform: flyingSteadyPlatform ?? false, maneuvering: !!activeManeuver }),
         [momentumLevel, flyingSteadyPlatform, activeManeuver]
     );
 
@@ -89,7 +89,7 @@ export const HelmDisplay = (props: Props) => {
                 playCard={playCardOnTarget}
                 cardHand={cards}
                 availablePower={headerProps.power}
-                isCardPlayable={isCardPlayable}
+                getCardProblem={getCardProblem}
             >
                 <CrewHeader
                     crew="helm"

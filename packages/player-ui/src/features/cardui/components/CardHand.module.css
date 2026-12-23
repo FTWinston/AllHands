@@ -53,13 +53,25 @@
     --scale: 1;
 }
 
-.adding {
-    transform: translateX(calc(0.5 * var(--frame-width) + 7em)) scale(var(--scale));
+.removing {
+    opacity: 0;
 }
 
-.removing {
-    --dy: calc(-0.5 * var(--frame-height));
-    --r: 0deg;
-    --scale: 0.1;
-    opacity: 0;
+@media (prefers-reduced-motion: no-preference) {
+    .adding {
+        transform: translateX(calc(0.5 * var(--frame-width) + 7em)) scale(var(--scale));
+    }
+
+    .removing {
+        --dy: calc(-0.5 * var(--frame-height));
+        --r: 0deg;
+        --scale: 0.1;
+    }
+}
+
+/* Cards fade in and out where they are, rather than moving. */
+@media (prefers-reduced-motion: reduce) {
+    .adding {
+        opacity: 0;
+    }
 }

@@ -44,7 +44,7 @@ export const CrewUI: FC<Props> = (props) => {
     return (
         <>
             <Station room={props.room} shipId={props.shipId} />
-            <SystemDamageOverlay damage={damage} />
+            <SystemDamageOverlay damage={damage} damagedCards={systemState ? systemState.maxHealth - systemState.health : 0} />
             {/* The header is the same either side of travelling, so it stays visible. */}
             <ScreenFade covered={!!sceneChange} fadeInOnMount keepAbove="[data-crew-header]" />
         </>

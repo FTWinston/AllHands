@@ -1,7 +1,10 @@
+import { TargetSubTargets } from 'common-data/features/space/types/GameObjectInfo';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useState } from 'react';
-import { fn } from 'storybook/test';
+import { expect, fn, waitFor, within } from 'storybook/test';
+import { setViewport } from 'src/utils/setViewport';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
 import { getChargeValue } from '../utils/weaponCards';
 import { TacticalDisplay as Component } from './TacticalDisplay';
@@ -325,5 +328,64 @@ export const HelmEverything: Story = {
         helmWorkedSideTargetId: 'target1',
         helmWorkedSide: 'port',
         helmWorkedSideAccuracy: 15,
+    },
+};
+
+const crowdedSubTargets: TargetSubTargets = {
+    subTargets: [
+        { id: 'hull', system: 'hull', aspect: 0 },
+        { id: 'tactical', system: 'tactical', aspect: -Math.PI / 2 },
+        { id: 'helm', system: 'helm', aspect: Math.PI },
+        { id: 'helm:coolantLeak', system: 'helm', aspect: Math.PI / 2, arc: vulnerabilityFacingArc },
+        { id: 'science:exposedArray', system: 'science', aspect: Math.PI, arc: vulnerabilityFacingArc },
+    ],
+};
+
+/** As full as this screen gets, on the smallest phone it's meant for: every helm badge, Lock, a scanned hull, and five targets, with five weak points each. */
+export const CrowdedOnASmallPhone: Story = {
+    args: {
+        ...HelmEverything.args,
+        subTargetsByTarget: Object.fromEntries(UI.args!.targets!.map(target => [target.id, crowdedSubTargets])),
+        slots: [
+            {
+                id: 'slot1',
+                modified: false,
+                hasBeenFullyCharged: true,
+                charge: 5,
+                card: { id: 7, type: 'tractorBeam' },
+                activeTargetId: 'target1',
+            },
+            {
+                id: 'slot2',
+                modified: true,
+                hasBeenFullyCharged: false,
+                charge: 2,
+                card: { id: 8, type: 'laserCannon' },
+            },
+        ],
+        lockTargetId: 'target1',
+        lockLevel: 3,
+    },
+    play: async ({ canvasElement }) => {
+        await setViewport(320, 568);
+
+        const canvas = within(canvasElement);
+        const target = within(canvas.getAllByRole('heading', { level: 2 })[0].closest('li')!);
+        const badges = within(target.getByRole('list', { name: /Helm/ })).getAllByRole('listitem');
+        const weakPoints = target.getAllByRole('button', { name: /^Target / });
+        const readouts = ['Lock', 'Shield', 'Hull'].map(label => target.getByText(label).parentElement!);
+        await expect([badges.length, weakPoints.length]).toEqual([4, 5]);
+
+        const overlaps = (a: Element, b: Element) => {
+            const [first, second] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+            // Those that only touch are fine, allowing for rounding.
+            return first.left < second.right - 1 && second.left < first.right - 1 && first.top < second.bottom - 1 && second.top < first.bottom - 1;
+        };
+        const getCovered = () => [
+            ...badges.flatMap(badge => [...weakPoints, ...readouts].filter(other => overlaps(badge, other))),
+            ...readouts.flatMap(readout => weakPoints.filter(other => overlaps(readout, other))),
+        ];
+        // The readouts slide into place.
+        await waitFor(() => expect(getCovered().map(element => element.getAttribute('aria-label') ?? element.textContent)).toEqual([]));
     },
 };

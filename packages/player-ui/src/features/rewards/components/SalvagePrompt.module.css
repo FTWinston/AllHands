@@ -11,6 +11,8 @@
 }
 
 .prompt {
+    /* Focused as it appears, which it's plain enough to see. */
+    outline: 0;
     width: min(40em, 0.94 * var(--frame-width));
     box-sizing: border-box;
     margin: auto;
@@ -56,14 +58,14 @@
     flex-direction: column;
     align-items: center;
     font-family: var(--readout-font-family);
-    font-size: 1.5em;
+    font-size: max(1.5em, 0.75rem);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--primary-light);
 }
 
 .deckSize {
-    font-size: 0.8em;
+    font-size: max(0.8em, 0.75rem);
     color: var(--text-muted);
 }
 

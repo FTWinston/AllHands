@@ -33,7 +33,7 @@ export const EffectIndicator = (props: Props) => {
     return (
         <EffectLevelContext.Provider value={{ level: props.level ?? 1, category: props.category }}>
             <InfoPopup
-                className={classNames(styles.effect, props.hidden ? styles.hidden : undefined, props.className)}
+                className={classNames(styles.effect, props.category === SystemEffectCategory.Negative ? styles.negative : undefined, props.hidden ? styles.hidden : undefined, props.className)}
                 name={title}
                 ariaLabel={`${props.name}${props.level ? ` ${props.level}` : ''}`}
                 description={props.description}

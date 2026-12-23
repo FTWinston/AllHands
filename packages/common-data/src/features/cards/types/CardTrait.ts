@@ -18,7 +18,7 @@ import type { ShipSystem } from '../../ships/types/ShipSystem';
  * - resonating: the system hit takes damage each time it draws a card, for a while (Feedback).
  * - annihilating: the system hit takes more damage from everything, for a while (Antiproton Residue).
  * - marking: shots aimed at the system hit are more accurate, for a while (Tetryon Saturation).
- * - ensnaring: the ship hit's manoeuvres are slower for a while, wherever the hit lands (Graviton Drag).
+ * - ensnaring: the ship hit's maneuvers are slower for a while, wherever the hit lands (Graviton Drag).
  *   These last five are only carried by enemy weapons (see `CardDefinition.enemyOnly`).
  * - energyWeapon: A group of tactical weapon cards. Shields can be tuned against it.
  * - torpedoWeapon: A group of tactical weapon cards. Shields can be tuned against it.
@@ -71,6 +71,6 @@ export type ReactorFeedTrait = `${'rerouted' | 'split'}${Capitalize<ShipSystem>}
  * - priority: Cannot be discarded, or spent on charging or repairs. It can only be played.
  * - unplayable: Card cannot be played or discarded.
  * - caught: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
- *   A manoeuvre started with more helm power than the holder has tactical power breaks free.
+ *   A maneuver started with more helm power than the holder has tactical power breaks free.
  */
 export type CardTrait = WeaponTrait | ReactorFeedTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloadable' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'caught';

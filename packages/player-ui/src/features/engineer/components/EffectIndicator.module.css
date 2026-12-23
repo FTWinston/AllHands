@@ -22,6 +22,15 @@
     }
 }
 
+/*
+    Bad effects are a different shape, as not everyone can tell green from red.
+    Browsers without corner-shape round these corners instead of cutting them, which still isn't a circle.
+*/
+.negative {
+    border-radius: 0 35% 0 35%;
+    corner-shape: bevel;
+}
+
 .icon {
     z-index: 1;
     width: 1.5em;
@@ -31,9 +40,10 @@
 .level {
     position: absolute;
     z-index: 2;
-    bottom: -0.25em;
-    left: 1.25em;
-    font-size: max(1em, 0.6875rem);
+    /* Level with the bottom of the circle, so it's clear of any effect beneath. */
+    bottom: -0.15em;
+    right: -0.35em;
+    font-size: max(1em, 0.75rem);
     font-weight: bold;
     line-height: 1;
     background-color: var(--color-dark);
@@ -44,7 +54,7 @@
     height: 1.15em;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
 }
 
 .progress {

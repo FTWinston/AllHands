@@ -733,7 +733,7 @@ describe('Firing Solution', () => {
 });
 
 describe('Plotted Course', () => {
-    it('spends 2 Insight, with a ship scanned, to give helm an expendable, high-evasion manoeuvre', () => {
+    it('spends 2 Insight, with a ship scanned, to give helm an expendable, high-evasion maneuver', () => {
         const { scanner, science, reveal, play } = createWorld();
         reveal('helm');
         science.gainInsight(2);
@@ -742,8 +742,8 @@ describe('Plotted Course', () => {
         expect(play('plottedCourse')).toBe(true);
 
         expect(science.insight).toBe(1);
-        expect(scanner.helmState.hand.filter(card => card.type === 'plottedCourseManoeuvre').length).toBe(1);
-        expect(cardDefinitions.plottedCourseManoeuvre).toMatchObject({ targetType: 'location', system: 'science', traits: ['expendable'], parameters: { cost: 0, evasion: 40 } });
+        expect(scanner.helmState.hand.filter(card => card.type === 'plottedCourseManeuver').length).toBe(1);
+        expect(cardDefinitions.plottedCourseManeuver).toMatchObject({ targetType: 'location', system: 'science', traits: ['expendable'], parameters: { cost: 0, evasion: 40 } });
         expect(cardDefinitions.plottedCourse).toMatchObject({ rarity: 'uncommon', parameters: { cost: 1, insightCost: 2 } });
     });
 
@@ -757,7 +757,7 @@ describe('Plotted Course', () => {
         science.spendInsight(science.insight - 1);
         expect(play('plottedCourse')).toBe(false);
 
-        expect(scanner.helmState.hand.some(card => card.type === 'plottedCourseManoeuvre')).toBe(false);
+        expect(scanner.helmState.hand.some(card => card.type === 'plottedCourseManeuver')).toBe(false);
     });
 
     it('is played from helm\'s hand onto a location: the ship sets off, and is harder to hit while it flies', () => {
@@ -766,9 +766,9 @@ describe('Plotted Course', () => {
         science.gainInsight(1);
         play('plottedCourse');
         const helm = scanner.helmState;
-        const card = helm.hand.find(candidate => candidate.type === 'plottedCourseManoeuvre')!;
+        const card = helm.hand.find(candidate => candidate.type === 'plottedCourseManeuver')!;
 
-        expect(helm.playCard(card.id, 'plottedCourseManoeuvre', 'location', '0,10')).not.toBeNull();
+        expect(helm.playCard(card.id, 'plottedCourseManeuver', 'location', '0,10')).not.toBeNull();
 
         expect(helm.evasion).toBe(40);
         expect(helm.activeManeuver!.card).toBe(card);
@@ -783,7 +783,7 @@ describe('Plotted Course', () => {
     it('is never sold at a shop, or kept in a deck or hand after an encounter', () => {
         const { scanner, science, reveal, play } = createWorld();
         for (const role of ['helm', 'science', 'tactical', 'engineer'] as const) {
-            expect(getShopCardTypes(role)).not.toContain('plottedCourseManoeuvre');
+            expect(getShopCardTypes(role)).not.toContain('plottedCourseManeuver');
         }
         expect(getShopCardTypes('science')).toContain('plottedCourse');
 
@@ -792,8 +792,8 @@ describe('Plotted Course', () => {
         play('plottedCourse');
         scanner.cleanupAfterEncounter();
 
-        expect(scanner.helmState.hand.some(card => card.type === 'plottedCourseManoeuvre')).toBe(false);
-        expect(scanner.helmState.deck.some(card => card.type === 'plottedCourseManoeuvre')).toBe(false);
+        expect(scanner.helmState.hand.some(card => card.type === 'plottedCourseManeuver')).toBe(false);
+        expect(scanner.helmState.deck.some(card => card.type === 'plottedCourseManeuver')).toBe(false);
     });
 });
 

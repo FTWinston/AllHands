@@ -65,7 +65,7 @@ export const deflectorSubstanceParts: Record<DeflectorEffectSubstance, Substance
     Chroniton: { effect: 'chronitonSaturation', invertedEffect: 'chronitonAcceleration', level: null, duration: 30_000, wholeShip: false },
     // Power.
     Polaron: { effect: 'polaronBombardment', invertedEffect: 'polaronCharge', level: 2, duration: 10_000, wholeShip: false },
-    // Manoeuvre speed, in percent.
+    // Maneuver speed, in percent.
     Graviton: { effect: 'gravitonDrag', invertedEffect: 'gravitonLift', level: 40, duration: 15_000, wholeShip: true },
 };
 

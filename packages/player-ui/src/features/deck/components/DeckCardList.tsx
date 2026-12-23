@@ -238,6 +238,7 @@ export const DeckCardList: FC<Props> = (props) => {
                 <ConfirmDialog
                     title="Sell card"
                     prompt={`Sell ${getCardDefinition(sellingCard.type).name} for ${props.sellPrice} antimatter? It will be removed from your deck.`}
+                    confirmLabel="Sell"
                     isOpen={isConfirmingSell}
                     setOpen={setConfirmingSell}
                     confirm={() => onSellCard(sellingCard.id)}
@@ -310,7 +311,7 @@ const DeckCardItem: FC<ItemProps> = ({ card, index, showPosition, highlightExtra
                                     palette="danger"
                                     disabled={sellDisabled}
                                     onClick={onSell}
-                                    aria-label={`Sell for ${sellPrice} antimatter`}
+                                    aria-label={`Sell ${sellPrice}: gain ${sellPrice} antimatter`}
                                     endIcon={<AntimatterIcon />}
                                 >
                                     {`Sell ${sellPrice}`}

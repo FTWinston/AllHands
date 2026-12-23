@@ -8,7 +8,8 @@
 }
 
 .face {
-    touch-action: none;
+    /* Dragging it moves the card, but the screen can still be pinched to zoom in. */
+    touch-action: pinch-zoom;
 
     &:focus {
         outline: none;
@@ -23,17 +24,50 @@
     translate: -50%;
     z-index: 1;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.35em;
     width: max-content;
     padding: 0.4em 0.25em;
     font-size: var(--card-actions-size, 1em);
-    border-radius: 0 0 1em 1em;
-    background-color: var(--space);
     transition: opacity 0.15s 0.2s;
 
     @starting-style {
         opacity: 0;
     }
+
+    /* A lone button is too narrow for a reason to fit above it. */
+    &:has(.problem) {
+        min-width: 9em;
+    }
+
+    /* Dark edges set them apart from the cards they're over, and fill the gap inside a focus ring. */
+    & > button {
+        --edge: 0 0 0 0.125rem var(--space);
+        box-shadow: var(--edge);
+    }
+
+    /* While the game is paused, they'd otherwise be see-through. */
+    & > button[aria-disabled="true"] {
+        background-color: var(--space);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15), var(--edge);
+    }
+}
+
+/* Why it can't be played, above the buttons. As it has no width of its own, a long reason wraps rather than widening them. */
+.problem {
+    width: 0;
+    min-width: 100%;
+    margin: 0;
+    text-align: center;
+    text-wrap: balance;
+    font-size: 0.9em;
+    line-height: 1.2;
+    color: var(--danger-light);
+    /* Fades out at the edges, so it doesn't cut across the cards beneath. */
+    background-color: var(--space);
+    box-shadow: 0 0 0.35em 0.35em var(--space);
+    border-radius: 0.25em;
 }
 
 /* Picked up by tapping, for its target to be chosen next. */

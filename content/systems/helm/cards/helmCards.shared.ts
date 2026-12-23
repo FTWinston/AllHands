@@ -246,7 +246,7 @@ export const cards = defineCards({
         targetType: 'no-target',
         rarity: 'uncommon',
         system: 'helm',
-        // Not a maneuver: it can only be played while a Gun Platform maneuver is flown, and doesn't replace it (see `isHelmCardPlayable`).
+        // Not a maneuver: it can only be played while a Gun Platform maneuver is flown, and doesn't replace it (see `getHelmCardProblem`).
         // duration: how much longer the maneuver lasts, in seconds, the ship holding still where it is if it was flying somewhere; accuracy: percentage points added to the accuracy of the ship's own weapons until it ends
         parameters: { cost: 1, duration: 6, accuracy: 10 },
     },

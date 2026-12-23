@@ -72,7 +72,7 @@ export const Browsing: Story = {
         const page = within(canvasElement.ownerDocument.body);
         await expect(await page.findByText('My deck')).toBeInTheDocument();
         await expect(page.getByText('#8')).toBeInTheDocument();
-        await expect(page.queryAllByRole('button', { name: 'Sell for 10 antimatter' })).toHaveLength(0);
+        await expect(page.queryAllByRole('button', { name: 'Sell 10: gain 10 antimatter' })).toHaveLength(0);
     },
 };
 
@@ -86,16 +86,16 @@ export const AtStation: Story = {
         const page = within(canvasElement.ownerDocument.body);
         // A card's Sell button only shows once it's focused.
         await userEvent.click(await page.findByText('Laser Cannon'));
-        await expect(page.getAllByRole('button', { name: 'Sell for 10 antimatter' })).toHaveLength(1);
+        await expect(page.getAllByRole('button', { name: 'Sell 10: gain 10 antimatter' })).toHaveLength(1);
 
-        await userEvent.click(page.getByRole('button', { name: 'Sell for 10 antimatter' }));
+        await userEvent.click(page.getByRole('button', { name: 'Sell 10: gain 10 antimatter' }));
         await expect(await page.findByText('Sell Laser Cannon for 10 antimatter? It will be removed from your deck.')).toBeInTheDocument();
         await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
         await expect(args.sellCard).not.toHaveBeenCalled();
 
         await userEvent.click(page.getByText('Acquire Lock'));
-        await userEvent.click(page.getByRole('button', { name: 'Sell for 10 antimatter' }));
-        await userEvent.click(await page.findByRole('button', { name: 'OK' }));
+        await userEvent.click(page.getByRole('button', { name: 'Sell 10: gain 10 antimatter' }));
+        await userEvent.click(await page.findByRole('button', { name: 'Sell' }));
         await expect(args.sellCard).toHaveBeenCalledWith(8);
     },
 };
@@ -111,7 +111,7 @@ export const AtFirstOutfittingStation: Story = {
         await expect(await page.findByText(/Cards can be sold at later stations/)).toBeInTheDocument();
 
         await userEvent.click(page.getByText('Laser Cannon'));
-        await expect(page.queryAllByRole('button', { name: 'Sell for 10 antimatter' })).toHaveLength(0);
+        await expect(page.queryAllByRole('button', { name: 'Sell 10: gain 10 antimatter' })).toHaveLength(0);
     },
 };
 
@@ -126,7 +126,7 @@ export const AtStationMinimumDeck: Story = {
         await expect(await page.findByText(/your deck can't have fewer than 6 cards/)).toBeInTheDocument();
 
         await userEvent.click(page.getByText('Laser Cannon'));
-        await expect(page.getByRole('button', { name: 'Sell for 10 antimatter' })).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Sell 10: gain 10 antimatter' })).toBeDisabled();
     },
 };
 

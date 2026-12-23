@@ -29,6 +29,7 @@ export const DiscreteProgress: FC<Props> = (props) => {
             aria-valuemin={0}
             aria-valuemax={props.maxValue}
             aria-valuenow={props.value}
+            aria-valuetext={`${props.value} of ${props.maxValue}`}
             title={props.title}
         >
             {Array.from({ length: blockCount }, (_, index) => {

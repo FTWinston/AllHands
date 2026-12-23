@@ -8,6 +8,8 @@ import type { ShipMapStyle } from '../../../objects/mapSvg';
 
 type Props = {
     className?: string;
+    /** Says what the map is of, for anyone who can't see it. */
+    ariaLabel?: string;
     style?: CSSProperties;
     /** What to draw. A function is called with the server time as each frame is drawn, which suits things that change every frame. */
     objects: Record<string, GameObjectInfo> | ((time: number) => Record<string, GameObjectInfo>);
@@ -27,6 +29,7 @@ type Props = {
 export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
     const {
         className,
+        ariaLabel,
         style,
         objects,
         gridColor,
@@ -52,6 +55,7 @@ export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
         <Canvas
             ref={ref}
             className={className}
+            ariaLabel={ariaLabel}
             style={style}
             draw={draw}
             animate={animate}

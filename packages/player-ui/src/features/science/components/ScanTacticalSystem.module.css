@@ -9,7 +9,7 @@
 }
 
 .modifier {
-    font-size: max(0.765em, 0.6875rem);
+    font-size: max(0.765em, 0.75rem);
     font-weight: 400;
     color: var(--text-muted);
 }

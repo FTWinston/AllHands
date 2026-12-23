@@ -13,5 +13,6 @@
 
 .instructions {
     text-align: center;
+    text-wrap: balance;
     margin-top: 0.25em;
 }

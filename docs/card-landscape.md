@@ -108,12 +108,12 @@ A rare, expensive choice card, outside the styles, for when things have gone bad
 
 ## Helm
 
-Helm's job is deciding where the ship is and what it's showing the enemy. Each level of helm power above a manoeuvre's cost makes it 10% faster, at moving and turning (Momentum only speeds up moving). Below its cost a manoeuvre can't be flown at all, so power never slows one down. Card speeds are what a ship with 2 helm power (as most have) flies them at, so cost-1 cards are a tenth slower on paper than before helm power counted: the crew, on 3, fly everything 10% faster than that, and on 5 a cost-2 card gains a little more than a cost-1 one does. Helm's cards are cheap, so power the engineer gives helm shows up as speed, and power taken away for other stations costs it. Slow & Steady (turn, then fly straight) is the baseline: every other location card moves while turning, or takes a route of its own. Facing matters: cards turn to face the way they're going before they move, rather than setting off backwards, though most finish the last of the turn on the move. Strafe, Back Away and Drift move without facing the way they go, and Sharp Turn and Punch It are for changing course without stopping to turn first. Only one card offers a left/right choice (Sweep); Evasive Maneuvers offers three set patterns.
+Helm's job is deciding where the ship is and what it's showing the enemy. Each level of helm power above a maneuver's cost makes it 10% faster, at moving and turning (Momentum only speeds up moving). Below its cost a maneuver can't be flown at all, so power never slows one down. Card speeds are what a ship with 2 helm power (as most have) flies them at, so cost-1 cards are a tenth slower on paper than before helm power counted: the crew, on 3, fly everything 10% faster than that, and on 5 a cost-2 card gains a little more than a cost-1 one does. Helm's cards are cheap, so power the engineer gives helm shows up as speed, and power taken away for other stations costs it. Slow & Steady (turn, then fly straight) is the baseline: every other location card moves while turning, or takes a route of its own. Facing matters: cards turn to face the way they're going before they move, rather than setting off backwards, though most finish the last of the turn on the move. Strafe, Back Away and Drift move without facing the way they go, and Sharp Turn and Punch It are for changing course without stopping to turn first. Only one card offers a left/right choice (Sweep); Evasive Maneuvers offers three set patterns.
 
 | Style | Feel | Resource | Synergy tag | Risk |
 |---|---|---|---|---|
 | **Gun Platform** (reliable) | Deliberate, and the other stations do better for it | none: posture | `steadyPlatform` | Low evasion |
-| **Slipstream** (risky) | Never stop moving; each manoeuvre feeds the next | **Momentum**, on helm | `momentum` | Bleeds away when the ship sits still, and with each hit |
+| **Slipstream** (risky) | Never stop moving; each maneuver feeds the next | **Momentum**, on helm | `momentum` | Bleeds away when the ship sits still, and with each hit |
 | **Dogfighting** (technical) | Fly relative to another ship, not to a point | none: relative position | none yet | Needs the other ship to behave |
 
 ### Gun Platform
@@ -127,12 +127,12 @@ Helm's job is deciding where the ship is and what it's showing the enemy. Each l
 | Lock On | Pick a hostile ship: stop, and keep facing it for 8s. Weapons are more accurate meanwhile. Tagged `steadyPlatform`. |
 | Stand Off | Pick a hostile ship: for 9s, keep facing it, backing away to keep at least 8 units off (or the range it started at, if further). It never closes in. Tagged `steadyPlatform`. |
 | Broadside | Turn to face the point, then a brisk move that swings side-on halfway (towards the nearest hostile) and straightens up by the end, sweeping the guns across whatever is beside the path. Tagged `steadyPlatform`. |
-| Hold Fast | Uncommon, and not a manoeuvre, so it doesn't replace the one being flown or count as starting one. Only while a Gun Platform manoeuvre (one tagged `steadyPlatform`) is being flown: makes it last 6s longer, and weapons 10% more accurate until it ends. A manoeuvre that flies to a point or turns to a facing (Pivot, Strafe, Broadside) ends with the ship holding still there for the extra time, as Lock On does but with no target, so Momentum's follow-on window opens after the hold. Stacks if played again. Wants `steadyPlatform`: the payoff the style was missing. |
+| Hold Fast | Uncommon, and not a maneuver, so it doesn't replace the one being flown or count as starting one. Only while a Gun Platform maneuver (one tagged `steadyPlatform`) is being flown: makes it last 6s longer, and weapons 10% more accurate until it ends. A maneuver that flies to a point or turns to a facing (Pivot, Strafe, Broadside) ends with the ship holding still there for the extra time, as Lock On does but with no target, so Momentum's follow-on window opens after the hold. Stacks if played again. Wants `steadyPlatform`: the payoff the style was missing. |
 | Whip Round | Uncommon. The bridge between Slipstream and Gun Platform: needs at least 1 Momentum and spends all of it (drawing a card), to snap round onto a hostile ship (faster than Pivot) and hold it in the sights for 2s plus 1s per level spent, weapons 5% more accurate per level. Provides `steadyPlatform` (so Hold Fast can extend it) and wants `momentum`. |
 
 ### Slipstream
 
-Momentum is gained by starting a Momentum card (one whose synergy provides or wants `momentum`) soon after the last manoeuvre ended, whatever that was: other styles' manoeuvres don't quietly build it. Starting one while another is still being flown replaces it, and gains nothing (Snap Roll is the exception): the aim is to follow straight on, within 2s of the last one finishing. A ship sitting still loses a level every 3s (so the 2s to follow on in costs nothing), and a hit knocks one off. Every card that spends Momentum draws a card, so a burst of manoeuvres that builds it up and cashes it in leaves something to keep going with. Each level makes manoeuvres faster and the ship harder to hit, and counts towards helm's power when breaking free of a tractor beam. Helm sees its Momentum on the helm screen.
+Momentum is gained by starting a Momentum card (one whose synergy provides or wants `momentum`) soon after the last maneuver ended, whatever that was: other styles' maneuvers don't quietly build it. Starting one while another is still being flown replaces it, and gains nothing (Snap Roll is the exception): the aim is to follow straight on, within 2s of the last one finishing. A ship sitting still loses a level every 3s (so the 2s to follow on in costs nothing), and a hit knocks one off. Every card that spends Momentum draws a card, so a burst of maneuvers that builds it up and cashes it in leaves something to keep going with. Each level makes maneuvers faster and the ship harder to hit, and counts towards helm's power when breaking free of a tractor beam. Helm sees its Momentum on the helm screen.
 
 | Card | Kind | Effect |
 |---|---|---|
@@ -144,8 +144,8 @@ Momentum is gained by starting a Momentum card (one whose synergy provides or wa
 | Punch It | Payoff | Race to a point within 45 degrees of the way the ship faces, turning on the move. Fast, and faster with more evasion for each level of Momentum. Spends all of it, drawing a card for each level. |
 | Drift | Payoff | Cut the engines: slide on the way the ship is moving, further with more Momentum, while turning to face a point. Spends all of it. |
 | Juke | Payoff | Spend 2 Momentum on a sharp sidestep away from the nearest hostile. Every ship aiming at this one loses its aim. Greyed out without the Momentum, as Drift is with none. |
-| Snap Roll | Builder | Cheap (1), and only playable while another manoeuvre is being flown (greyed out otherwise). Cuts it short with a 0.9s flip to face back the way the ship is going (or the way it faced, if it's hardly moving), sliding on that way as it slows to a stop (no more than 2 units), turning through the side the nearest hostile is on: for shooting back at what it's leaving behind. 35 evasion. It counts as that manoeuvre ending: +1 Momentum as a follow-on would, and when it finishes the 2s window opens even though it's short, so Burn → Snap Roll → next manoeuvre chains. Cutting short another Snap Roll, or any manoeuvre too short to follow on from, gains nothing. Where Juke spends Momentum to sidestep and break enemies' aim, Snap Roll builds it, carries on the way the ship was going, and needs something to interrupt. |
-| Overdrive | Builder | Rare, and not a manoeuvre. For 15s, every manoeuvre started gains an extra level of Momentum, and puts 1 Flux on the helm system for engineer to deal with. |
+| Snap Roll | Builder | Cheap (1), and only playable while another maneuver is being flown (greyed out otherwise). Cuts it short with a 0.9s flip to face back the way the ship is going (or the way it faced, if it's hardly moving), sliding on that way as it slows to a stop (no more than 2 units), turning through the side the nearest hostile is on: for shooting back at what it's leaving behind. 35 evasion. It counts as that maneuver ending: +1 Momentum as a follow-on would, and when it finishes the 2s window opens even though it's short, so Burn → Snap Roll → next maneuver chains. Cutting short another Snap Roll, or any maneuver too short to follow on from, gains nothing. Where Juke spends Momentum to sidestep and break enemies' aim, Snap Roll builds it, carries on the way the ship was going, and needs something to interrupt. |
+| Overdrive | Builder | Rare, and not a maneuver. For 15s, every maneuver started gains an extra level of Momentum, and puts 1 Flux on the helm system for engineer to deal with. |
 
 ### Evasive Maneuvers
 
@@ -204,7 +204,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Resonating** | The system hit takes 1 damage each time it draws, for 20s (Feedback) | enemies | Resonance Cannon |
 | **Annihilating** | The system hit takes 25% more damage from everything, for 12s (Antiproton Residue) | enemies | Antiproton Beam |
 | **Marking** | Shots aimed at the system hit are 20% more accurate, for 8s (Tetryon Saturation) | enemies | Tetryon Pulse |
-| **Ensnaring** | The ship hit's manoeuvres are 30% slower for 10s, wherever the hit lands (Graviton Drag) | enemies | Graviton Lance |
+| **Ensnaring** | The ship hit's maneuvers are 30% slower for 10s, wherever the hit lands (Graviton Drag) | enemies | Graviton Lance |
 
 The deck otherwise comes round in order, so Scrambling and Corrupting are mostly for enemies to use on the crew: the engineer has to deal with a system whose cards no longer come in the order everyone knew. They were Dampening, Penetrating, Persistent, Disabling, Disrupting (a name the enemy weapons now use for something else) and Destabilizing (which made hand cards unstable), and Area, and Draining kept its name. Cumbersome and Corrupting share an initial, as do Draining and Disrupting.
 
@@ -249,7 +249,7 @@ Lock is held against one target ship. It's lost when another ship is locked, or 
 |---|---|---|
 | Acquire Lock | Builder | +1 Lock on a ship. Each level makes every shot at it more accurate. |
 | Hold Fire | Builder | For 6s, weapons can't fire. When it ends, +2 Lock on the locked ship. |
-| Paint Target | Builder | For 12s, +1 Lock on a ship every 3s that helm is holding steady (flying a Gun Platform manoeuvre). Helm's Gun Platform builds tactical's Lock. |
+| Paint Target | Builder | For 12s, +1 Lock on a ship every 3s that helm is holding steady (flying a Gun Platform maneuver). Helm's Gun Platform builds tactical's Lock. |
 | Focus Fire | Payoff | Uncommon. A modifier: each shot the weapon fires at the locked ship spends all Lock, for 8 more damage per level. The Lock still makes that shot more accurate. |
 | Called Shot | Payoff | Uncommon. Spend 1 Lock: for the next shot at the locked ship (within 10s), every one of its crew systems can be aimed at, even from the far side of the ship, which science's scans don't allow. Provides `sabotage` too, as it opens a ship's systems to Saboteur's aimed shots. |
 | Alpha Strike | Payoff | Rare. Fire every shot left in every weapon that can fire at the locked ship. Spend all Lock: the first shot from each weapon does 5 more damage per level (all three of a Full Spread, as they're one shot's charge), and every shot gets Lock's accuracy. A weapon with Focus Fire gets its own bonus of 8 instead, not both. |
@@ -264,7 +264,7 @@ Helm's Lock On and Whip Round are what make the style work.
 
 | Card | Kind | Effect |
 |---|---|---|
-| Tractor Beam | Builder weapon | Uncommon. *Energised* and *Rechargeable*: loads fully charged, and once fired holds the target while its charge runs down (about 8s from full). The target's manoeuvre is cut short and its manoeuvres heavily slowed, and yours a little, and you gain a Lock on it. Tactical can keep it up by dropping cards on its meter. The held ship breaks free if it starts a manoeuvre while its helm's power plus its Momentum is more than the holder's tactical power; Draining its helm keeps it held. Helm can't see whether it would break free, but science can. Wants `weaponCharge`. |
+| Tractor Beam | Builder weapon | Uncommon. *Energised* and *Rechargeable*: loads fully charged, and once fired holds the target while its charge runs down (about 8s from full). The target's maneuver is cut short and its maneuvers heavily slowed, and yours a little, and you gain a Lock on it. Tactical can keep it up by dropping cards on its meter. The held ship breaks free if it starts a maneuver while its helm's power plus its Momentum is more than the holder's tactical power; Draining its helm keeps it held. Helm can't see whether it would break free, but science can. Wants `weaponCharge`. |
 | Ion Projector | Builder weapon | Uncommon. Medium range, Draining: 6 charge, 3 per shot: 2 shots of 12. |
 | Scrambler | Builder weapon | Uncommon. Medium range, Scrambling: 4 charge, 2 per shot: 2 shots of 10. Drones carry it. |
 | Logic Bomb | Builder weapon | Uncommon. Long range torpedo, Corrupting and Glitching: 4 charge, 3 per shot: 1 shot of 20. The Flagship carries it. |
@@ -292,7 +292,7 @@ The Fighter carries a Plasma Torpedo in place of its Fusion Torpedo, the Heavy C
 
 ### Cut and moved
 
-High Intensity went into High Yield, Projectile Manoeuvrability into Precision Focus and Dynamic Lensing (which was Lensing Enhancement), Extended Use into Efficiency, and Rapid Fire into Full Spread. Tracer Round is now Telemetry Round. Flare is only dealt by Quiet Running, so shops no longer sell it (cards marked `encounterOnly`). Most modifiers no longer need a torpedo or an energy weapon (some got the restriction back, as a card that can't prime the loaded weapon still charges it), and `energyWeapon` and `torpedoWeapon` are only traits now (shields can be tuned against them), not synergy tags.
+High Intensity went into High Yield, Projectile Maneuverability into Precision Focus and Dynamic Lensing (which was Lensing Enhancement), Extended Use into Efficiency, and Rapid Fire into Full Spread. Tracer Round is now Telemetry Round. Flare is only dealt by Quiet Running, so shops no longer sell it (cards marked `encounterOnly`). Most modifiers no longer need a torpedo or an energy weapon (some got the restriction back, as a card that can't prime the loaded weapon still charges it), and `energyWeapon` and `torpedoWeapon` are only traits now (shields can be tuned against them), not synergy tags.
 
 ## Science
 
@@ -315,7 +315,7 @@ Insight is gained whenever science reveals a system (+1), reads a hand (+1) or f
 | Predictive Model | Payoff | Spend 2 Insight: the scanned ship's shots are less accurate for 8s. |
 | Cross-reference | Builder | A scan card: +1 extra Insight for revealing a system that has been revealed before. |
 | Firing Solution | Payoff | Spend 2 Insight: tactical gets an expendable card (Calculated Shot), a free modifier that makes a weapon's next shot 40% more accurate. Like any modifier it goes on a weapon before it's charged, so that's its first shot. On a meter it's worth 1 charge. |
-| Plotted Course | Payoff | Spend 2 Insight, with a ship scanned: helm gets an expendable, fast, high-evasion manoeuvre. |
+| Plotted Course | Payoff | Spend 2 Insight, with a ship scanned: helm gets an expendable, fast, high-evasion maneuver. |
 
 Existing cards that fit: Passive Scan, Coherent Beam Scan, Inverted Pulse Scan, Phased Burst Scan.
 
@@ -363,8 +363,8 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Triage | Engineer | any | Choose which of a system's cards is the damaged one. |
 | Fabricate | Engineer | Dispatch | Put an expendable copy of the top card of a system's deck into that station's hand. |
 | Firing Solution | Science | Analyst | Tactical gets an expendable accuracy card (above). |
-| Plotted Course | Science | Analyst | Helm gets an expendable, fast, high-evasion manoeuvre (aimed by helm, rather than flying automatically to the scanned ship's blind side). |
-| Attack Run | Helm | Dogfighting | While this manoeuvre lasts, tactical has 1 more power. |
+| Plotted Course | Science | Analyst | Helm gets an expendable, fast, high-evasion maneuver (aimed by helm, rather than flying automatically to the scanned ship's blind side). |
+| Attack Run | Helm | Dogfighting | While this maneuver lasts, tactical has 1 more power. |
 | Telemetry Round | Tactical | Saboteur | A weapon modifier: a hit identifies that system for science and tactical, with no scan card, and without taking science off what it's scanning. |
 | Paint Target | Tactical | Alpha Strike | Lock builds while helm holds steady, so helm's Gun Platform feeds tactical's Lock. |
 | All Hands | everyone | none | Planned. An expendable card dealt to each station. If all four are played within 5s, something big happens. Auto-destruct's Confirm cards show cards can be dealt across stations like this. |
@@ -378,7 +378,7 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Helm: Slipstream | Tactical: Gun Line | Wide arcs and cheap shots suit a ship that never stops. |
 | Engineer: Reserve | Tactical: Alpha Strike | Discharge on tactical pays for the cards the volley needs. |
 | Engineer: Dispatch | Tactical: Alpha Strike | Expedite finds the weapon the volley needs, and Reroute brings the cards to charge it. |
-| Engineer: Redline | Helm: Slipstream | Both are living on borrowed time, and Hot Start keeps manoeuvres coming. |
+| Engineer: Redline | Helm: Slipstream | Both are living on borrowed time, and Hot Start keeps maneuvers coming. |
 | Science: Catalyst | Tactical: Saboteur | Exploit counts the particles science has left behind, and Phased Chroniton Scan keeps them there for longer. |
 | Science: Analyst | Helm: Gun Platform | Predictive Model covers the evasion that Lock On gives up. |
 | Science: Ghost | Engineer: Reserve | Passive Listen and Run Quiet are the same plan. |

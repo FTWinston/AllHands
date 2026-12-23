@@ -164,7 +164,7 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
         addOrTopUpEffect(targetSystem, 'tetryonSaturation', markingAccuracyIncrease);
     },
     ensnaring: (targetSystem) => {
-        // Wherever the hit landed, it's the ship's manoeuvres that are dragged on.
+        // Wherever the hit landed, it's the ship's maneuvers that are dragged on.
         addOrTopUpEffect(targetSystem.getShip().helmState, 'gravitonDrag', ensnaringSlowdown);
     },
 };

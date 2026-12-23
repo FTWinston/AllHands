@@ -174,7 +174,7 @@ describe('deflector substances', () => {
         expect(target.engineerState.powerLevel).toBe(power - 2);
     });
 
-    it('Graviton slows the whole ship\'s manoeuvres, from its helm, whichever system is hit', () => {
+    it('Graviton slows the whole ship\'s maneuvers, from its helm, whichever system is hit', () => {
         const { target, fire, reveal, level, systemsWith } = createWorld();
         reveal('tactical');
         fire('Modulated', 'Graviton', 'Beam');
@@ -544,7 +544,7 @@ describe('the opposite effects that Inverted deflectors leave', () => {
         expect(ship.tacticalState.powerLevel).toBe(power);
     });
 
-    it('Graviton Lift speeds up the ship\'s manoeuvres, until it ends', () => {
+    it('Graviton Lift speeds up the ship\'s maneuvers, until it ends', () => {
         const { ship } = createWorld();
         ship.helmState.adjustEffectLevel('gravitonLift', 30);
         expect(ship.helmState.maneuverSpeedModifier).toBe(30);

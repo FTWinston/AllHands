@@ -1,22 +1,9 @@
 .effects {
     position: relative;
 
-    /* Calculate spacing between items (center to center) */
-    /* For few items: 3em spacing (2.5em item + 0.5em gap), or enough to tap each one */
-    /* For many items: reduces and overlaps to fit in container */
     --item-width: 2.5em;
-    --max-spacing: max(3em, 2.5rem);
-    
-    /* Calculate ideal total width if we use max spacing */
-    --ideal-total-width: calc((var(--count) * var(--item-width)) + ((var(--count) - 1) * (var(--max-spacing) - var(--item-width))));
-    
-    /* If ideal width fits, use max spacing. Otherwise, compress to fit container */
+    /* How far apart the first and last in a row can be, center to center. */
     --available-for-items: 9.5em;
-    --calculated-spacing: calc(var(--available-for-items) / max(var(--count) - 1, 1));
-    --spacing: min(var(--calculated-spacing), var(--max-spacing));
-    
-    /* Position: offset from center based on index */
-    --center-index: calc((var(--count) - 1) / 2);
 }
 
 .empty {
@@ -24,7 +11,7 @@
     align-items: center;
     justify-content: center;
     margin: 0;
-    font-size: max(0.9em, 0.6875rem);
+    font-size: max(0.9em, 0.75rem);
     text-align: center;
     color: var(--grey-mid);
 }
@@ -35,12 +22,40 @@
     top: calc(50% - var(--item-width) / 2);
     transition: transform 0.33s ease-in-out;
 
-    --offset: calc(var(--index) - var(--center-index));
-    
-    transform: translateX(calc(-50% + var(--offset) * var(--spacing)));
+    --rows: 1;
+    /* How far apart rows are, center to center, or how tall an area each effect has to be tapped in if there's only one. */
+    --row-spacing: 2.75rem;
+
+    /* Which row and column this is in. Each row is centered, including a last one that isn't full. */
+    --columns: var(--count);
+    --row: 0;
+    --column: calc(var(--index) - var(--row) * var(--columns));
+    --count-in-row: min(var(--columns), var(--count) - var(--row) * var(--columns));
+
+    /* How far apart effects in a row are, center to center: with a gap between them, and enough to tap each one, unless they need to be closer (or even overlap) to fit. */
+    --spacing: min(var(--available-for-items) / max(var(--columns) - 1, 1), max(3em, 2.5rem));
+
+    transform: translate(
+        calc(-50% + (var(--column) - (var(--count-in-row) - 1) / 2) * var(--spacing)),
+        calc((var(--row) - (var(--rows) - 1) / 2) * var(--row-spacing))
+    );
 
     /* Bring to front when active or popup is open */
     &:has(:active), &:has([data-popup-open]) {
         z-index: 1;
+    }
+}
+
+/*
+    Five or more would be too close together to tap in a single row, so they're in two, if there's the height for that:
+    enough to tap each row, and for the effects not to have to shrink by more than a fifth.
+*/
+@container (height >= max(3rem, 4em)) {
+    .effects:has(> :nth-child(5)) > .effectItem {
+        font-size: min(1em, 100cqh / 5);
+        --rows: 2;
+        --columns: var(--columns-in-two-rows);
+        --row: var(--row-of-two);
+        --row-spacing: min(100cqh - var(--item-width), 3em);
     }
 }

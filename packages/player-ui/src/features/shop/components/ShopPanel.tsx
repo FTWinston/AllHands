@@ -46,7 +46,7 @@ export const ShopPanel: FC<ShopModel> = ({ stationKind, cards, antimatter, buyCa
                                                 aria-label={`Buy for ${price} antimatter`}
                                                 endIcon={<AntimatterIcon />}
                                             >
-                                                {`Buy ${price}`}
+                                                {`Buy for ${price}`}
                                             </Button>
                                         )}
                                     />

@@ -216,6 +216,55 @@ export const NoMomentum: Story = {
     },
 };
 
+/** Zoomed out, the hexagons are too small to tap easily, so a card that's been picked up by tapping can be zoomed back in with. It can't be zoomed out with. */
+export const ZoomingInWithACard: Story = {
+    ...UI,
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const zoomIn = canvas.getByRole('button', { name: 'Zoom in' });
+        const zoomOut = canvas.getByRole('button', { name: 'Zoom out' });
+        await expect(canvas.getByRole('img', { name: 'Map of the space around the ship' })).toBeInTheDocument();
+
+        for (let i = 0; i < 5; i++) {
+            await userEvent.click(zoomOut);
+        }
+
+        const pickUp = async () => {
+            await userEvent.click(await canvas.findByText('Slow & Steady'));
+            await userEvent.click(canvas.getByRole('button', { name: /^Play Slow & Steady/ }));
+        };
+        await pickUp();
+        await expect(zoomIn).toBeVisible();
+        await expect(zoomIn).toBeEnabled();
+        await expect(zoomOut).not.toBeVisible();
+
+        // Somewhere at the side of the screen, so zooming in puts it off the screen, and it's no longer chosen.
+        const map = canvas.getByRole('application');
+        const getCells = () => [...map.querySelectorAll<HTMLElement>(`.${dropCellStyles.couldDrop}`)];
+        const smallWidth = getCells()[0].offsetWidth;
+        const leftmost = getCells().sort((a, b) => a.offsetLeft - b.offsetLeft)[0];
+        await userEvent.click(leftmost);
+        await expect(canvas.getByRole('button', { name: 'Play here' })).toBeEnabled();
+        await userEvent.click(zoomIn);
+        await waitFor(() => expect(getCells()[0].offsetWidth).toBeGreaterThan(smallWidth));
+
+        zoomIn.focus();
+        for (let i = 0; i < 4; i++) {
+            await userEvent.keyboard('{Enter}');
+        }
+        await expect(canvas.getByRole('button', { name: 'Play here' })).toBeDisabled();
+        await waitFor(() => expect(getCells()[0].offsetWidth).toBe(64));
+
+        // That's as far in as it goes, so the button is out of the way, and focus is on what's next.
+        await expect(zoomIn).not.toBeVisible();
+        await expect(map).toHaveFocus();
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
+        await expect(zoomIn).toBeVisible();
+        await expect(zoomOut).toBeVisible();
+    },
+};
+
 /** Strafe only goes a short way, so the rest of the map is shaded red while it's dragged, including what's behind the hand. */
 export const DraggingShortRange: Story = {
     args: {
@@ -227,12 +276,15 @@ export const DraggingShortRange: Story = {
         ],
     },
     play: async ({ canvasElement }) => {
-        const card = (await within(canvasElement).findByText('Strafe')).closest('[aria-roledescription="draggable"]')!;
+        const card = (await within(canvasElement).findByText('Strafe')).closest('[data-card]')!;
         const pointer = { isPrimary: true, button: 0, pointerId: 1 };
         const document = canvasElement.ownerDocument;
         const { left, top } = card.getBoundingClientRect();
         await fireEvent.pointerDown(card, { ...pointer, clientX: left + 20, clientY: top + 20 });
         await fireEvent.pointerMove(document, { ...pointer, clientX: left + 20, clientY: top - 150 });
+
+        // The zoom buttons aren't in the way of the hexagons beneath them.
+        await waitFor(() => expect(within(canvasElement).queryByRole('button', { name: /^Zoom/ })).toBeNull());
 
         await waitFor(async () => {
             const cells = [...canvasElement.querySelectorAll(`.${dropCellStyles.cell}`)];

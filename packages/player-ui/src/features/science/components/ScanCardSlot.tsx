@@ -29,7 +29,7 @@ export const ScanCardSlot = (props: Props) => {
         return (
             <InfoPopup
                 className={classNames(sectionStyles.row, styles.cardRow)}
-                description={<Card {...card} {...(modifiers !== undefined ? { modifiers } : undefined)} slotted={slotted} disabled={true} />}
+                description={<Card {...card} {...(modifiers !== undefined ? { modifiers } : undefined)} slotted={slotted} />}
             >
                 <ScanSectionContent label={label} end={end}>
                     <RestrictedHeightText className={styles.cardName}>{cardDef.name}</RestrictedHeightText>

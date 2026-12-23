@@ -6,7 +6,7 @@ import type { GameObject } from './GameObject';
 import type { Ship } from './Ship';
 import type { World } from './World';
 
-/** How far ahead, in milliseconds, a ship's motion is looked at to tell which way it's going, and how fast: far enough to average out the way a manoeuvre eases in. */
+/** How far ahead, in milliseconds, a ship's motion is looked at to tell which way it's going, and how fast: far enough to average out the way a maneuver eases in. */
 const velocityLookAhead = 1000;
 
 /**

@@ -208,7 +208,7 @@ export const cards = defineCards({
         },
     },
     // A science card that plottedCourse puts in helm's hand, and is played from there.
-    plottedCourseManoeuvre: {
+    plottedCourseManeuver: {
         targetType: 'location',
         system: 'science',
         traits: ['expendable'],

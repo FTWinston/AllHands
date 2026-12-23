@@ -57,10 +57,11 @@ button.menuButton {
 }
 
 .item {
-    outline: 0;
+    /* Items reach the menu's edges, so the focus ring goes within them. */
+    outline-offset: -0.125rem;
     cursor: default;
     user-select: none;
-    padding-block: 0.5rem;
+    padding-block: 0.875rem;
     padding-left: 1rem;
     padding-right: 2rem;
     display: flex;
@@ -68,8 +69,9 @@ button.menuButton {
     line-height: 1rem;
 }
 
-.item[data-lightested] {
+.item[data-highlighted] {
     color: var(--grey-lightest);
+    background-color: var(--primary-mid);
 }
 
 .fullscreenItem,

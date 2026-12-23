@@ -42,7 +42,7 @@ export const SellOne: Story = {
         await expect(within(canvas.getByRole('list', { name: 'Deck cards' })).getAllByRole('listitem')).toHaveLength(13);
 
         await userEvent.click(canvas.getByText('Siege Lance'));
-        await userEvent.click(canvas.getByRole('button', { name: 'Sell for 10' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Sell for 10 antimatter' }));
         await expect(args.sellDeckCard).toHaveBeenCalledWith(12);
     },
 };

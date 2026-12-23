@@ -22,11 +22,11 @@ const palettes = {
 
 /**
  * Brief notices of whether each shot hit or missed, stacked with the newest at the bottom. Shown over the middle of whatever positioned element it's in: the target list's, so over its card.
- * The container is always present, so that screen readers announce each toast as it's added.
+ * The container is always present, so that screen readers announce each toast as it's added. It isn't atomic, as they'd then read out those already there again.
  */
 export const ShotToasts = (props: Props) => (
     <div className={styles.anchor}>
-        <div className={styles.toasts} role="status" aria-live="polite">
+        <div className={styles.toasts} role="status" aria-live="polite" aria-atomic="false">
             {props.results.map(result => (
                 <div
                     key={result.id}

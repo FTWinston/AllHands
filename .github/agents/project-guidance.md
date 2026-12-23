@@ -272,6 +272,16 @@ Within each group, imports are alphabetized (case-insensitive).
 - **dnd-kit:** Drag and drop for card interactions
 
 ### Accessibility
+The crew's screens aim for WCAG 2.2 AA wherever the game allows.
+- Text is at least 12px (`0.75rem`), with a contrast of at least 4.5:1, or 3:1 if it's large. The one exception is a card that hasn't been zoomed in. Icons, bars and edges that mean something need 3:1
+- Colour never says anything by itself. Add a shape, a word, or a pattern
+- Anything pressed is at least 24px each way, and ideally 44px
+- Keyboard focus is shown by one ring, in common-ui's `baseline.css`. Don't remove an outline unless something else shows focus instead
+- Whatever covers the screen calls `useInertBehind`, so nothing behind it can be pressed or read out. Mark what must still work, such as **Resume**, with `alwaysUsable`
+- The left and right arrow keys move between the cards in a hand (`moveBetweenCards`), as well as Tab. Spread `handAttributes` on any new hand to get this
+- Movement that isn't needed to follow the game stops under `prefers-reduced-motion`
+- When a card can't be played, say why, in a few words (`getHelmCardProblem`, `getScienceCardProblem`)
+- Find cards in tests by their `data-card` attribute
 - Anything a card can be dragged onto is a `CardDropTarget`, which is also a button to tap once a card has been picked up with its **Play** button. Give it a `label` that makes sense when heard by itself, such as "Helm, on Alpha Fighter"
 - Every button needs a name in words, set with `aria-label` if all it shows is an icon or a number. Every story checks this for the buttons it leaves on screen (`.storybook/preview.tsx`)
 - The crew's screens stay readable while the game is paused, but nothing can be done on them (`usePaused`)

@@ -73,7 +73,7 @@ function beamHolds(beam: TractorBeam) {
 }
 
 /**
- * Have one ship hold another in its tractor beam: the target's current manoeuvre is cut short, and both ships' manoeuvres are slowed by the given percentages,
+ * Have one ship hold another in its tractor beam: the target's current maneuver is cut short, and both ships' maneuvers are slowed by the given percentages,
  * until the beam is released (see `releaseTractorBeam`), or breaks as the ships get too far apart.
  * Any beam the ship was already holding on another ship is released first. Returns false if the target isn't within range, or either ship has no helm.
  */
@@ -102,8 +102,8 @@ export function engageTractorBeam(source: Ship, target: Ship, range: number, tar
 
     target.helmState.cancelActiveManeuver();
 
-    // A held ship that starts a manoeuvre with more power at its helm, plus its Momentum, than the holder has at its tactical breaks the beam.
-    // The Momentum counted is what the ship has as the manoeuvre starts, including any it gains from following straight on from the last one.
+    // A held ship that starts a maneuver with more power at its helm, plus its Momentum, than the holder has at its tactical breaks the beam.
+    // The Momentum counted is what the ship has as the maneuver starts, including any it gains from following straight on from the last one.
     target.helmState.maneuverStarted.addListener(breakFreeListenerId, () => {
         if (target.helmState.powerLevel + target.helmState.momentumLevel > source.tacticalState.powerLevel) {
             releaseTractorBeam(source, target);
@@ -126,7 +126,7 @@ export function releaseTractorBeam(source: Ship, target: Ship) {
     }
 }
 
-/** Undo what a tractor beam's effect did to its ship's manoeuvres, and break the beam: the effect on the other ship goes too, if it's still from this beam. */
+/** Undo what a tractor beam's effect did to its ship's maneuvers, and break the beam: the effect on the other ship goes too, if it's still from this beam. */
 function releaseBeam(helm: EngineerSystemTile, level: number, removal: EffectRemoval, ownBeams: WeakMap<EngineerSystemTile, TractorBeam>) {
     helm.systemState.getShip().helmState.maneuverSpeedModifier += level;
 
@@ -149,7 +149,7 @@ function releaseBeam(helm: EngineerSystemTile, level: number, removal: EffectRem
     }
 }
 
-/** The effects at each end of a tractor beam: each slows its own ship's manoeuvres by its level percent (see `applyMotionCard`), and they're removed together once the beam breaks. */
+/** The effects at each end of a tractor beam: each slows its own ship's maneuvers by its level percent (see `applyMotionCard`), and they're removed together once the beam breaks. */
 function tractorBeamEffect(ownBeams: WeakMap<EngineerSystemTile, TractorBeam>) {
     return {
         apply: (system: EngineerSystemTile, level: number) => {

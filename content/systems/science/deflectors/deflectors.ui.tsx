@@ -24,8 +24,8 @@ const substancePhrases: Record<DeflectorEffectSubstance, { hostile: (where: stri
         friendly: (where, level) => `Gives ${where} ${level} extra power`,
     },
     Graviton: {
-        hostile: (where, level) => `Slows manoeuvres of ${where} by ${level}%`,
-        friendly: (where, level) => `Speeds up manoeuvres of ${where} by ${level}%`,
+        hostile: (where, level) => `Slows maneuvers of ${where} by ${level}%`,
+        friendly: (where, level) => `Speeds up maneuvers of ${where} by ${level}%`,
     },
 };
 

@@ -220,8 +220,9 @@ const DropCellsInner: FC<Props> = (props) => {
     const chosenPosition = isHeld && chosenId ? parseVector(chosenId) : null;
     const canPlayThere = chosenPosition !== null && canDropOn(chosenPosition);
 
-    // The ship may have moved so that the card can't be played there any more.
-    const isChoiceLost = chosenPosition !== null && !canPlayThere;
+    // The ship may have moved so that the card can't be played there any more, or zooming in may have put it off the screen.
+    const isChoiceLost = chosenPosition !== null
+        && !(canPlayThere && cells.some(cell => serializeVector(hexToWorld(cell.col, cell.row)) === chosenId));
     useEffect(() => {
         if (isChoiceLost) {
             chooseTarget(null);

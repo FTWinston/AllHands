@@ -19,6 +19,8 @@ export type HelmInfluence = {
     /** Whether this helps tactical or hinders it. */
     effect: 'good' | 'bad';
     text: string;
+    /** Just what it does, for where there's no room to say how. */
+    shortText: string;
 };
 
 /**
@@ -30,22 +32,22 @@ export function getHelmInfluences(state: HelmInfluenceState, currentTargetId: st
     const accuracy = state.accuracy ?? 0;
 
     if (accuracy > 0) {
-        influences.push({ id: 'steady', effect: 'good', text: `Helm: holding steady +${accuracy}% accuracy` });
+        influences.push({ id: 'steady', effect: 'good', text: `Helm: holding steady +${accuracy}% accuracy`, shortText: `+${accuracy}% accuracy` });
     } else if (accuracy < 0) {
-        influences.push({ id: 'evasive', effect: 'bad', text: `Helm: evasive pattern −${-accuracy}% accuracy` });
+        influences.push({ id: 'evasive', effect: 'bad', text: `Helm: evasive pattern −${-accuracy}% accuracy`, shortText: `−${-accuracy}% accuracy` });
     }
 
     if (state.evasionIgnoredId && state.evasionIgnoredId === currentTargetId) {
-        influences.push({ id: 'shadowing', effect: 'good', text: 'Helm: in its rear arc, its evasion is ignored' });
+        influences.push({ id: 'shadowing', effect: 'good', text: 'Helm: in its rear arc, its evasion is ignored', shortText: 'Evasion ignored' });
     }
 
     if (state.workedSide && state.workedSideTargetId === currentTargetId) {
-        const where = state.workedSide === 'bow' || state.workedSide === 'stern' ? state.workedSide : `${state.workedSide} side`;
-        influences.push({ id: 'workedSide', effect: 'good', text: `Helm: off its ${where}, +${state.workedSideAccuracy ?? 0}% accuracy at ${state.workedSide} systems` });
+        const bonus = `+${state.workedSideAccuracy ?? 0}%`;
+        influences.push({ id: 'workedSide', effect: 'good', text: `Helm: ${bonus} accuracy at ${state.workedSide} systems`, shortText: `${bonus} at ${state.workedSide}` });
     }
 
     if ((state.attackRunPower ?? 0) > 0) {
-        influences.push({ id: 'attackRun', effect: 'good', text: `Helm: Attack Run +${state.attackRunPower} power` });
+        influences.push({ id: 'attackRun', effect: 'good', text: `Helm: Attack Run +${state.attackRunPower} power`, shortText: `+${state.attackRunPower} power` });
     }
 
     return influences;

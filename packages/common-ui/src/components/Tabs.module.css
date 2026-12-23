@@ -19,7 +19,6 @@
   justify-content: center;
   border: 0;
   margin: 0;
-  outline: 0;
   background: none;
   appearance: none;
   color: var(--grey-light);
@@ -50,16 +49,7 @@
   }
 
   &:focus-visible {
-    position: relative;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0.25em 0;
-      border-radius: 0.25em;
-      outline: 2px solid var(--energy-mid);
-      outline-offset: -1px;
-    }
+    outline-offset: -0.125rem;
   }
 }
 
@@ -84,13 +74,10 @@
   align-items: center;
   justify-content: center;
   min-height: 8em;
-  outline: 0;
   padding: 1em 0;
 
   &:focus-visible {
-    outline: 2px solid var(--energy-mid);
-    outline-offset: -1px;
-    border-radius: 0.375em;
+    outline-offset: -0.125rem;
   }
 
   &[hidden] {

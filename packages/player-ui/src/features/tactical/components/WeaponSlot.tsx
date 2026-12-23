@@ -82,7 +82,8 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
             label={`${cardDefinition.name}, weapon slot ${props.slotNumber}`}
             disabled={!canModify}
         >
-            <div className={classNames(styles.cardWrapper, ignorePointer ? styles.ignorePointer : null)}>
+            {/* What's left in the slot while the card is dragged out of it. Hidden, so that the card isn't read out twice. */}
+            <div className={classNames(styles.cardWrapper, ignorePointer ? styles.ignorePointer : null)} aria-hidden="true">
                 <CardDisplay
                     {...cardDefinition}
                     parameters={parameters}
@@ -102,7 +103,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                     availablePower={0}
                     targetType="enemy"
                     slotted={true}
-                    playable={!active}
+                    problem={active ? 'Already firing' : null}
                 />
             </div>
         </CardDropTarget>
@@ -185,11 +186,11 @@ export const WeaponSlot = (props: Props) => {
             mainPallete = 'primary';
             if (isUnmodified) {
                 statusTitle = 'Unmodified';
-                statusHint = 'Modify, or charge it';
+                statusHint = 'Modify or charge';
                 statusClassName = styles.statusUnmodified;
             } else {
                 statusTitle = canBeCharged ? 'Charging' : 'Spent';
-                statusHint = canBeCharged ? 'Play cards to charge' : 'Can\'t be recharged';
+                statusHint = canBeCharged ? 'Needs charging' : 'Can\'t recharge';
                 statusClassName = styles.statusCharging;
             }
             break;
@@ -200,7 +201,7 @@ export const WeaponSlot = (props: Props) => {
             break;
         case FiringState.RangeTooFar:
             statusTitle = 'Out of range';
-            statusHint = 'Too far away to fire';
+            statusHint = 'Too far to fire';
             mainPallete = 'danger';
             break;
         case FiringState.RangeTooClose:
@@ -210,12 +211,12 @@ export const WeaponSlot = (props: Props) => {
             break;
         case FiringState.RelativeBearingTooWide:
             statusTitle = 'Not facing';
-            statusHint = 'Turn towards the target';
+            statusHint = 'Turn to target';
             mainPallete = 'danger';
             break;
         case FiringState.TargetAspectObscured:
             statusTitle = 'Obscured';
-            statusHint = 'Target is facing away';
+            statusHint = 'Facing away';
             mainPallete = 'danger';
             break;
         case FiringState.Aiming:
@@ -235,7 +236,7 @@ export const WeaponSlot = (props: Props) => {
     // Weapons that are being held can't fire, whatever else is true of them.
     if (holdingFire && card) {
         statusTitle = 'Holding fire';
-        statusHint = 'Weapons are held';
+        statusHint = 'Weapons held';
         mainPallete = 'primary';
     }
 
@@ -243,7 +244,7 @@ export const WeaponSlot = (props: Props) => {
     if (isActive) {
         statusTitle = 'Active';
         if (canBeCharged) {
-            statusHint = 'Play cards to hold';
+            statusHint = 'Play to hold';
         } else {
             statusHint = charge >= totalCharge ? 'Fully charged' : 'Running down';
         }

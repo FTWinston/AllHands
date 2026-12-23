@@ -54,12 +54,14 @@ export const DeflectorDisplay = (props: Props) => {
 
                 <div className={styles.deflectorCard}>
                     {/* A copy stays behind while the card is dragged, as the deflector keeps it. */}
-                    <CardDisplay
-                        {...deflectorCardDefinition}
-                        className={styles.card}
-                        modifiers={deflectorCard.modifiers}
-                        sufficientPower={availablePower >= deflectorCardCost}
-                    />
+                    <div className={styles.copy} aria-hidden="true">
+                        <CardDisplay
+                            {...deflectorCardDefinition}
+                            className={styles.card}
+                            modifiers={deflectorCard.modifiers}
+                            sufficientPower={availablePower >= deflectorCardCost}
+                        />
+                    </div>
                     <DraggableCard
                         className={styles.card}
                         index={0}

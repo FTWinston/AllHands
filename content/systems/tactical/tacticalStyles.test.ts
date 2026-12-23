@@ -487,7 +487,7 @@ describe('Tractor Beam', () => {
         expect(slot.modified).toBe(false);
     });
 
-    it(`holds a ship within ${maxRange} once fired, slowing its manoeuvres by ${targetSlowdown}% and the ship's own by ${ownSlowdown}%, for ${holdSeconds}s from full`, () => {
+    it(`holds a ship within ${maxRange} once fired, slowing its maneuvers by ${targetSlowdown}% and the ship's own by ${ownSlowdown}%, for ${holdSeconds}s from full`, () => {
         const { ship, enemy, slot, shipHelm, enemyHelm, fire, waitAll } = createTow();
 
         expect(fire()).toBe(true);
@@ -544,7 +544,7 @@ describe('Tractor Beam', () => {
         expect(ship.helmState.maneuverSpeedModifier).toBe(0);
     });
 
-    it('cancels the manoeuvre the target is flying when it takes hold', () => {
+    it('cancels the maneuver the target is flying when it takes hold', () => {
         const { state, enemy, fire, waitAll } = createTow();
         const helm = enemy.helmState;
         (helm as { powerLevel: number }).powerLevel = 5;
@@ -561,7 +561,7 @@ describe('Tractor Beam', () => {
     });
 
     describe('breaking free', () => {
-        /** A held enemy with the given helm power, whose holder has the given tactical power, that then plays a manoeuvre card. */
+        /** A held enemy with the given helm power, whose holder has the given tactical power, that then plays a maneuver card. */
         function holdAndManeuver(helmPower: number, tacticalPower: number) {
             const tow = createTow();
             const { state, enemy, tactical, fire, waitAll } = tow;
@@ -610,7 +610,7 @@ describe('Tractor Beam', () => {
             expect(card.hasTrait('caught')).toBe(false);
         });
 
-        it('lets a held ship that starts a manoeuvre with more helm power than the tactical power of its holder break the beam', () => {
+        it('lets a held ship that starts a maneuver with more helm power than the tactical power of its holder break the beam', () => {
             const { ship, enemy, slot, shipHelm, enemyHelm, startManeuver } = holdAndManeuver(4, 3);
 
             startManeuver();
@@ -647,7 +647,7 @@ describe('Tractor Beam', () => {
             }
         });
 
-        it('compares the powers as the manoeuvre starts, not afterwards', () => {
+        it('compares the powers as the maneuver starts, not afterwards', () => {
             const { tactical, enemy, slot, enemyHelm, startManeuver, waitAll } = holdAndManeuver(3, 4);
 
             startManeuver();
@@ -659,7 +659,7 @@ describe('Tractor Beam', () => {
             expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(true);
         });
 
-        it('is not broken by a manoeuvre started before the beam took hold', () => {
+        it('is not broken by a maneuver started before the beam took hold', () => {
             const { ship, enemy, tactical, fire, state, waitAll, slot } = createTow();
             (tactical as { powerLevel: number }).powerLevel = 1;
             (enemy.helmState as { powerLevel: number }).powerLevel = 5;
@@ -700,7 +700,7 @@ describe('Tractor Beam', () => {
         expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(false);
     });
 
-    it('stacks with other effects that slow manoeuvres, leaving them in place when it breaks', () => {
+    it('stacks with other effects that slow maneuvers, leaving them in place when it breaks', () => {
         const { enemy, slot, enemyHelm, fire, waitAll } = createTow();
         enemyHelm.adjustEffectLevel('gravitonDrag', 40);
 

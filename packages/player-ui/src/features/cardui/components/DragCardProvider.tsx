@@ -11,6 +11,8 @@ import { usePaused } from 'src/hooks/usePaused';
 import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
 import { dragAccessibility } from '../utils/dragAccessibility';
+import { focusHand } from '../utils/focusHand';
+import { moveBetweenCards } from '../utils/moveBetweenCards';
 import { HeldCardBar } from './HeldCardBar';
 
 export type ActiveCardInfo = {
@@ -26,7 +28,7 @@ export type ActiveCardInfo = {
     cost?: number;
     /** Whether there isn't enough power to play this card. */
     isUnaffordable?: boolean;
-    /** Whether this card can't be played now, for reasons other than its cost (see CardUI's `isCardPlayable`). */
+    /** Whether this card can't be played now, for reasons other than its cost (see CardUI's `getCardProblem`). */
     isBlocked?: boolean;
     /** Whether it's somewhere other than a hand, such as in a weapon slot, so it can't be discarded. */
     isNotInHand?: boolean;
@@ -159,8 +161,8 @@ const clearFocus = () => {
 /** The target that cards are discarded on. */
 export const discardTargetId = 'discard';
 
-/** Marks a hand of cards, which is where focus goes once one of them has been played. */
-export const handAttributes = { 'data-card-hand': true, 'tabIndex': -1, 'role': 'group', 'aria-label': 'Hand' } as const;
+/** Marks a hand of cards, which is where focus goes once one of them has been played. The arrow keys move between its cards. */
+export const handAttributes = { 'data-card-hand': true, 'tabIndex': -1, 'role': 'group', 'aria-label': 'Hand', 'onKeyDown': moveBetweenCards } as const;
 
 type Props = PropsWithChildren<{
     onCardDropped: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;
@@ -255,7 +257,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
                 playRef.current(card, targetId, target, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
                 letGo();
                 // The card that was focused is on its way out, and focusing the next one would zoom it in.
-                document.querySelector<HTMLElement>('[data-card-hand]')?.focus({ preventScroll: true });
+                focusHand();
             },
             chooseTarget: setOverTargetId,
             registerTarget: (targetId, target) => {

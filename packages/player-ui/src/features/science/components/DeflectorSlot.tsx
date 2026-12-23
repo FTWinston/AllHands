@@ -63,7 +63,7 @@ export function DeflectorSlot({ cardType, slotType, label, emptyEffectLabel, onC
                     palette="danger"
                     icon={<EjectIcon />}
                     onClick={onClose}
-                    ariaLabel={`Remove ${cardDefinition.name} from the ${label.toLowerCase()} socket`}
+                    ariaLabel={`Eject ${cardDefinition.name} from the deflector ${label.toLowerCase()} slot`}
                 />
             )}
         </CardDropTarget>

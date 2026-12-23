@@ -13,6 +13,7 @@ type Props = {
     blocked?: boolean;
     damaged?: boolean;
     highlighted?: boolean;
+    sufficientPower?: boolean;
     modifiers?: Partial<Record<string, number>>;
     extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
     showTraitDescriptions?: boolean;

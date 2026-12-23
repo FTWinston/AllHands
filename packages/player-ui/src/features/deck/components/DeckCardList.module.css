@@ -19,7 +19,7 @@
 }
 
 .position {
-    font-size: 1.5em;
+    font-size: max(1.5em, 0.75rem);
     font-weight: bold;
     color: var(--primary-light);
 }
@@ -44,7 +44,7 @@
 }
 
 .endSlotLabel {
-    font-size: 1.25em;
+    font-size: max(1.25em, 0.75rem);
     color: var(--primary-light);
 }
 
@@ -69,6 +69,7 @@
     padding: 0;
     border: 0;
     background: none;
+    border-radius: 1em;
     cursor: pointer;
 
     &::before {
@@ -85,11 +86,5 @@
     &:is(:hover, :focus-visible)::before {
         background-color: var(--primary-light);
         box-shadow: 0 0 0.75em var(--primary-light);
-    }
-
-    &:focus-visible {
-        outline: 0.2em solid var(--primary-light);
-        outline-offset: -0.1em;
-        border-radius: 1em;
     }
 }

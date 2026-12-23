@@ -4,6 +4,8 @@ import { toggleSoundEnabled, useSoundEnabled } from 'common-ui/features/sound/so
 import { default as MenuIcon } from 'common-ui/icons/hamburger-menu.svg?react';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
+import { toggleDamageInterference, useDamageInterference } from 'src/features/damage/damageInterferenceSetting';
+import { setPinchZoom, usePinchZoom } from 'src/features/zoom/utils/pinchZoomSetting';
 import { useResume } from 'src/hooks/usePaused';
 import { toggleFullscreen } from '../../../utils/fullscreen';
 import styles from './CrewMenu.module.css';
@@ -15,6 +17,8 @@ type Props = {
 /** The crew header's menu button. */
 export const CrewMenu: FC<Props> = (props) => {
     const soundEnabled = useSoundEnabled();
+    const hasDamageInterference = useDamageInterference();
+    const canPinchZoom = usePinchZoom();
     const resume = useResume();
 
     return (
@@ -37,13 +41,30 @@ export const CrewMenu: FC<Props> = (props) => {
                         >
                             Toggle full screen
                         </Menu.Item>
-                        <Menu.Item
+                        <Menu.CheckboxItem
                             className={classNames(styles.item, styles.toggleItem)}
-                            data-checked={soundEnabled || undefined}
-                            onClick={toggleSoundEnabled}
+                            checked={soundEnabled}
+                            onCheckedChange={toggleSoundEnabled}
+                            closeOnClick
                         >
                             Sound effects
-                        </Menu.Item>
+                        </Menu.CheckboxItem>
+                        <Menu.CheckboxItem
+                            className={classNames(styles.item, styles.toggleItem)}
+                            checked={hasDamageInterference}
+                            onCheckedChange={toggleDamageInterference}
+                            closeOnClick
+                        >
+                            Damage interference
+                        </Menu.CheckboxItem>
+                        <Menu.CheckboxItem
+                            className={classNames(styles.item, styles.toggleItem)}
+                            checked={canPinchZoom}
+                            onCheckedChange={setPinchZoom}
+                            closeOnClick
+                        >
+                            Pinch to zoom
+                        </Menu.CheckboxItem>
                         <Menu.Separator className={styles.separator} />
                         <Menu.Item
                             className={styles.item}

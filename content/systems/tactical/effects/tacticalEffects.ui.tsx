@@ -35,12 +35,12 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     heldByTractorBeam: {
         name: 'Held by Tractor Beam',
-        description: <>Another ship has this one in its tractor beam, heavily slowing every manoeuvre started. The beam breaks if the ships get too far apart, or if this ship starts a manoeuvre with more power at its helm, plus its Momentum, than the holder has at its tactical.</>,
+        description: <>Another ship has this one in its tractor beam, heavily slowing every maneuver started. The beam breaks if the ships get too far apart, or if this ship starts a maneuver with more power at its helm, plus its Momentum, than the holder has at its tactical.</>,
         image: ExampleIcon,
     },
     tractorBeamEngaged: {
         name: 'Tractor Beam Engaged',
-        description: <>This ship is holding another in its tractor beam, slowing every manoeuvre it starts as it tows. The beam breaks if the ships get too far apart.</>,
+        description: <>This ship is holding another in its tractor beam, slowing every maneuver it starts as it tows. The beam breaks if the ships get too far apart.</>,
         image: ExampleIcon,
     },
 });

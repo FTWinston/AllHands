@@ -28,7 +28,8 @@ export const HelmInfluences = (props: Props) => {
         <ul className={styles.influences} aria-label="Helm's effect on tactical">
             {influences.map(influence => (
                 <li key={influence.id} className={classNames(styles.influence, palettes[influence.effect])}>
-                    {influence.text}
+                    <span className={styles.text}>{influence.text}</span>
+                    <span className={styles.shortText}>{influence.shortText}</span>
                 </li>
             ))}
         </ul>

@@ -37,15 +37,21 @@
 .titleText {
     font-family: var(--title-font-family);
     font-size: 1.125em;
+    font-weight: 400;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     line-height: 1em;
 }
 
-/* A phone only has room for the icon. */
+/* A phone only has room for the icon, so screen readers are all that get the name. */
 @container (width < 28rem) {
     .titleText {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 }
 
@@ -76,6 +82,17 @@
     border-radius: 0 1em 0 1em;
 }
 
+/* While a card can be discarded here, it can be pressed anywhere in the header's height. */
+.deckIndicator[role="button"] {
+    position: relative;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -0.25rem 0;
+    }
+}
+
 /* As tall as the deck indicator it replaces. */
 button.deckButton {
     gap: 0.25em;
@@ -91,6 +108,7 @@ button.deckButton > span {
 }
 
 /* Filled in while its deck view is open, like an open menu's button, as it's what closes it again. */
+button.deckButton:active,
 button.deckButtonPressed {
     background-color: var(--color-light);
 

@@ -92,8 +92,8 @@ export class Commander {
     }
 
     /**
-     * Has the ship stop fighting where it is: from its next update it has no target and nowhere to go, so it neither shoots nor manoeuvres,
-     * and any manoeuvre under way is called off. It keeps its goal, and goes back to it when `rally` is called.
+     * Has the ship stop fighting where it is: from its next update it has no target and nowhere to go, so it neither shoots nor maneuvers,
+     * and any maneuver under way is called off. It keeps its goal, and goes back to it when `rally` is called.
      * For one ship of a faction going quiet while the rest fight on. Where a whole faction stops, change how it relates to the others instead.
      * A ship that's fleeing, whether from damage or because it's withdrawing, goes on fleeing.
      */

@@ -1,5 +1,9 @@
 .screen {
     gap: 1em;
+    /* Everything can still be reached if it doesn't fit, e.g. with large text. */
+    justify-content: safe center;
+    overflow-y: auto;
+    text-align: center;
 }
 
 .station {

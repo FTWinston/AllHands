@@ -368,7 +368,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="interval" />
             {' '}
-            seconds that helm is holding steady (flying a Gun Platform manoeuvre), gain
+            seconds that helm is holding steady (flying a Gun Platform maneuver), gain
             {' '}
             <Parameter name="lockGain" />
             {' '}
@@ -513,10 +513,10 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="rechargeable" />
             {' '}
-            weapon that holds a ship, cancelling its manoeuvre and slowing its manoeuvres by
+            weapon that holds a ship, cancelling its maneuver and slowing its maneuvers by
             {' '}
             <Parameter name="targetSlowdown" />
-            %. Your own manoeuvres are slowed by
+            %. Your own maneuvers are slowed by
             {' '}
             <Parameter name="ownSlowdown" />
             % while it holds. Gain
@@ -527,7 +527,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="drainPerSecond" />
             {' '}
-            a second. The ship can break free by starting a manoeuvre with more power at its helm, plus its Momentum, than your tactical has.
+            a second. The ship can break free by starting a maneuver with more power at its helm, plus its Momentum, than your tactical has.
         </>,
         image: <ExampleIcon />,
     },

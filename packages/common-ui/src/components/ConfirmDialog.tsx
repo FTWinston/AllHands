@@ -7,6 +7,8 @@ import { Dialog } from './Dialog';
 type Props = {
     title: string;
     prompt: string;
+    /** What the button that goes ahead says, such as "Sell". Defaults to "OK". */
+    confirmLabel?: string;
     isOpen: boolean;
     setOpen: (open: boolean) => void;
     confirm: () => void;
@@ -26,7 +28,7 @@ export const ConfirmDialog: FC<Props> = props => (
                 props.confirm();
             }}
             >
-                OK
+                {props.confirmLabel ?? 'OK'}
             </Button>
         </div>
     </Dialog>

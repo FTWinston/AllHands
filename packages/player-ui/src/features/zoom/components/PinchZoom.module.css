@@ -1,0 +1,29 @@
+@value headerHeight from '../../header/sizes.module.css';
+
+/* Beneath the header, clear of the hand and of what's shown at the foot of the screen, so that the game can carry on. */
+.notice {
+    position: fixed;
+    z-index: 60;
+    top: calc(headerHeight + 0.5em);
+    left: 0.75em;
+    right: 0.75em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+    padding: 0.75em;
+    border: solid var(--primary-light) 0.094em;
+    border-radius: 0 1em 0 1em;
+    corner-shape: bevel;
+    background-color: var(--panel-raised);
+    color: var(--text);
+
+    & p {
+        margin: 0;
+    }
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+}
