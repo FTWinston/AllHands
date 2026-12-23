@@ -153,7 +153,7 @@ A choice of three set patterns, Alpha, Beta and Gamma, each 8s long and up to ab
 
 ### Dogfighting
 
-These are ship-targeted cards: dragging one over a hexagon on the helm map picks the nearest eligible ship to it and highlights it before the card is dropped, and the server checks the choice again. They re-plan the ship's motion every moment while they last.
+These are ship-targeted cards: dragging one over a hexagon on the helm map picks the nearest eligible ship to it and highlights it before the card is dropped (or, when playing it by tapping, before the hexagon is tapped again), and the server checks the choice again. They re-plan the ship's motion every moment while they last.
 
 | Card | Effect |
 |---|---|

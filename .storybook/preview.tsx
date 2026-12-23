@@ -1,4 +1,5 @@
 import type { Preview } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
 import { uiContent } from '../content/content.ui';
 import { registerUiContent } from '../packages/common-ui/src/content/registerUiContent';
 import { TimeProviderContext } from '../packages/common-ui/src/contexts/TimeProviderContext';
@@ -26,6 +27,13 @@ const preview: Preview = {
             // 'off' - skip a11y checks entirely
             test: 'todo',
         },
+    },
+
+    // Every button left on screen needs a name that says what it does to someone who can't see it, not just a number or a symbol.
+    afterEach: async ({ canvasElement }) => {
+        for (const button of within(canvasElement.ownerDocument.body).queryAllByRole('button')) {
+            await expect(button).toHaveAccessibleName(expect.stringMatching(/[a-z]{2}/i));
+        }
     },
 
     decorators: [
