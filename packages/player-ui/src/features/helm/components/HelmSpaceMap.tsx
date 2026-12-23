@@ -25,7 +25,7 @@ import { useTimeProvider } from 'common-ui/hooks/useTimeProvider';
 import { default as EvasionIcon } from 'common-ui/icons/evasion.svg?react';
 import { classNames } from 'common-ui/utils/classNames';
 import { RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { useActiveCard, useOverTargetId } from 'src/features/cardui/components/DragCardProvider';
+import { useActiveCard, useIsHeld, useOverTargetId } from 'src/features/cardui/components/DragCardProvider';
 import { useVisibilityAnimation } from 'src/hooks/useVisibilityAnimation';
 import { useFreezeVector } from '../hooks/useFreezeVector';
 import { drawMotionPath } from '../utils/drawMotionPath';
@@ -72,6 +72,7 @@ const maxZoomOutSteps = 5;
 
 export const HelmSpaceMap = (props: Props) => {
     const activeCard = useActiveCard();
+    const isHeld = useIsHeld();
     const overTargetId = useOverTargetId();
 
     const [zoomOutSteps, setZoomOutSteps] = useState(0);
@@ -95,11 +96,15 @@ export const HelmSpaceMap = (props: Props) => {
 
     // How much of the map is behind the hand, in pixels.
     const [hiddenHeight, setHiddenHeight] = useState(0);
+    const [mapWidth, setMapWidth] = useState(0);
     useLayoutEffect(() => {
-        const updateHiddenHeight = () => setHiddenHeight(map.current!.offsetHeight - container.current!.offsetHeight);
-        updateHiddenHeight();
+        const updateSize = () => {
+            setHiddenHeight(map.current!.offsetHeight - container.current!.offsetHeight);
+            setMapWidth(map.current!.offsetWidth);
+        };
+        updateSize();
 
-        const resizeObserver = new ResizeObserver(updateHiddenHeight);
+        const resizeObserver = new ResizeObserver(updateSize);
         resizeObserver.observe(container.current!);
         resizeObserver.observe(map.current!);
         return () => resizeObserver.disconnect();
@@ -115,7 +120,8 @@ export const HelmSpaceMap = (props: Props) => {
 
     // Freeze the center position while dropping cards, to make that easier.
     // Lerp to catch back up again when that's done.
-    const viewCenter = useFreezeVector(draggingMapCard, shipPosition);
+    // A card that's been picked up by tapping can be held for as long as it takes to decide, so the ship is kept in view meanwhile.
+    const viewCenter = useFreezeVector(draggingMapCard, shipPosition, isHeld && mapWidth > 0 ? 0.3 * mapWidth / cellRadius : undefined);
     // The middle of the whole map is further down than the middle of what isn't behind the hand.
     const centerVector = { x: viewCenter.x, y: viewCenter.y + hiddenHeight / 2 / cellRadius };
 
@@ -255,6 +261,7 @@ export const HelmSpaceMap = (props: Props) => {
                 onClick={() => setZoomOutSteps(steps => Math.max(0, steps - 1))}
                 disabled={draggingMapCard || zoomOutSteps <= 0}
                 focusableWhenDisabled
+                aria-label="Zoom in"
             >
                 +
             </Button>
@@ -264,6 +271,7 @@ export const HelmSpaceMap = (props: Props) => {
                 onClick={() => setZoomOutSteps(steps => Math.min(maxZoomOutSteps, steps + 1))}
                 disabled={draggingMapCard || zoomOutSteps >= maxZoomOutSteps}
                 focusableWhenDisabled
+                aria-label="Zoom out"
             >
                 -
             </Button>

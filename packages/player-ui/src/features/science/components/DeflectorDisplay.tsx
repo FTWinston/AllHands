@@ -68,6 +68,7 @@ export const DeflectorDisplay = (props: Props) => {
                         modifiers={deflectorCard.modifiers}
                         availablePower={availablePower}
                         targetType="enemy"
+                        discardable={false}
                     />
                 </div>
             </div>

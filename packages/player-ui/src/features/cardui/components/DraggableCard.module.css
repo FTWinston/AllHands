@@ -1,10 +1,44 @@
+/* What its buttons are positioned by. Hands position their cards themselves. */
+:where(.card) {
+    position: relative;
+}
+
 .card {
     pointer-events: all;
+}
+
+.face {
     touch-action: none;
 
     &:focus {
         outline: none;
     }
+}
+
+/* Just beneath a card, while it's zoomed in. */
+.actions {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    translate: -50%;
+    z-index: 1;
+    display: flex;
+    gap: 0.35em;
+    width: max-content;
+    padding: 0.4em 0.25em;
+    font-size: var(--card-actions-size, 1em);
+    border-radius: 0 0 1em 1em;
+    background-color: var(--space);
+    transition: opacity 0.15s 0.2s;
+
+    @starting-style {
+        opacity: 0;
+    }
+}
+
+/* Picked up by tapping, for its target to be chosen next. */
+.held {
+    filter: drop-shadow(0 0 0.4em var(--primary-light)) drop-shadow(0 0 0.8em var(--primary-light));
 }
 
 .dragging {

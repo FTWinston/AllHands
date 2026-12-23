@@ -52,6 +52,7 @@ const SecondScan = (props: SecondScanProps) => (
     <CardDropTarget
         targetType="scan"
         id={props.id}
+        label={props.name}
         disabled={props.disabled}
         className={styles.secondScan}
         couldDropClassName={styles.secondScanCouldDrop}

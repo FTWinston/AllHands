@@ -6,9 +6,12 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
-import { createContext, useState, useContext, PropsWithChildren, RefObject, useRef, useCallback, useMemo } from 'react';
+import { createContext, useState, useContext, PropsWithChildren, RefObject, useEffect, useRef, useCallback, useMemo } from 'react';
+import { usePaused } from 'src/hooks/usePaused';
 import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
+import { dragAccessibility } from '../utils/dragAccessibility';
+import { HeldCardBar } from './HeldCardBar';
 
 export type ActiveCardInfo = {
     id: number;
@@ -25,6 +28,8 @@ export type ActiveCardInfo = {
     isUnaffordable?: boolean;
     /** Whether this card can't be played now, for reasons other than its cost (see CardUI's `isCardPlayable`). */
     isBlocked?: boolean;
+    /** Whether it's somewhere other than a hand, such as in a weapon slot, so it can't be discarded. */
+    isNotInHand?: boolean;
     /** For cards that are not card definitions, what they show. */
     definition?: UICardDefinition;
 };
@@ -57,7 +62,10 @@ function getDragDisplayMode(activeCard: ActiveCardInfo | null): DragDisplayMode 
 type DroppedCard = Pick<ActiveCardInfo, 'id' | 'cardType'>;
 
 type DragContextValue = {
+    /** The card being dragged, or that was picked up by tapping (see `isHeld`). */
     activeCard: ActiveCardInfo | null;
+    /** Whether the active card was picked up by tapping, or with a keyboard, so is played by pressing a target rather than being dropped on one. */
+    isHeld?: boolean;
     /** A card that was just played, which stays hidden while its drop effect shows, rather than returning to the hand until the server removes it. */
     droppedCard: DroppedCard | null;
     overTargetId: string | null;
@@ -65,6 +73,45 @@ type DragContextValue = {
 };
 
 export const ActiveCardContext = createContext<DragContextValue>({ activeCard: null, droppedCard: null, overTargetId: null, dragDisplayMode: 'none' });
+
+/** Something a card can be played on. */
+export type CardTarget = {
+    targetType: CardTargetType | 'any';
+    canAcceptCard?: (card: ActiveCardInfo) => boolean;
+};
+
+type TapToPlay = {
+    /** Picks a card up, for a target to be pressed next. */
+    hold: (card: ActiveCardInfo) => void;
+    /** Puts the held card back, by default returning to where it was picked up from. */
+    release: (returnFocus?: boolean) => void;
+    /** Plays the held card, or one that needn't be held as it isn't aimed at anything, showing it where the element is. */
+    playOn: (card: ActiveCardInfo, targetId: string, target: CardTarget, element: Element) => void;
+    /** Marks a target as the one the held card would be played on, without playing it yet, so its effect can be shown first. */
+    chooseTarget: (targetId: string | null) => void;
+    /** Makes a target known, returning how to forget it. */
+    registerTarget: (targetId: string, target: CardTarget) => () => void;
+    /** Finds a target of a type that would take a card, or one in particular. */
+    findTarget: (card: ActiveCardInfo, targetType: CardTarget['targetType'], targetId?: string) => [id: string, target: CardTarget] | undefined;
+};
+
+/** For playing cards without dragging them. It never changes, so using it doesn't cause a render. */
+const TapToPlayContext = createContext<TapToPlay>({
+    hold: () => {},
+    release: () => {},
+    playOn: () => {},
+    chooseTarget: () => {},
+    registerTarget: () => () => {},
+    findTarget: () => undefined,
+});
+
+export const useTapToPlay = () => useContext(TapToPlayContext);
+export const useIsHeld = () => useContext(ActiveCardContext).isHeld === true;
+
+/** Whether a target takes a card. Damaged cards can only be discarded ('any'), and campaign cards, or those that aren't in a hand, can only be played. */
+export const canPlayOn = (card: ActiveCardInfo, { targetType, canAcceptCard }: CardTarget) =>
+    (card.isDamaged ? targetType === 'any' : (targetType === card.targetType || (targetType === 'any' && !card.isPriority && !card.isNotInHand)))
+    && (canAcceptCard === undefined || canAcceptCard(card));
 
 export const useActiveCard = () => useContext(ActiveCardContext).activeCard;
 export const useIsOverValidTarget = () => useContext(ActiveCardContext).overTargetId !== null;
@@ -109,6 +156,12 @@ const clearFocus = () => {
     }
 };
 
+/** The target that cards are discarded on. */
+export const discardTargetId = 'discard';
+
+/** Marks a hand of cards, which is where focus goes once one of them has been played. */
+export const handAttributes = { 'data-card-hand': true, 'tabIndex': -1, 'role': 'group', 'aria-label': 'Hand' } as const;
+
 type Props = PropsWithChildren<{
     onCardDropped: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;
     onAlternateDrop?: (targetId: string) => void;
@@ -117,7 +170,12 @@ type Props = PropsWithChildren<{
 }>;
 
 export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noDropEffect }: Props) => {
-    const [activeCard, setActiveCard] = useState<ActiveCardInfo | null>(null);
+    const [draggedCard, setDraggedCard] = useState<ActiveCardInfo | null>(null);
+    const [heldCard, setHeldCard] = useState<ActiveCardInfo | null>(null);
+    const activeCard = draggedCard ?? heldCard;
+    const isHeld = draggedCard === null && heldCard !== null;
+    const isPaused = usePaused();
+
     const [overTargetId, setOverTargetId] = useState<string | null>(null);
     const [isOverDisabledTarget, setIsOverDisabledTarget] = useState(false);
     const [overTargetCenter, setOverTargetCenter] = useState<{ x: number; y: number } | null>(null);
@@ -128,22 +186,119 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     // Store the initial pointer position so we can compute current pointer = initialPointer + delta
     const initialPointerRef = useRef({ x: 0, y: 0 });
 
+    /** Plays a card on a target, if it takes it, showing it at a position in the window. */
+    const play = (card: ActiveCardInfo, targetId: string, target: CardTarget, position: { x: number; y: number } | null) => {
+        if (card.isAlternateDrag) {
+            if (onAlternateDrop) {
+                sounds.cardPlayed();
+                onAlternateDrop(targetId);
+            }
+            return;
+        }
+
+        const { targetType } = target;
+        if (canPlayOn(card, target)) {
+            // The server will refuse this, so say so straight away.
+            const isRefused = targetType !== 'any' && (card.isDamaged || card.isUnaffordable || card.isBlocked);
+
+            if (targetType === 'any') {
+                sounds.cardDiscarded();
+            } else if (isRefused) {
+                sounds.refused();
+            } else {
+                sounds.cardPlayed();
+            }
+            vibrate(vibrations.cardDropped);
+
+            onCardDropped(card.id, card.cardType, targetType as CardTargetType, targetId);
+
+            if (position && targetType !== 'weapon-slot' && !noDropEffect) {
+                setDroppedCardEffect({ id: card.id, cardType: card.cardType, definition: card.definition, ...position });
+
+                // A card the server will refuse is left to return to the hand.
+                setDroppedCard(isRefused ? null : { id: card.id, cardType: card.cardType });
+            }
+        } else if (targetType === card.targetType) {
+            // The right kind of target, but it won't take this card.
+            sounds.refused();
+        }
+    };
+
+    // Kept in a ref, so that what's given out below never changes.
+    const playRef = useRef(play);
+    playRef.current = play;
+
+    const targets = useRef(new Map<string, CardTarget>());
+    const heldFrom = useRef<HTMLElement | null>(null);
+
+    const tapToPlay = useMemo<TapToPlay>(() => {
+        const letGo = () => {
+            setHeldCard(null);
+            setOverTargetId(null);
+        };
+
+        return {
+            hold: (card) => {
+                heldFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+                setOverTargetId(null);
+                setHeldCard(card);
+                vibrate(vibrations.cardPickedUp);
+            },
+            release: (returnFocus = true) => {
+                letGo();
+                if (returnFocus) {
+                    heldFrom.current?.focus();
+                }
+            },
+            playOn: (card, targetId, target, element) => {
+                const rect = element.getBoundingClientRect();
+                playRef.current(card, targetId, target, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+                letGo();
+                // The card that was focused is on its way out, and focusing the next one would zoom it in.
+                document.querySelector<HTMLElement>('[data-card-hand]')?.focus({ preventScroll: true });
+            },
+            chooseTarget: setOverTargetId,
+            registerTarget: (targetId, target) => {
+                targets.current.set(targetId, target);
+                return () => {
+                    if (targets.current.get(targetId) === target) {
+                        targets.current.delete(targetId);
+                    }
+                };
+            },
+            findTarget: (card, targetType, targetId) => [...targets.current].find(([id, target]) => target.targetType === targetType
+                && (targetId === undefined || id === targetId)
+                && canPlayOn(card, target)),
+        };
+    }, []);
+
+    // Nothing can be played while the game is paused.
+    useEffect(() => {
+        if (isPaused) {
+            tapToPlay.release(false);
+        }
+    }, [isPaused, tapToPlay]);
+
+    useEffect(() => {
+        if (!isHeld) {
+            return;
+        }
+
+        const cancel = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                tapToPlay.release();
+            }
+        };
+        document.addEventListener('keydown', cancel);
+        return () => document.removeEventListener('keydown', cancel);
+    }, [isHeld, tapToPlay]);
+
     const handleDragStart = (event: DragStartEvent) => {
+        tapToPlay.release(false);
+
         const data = event.active.data.current as ActiveCardInfo | undefined;
         if (data) {
-            setActiveCard({
-                id: data.id,
-                targetType: data.targetType,
-                cardType: data.cardType,
-                isAlternateDrag: data.isAlternateDrag,
-                isDamaged: data.isDamaged,
-                isPriority: data.isPriority,
-                extraTraits: data.extraTraits,
-                cost: data.cost,
-                isUnaffordable: data.isUnaffordable,
-                isBlocked: data.isBlocked,
-                definition: data.definition,
-            });
+            setDraggedCard(data);
             vibrate(vibrations.cardPickedUp);
         }
 
@@ -192,55 +347,9 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     };
 
     const handleDragEnd = (event: DragEndEvent) => {
-        if (event.over?.id && activeCard) {
-            if (activeCard.isAlternateDrag) {
-                if (onAlternateDrop) {
-                    sounds.cardPlayed();
-                    onAlternateDrop(String(event.over.id));
-                }
-            } else {
-                // Recalculate allowed using the latest activeCard and drop target type.
-                const cardId = activeCard.id;
-
-                const dropData = event.over.data.current;
-                if (dropData) {
-                    const targetType = dropData.targetType;
-                    // Campaign cards can't be discarded ('any'), only played.
-                    const allowed = (targetType === activeCard.targetType || (targetType === 'any' && !activeCard.isPriority))
-                        && (dropData.canAcceptCard === undefined || dropData.canAcceptCard(activeCard));
-
-                    if (allowed) {
-                        if (targetType === 'any') {
-                            sounds.cardDiscarded();
-                        } else if (activeCard.isDamaged || activeCard.isUnaffordable || activeCard.isBlocked) {
-                            // The server will refuse this, so say so straight away.
-                            sounds.refused();
-                        } else {
-                            sounds.cardPlayed();
-                        }
-                        vibrate(vibrations.cardDropped);
-
-                        onCardDropped(cardId, activeCard.cardType, targetType, String(event.over.id));
-
-                        if (activeCard && dragPosition && targetType !== 'weapon-slot' && !noDropEffect) {
-                            setDroppedCardEffect({
-                                id: activeCard.id,
-                                cardType: activeCard.cardType,
-                                definition: activeCard.definition,
-                                x: dragPosition.currentX,
-                                y: dragPosition.currentY,
-                            });
-
-                            // A card the server will refuse is left to return to the hand.
-                            const isRefused = targetType !== 'any' && (activeCard.isDamaged || activeCard.isUnaffordable || activeCard.isBlocked);
-                            setDroppedCard(isRefused ? null : { id: activeCard.id, cardType: activeCard.cardType });
-                        }
-                    } else if (targetType === activeCard.targetType) {
-                        // The right kind of target, but it won't take this card.
-                        sounds.refused();
-                    }
-                }
-            }
+        const target = event.over?.data.current as CardTarget | undefined;
+        if (event.over?.id && target && draggedCard) {
+            play(draggedCard, String(event.over.id), target, dragPosition && { x: dragPosition.currentX, y: dragPosition.currentY });
         }
 
         // Blur the currently focused element (which is the dragged element)
@@ -251,7 +360,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         setOverTargetId(null);
         setIsOverDisabledTarget(false);
         setOverTargetCenter(null);
-        setActiveCard(null);
+        setDraggedCard(null);
         setDragPosition(null);
     };
 
@@ -262,7 +371,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         setOverTargetId(null);
         setIsOverDisabledTarget(false);
         setOverTargetCenter(null);
-        setActiveCard(null);
+        setDraggedCard(null);
         setDragPosition(null);
     };
 
@@ -277,8 +386,8 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
 
     // The provider re-renders on every move of the pointer, which mustn't re-render everything that uses this context.
     const contextValue = useMemo(
-        () => ({ activeCard, droppedCard, overTargetId, dragDisplayMode: getDragDisplayMode(activeCard) }),
-        [activeCard, droppedCard, overTargetId]
+        () => ({ activeCard, isHeld, droppedCard, overTargetId, dragDisplayMode: isHeld ? 'none' : getDragDisplayMode(activeCard) }),
+        [activeCard, isHeld, droppedCard, overTargetId]
     );
 
     return (
@@ -291,10 +400,15 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             onDragOver={handleDragOver}
             onDragEnd={handleDragEnd}
             onDragCancel={handleDragCancel}
+            accessibility={dragAccessibility}
         >
             <ActiveCardContext.Provider value={contextValue}>
-                {children}
-                {activeCard && dragPosition && getDragDisplayMode(activeCard) === 'arrow' && (
+                <TapToPlayContext.Provider value={tapToPlay}>
+                    {/* Before the targets, so that they're what a keyboard gets to next. */}
+                    {isHeld && heldCard && <HeldCardBar card={heldCard} />}
+                    {children}
+                </TapToPlayContext.Provider>
+                {activeCard && !isHeld && dragPosition && getDragDisplayMode(activeCard) === 'arrow' && (
                     <DragArrow
                         startX={dragPosition.startX}
                         startY={dragPosition.startY}

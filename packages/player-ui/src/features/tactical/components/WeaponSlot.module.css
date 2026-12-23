@@ -83,11 +83,11 @@
 }
 
 /* TODO: cards should have a built in way of highlighting themselves */
-.chargedCard > * {
+.chargedCard > :first-child > * {
     border-color: var(--color-light);
 }
 
-.actualCard:focus {
+.actualCard:focus-within {
     /* Shift by the slot's border and padding (0.594em of the slot, i.e. 0.89em at this card's 0.667em font size), so the zoomed card lines up with the slot's outer edge. */
     transform: translate(-0.89em, -0.89em) scale(1.5);
 }

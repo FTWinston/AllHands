@@ -1,0 +1,19 @@
+/* Over the foot of the hand, where a card picked up by tapping has its own bar, so that every reading on the screen can still be seen. */
+.bar {
+    position: fixed;
+    z-index: 50;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75em;
+    padding: 0.5em 0.75em calc(0.5em + var(--safe-bottom, 0px));
+    border-top: 0.094em solid var(--primary-light);
+    background-color: var(--panel-raised);
+}
+
+.text {
+    font-weight: 700;
+}

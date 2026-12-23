@@ -46,6 +46,7 @@ export function DeflectorSlot({ cardType, slotType, label, emptyEffectLabel, onC
             className={classNames(styles.slotRoot, cardDefinition ? styles.slotNotEmpty : undefined)}
             targetType="scan"
             id={slotId}
+            label={`Deflector ${label.toLowerCase()}`}
             canAcceptCard={canAcceptCard}
         >
             <span className={styles.slotText}>

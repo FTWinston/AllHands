@@ -2,11 +2,13 @@ import { LocationTargetCardDefinition } from 'common-data/features/cards/types/C
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { Position } from 'common-data/features/space/types/Position';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
-import { clampAngle, determineAngle, distance, serializeVector } from 'common-data/features/space/utils/vectors';
+import { clampAngle, determineAngle, distance, parseVector, serializeVector } from 'common-data/features/space/utils/vectors';
 import { classNames } from 'common-ui/utils/classNames';
-import { FC, memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { FC, KeyboardEvent, memo, MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
-import { useActiveCard } from 'src/features/cardui/components/DragCardProvider';
+import { useActiveCard, useIsHeld, useOverTargetId, useTapToPlay } from 'src/features/cardui/components/DragCardProvider';
+import { describeCell } from '../utils/describeCell';
+import { findCellTowards } from '../utils/findCellTowards';
 import styles from './DropCells.module.css';
 
 type CellInfo = {
@@ -88,6 +90,9 @@ type DropCellProps = {
 const DropCell = memo((props: DropCellProps) => (
     <CardDropTarget
         id={props.id}
+        data-cell={props.id}
+        // The cells are pressed as a whole, to choose one before playing a card there.
+        ignoreTaps
         targetType={props.targetType}
         className={styles.cell}
         style={{
@@ -99,6 +104,13 @@ const DropCell = memo((props: DropCellProps) => (
         disabled={props.disabled}
     />
 ));
+
+const arrowKeys: Partial<Record<string, Vector2D>> = {
+    ArrowUp: { x: 0, y: -1 },
+    ArrowDown: { x: 0, y: 1 },
+    ArrowLeft: { x: -1, y: 0 },
+    ArrowRight: { x: 1, y: 0 },
+};
 
 const DropCellsInner: FC<Props> = (props) => {
     const ref = useRef<HTMLDivElement>(null);
@@ -191,18 +203,72 @@ const DropCellsInner: FC<Props> = (props) => {
         return result;
     }, [centerHex.col, centerHex.row, halfCols, halfRows, center.x, center.y, cellRadius, cellWidthPx, cellHeightPx, containerInfo.width, containerInfo.height]);
 
-    const renderCell = (cell: CellInfo) => {
-        // Get world position of this hex center
-        const worldPos = hexToWorld(cell.col, cell.row);
-        const cellId = serializeVector(worldPos);
-
+    const canDropOn = (worldPos: Vector2D) => {
         // Check if cell is within valid distance range (in world units, not pixels)
         const cellDistance = distance(worldPos, shipPosition);
         const isTooClose = minDistance !== undefined && cellDistance < minDistance;
         const isTooFar = maxDistance !== undefined && cellDistance > maxDistance;
         const isOffBearing = maxBearing !== undefined && cellDistance > 0.001
             && Math.abs(clampAngle(determineAngle(shipPosition, worldPos) - shipPosition.angle)) > maxBearing + 1e-6;
-        const isDisabled = props.disabled === true || isTooClose || isTooFar || isOffBearing;
+        return props.disabled !== true && !isTooClose && !isTooFar && !isOffBearing;
+    };
+
+    // A card that was picked up by tapping is played on the chosen cell by pressing that again, so what it'd do there can be seen first.
+    const isHeld = useIsHeld();
+    const chosenId = useOverTargetId();
+    const { chooseTarget, playOn } = useTapToPlay();
+    const chosenPosition = isHeld && chosenId ? parseVector(chosenId) : null;
+    const canPlayThere = chosenPosition !== null && canDropOn(chosenPosition);
+
+    // The ship may have moved so that the card can't be played there any more.
+    const isChoiceLost = chosenPosition !== null && !canPlayThere;
+    useEffect(() => {
+        if (isChoiceLost) {
+            chooseTarget(null);
+        }
+    }, [isChoiceLost, chooseTarget]);
+
+    const playOnChosen = () => {
+        const element = ref.current?.querySelector(`[data-cell="${chosenId}"]`);
+        if (activeCard && chosenId && canPlayThere) {
+            playOn(activeCard, chosenId, { targetType: props.targetType }, element ?? ref.current!);
+        }
+    };
+
+    const onClick = (event: MouseEvent) => {
+        const cellId = (event.target as Element).closest<HTMLElement>('[data-cell]')?.dataset.cell;
+        const position = cellId && parseVector(cellId);
+        if (!cellId || !position || !canDropOn(position)) {
+            return;
+        }
+
+        if (cellId === chosenId) {
+            playOnChosen();
+        } else {
+            chooseTarget(cellId);
+        }
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+        const direction = arrowKeys[event.key];
+        if (direction) {
+            event.preventDefault();
+            const available = cells.map(cell => hexToWorld(cell.col, cell.row)).filter(canDropOn);
+            const next = findCellTowards(chosenPosition ?? shipPosition, direction, available);
+            if (next) {
+                chooseTarget(serializeVector(next));
+            }
+        } else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            playOnChosen();
+        }
+    };
+
+    const renderCell = (cell: CellInfo) => {
+        // Get world position of this hex center
+        const worldPos = hexToWorld(cell.col, cell.row);
+        const cellId = serializeVector(worldPos);
+        const isDisabled = !canDropOn(worldPos);
 
         // Convert to screen position relative to view center
         // The view center (in world coords) is at the screen center
@@ -234,8 +300,18 @@ const DropCellsInner: FC<Props> = (props) => {
                 '--cellWidth': `${cellWidthPx}px`,
                 '--cellHeight': `${cellHeightPx}px`,
             }}
+            {...(isHeld
+                ? {
+                    'role': 'application',
+                    'aria-label': 'Map. Choose a hexagon with the arrow keys, then press Enter to play the card there.',
+                    'tabIndex': 0,
+                    onClick,
+                    onKeyDown,
+                }
+                : undefined)}
         >
             {cells.map(renderCell)}
+            {isHeld && <div role="status" className={styles.chosen}>{chosenPosition && describeCell(shipPosition, chosenPosition)}</div>}
         </div>
     );
 };

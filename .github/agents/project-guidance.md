@@ -271,6 +271,11 @@ Within each group, imports are alphabetized (case-insensitive).
 - **Base UI Components:** Accessible React components (`@base-ui/react`)
 - **dnd-kit:** Drag and drop for card interactions
 
+### Accessibility
+- Anything a card can be dragged onto is a `CardDropTarget`, which is also a button to tap once a card has been picked up with its **Play** button. Give it a `label` that makes sense when heard by itself, such as "Helm, on Alpha Fighter"
+- Every button needs a name in words, set with `aria-label` if all it shows is an icon or a number. Every story checks this for the buttons it leaves on screen (`.storybook/preview.tsx`)
+- The crew's screens stay readable while the game is paused, but nothing can be done on them (`usePaused`)
+
 ### Performance Considerations
 - State synchronization happens automatically via Colyseus
 - Ping interval and latency can be simulated for testing

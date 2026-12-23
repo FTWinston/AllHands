@@ -180,7 +180,7 @@ export const ManeuveringEvasion: Story = {
         await expect(within(canvasElement).getByRole('button', { name: 'Stop maneuver, evasion 36%' })).toHaveTextContent('36%');
 
         // It lines up with the zoom buttons above it.
-        const widths = ['Stop maneuver, evasion 36%', '+', '-'].map(name => (within(canvasElement).getByRole('button', { name }) as HTMLElement).offsetWidth);
+        const widths = ['Stop maneuver, evasion 36%', 'Zoom in', 'Zoom out'].map(name => (within(canvasElement).getByRole('button', { name }) as HTMLElement).offsetWidth);
         await expect(new Set(widths).size).toBe(1);
     },
 };

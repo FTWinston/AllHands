@@ -59,6 +59,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                 className={styles.emptyCradle}
                 targetType="weapon-slot"
                 id={props.id}
+                label={`Weapon slot ${props.slotNumber}`}
             >
                 <CardBase className={classNames(styles.card, styles.cardSpace)}>
                     <div className={styles.noCardLabel}>{`Weapon slot ${props.slotNumber}`}</div>
@@ -78,6 +79,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
             className={styles.cradle}
             targetType="weapon"
             id={props.id}
+            label={`${cardDefinition.name}, weapon slot ${props.slotNumber}`}
             disabled={!canModify}
         >
             <div className={classNames(styles.cardWrapper, ignorePointer ? styles.ignorePointer : null)}>
@@ -187,7 +189,7 @@ export const WeaponSlot = (props: Props) => {
                 statusClassName = styles.statusUnmodified;
             } else {
                 statusTitle = canBeCharged ? 'Charging' : 'Spent';
-                statusHint = canBeCharged ? 'Drop cards to charge' : 'Can\'t be recharged';
+                statusHint = canBeCharged ? 'Play cards to charge' : 'Can\'t be recharged';
                 statusClassName = styles.statusCharging;
             }
             break;
@@ -224,7 +226,7 @@ export const WeaponSlot = (props: Props) => {
         case FiringState.CanFire: {
             const shotsLeft = getShotsLeft(charge, slotParameters);
             statusTitle = `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}`;
-            statusHint = hasBeenFullyCharged ? 'Drag onto the target' : 'Or keep charging';
+            statusHint = hasBeenFullyCharged ? 'Fire it at a target' : 'Or keep charging';
             mainPallete = 'good';
             break;
         }
@@ -241,13 +243,15 @@ export const WeaponSlot = (props: Props) => {
     if (isActive) {
         statusTitle = 'Active';
         if (canBeCharged) {
-            statusHint = 'Drop cards to hold';
+            statusHint = 'Play cards to hold';
         } else {
             statusHint = charge >= totalCharge ? 'Fully charged' : 'Running down';
         }
         mainPallete = 'good';
         statusClassName = styles.statusActive;
     }
+
+    const chargeLabel = `Charge ${slotCardDefinition?.name}, weapon slot ${props.slotNumber}`;
 
     const slotClassName = classNames(
         styles.slot,
@@ -286,6 +290,7 @@ export const WeaponSlot = (props: Props) => {
                             className={styles.chargeTarget}
                             targetType="any"
                             id={`charge:${id}`}
+                            label={chargeLabel}
                             canAcceptCard={canChargeWith}
                             disabled={!canBeCharged}
                         >
@@ -321,6 +326,7 @@ export const WeaponSlot = (props: Props) => {
                 className={classNames(slotClassName, styles.chargeArea)}
                 targetType="any"
                 id={`charge:${id}`}
+                label={chargeLabel}
                 canAcceptCard={canChargeWith}
                 arrowTargetRef={chargeTargetRef}
                 couldDropClassName={styles.couldCharge}

@@ -71,7 +71,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
 
                 <p className={styles.instructions}>
                     {role === null
-                        ? 'Drag a card from your hand to claim a role.'
+                        ? 'Tap a card to read it and claim that role, or drag it up from your hand.'
                         : 'When every role is claimed, the game will start.'}
                 </p>
 

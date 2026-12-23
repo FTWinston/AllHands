@@ -4,6 +4,7 @@ import { toggleSoundEnabled, useSoundEnabled } from 'common-ui/features/sound/so
 import { default as MenuIcon } from 'common-ui/icons/hamburger-menu.svg?react';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
+import { useResume } from 'src/hooks/usePaused';
 import { toggleFullscreen } from '../../../utils/fullscreen';
 import styles from './CrewMenu.module.css';
 
@@ -14,12 +15,13 @@ type Props = {
 /** The crew header's menu button. */
 export const CrewMenu: FC<Props> = (props) => {
     const soundEnabled = useSoundEnabled();
+    const resume = useResume();
 
     return (
         <Menu.Root>
             <Menu.Trigger
                 render={(
-                    <Button className={styles.menuButton} title="Menu">
+                    <Button className={styles.menuButton} title="Menu" aria-label="Menu">
                         <MenuIcon className={styles.menuButtonIcon} />
                     </Button>
                 )}
@@ -45,9 +47,9 @@ export const CrewMenu: FC<Props> = (props) => {
                         <Menu.Separator className={styles.separator} />
                         <Menu.Item
                             className={styles.item}
-                            onClick={props.onPause}
+                            onClick={resume ?? props.onPause}
                         >
-                            Pause game
+                            {resume ? 'Resume game' : 'Pause game'}
                         </Menu.Item>
                     </Menu.Popup>
                 </Menu.Positioner>

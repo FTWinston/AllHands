@@ -22,10 +22,10 @@ export const DeckPanel: FC<Props> = ({ cards, atStation, canSell, moveCard, sell
     return (
         <section className={styles.panel} aria-label="Deck cards">
             <p className={styles.instructions}>
-                {atStation && !canSell && 'Drag cards to change the order you draw them in. Cards can be sold at later stations.'}
+                {atStation && !canSell && 'Drag cards, or tap one and press Move, to change the order you draw them in. Cards can be sold at later stations.'}
                 {atStation && canSell && (
                     <>
-                        Drag cards to change the order you draw them in, or sell cards for
+                        Drag cards, or tap one and press Move, to change the order you draw them in. You can sell cards for
                         {' '}
                         {cardSellPrice}
                         {' '}

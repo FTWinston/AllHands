@@ -10,6 +10,7 @@ type Props = {
     className?: string;
     subTargets: IArray<SubTargetInfo>;
     targetId: string;
+    targetName: string;
     targetAspect?: number;
 };
 
@@ -33,6 +34,7 @@ export const SubTargetList = (props: Props) => {
                         key={subTarget.id}
                         index={index}
                         targetId={props.targetId}
+                        targetName={props.targetName}
                         subTarget={subTarget}
                         disabled={invalidAngle}
                         hidden={removingItemIds.has(subTarget.id) || !currentItemIds.has(subTarget.id)}

@@ -69,6 +69,8 @@ export const GridCard: FC<Props> = ({ card, action, disabled, hideTraitDescripti
         <div
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Focusing a card zooms in and shows its trait descriptions, as tapping one in a hand does.
             tabIndex={0}
+            role="group"
+            aria-label={getCardDefinition(card.type).name}
             {...props}
             className={classNames(cardGridStyles.card, className)}
             onPointerEnter={e => setZoomShift(e.currentTarget, isFocused && hasTraits)}
