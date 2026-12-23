@@ -201,6 +201,15 @@ export const ChoosingACard: Story = {
         const hand = canvas.getByRole('group', { name: 'Hand' });
         await waitFor(() => expect(canvas.getByRole('group', { name: 'Play one card:' })).toHaveFocus());
         await expect(hand).toHaveAttribute('inert');
+
+        // Still out of reach after a dialog has covered it.
+        await userEvent.click(canvas.getByRole('button', { name: 'View helm cards' }));
+        const page = within(canvasElement.ownerDocument.body);
+        await userEvent.click(await page.findByRole('button', { name: /close/i }));
+        await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+        await expect(hand).toHaveAttribute('inert');
+
+        canvas.getByRole('group', { name: 'Play one card:' }).focus();
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(hand).toHaveFocus());
         await expect(canvas.queryByText('Play one card:')).toBeNull();

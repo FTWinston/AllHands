@@ -27,8 +27,8 @@
     --row-spacing: 2.75rem;
 
     /* Which row and column this is in. Each row is centered, including a last one that isn't full. */
-    --columns: round(up, var(--count) / var(--rows), 1);
-    --row: round(down, var(--index) / var(--columns), 1);
+    --columns: var(--count);
+    --row: 0;
     --column: calc(var(--index) - var(--row) * var(--columns));
     --count-in-row: min(var(--columns), var(--count) - var(--row) * var(--columns));
 
@@ -54,6 +54,8 @@
     .effects:has(> :nth-child(5)) > .effectItem {
         font-size: min(1em, 100cqh / 5);
         --rows: 2;
+        --columns: var(--columns-in-two-rows);
+        --row: var(--row-of-two);
         --row-spacing: min(100cqh - var(--item-width), 3em);
     }
 }

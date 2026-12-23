@@ -55,7 +55,7 @@ export const CardDisplay: FC<Props> = (props) => {
                     {props.name}
                 </RestrictedHeightText>
 
-                {props.slotted ? null : <CostStat sufficientPower={props.sufficientPower} blocked={props.blocked} />}
+                {props.slotted ? null : <CostStat costLabel={props.costLabel} sufficientPower={props.sufficientPower} blocked={props.blocked} />}
 
                 {props.slotted || props.parameters['insightCost'] === undefined ? null : <InsightCost />}
 
@@ -67,7 +67,7 @@ export const CardDisplay: FC<Props> = (props) => {
 
                 {props.slotted || props.enemyOnly || props.encounterOnly ? null : <RarityMarker rarity={props.rarity ?? 'common'} />}
 
-                <RestrictedHeightText className={styles.description}>
+                <RestrictedHeightText className={styles.description} fitWidth>
                     {descriptionContent}
                 </RestrictedHeightText>
 
@@ -77,13 +77,13 @@ export const CardDisplay: FC<Props> = (props) => {
     );
 };
 
-type CostStatProps = Pick<Props, 'sufficientPower' | 'blocked'>;
+type CostStatProps = Pick<Props, 'costLabel' | 'sufficientPower' | 'blocked'>;
 
 /** The power a card costs. How the card looks shows whether it can be played, so for a screen reader, this says so. */
-const CostStat: FC<CostStatProps> = ({ sufficientPower, blocked }) => {
+const CostStat: FC<CostStatProps> = ({ costLabel, sufficientPower, blocked }) => {
     const { parameters, modifiers } = useContext(CardParametersContext);
     const cost = resolveParameter('cost', parameters as CardParametersBase, modifiers);
-    const label = `Costs ${cost} power${sufficientPower === false ? ', more than you have' : ''}${blocked ? ', can\'t be played now' : ''}`;
+    const label = costLabel ?? `Costs ${cost} power${sufficientPower === false ? ', more than you have' : ''}${blocked ? ', can\'t be played now' : ''}`;
 
     return (
         <div className={styles.cost} role="img" aria-label={label}>

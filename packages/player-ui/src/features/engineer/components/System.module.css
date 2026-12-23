@@ -153,7 +153,8 @@
     align-items: center;
     gap: 0.1em;
     padding: 0.1em 0.35em 0.1em 0.25em;
-    font-size: max(1.15em, 0.75rem);
+    /* At least 12px, unless the text size is turned up so far that it would cover the tile. */
+    font-size: max(1.15em, min(0.75rem, 1.25em));
     font-weight: bold;
     line-height: 1.1;
     color: var(--grey-lightest);

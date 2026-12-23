@@ -82,6 +82,17 @@
     border-radius: 0 1em 0 1em;
 }
 
+/* While a card can be discarded here, it can be pressed anywhere in the header's height. */
+.deckIndicator[role="button"] {
+    position: relative;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -0.25rem 0;
+    }
+}
+
 /* As tall as the deck indicator it replaces. */
 button.deckButton {
     gap: 0.25em;
@@ -97,6 +108,7 @@ button.deckButton > span {
 }
 
 /* Filled in while its deck view is open, like an open menu's button, as it's what closes it again. */
+button.deckButton:active,
 button.deckButtonPressed {
     background-color: var(--color-light);
 

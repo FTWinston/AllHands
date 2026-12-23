@@ -69,6 +69,7 @@ export const WhatStaysUsable: Story = {
                 </header>
                 <main>
                     <Button onClick={() => setOpen(true)}>Behind</Button>
+                    <div inert><Button>Never usable</Button></div>
                 </main>
                 <PausedBar />
                 {isCovered && <Cover />}
@@ -93,6 +94,7 @@ export const WhatStaysUsable: Story = {
         await waitFor(() => expect(page.getByRole('dialog').contains(document.activeElement)).toBe(true));
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(behind).toHaveFocus());
+        await expect(isUsable('Never usable')).toBe(false);
 
         await userEvent.click(behind);
         await waitFor(() => expect(isUsable('Behind')).toBe(false));

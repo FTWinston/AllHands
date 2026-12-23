@@ -19,10 +19,13 @@ const changeInert = (element: HTMLElement, change: 1 | -1) => {
     element.inert = count > 0;
 };
 
+/** Whether it's inert for some other reason, such as a hand that's off the screen, which must outlast whatever covers it. */
+const isInertAnyway = (element: HTMLElement) => element.inert && !inertCounts.has(element);
+
 /** Everything on the page that neither is, holds, nor is in any of the elements to keep. */
 const getEverythingBut = (kept: Element[], within: Element = document.body): HTMLElement[] =>
     [...within.children].flatMap((element) => {
-        if (kept.includes(element) || !(element instanceof HTMLElement)) {
+        if (kept.includes(element) || !(element instanceof HTMLElement) || isInertAnyway(element)) {
             return [];
         }
 

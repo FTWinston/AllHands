@@ -54,7 +54,8 @@
   line-height: 1em;
 }
 
-.card:not(.disabled, .insufficientPower, .damaged, .blocked):hover {
+/* Focused too, as that's how a card is zoomed in, and tapping one doesn't always count as hovering over it. */
+.card:not(.disabled, .insufficientPower, .damaged, .blocked):is(:hover, :focus > .card) {
   border-color: var(--grey-lightest);
   .name {
     color: var(--grey-lightest);

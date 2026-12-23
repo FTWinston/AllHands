@@ -8,6 +8,11 @@
     color: var(--text);
     font: inherit;
 
+    /* Inside, as it would be clipped otherwise. */
+    &:focus-visible {
+        outline-offset: -0.125rem;
+    }
+
     @media (hover: hover) {
         &:hover {
             background-color: color-mix(in oklch, var(--text) 5%, transparent);
