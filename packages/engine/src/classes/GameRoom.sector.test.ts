@@ -3,6 +3,7 @@ import { getHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { cardSellPrice, minDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { difficultySpeeds } from 'common-data/types/GameDifficulty';
 import { offerAnswers, offerAtMs } from 'content/sectors/sector1/slowBoat/slowBoat.engine';
 import { playerFactionId } from 'src/campaign/factions';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -85,6 +86,74 @@ async function startGame(shipOptions: object = {}) {
 
     return { room, state: room.state, ship, shipClient, clients };
 }
+
+describe('GameRoom difficulty', () => {
+    it('is chosen on the viewscreen, and sets how fast the game runs', async () => {
+        const room = rooms.getRoom();
+        const shipClient = await connect(room, { type: 'ship' });
+        expect(room.state).toMatchObject({ difficulty: 'normal', timeScale: 1 });
+
+        await send(room, shipClient, 'difficulty', 'easy');
+        expect(room.state).toMatchObject({ difficulty: 'easy', timeScale: difficultySpeeds.easy });
+        expect(difficultySpeeds.easy).toBeLessThan(1);
+
+        await send(room, shipClient, 'difficulty', 'normal');
+        expect(room.state).toMatchObject({ difficulty: 'normal', timeScale: 1 });
+    });
+
+    it('can\'t be set by a crew member, or to anything unknown', async () => {
+        const room = rooms.getRoom();
+        const shipClient = await connect(room, { type: 'ship' });
+        const crewClient = await connect(room, { type: 'crew', crewId: [...room.state.crews.keys()][0] });
+
+        await send(room, crewClient, 'difficulty', 'easy');
+        for (const invalid of ['toString', 'impossible', 0.1, null, { difficulty: 'easy' }]) {
+            await send(room, shipClient, 'difficulty', invalid);
+        }
+
+        expect(room.state).toMatchObject({ difficulty: 'normal', timeScale: 1 });
+    });
+
+    it('can only be changed during the game while it\'s paused, and only on the viewscreen', async () => {
+        const { room, shipClient, clients } = await claimAllRoles();
+        await send(room, shipClient, 'difficulty', 'hard');
+        room.tickStartCountdown(startCountdownDuration);
+        expect(room.state).toMatchObject({ gameStatus: 'active', timeScale: difficultySpeeds.hard });
+
+        await send(room, shipClient, 'difficulty', 'veryEasy');
+        expect(room.state).toMatchObject({ difficulty: 'hard', timeScale: difficultySpeeds.hard });
+
+        await send(room, clients.helm, 'pause');
+        await send(room, clients.helm, 'difficulty', 'veryEasy');
+        expect(room.state).toMatchObject({ difficulty: 'hard', timeScale: difficultySpeeds.hard });
+
+        await send(room, shipClient, 'difficulty', 'veryEasy');
+        expect(room.state).toMatchObject({ gameStatus: 'paused', difficulty: 'veryEasy', timeScale: difficultySpeeds.veryEasy });
+    });
+
+    it('has the run count as the easiest it was played at, even once it\'s made harder again', async () => {
+        const { room, shipClient } = await claimAllRoles();
+        // Trying out others in the lobby doesn't count.
+        await send(room, shipClient, 'difficulty', 'easiest');
+        await send(room, shipClient, 'difficulty', 'hard');
+        room.tickStartCountdown(startCountdownDuration);
+        expect(room.state.runDifficulty).toBe('hard');
+
+        // Nor does it while paused.
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'difficulty', 'easiest');
+        await send(room, shipClient, 'difficulty', 'easy');
+        expect(room.state.runDifficulty).toBe('hard');
+
+        await send(room, shipClient, 'resume');
+        expect(room.state.runDifficulty).toBe('easy');
+
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'difficulty', 'veryHard');
+        await send(room, shipClient, 'resume');
+        expect(room.state).toMatchObject({ gameStatus: 'active', difficulty: 'veryHard', timeScale: difficultySpeeds.veryHard, runDifficulty: 'easy' });
+    });
+});
 
 describe('GameRoom start countdown', () => {
     it('counts down once every role is claimed, rather than starting straight away', async () => {

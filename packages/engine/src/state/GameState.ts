@@ -26,12 +26,17 @@ import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { SceneChange } from 'common-data/features/sectors/types/SceneChange';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
+import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 /**
  * Everything that's synced to clients: the world that game objects are in (see `World`), and what the campaign and the crews' screens show.
  */
 export class GameState extends Schema implements World {
     @type('string') gameStatus: GameStatus = 'setup';
+    /** Chosen in the lobby, and can be changed while paused. All it does is set the time scale. */
+    @type('string') difficulty: GameDifficulty = 'normal';
+    /** What this run counts as: the easiest difficulty that any of it has been played at. */
+    @type('string') runDifficulty: GameDifficulty = 'normal';
     /** Whole seconds until the game starts, once every role is claimed during setup; 0 when not counting down. */
     @type('number') startCountdown = 0;
     /** Null until the campaign starts. */
@@ -43,7 +48,7 @@ export class GameState extends Schema implements World {
     @type(SectorMessageState) message: SectorMessageState | null = null;
     /** Set while every screen fades to black ahead of a scene change (see `changeScene`); null otherwise. */
     @type('string') sceneChange: SceneChange | null = null;
-    /** Server-only. How long screens get to fade to black before the scene changes. Zero changes it straight away, e.g. in tests. */
+    /** Server-only. How long screens get to fade to black before the scene changes, in real time. Zero changes it straight away, e.g. in tests. */
     sceneChangeDelay = 1100;
     /** The kind of node whose encounter is running, e.g. so the viewscreen can tell a repair station apart; null outside the encounter phase. */
     @type('string') encounterKind: SectorNodeKind | null = null;
@@ -173,16 +178,29 @@ export class GameState extends Schema implements World {
         }
     }
 
+    /** What's waiting on `setTimeout`, and the game time that each is due. */
+    private delayed: { dueTime: number; callback: () => void }[] = [];
+
     /**
-     * Schedule a callback after a delay, automatically adjusted by timeScale.
+     * Schedule a callback after a delay in game time, so it waits while the game is paused, and keeps up with changes to timeScale.
      * Use this instead of clock.setTimeout for all game logic delays.
      */
     public setTimeout(callback: () => void, delay: number) {
-        return this.clock.setTimeout(callback, delay / this.timeScale);
+        this.delayed.push({ dueTime: this.currentTime + delay, callback });
+    }
+
+    private runDelayed() {
+        const due = this.delayed.filter(({ dueTime }) => dueTime <= this.currentTime);
+        if (due.length > 0) {
+            // Taken out first, as these can schedule more.
+            this.delayed = this.delayed.filter(({ dueTime }) => dueTime > this.currentTime);
+            due.sort((a, b) => a.dueTime - b.dueTime).forEach(({ callback }) => callback());
+        }
     }
 
     /**
      * Fade every screen to black, then make the change once they are. Screens fade back in once `sceneChange` clears.
+     * They take the same real time to fade whatever the time scale, so it doesn't apply to this.
      * Returns false, doing nothing, if a scene change is already under way.
      */
     public changeScene(kind: SceneChange, change: () => void): boolean {
@@ -196,7 +214,7 @@ export class GameState extends Schema implements World {
         }
 
         this.sceneChange = kind;
-        this.setTimeout(() => {
+        this.clock.setTimeout(() => {
             this.sceneChange = null;
             change();
         }, this.sceneChangeDelay);
@@ -218,6 +236,7 @@ export class GameState extends Schema implements World {
     public tick(deltaTime: number) {
         const scaledDelta = deltaTime * this.timeScale;
         this.currentTime += scaledDelta;
+        this.runDelayed();
 
         for (const object of this.objects.values()) {
             object.tick(scaledDelta, this.currentTime);

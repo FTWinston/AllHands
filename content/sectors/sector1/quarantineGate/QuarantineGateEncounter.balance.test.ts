@@ -172,12 +172,6 @@ function run(crew: Crew, maxMs: number, ...behaviours: Behaviour[]) {
 
         state.tick(tick);
 
-        for (const delayed of [...rooms.getClock().delayed]) {
-            if (delayed.active) {
-                delayed.tick(tick);
-            }
-        }
-
         if (!state.encounter) {
             break;
         }

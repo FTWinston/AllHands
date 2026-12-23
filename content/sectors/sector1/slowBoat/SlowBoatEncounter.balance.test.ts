@@ -32,7 +32,7 @@ type CrossingOptions = {
     until?: () => boolean;
 };
 
-/** Plays the encounter out, AI and all, noting everything that's said. The room's timers aren't otherwise running, so those are moved on as well. */
+/** Plays the encounter out, AI and all, noting everything that's said. */
 function runCrossing(state: GameState, { eachTick, until }: CrossingOptions = {}) {
     const tick = 100;
     const start = state.currentTime;
@@ -41,12 +41,6 @@ function runCrossing(state: GameState, { eachTick, until }: CrossingOptions = {}
     for (let elapsed = 0; elapsed < 400_000 && state.encounter!.outcome === null && !until?.(); elapsed += tick) {
         eachTick?.(hails);
         state.tick(tick);
-
-        for (const delayed of [...rooms.getClock().delayed]) {
-            if (delayed.active) {
-                delayed.tick(tick);
-            }
-        }
 
         if (state.hail && state.hail.text !== hails[hails.length - 1]) {
             hails.push(state.hail.text);

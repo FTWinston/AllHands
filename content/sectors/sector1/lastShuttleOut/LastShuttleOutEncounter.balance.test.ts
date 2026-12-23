@@ -52,7 +52,7 @@ const range = ({ state }: Crew, a: GameObject, b: GameObject) => {
 };
 const nearestFirst = (crew: Crew, ships: AiShip[]) => ships.sort((a, b) => range(crew, crew.ship, a) - range(crew, crew.ship, b));
 
-/** Plays the encounter out, AI and all, until it's decided. The room's timers aren't otherwise running, so those are moved on as well. */
+/** Plays the encounter out, AI and all, until it's decided. */
 function run(crew: Crew, ...behaviours: Behaviour[]) {
     const { state, ship, encounter } = crew;
     let elapsed = 0;
@@ -63,12 +63,6 @@ function run(crew: Crew, ...behaviours: Behaviour[]) {
         }
 
         state.tick(100);
-
-        for (const delayed of [...rooms.getClock().delayed]) {
-            if (delayed.active) {
-                delayed.tick(100);
-            }
-        }
 
         if (elapsed === sixLaunchesMs) {
             crew.shieldAtSix = ship.hullState.shield;

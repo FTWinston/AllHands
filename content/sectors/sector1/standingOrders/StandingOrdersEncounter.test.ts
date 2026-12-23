@@ -327,17 +327,11 @@ describe('StandingOrdersEncounter', () => {
             const start = platform.getPosition(state.currentTime);
             const ownShield = ship.hullState.shield;
 
-            // Off to one side, far enough round that whatever it's armed with, it has to turn. The room's timers aren't otherwise running, so those are moved on as well.
+            // Off to one side, far enough round that whatever it's armed with, it has to turn.
             ship.setMotion(new MotionKeyframe(state.currentTime, 12, 8, 0));
 
             for (let elapsed = 0; elapsed < 90_000; elapsed += 100) {
                 state.tick(100);
-
-                for (const delayed of [...rooms.getClock().delayed]) {
-                    if (delayed.active) {
-                        delayed.tick(100);
-                    }
-                }
             }
 
             const end = platform.getPosition(state.currentTime);

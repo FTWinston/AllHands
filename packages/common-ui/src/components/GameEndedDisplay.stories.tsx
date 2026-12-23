@@ -21,9 +21,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Victory: Story = {
-    args: { outcome: 'victory' },
+    args: { outcome: 'victory', runDifficulty: 'hard' },
 };
 
 export const Defeat: Story = {
-    args: { outcome: 'defeat', message: { kind: 'defeat', title: 'Placeholder Sector 1', text: 'Placeholder defeat message for sector 1.' } },
+    args: { outcome: 'defeat', message: { kind: 'defeat', title: 'Placeholder Sector 1', text: 'Placeholder defeat message for sector 1.' }, runDifficulty: 'normal' },
 };

@@ -26,7 +26,7 @@ function createFeverShip(infected: CrewRoleName, { seed = 3, elite = false } = {
     throw new Error(`Fever Ship never infected ${infected}`);
 }
 
-/** Plays the encounter out, AI and all, until it's decided, the game is over, or time's up. The room's timers aren't otherwise running, so those are moved on as well. */
+/** Plays the encounter out, AI and all, until it's decided, the game is over, or time's up. */
 function run(state: GameState, maxMs: number, eachTick?: (elapsedMs: number) => void) {
     const tick = 100;
     let elapsed = 0;
@@ -34,12 +34,6 @@ function run(state: GameState, maxMs: number, eachTick?: (elapsedMs: number) => 
     for (; elapsed < maxMs && state.encounter?.outcome === null; elapsed += tick) {
         eachTick?.(elapsed);
         state.tick(tick);
-
-        for (const delayed of [...rooms.getClock().delayed]) {
-            if (delayed.active) {
-                delayed.tick(tick);
-            }
-        }
     }
 
     // The game ends, and the encounter with it, if the crew is destroyed.

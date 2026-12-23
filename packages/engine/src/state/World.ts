@@ -3,7 +3,6 @@ import type { GameObject } from './GameObject';
 import type { Ship } from './Ship';
 import type { FactionRegistry } from '../classes/FactionRegistry';
 import type { RemovalReason } from '../types/RemovalReason';
-import type { Delayed } from '@colyseus/timer';
 import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import type { IRandom } from 'common-data/types/IRandom';
 
@@ -36,8 +35,8 @@ export interface World {
     /** Adds a lingering zone that a deflector has left (see `FieldState`), which isn't a game object. */
     addField(field: FieldState): void;
     removeField(field: FieldState): void;
-    /** Schedule a callback after a delay in game time, adjusted by the time scale. Use this instead of clock.setTimeout for all game logic delays. */
-    setTimeout(callback: () => void, delay: number): Delayed;
+    /** Schedule a callback after a delay in game time, so it waits while the game is paused. Use this instead of clock.setTimeout for all game logic delays. */
+    setTimeout(callback: () => void, delay: number): void;
     /** Send a weapon effect message to all crews that have visibility of either object involved. */
     broadcastWeaponEffect(effect: WeaponEffect): void;
 }
