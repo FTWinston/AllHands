@@ -4,6 +4,8 @@ import type { PlayerShipSetupInfo } from '../../space/types/GameObjectInfo';
 export type PlayerShipDesign = Omit<PlayerShipSetupInfo, 'name' | 'position'> & {
     /** What this kind of ship is called, when choosing one. */
     label: string;
+    /** What sets it apart, in a word or two. */
+    summary: string;
     /** A line or two about how it plays. */
     description: string;
 };
@@ -11,6 +13,7 @@ export type PlayerShipDesign = Omit<PlayerShipSetupInfo, 'name' | 'position'> & 
 const designs = {
     standard: {
         label: 'Standard',
+        summary: 'Balanced',
         description: 'A ship that gives equal priority to each of its crew stations, suitable for all play styles.',
         appearance: 'chevron',
         hull: {

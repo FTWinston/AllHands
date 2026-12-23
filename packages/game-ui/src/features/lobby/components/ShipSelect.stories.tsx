@@ -37,7 +37,11 @@ type Story = StoryObj<typeof meta>;
 
 const getButton = () => screen.getByRole('button', { name: /^Ship/ });
 
-export const Closed: Story = {};
+export const Closed: Story = {
+    play: async () => {
+        await expect(getButton()).toHaveTextContent('Balanced');
+    },
+};
 
 /** What the chosen ship starts with, a station at a time. */
 export const Open: Story = {
@@ -74,6 +78,7 @@ export const Choosing: Story = {
         designs.test = {
             ...standard,
             label: 'Test',
+            summary: 'Helm-heavy',
             description: 'A made-up ship, with more helm power and a much bigger helm deck.',
             appearance: 'circle',
             helm: { ...standard.helm, cards: [...standard.helm.cards, 'punchIt', 'juke', 'drift', 'orbit'], maxDeckSize: 16 },
@@ -111,6 +116,6 @@ export const Choosing: Story = {
         await expect(args.onChange).toHaveBeenCalledWith('test');
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         await expect(getButton()).toHaveTextContent('Test');
-        await expect(getButton()).toHaveTextContent('36 cards, up to 52');
+        await expect(getButton()).toHaveTextContent('Helm-heavy');
     },
 };
