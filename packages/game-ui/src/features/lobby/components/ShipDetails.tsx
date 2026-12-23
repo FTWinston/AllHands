@@ -21,7 +21,7 @@ type Props = {
 
 /** What a ship is like, and the cards that each of its stations starts with. */
 export const ShipDetails: FC<Props> = ({ design, station, setStation }) => {
-    const { shields, hull, weaponSlots, power } = getShipStats(design);
+    const { shields, hull } = getShipStats(design);
 
     return (
         <div className={styles.root}>
@@ -32,7 +32,12 @@ export const ShipDetails: FC<Props> = ({ design, station, setStation }) => {
                 <dl className={styles.stats}>
                     <Stat name="Shields" value={shields} />
                     <Stat name="Hull" value={hull} />
-                    <Stat name="Weapon slots" value={weaponSlots} />
+                </dl>
+                <h4 className={styles.statsHeading}>Max cards</h4>
+                <dl className={styles.stats}>
+                    {crewRoleNames.map(role => (
+                        <Stat key={role} name={crewRoleLabels[role].name} value={getDeckLimit(design[role])} />
+                    ))}
                 </dl>
             </div>
 
@@ -48,9 +53,6 @@ export const ShipDetails: FC<Props> = ({ design, station, setStation }) => {
 
                 {crewRoleNames.map(role => (
                     <Tabs.Panel key={role} value={role} className={classNames(styles.cardPanel, crewStyles[role])}>
-                        <p className={styles.deck}>
-                            {`Starts with ${power[role]} power and ${design[role].cards.length} cards, and can hold up to ${getDeckLimit(design[role])}.`}
-                        </p>
                         <ul className={styles.cards}>
                             {[...countCards(design[role].cards)].map(([type, count]) => (
                                 <li key={type} className={styles.card}>

@@ -11,7 +11,7 @@ export type PlayerShipDesign = Omit<PlayerShipSetupInfo, 'name' | 'position'> & 
 const designs = {
     standard: {
         label: 'Standard',
-        description: 'Placeholder ship description.',
+        description: 'A ship that gives equal priority to each of its crew stations, suitable for all play styles.',
         appearance: 'chevron',
         hull: {
             // 120 shield capacity, sometimes tuned against energy weapons or torpedoes.

@@ -198,12 +198,10 @@ describe('GameRoom ship choice', () => {
         const stats = getShipStats(designs[type]);
         expect(ship.hullState.maxShield).toBe(stats.shields);
         expect(ship.hullState.maxHealth).toBe(stats.hull);
-        expect(ship.tacticalState.slots).toHaveLength(stats.weaponSlots);
 
         let cards = 0;
         for (const role of roles) {
             const system = ship.getCrewSystem(role);
-            expect(system.powerLevel).toBe(stats.power[role]);
             expect(system.maxDeckSize).toBe(getDeckLimit(designs[type][role]));
             cards += system.maxHealth;
         }

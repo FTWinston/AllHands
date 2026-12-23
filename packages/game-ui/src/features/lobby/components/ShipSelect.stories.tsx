@@ -50,8 +50,7 @@ export const Open: Story = {
 
         await userEvent.click(panel.getByRole('tab', { name: 'Tactical' }));
         const { tactical } = playerShips.standard;
-        await waitFor(() => expect(panel.getByRole('tabpanel', { name: 'Tactical' })).toHaveTextContent(`${tactical.cards.length} cards, and can hold up to 12.`));
-        const cards = within(panel.getByRole('tabpanel', { name: 'Tactical' }));
+        const cards = within(await panel.findByRole('tabpanel', { name: 'Tactical' }));
         await expect(cards.getAllByRole('listitem')).toHaveLength(new Set(tactical.cards).size);
         await expect(cards.getByRole('img', { name: '2 of these' })).toBeInTheDocument();
     },
@@ -90,7 +89,9 @@ export const Choosing: Story = {
         await userEvent.click(getButton());
         const panel = within(await screen.findByRole('dialog'));
         await userEvent.click(panel.getByRole('tab', { name: 'Test' }));
-        await waitFor(() => expect(panel.getByRole('tabpanel', { name: 'Helm' })).toHaveTextContent('12 cards, and can hold up to 16.'));
+        const details = within(await panel.findByRole('tabpanel', { name: 'Test' }));
+        await expect(details.getAllByRole('definition').map(stat => stat.textContent)).toEqual(['120', '12', '16', '12', '12', '12']);
+        await expect(within(details.getByRole('tabpanel', { name: 'Helm' })).getAllByRole('listitem')).toHaveLength(12);
         await expect(args.onChange).not.toHaveBeenCalled();
 
         // Closing it leaves the ship as it was, and it starts there next time.
