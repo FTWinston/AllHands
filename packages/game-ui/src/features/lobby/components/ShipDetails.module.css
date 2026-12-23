@@ -1,0 +1,199 @@
+.root {
+    height: 100%;
+    display: flex;
+    gap: 2em;
+}
+
+.summary {
+    flex: 0 0 18em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+}
+
+/* Drawings point right, but a ship looks better pointing up. */
+.drawing {
+    align-self: center;
+    width: 13em;
+    height: 13em;
+    rotate: -90deg;
+}
+
+.name {
+    font-size: 1.625em;
+    line-height: 1.2;
+    font-weight: 700;
+}
+
+.description {
+    font-size: 1.1875em;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.stats {
+    margin: 0;
+}
+
+.stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.4em 0;
+    border-top: 0.0625em solid var(--line);
+
+    & > dt {
+        font-size: 1.1875em;
+        color: var(--text-muted);
+    }
+
+    & > dd {
+        margin: 0;
+        font-family: var(--readout-font-family);
+        font-size: 1.375em;
+    }
+}
+
+/* Matches the stats above it. */
+.stationStats {
+    margin-top: 0.75em;
+    border-collapse: collapse;
+
+    & th, & td {
+        padding: 0;
+        text-align: right;
+        vertical-align: baseline;
+        font-weight: 400;
+        white-space: nowrap;
+    }
+
+    & > thead th {
+        padding-bottom: 0.6em;
+        font-size: 1em;
+        letter-spacing: 0.08em;
+        font-family: var(--readout-font-family);
+        text-transform: uppercase;
+        color: var(--label);
+
+        & + th {
+            padding-left: 2.5em;
+        }
+    }
+
+    & > tbody > tr {
+        border-top: 0.0625em solid var(--line);
+
+        & > th {
+            width: 100%;
+            text-align: left;
+            font-size: 1.1875em;
+            color: var(--text-muted);
+        }
+
+        & > td {
+            padding: 0.3em 0;
+            font-family: var(--readout-font-family);
+            font-size: 1.375em;
+        }
+    }
+}
+
+.stations {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* The tabs are joined into one strip, so only its outer corners are cut. */
+.stationList {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    isolation: isolate;
+}
+
+.station {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 2.6em;
+    border: 0.094em solid var(--line);
+    corner-shape: bevel;
+    font-size: 1.1875em;
+    font-weight: 700;
+
+    &:first-child {
+        border-bottom-left-radius: 0.7em;
+    }
+
+    &:last-child {
+        border-top-right-radius: 0.7em;
+    }
+
+    /* Neighbours share an edge. */
+    &:not(:first-child) {
+        margin-left: -0.094em;
+    }
+
+    &:hover {
+        background-color: var(--panel-raised);
+    }
+
+    /* Its whole border shows, above its neighbours'. */
+    &[data-active] {
+        z-index: 1;
+        border-color: var(--primary-light);
+        background-color: var(--primary-darkest);
+    }
+
+    &:focus-visible {
+        z-index: 2;
+    }
+}
+
+.stationIcon {
+    width: 1.4em;
+    height: 1.4em;
+    color: var(--primary-light);
+}
+
+/* Scrolls if a deck has more kinds of card than there's room for. */
+.cardPanel {
+    flex-grow: 1;
+    min-height: 0;
+    margin-top: 0.75em;
+    overflow-y: auto;
+
+    &:focus-visible {
+        outline-offset: -0.125rem;
+    }
+}
+
+/* The padding is room for each card's cost, which pokes out past its top left corner. */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    justify-content: space-between;
+    gap: 1em 0.5em;
+    padding: 0.8em 0.5em 0.4em 0.8em;
+    font-size: 1.1em;
+}
+
+.card {
+    position: relative;
+}
+
+.count {
+    position: absolute;
+    right: -0.3em;
+    bottom: -0.3em;
+    z-index: 1;
+    padding: 0.1em 0.5em;
+    border: 0.1em solid var(--primary-light);
+    border-radius: 0.5em;
+    background-color: var(--primary-darkest);
+    font-size: 1.25em;
+    font-weight: 700;
+    line-height: 1.3;
+}

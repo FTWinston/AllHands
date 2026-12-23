@@ -1,6 +1,6 @@
 import { easierDifficulty } from 'common-data/types/GameDifficulty';
 import { useState } from 'react';
-import { fn, expect, userEvent, within } from 'storybook/test';
+import { fn, expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { MenuSelector as Component } from './MenuSelector';
 
@@ -147,24 +147,30 @@ export const ChangingDifficulty: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         const user = userEvent.setup();
+        const getDifficulty = () => canvas.getByRole('combobox', { name: 'Difficulty' });
+        const choose = async (name: RegExp) => {
+            await user.click(getDifficulty());
+            await user.click(await canvas.findByRole('option', { name }));
+            await waitFor(() => expect(canvas.queryByRole('listbox')).toBeNull());
+        };
 
         await user.click(canvas.getByRole('button', { name: 'Difficulty: Normal' }));
-        await expect(canvas.getByRole('radio', { name: /^Normal/ })).toBeChecked();
+        await expect(getDifficulty()).toHaveTextContent('Normal');
         const effect = canvas.getByRole('status');
         await expect(effect).toHaveTextContent('This run counts as Normal.');
 
-        await user.click(canvas.getByRole('radio', { name: /^Easy/ }));
+        await choose(/^Easy/);
         await expect(effect).toHaveTextContent('Once you resume, this run will count as Easy, even if you change it back later.');
 
         // It's only what's played at that counts.
-        await user.click(canvas.getByRole('radio', { name: /^Hard/ }));
+        await choose(/^Hard/);
         await expect(effect).toHaveTextContent('This run counts as Normal, the easiest it has been played at.');
 
-        await user.click(canvas.getByRole('radio', { name: /^Easy/ }));
+        await choose(/^Easy/);
         await user.click(canvas.getByRole('button', { name: 'Go back' }));
         await user.click(canvas.getByRole('button', { name: 'Resume game' }));
         await user.click(canvas.getByRole('button', { name: 'Difficulty: Easy' }));
-        await user.click(canvas.getByRole('radio', { name: /^Very hard/ }));
+        await choose(/^Very hard/);
         await expect(canvas.getByRole('status')).toHaveTextContent('This run counts as Easy, the easiest it has been played at.');
     },
 };

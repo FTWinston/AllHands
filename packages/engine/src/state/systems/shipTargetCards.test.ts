@@ -20,7 +20,7 @@ function createShips() {
     ], 'player');
 
     const addPlayerShip = (x: number, y: number) => {
-        const { appearance: _a, faction: _f, ...setup } = shipSetup(undefined, x, y);
+        const { faction: _f, ...setup } = shipSetup(undefined, x, y);
         const ship = new PlayerShip(state, setup);
         state.add(ship);
         ship.startEncounter();

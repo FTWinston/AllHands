@@ -9,7 +9,7 @@ const rooms = setupGameRoom();
 
 function createMovingShip() {
     const state = rooms.createState();
-    const { appearance: _a, faction: _f, ...setup } = shipSetup(undefined, 0, 0);
+    const { faction: _f, ...setup } = shipSetup(undefined, 0, 0);
     setup.helm = { ...setup.helm, cards: ['slowAndSteady'], initialHandSize: 1 };
     const ship = new PlayerShip(state, setup);
     state.add(ship);
@@ -92,7 +92,7 @@ describe('HelmState', () => {
 /** A ship at the origin, facing +x, holding a Slow & Steady (which comes back to the hand each time it's played) and a Strafe. */
 function createShip() {
     const state = rooms.createState();
-    const { appearance: _a, faction: _f, ...setup } = shipSetup(undefined, 0, 0);
+    const { faction: _f, ...setup } = shipSetup(undefined, 0, 0);
     setup.helm = { ...setup.helm, cards: ['slowAndSteady', 'strafe'], initialHandSize: 2 };
     const ship = new PlayerShip(state, setup);
     state.add(ship);

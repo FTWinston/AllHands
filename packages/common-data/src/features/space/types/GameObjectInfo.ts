@@ -406,7 +406,7 @@ export interface ShipSetupInfo extends GameObjectSetupInfo {
     engineer: SystemSetupInfo;
 }
 
-export type PlayerShipSetupInfo = Omit<ShipSetupInfo, 'appearance' | 'faction'>;
+export type PlayerShipSetupInfo = Omit<ShipSetupInfo, 'faction'>;
 
 export type AiGoalInfo
     /**

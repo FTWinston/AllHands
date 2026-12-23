@@ -25,6 +25,8 @@ const meta: Meta<typeof GameLobbyDisplay> = {
         startCountdown: 0,
         difficulty: 'normal',
         setDifficulty: fn(),
+        shipType: 'standard',
+        setShipType: fn(),
     },
 };
 

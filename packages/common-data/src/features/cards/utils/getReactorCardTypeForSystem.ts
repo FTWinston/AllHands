@@ -1,6 +1,7 @@
-import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import type { CardType } from './cardDefinitions';
+import type { ShipSystem } from '../../ships/types/ShipSystem';
 
+/** The reactor card that powers a system, which starts with as much power as the reactor has of them. */
 export function getReactorCardTypeForSystem(system: ShipSystem): CardType {
     switch (system) {
         case 'hull':

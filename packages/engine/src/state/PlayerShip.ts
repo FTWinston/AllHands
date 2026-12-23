@@ -20,7 +20,6 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
     constructor(world: World, setup: PlayerShipSetupInfo, knownCardTypes: Iterable<CardType> = []) {
         super(world, {
             ...setup,
-            appearance: 'chevron',
             faction: world.playerFaction ?? undefined,
         });
 

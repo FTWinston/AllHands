@@ -2,6 +2,8 @@ import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType'
 import { getHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { cardSellPrice, minDeckSize } from 'common-data/features/ships/utils/antimatter';
+import { playerShips, playerShipTypes, type PlayerShipDesign } from 'common-data/features/ships/utils/playerShips';
+import { countCrewCards, getBasePower, getDeckLimit, getShipStats } from 'common-data/features/ships/utils/playerShipStats';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { difficultySpeeds } from 'common-data/types/GameDifficulty';
 import { offerAnswers, offerAtMs } from 'content/sectors/sector1/slowBoat/slowBoat.engine';
@@ -13,7 +15,7 @@ import { CrewState } from 'src/state/CrewState';
 import { SensorGhost } from 'src/state/SensorGhost';
 import { settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips, getPlayerShips } from 'src/utils/shipQueries';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startCountdownDuration, type GameRoom } from './GameRoom';
 import type { IArray } from '@colyseus/react';
 import type { ColyseusTestServer } from '@colyseus/testing';
@@ -152,6 +154,80 @@ describe('GameRoom difficulty', () => {
         await send(room, shipClient, 'difficulty', 'veryHard');
         await send(room, shipClient, 'resume');
         expect(room.state).toMatchObject({ gameStatus: 'active', difficulty: 'veryHard', timeScale: difficultySpeeds.veryHard, runDifficulty: 'easy' });
+    });
+});
+
+describe('GameRoom ship choice', () => {
+    // There's only one real ship to choose, so far.
+    const designs = playerShips as Record<string, PlayerShipDesign>;
+    const [standard] = playerShipTypes;
+
+    beforeEach(() => {
+        const { helm, reactor } = playerShips[standard];
+        designs.test = { ...playerShips[standard], label: 'Test', appearance: 'circle', helm: { ...helm, cards: ['pivot', 'pivot', 'burn'], maxDeckSize: 7 }, reactor: { ...reactor, cards: [...reactor.cards, 'reactorPowerHelm'] } };
+    });
+
+    afterEach(() => {
+        delete designs.test;
+    });
+
+    const getCrew = (room: GameRoom) => [...room.state.crews.values()][0];
+    const getHelmCards = (ship: PlayerShip) => [...ship.helmState.deck, ...ship.helmState.hand].map(card => card.type).sort();
+
+    it('starts the crew with the cards and limits of the ship chosen on the viewscreen', async () => {
+        const { room, shipClient } = await claimAllRoles();
+        expect(getCrew(room).shipType).toBe('standard');
+
+        await send(room, shipClient, 'shipType', 'test');
+        expect(getCrew(room).shipType).toBe('test');
+
+        room.tickStartCountdown(startCountdownDuration);
+        const ship = getCrew(room).ship!;
+        expect(getHelmCards(ship)).toEqual(['burn', 'pivot', 'pivot']);
+        expect(ship.helmState.maxDeckSize).toBe(7);
+        expect(ship.tacticalState.maxDeckSize).toBe(12);
+        expect(ship.appearance).toBe('circle');
+    });
+
+    it.each(['standard', 'test'])('gives a crew what the lobby says the %s ship has', async (type) => {
+        const { room, shipClient } = await claimAllRoles();
+        await send(room, shipClient, 'shipType', type);
+        room.tickStartCountdown(startCountdownDuration);
+
+        const ship = getCrew(room).ship!;
+        const stats = getShipStats(designs[type]);
+        expect(ship.hullState.maxShield).toBe(stats.shields);
+        expect(ship.hullState.maxHealth).toBe(stats.hull);
+
+        let cards = 0;
+        for (const role of roles) {
+            const system = ship.getCrewSystem(role);
+            expect(system.maxDeckSize).toBe(getDeckLimit(designs[type][role]));
+            expect(system.powerLevel).toBe(getBasePower(designs[type], role));
+            cards += system.maxHealth;
+        }
+        expect(cards).toBe(countCrewCards(designs[type]).cards);
+    });
+
+    it('can\'t be made by a crew member, or be anything unknown', async () => {
+        const { room, shipClient, clients } = await claimAllRoles();
+
+        await send(room, clients.helm, 'shipType', 'test');
+        for (const invalid of ['toString', 'missing', 0, null, ['test']]) {
+            await send(room, shipClient, 'shipType', invalid);
+        }
+
+        expect(getCrew(room).shipType).toBe('standard');
+    });
+
+    it('can\'t be changed once the game has started, even while it\'s paused', async () => {
+        const { room, shipClient } = await claimAllRoles();
+        room.tickStartCountdown(startCountdownDuration);
+        await send(room, shipClient, 'shipType', 'test');
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'shipType', 'test');
+
+        expect(getCrew(room).shipType).toBe('standard');
     });
 });
 

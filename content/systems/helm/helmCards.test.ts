@@ -35,13 +35,13 @@ function leaveNoPowerToSpare(helm: { powerLevel: number; adjustPowerLevel: (adju
 /** A ship at the origin, facing +x, with full helm power, an empty helm hand and a ten-card hull, and another ship 10 units ahead of it. */
 function createShip() {
     const state = rooms.createState();
-    const { appearance: _a, faction: _f, ...setup } = shipSetup(undefined, 0, 0);
+    const { faction: _f, ...setup } = shipSetup(undefined, 0, 0);
     setup.hull = { ...setup.hull, cards: new Array<'hullBare'>(10).fill('hullBare') };
     const ship = new PlayerShip(state, setup);
     state.add(ship);
     ship.startEncounter();
 
-    const { appearance: _a2, faction: _f2, ...otherSetup } = shipSetup(undefined, 10, 0);
+    const { faction: _f2, ...otherSetup } = shipSetup(undefined, 10, 0);
     const other = new PlayerShip(state, otherSetup);
     state.add(other);
     other.startEncounter();
@@ -1941,7 +1941,7 @@ describe('Interpose blocking shots', () => {
         const { state, ship, other, raider, place, shipDamage, fire } = createScreen();
 
         // A third ship that the interposer is not screening, shot at from the same direction.
-        const { appearance: _a, faction: _f, ...thirdSetup } = shipSetup(undefined, 4, -3);
+        const { faction: _f, ...thirdSetup } = shipSetup(undefined, 4, -3);
         const third = new PlayerShip(state, thirdSetup);
         state.add(third);
         third.startEncounter();

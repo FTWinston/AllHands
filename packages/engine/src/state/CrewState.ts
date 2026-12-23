@@ -3,6 +3,7 @@ import { Schema, type, view, ArraySchema } from '@colyseus/schema';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { CrewRole, ownHelmClientRole, ownScienceClientRole as scienceClientRole, ownTacticalClientRole, ownEngineerClientRole, ownShipClientRole, otherShipClientRole, otherHelmClientRole, otherTacticalClientRole, otherScienceClientRole, knowsGhostClientRole } from 'common-data/features/ships/types/CrewRole';
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
+import { defaultPlayerShip, type PlayerShipType } from 'common-data/features/ships/utils/playerShips';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { GameObject } from './GameObject';
 import { GameState } from './GameState';
@@ -40,6 +41,9 @@ export class CrewState extends Schema {
             this.shipViewRoles.clear();
         }
     }
+
+    /** The kind of ship this crew has chosen to start with. */
+    @type('string') shipType: PlayerShipType = defaultPlayerShip;
 
     ship: PlayerShip | null = null;
 
