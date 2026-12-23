@@ -25,13 +25,6 @@ function getPaletteForCategory(category: SystemEffectCategory): 'good' | 'grey' 
     return category === SystemEffectCategory.Positive ? 'good' : 'danger';
 }
 
-function getArrowClass(category: SystemEffectCategory) {
-    if (category === SystemEffectCategory.Neutral) {
-        return undefined;
-    }
-    return category === SystemEffectCategory.Positive ? styles.positive : styles.negative;
-}
-
 export const EffectIndicator = (props: Props) => {
     const Image = props.image;
 
@@ -40,7 +33,7 @@ export const EffectIndicator = (props: Props) => {
     return (
         <EffectLevelContext.Provider value={{ level: props.level ?? 1, category: props.category }}>
             <InfoPopup
-                className={classNames(styles.effect, getArrowClass(props.category), props.hidden ? styles.hidden : undefined, props.className)}
+                className={classNames(styles.effect, props.category === SystemEffectCategory.Negative ? styles.negative : undefined, props.hidden ? styles.hidden : undefined, props.className)}
                 name={title}
                 ariaLabel={`${props.name}${props.level ? ` ${props.level}` : ''}`}
                 description={props.description}

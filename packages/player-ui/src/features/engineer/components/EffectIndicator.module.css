@@ -22,6 +22,15 @@
     }
 }
 
+/*
+    Bad effects are a different shape, as not everyone can tell green from red.
+    Browsers without corner-shape round these corners instead of cutting them, which still isn't a circle.
+*/
+.negative {
+    border-radius: 0 35% 0 35%;
+    corner-shape: bevel;
+}
+
 .icon {
     z-index: 1;
     width: 1.5em;
@@ -46,30 +55,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-/*
-    An arrow says whether an effect is good or bad, as not everyone can tell green from red: up at the top left, or down at the bottom left.
-    That's the part that still shows if effects overlap, and it's in the corner of the circle, so it's clear of any effects above and below.
-*/
-.positive::before, .negative::before {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    left: -0.2em;
-    width: 0.95em;
-    height: 0.8em;
-    background-color: var(--color-light);
-}
-
-.positive::before {
-    top: -0.2em;
-    clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.negative::before {
-    bottom: -0.2em;
-    clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 .progress {
