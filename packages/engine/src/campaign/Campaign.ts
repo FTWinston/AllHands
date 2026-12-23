@@ -1,4 +1,5 @@
 import { getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
+import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { getPlayerShips } from 'src/utils/shipQueries';
 import { createEncounter, getDefaultNode, hasEncounter } from '../encounters/EncounterRegistry';
 import { CardState } from '../state/CardState';
@@ -14,6 +15,7 @@ import { Economy, type EconomyContext } from './Economy';
 import { playerStartPosition } from './playerShipSetup';
 import { generateSector } from './SectorGenerator';
 import { sectorThemes, type SectorTheme } from './sectorThemes';
+import type { CampaignEvent, EncounterExit } from './CampaignEvent';
 import type { Encounter } from '../encounters/Encounter';
 import type { GameObject } from '../state/GameObject';
 import type { GameState } from '../state/GameState';
@@ -39,6 +41,9 @@ export class Campaign implements Departures, EconomyContext {
 
     /** What the crew does with their decks and antimatter between the fights. */
     readonly economy: Economy;
+
+    /** Fired at each step of the game's flow. What the crew is offered, and chooses, comes from the `economy`. */
+    readonly happened = new ListenableEvent<CampaignEvent>();
 
     /** Takes charge of the game on the given state: it's told whenever time passes or an object leaves, and decides when ships can warp away. */
     constructor(
@@ -175,6 +180,7 @@ export class Campaign implements Departures, EconomyContext {
         return this.state.changeScene('travel', () => {
             if (!this.isEnded) {
                 map.moveTo(nodeId);
+                this.happened.triggerListeners({ type: 'routeChosen', node });
                 this.startEncounter(node);
             }
         });
@@ -219,7 +225,7 @@ export class Campaign implements Departures, EconomyContext {
                 return;
             }
 
-            this.teardownEncounter();
+            this.teardownEncounter('warpedAway');
 
             if (!this.state.map || node.id === this.state.map.bossNodeId) {
                 this.enterOutro();
@@ -235,14 +241,14 @@ export class Campaign implements Departures, EconomyContext {
             return false;
         }
 
-        this.teardownEncounter();
+        this.teardownEncounter('abandoned');
 
         for (const ship of getPlayerShips(this.state)) {
             ship.fullyRepair();
         }
 
         this.state.message = null;
-        this.startEncounter(getDefaultNode(encounterId, elite === true));
+        this.startEncounter(getDefaultNode(encounterId, elite === true), true);
         return true;
     }
 
@@ -256,6 +262,8 @@ export class Campaign implements Departures, EconomyContext {
         this.state.message = new SectorMessageState({ kind: 'intro', title: this.sector.name, text: this.sector.introMessage });
         this.state.encounter = null;
         this.state.phase = 'sectorIntro';
+
+        this.happened.triggerListeners({ type: 'sectorEntered', sectorNumber, name: this.sector.name });
     }
 
     /** Every sector starts at an outfitting station, where the crew gains new cards before setting off (see `offerOutfitting`). */
@@ -278,6 +286,8 @@ export class Campaign implements Departures, EconomyContext {
     }
 
     private finish(outcome: GameOutcome): void {
+        // Whichever encounter the last ship was lost in. There isn't one after a victory, as the boss has already been left.
+        this.noteEncounterLeft('lost');
         this.clearEncounterState();
         this.state.message = outcome === 'defeat' && this.sector
             ? new SectorMessageState({ kind: 'defeat', title: this.sector.name, text: this.sector.defeatMessage })
@@ -286,6 +296,7 @@ export class Campaign implements Departures, EconomyContext {
         this.state.gameStatus = 'ended';
 
         this.economy.clearAll(getPlayerShips(this.state));
+        this.happened.triggerListeners({ type: 'ended', outcome });
     }
 
     /**
@@ -296,6 +307,7 @@ export class Campaign implements Departures, EconomyContext {
     private showMap(): void {
         this.state.phase = 'map';
         const nodes = this.getAvailableNodes();
+        this.happened.triggerListeners({ type: 'routesOffered', nodes });
 
         for (const ship of getPlayerShips(this.state)) {
             ship.scienceState.setDestinations(nodes);
@@ -320,7 +332,7 @@ export class Campaign implements Departures, EconomyContext {
         ship.helmState.setNonEncounterCards(ship.hasUnsettledRewards ? [] : createRouteCards(ship, this.getAvailableNodes()));
     }
 
-    private startEncounter(node: SectorNodeInfo): void {
+    private startEncounter(node: SectorNodeInfo, standalone = false): void {
         // Nothing is simulated at a station, so hands aren't dealt: every card stays in the deck, for the deck view.
         const atStation = isStationKind(node.kind);
 
@@ -344,6 +356,7 @@ export class Campaign implements Departures, EconomyContext {
 
         this.encounter = createEncounter(this.state, node);
         this.state.phase = 'encounter';
+        this.happened.triggerListeners({ type: 'encounterStarted', encounter: this.encounter, standalone });
 
         this.economy.dropSalvage(getPlayerShips(this.state));
 
@@ -367,6 +380,7 @@ export class Campaign implements Departures, EconomyContext {
         const encounter = this.encounter;
         this.encounter.onComplete.addListener('campaign', () => {
             this.economy.awardAntimatter(encounter, this.playerShipsInEncounter);
+            this.happened.triggerListeners({ type: 'encounterDecided', encounter });
             this.concludeEncounter();
         });
         if (this.state.devAutoWin) {
@@ -375,6 +389,13 @@ export class Campaign implements Departures, EconomyContext {
             this.encounter.start();
         }
         summary.objectiveEndTime = this.encounter.objectiveEndTime;
+
+        // A station stocks its shop and makes its deliveries as it starts.
+        if (atStation) {
+            for (const ship of this.playerShipsInEncounter) {
+                this.economy.noteStationCards(ship);
+            }
+        }
     }
 
     /**
@@ -439,8 +460,15 @@ export class Campaign implements Departures, EconomyContext {
         this.state.prompt = null;
     }
 
+    private noteEncounterLeft(exit: EncounterExit): void {
+        if (this.encounter) {
+            this.happened.triggerListeners({ type: 'encounterLeft', encounter: this.encounter, exit });
+        }
+    }
+
     /** Ends the running encounter: removes the warp cards and every non-player object, and resets the player ships' card state. */
-    private teardownEncounter(): void {
+    private teardownEncounter(exit: EncounterExit): void {
+        this.noteEncounterLeft(exit);
         this.encounter?.end();
         this.playerShipsInEncounter.clear();
         this.clearEncounterState();

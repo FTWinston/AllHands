@@ -7,7 +7,7 @@ import { isPlayerShipType } from 'common-data/features/ships/utils/playerShips';
 import { difficultySpeeds, easierDifficulty, isGameDifficulty } from 'common-data/types/GameDifficulty';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { soloCrewIdentifier } from 'common-data/utils/constants';
-import { customAlphabet } from 'nanoid/non-secure';
+import { customAlphabet, nanoid } from 'nanoid/non-secure';
 import { Campaign } from '../campaign/Campaign';
 import { playerFactionId } from '../campaign/factions';
 import { getPlayerShipSetup } from '../campaign/playerShipSetup';
@@ -15,12 +15,15 @@ import { crewCommands, type CrewCommand, type CrewCommandContext } from '../comm
 import { DevTools, type DevCommand, type DevToolsHost } from '../commands/DevTools';
 import { anyMessage, shape } from '../commands/messageShape';
 import { DEV_TOOLS_ENABLED } from '../devTools';
+import { createFileRunLog } from '../runLog/RunLog';
+import { RunRecorder } from '../runLog/RunRecorder';
 import { CrewState } from '../state/CrewState';
 import { GameState } from '../state/GameState';
 import { PlayerShip } from '../state/PlayerShip';
+import { seededRandom } from '../utils/seededRandom';
 import { IdPool } from './IdPool';
 import type { ClientData, GameClient } from '../types/GameClient';
-import type { ServerConfig } from 'common-data/types/ServerConfig';
+import type { RunLogConfig, ServerConfig } from 'common-data/types/ServerConfig';
 
 interface JoinOptions {
     type?: 'ship' | 'crew';
@@ -76,6 +79,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
     /** Null unless dev tools are enabled. */
     private devTools: DevTools | null = null;
     private _campaign: Campaign | null = null;
+    /** Where every bit of chance in the game comes from. Kept so that a log of the run can say what it was. */
+    private readonly seed = Math.floor(Math.random() * 2 ** 32);
+    private runLogs: RunLogConfig | null = null;
+    /** Keeps a log of the run, once it has started, if logs are wanted. */
+    private recorder: RunRecorder | null = null;
 
     /** Runs the game, once it has started; null until then. */
     get campaign(): Campaign | null {
@@ -99,7 +107,9 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
     onCreate(config: ServerConfig) {
         this.allowMultipleCrews = config.multiship;
 
-        this.state = new GameState(new IdPool(), this.clock, config.timeScale);
+        this.runLogs = config.runLogs ?? null;
+
+        this.state = new GameState(new IdPool(), this.clock, config.timeScale, seededRandom(this.seed));
 
         this.patchRate = 1000 / config.patchRate;
 
@@ -179,6 +189,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
                 if (inGame) {
                     crew.assignToShip(this.state);
+
+                    const member = this.getCrewMember(client);
+                    if (member) {
+                        this.recorder?.stationFilled(member.ship, member.role);
+                    }
                 } else {
                     this.updateStartCountdown();
                 }
@@ -310,7 +325,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         }
 
         const context: CrewCommandContext = { state: this.state, campaign: this.campaign, client, ship, role, system: ship.getCrewSystem(role) };
-        if (command.run(context, message)) {
+        const noteResult = this.recorder?.commandSent(ship, role, type, message);
+        const accepted = command.run(context, message);
+        noteResult?.(accepted);
+
+        if (accepted) {
             console.log(description);
             return true;
         } else {
@@ -343,6 +362,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             console.error(`Rejected ${description}`);
         } else if (command.run({ client, ship }, message)) {
             console.log(description);
+            this.recorder?.devCommandRun(type);
         } else {
             console.error(`Could not do ${description}`);
         }
@@ -491,6 +511,9 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         const lastRole = rejoinToken && crewRoleNames.find(name => crew.lastHolders.get(name)?.includes(rejoinToken));
         if (lastRole && crew.tryAssignRole(client.sessionId, getRole(lastRole))) {
             crew.assignToShip(this.state);
+            if (crew.ship) {
+                this.recorder?.stationFilled(crew.ship, lastRole);
+            }
         }
 
         // Send the crew ID back to the crew client, for reference.
@@ -563,6 +586,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
                 // Salvage is only hidden while its chooser holds a button, which they no longer are.
                 member.ship.hideSalvage(member.role, false);
+                this.recorder?.stationEmptied(member.ship, member.role);
             }
 
             crew.remove(client.sessionId);
@@ -584,6 +608,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
     onDispose() {
         console.log('room disposing...');
+        this.recorder?.close();
     }
 
     /**
@@ -674,11 +699,26 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         }
 
         this._campaign = new Campaign(this.state);
+        this.startRecording(this._campaign);
         this._campaign.start();
     }
 
+    /** Starts the run's log, if logs are wanted. Before the campaign begins, so that it has everything. */
+    private startRecording(campaign: Campaign) {
+        if (!this.runLogs) {
+            return;
+        }
+
+        const runId = nanoid(10);
+        this.recorder = new RunRecorder(createFileRunLog(this.runLogs.directory, runId), campaign, { runId, source: this.runLogs.source, seed: this.seed });
+    }
+
     startOrResume() {
-        console.log(this.state.gameStatus === 'paused' ? 'Game resumed' : 'Game started');
+        const resuming = this.state.gameStatus === 'paused';
+        console.log(resuming ? 'Game resumed' : 'Game started');
+        if (resuming) {
+            this.recorder?.resumed();
+        }
 
         for (const crew of this.state.crews.values()) {
             crew.assignToShip(this.state);
@@ -694,6 +734,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
     pause() {
         console.log('Game paused');
+        this.recorder?.paused();
         // Everyone keeps hold of their ship, as they go on showing the game, though nothing can be done in it.
         this.state.gameStatus = 'paused';
         this.broadcastTimeScale();
