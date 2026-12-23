@@ -1,0 +1,143 @@
+.root {
+    height: 100%;
+    display: flex;
+    gap: 2em;
+}
+
+.summary {
+    flex: 0 0 18em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+}
+
+/* Drawings point right, but a ship looks better pointing up. */
+.drawing {
+    align-self: center;
+    width: 13em;
+    height: 13em;
+    rotate: -90deg;
+}
+
+.name {
+    font-size: 1.625em;
+    line-height: 1.2;
+    font-weight: 700;
+}
+
+.description {
+    font-size: 1.1875em;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.stats {
+    margin: 0.5em 0 0;
+}
+
+.stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.4em 0;
+    border-top: 0.0625em solid var(--line);
+
+    & > dt {
+        font-size: 1.1875em;
+        color: var(--text-muted);
+    }
+
+    & > dd {
+        margin: 0;
+        font-family: var(--readout-font-family);
+        font-size: 1.375em;
+    }
+}
+
+.stations {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.stationList {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6em;
+}
+
+.station {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 2.6em;
+    border: 0.094em solid color-mix(in oklch, var(--primary-light) 55%, transparent);
+    border-radius: 0 0.7em 0 0.7em;
+    corner-shape: bevel;
+    font-size: 1.1875em;
+    font-weight: 700;
+
+    &:hover {
+        background-color: var(--panel-raised);
+    }
+
+    &[data-active] {
+        border-color: var(--primary-light);
+        background-color: var(--primary-darkest);
+    }
+}
+
+.stationIcon {
+    width: 1.4em;
+    height: 1.4em;
+    color: var(--primary-light);
+}
+
+/* Scrolls if a deck has more kinds of card than there's room for. */
+.cardPanel {
+    flex-grow: 1;
+    min-height: 0;
+    margin-top: 0.75em;
+    overflow-y: auto;
+
+    &:focus-visible {
+        outline-offset: -0.125rem;
+    }
+}
+
+.deck {
+    padding: 0 0.5em;
+    font-size: 1.1875em;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+/* The padding is room for each card's cost, which pokes out past its top left corner. */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    justify-content: space-between;
+    gap: 1em 0.5em;
+    padding: 0.8em 0.5em 0.4em 0.8em;
+    font-size: 1.06em;
+}
+
+.card {
+    position: relative;
+}
+
+.count {
+    position: absolute;
+    right: -0.3em;
+    bottom: -0.3em;
+    z-index: 1;
+    padding: 0.1em 0.5em;
+    border: 0.1em solid var(--primary-light);
+    border-radius: 0.5em;
+    background-color: var(--primary-darkest);
+    font-size: 1.25em;
+    font-weight: 700;
+    line-height: 1.3;
+}

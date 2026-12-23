@@ -1,16 +1,18 @@
-import { crewRoleNames } from '../types/CrewRole';
-import { defaultMaxDeckSize } from './antimatter';
 import type { PlayerShipSetupInfo } from '../../space/types/GameObjectInfo';
 
-/** A ship that a crew can start with: the cards in each system's deck, and the most that it can hold (see `SystemSetupInfo.maxDeckSize`). */
+/** A ship that a crew can start with: how it looks, the cards in each system's deck, and the most that it can hold (see `SystemSetupInfo.maxDeckSize`). */
 export type PlayerShipDesign = Omit<PlayerShipSetupInfo, 'name' | 'position'> & {
     /** What this kind of ship is called, when choosing one. */
     label: string;
+    /** A line or two about how it plays. */
+    description: string;
 };
 
 const designs = {
     standard: {
         label: 'Standard',
+        description: 'Placeholder ship description.',
+        appearance: 'chevron',
         hull: {
             // 120 shield capacity, sometimes tuned against energy weapons or torpedoes.
             cards: Array(2).fill(['hullShieldEmitter', 'hullShieldTuningEnergy', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldTuningTorpedo']).flat(),
@@ -56,12 +58,3 @@ export const playerShipTypes = Object.keys(playerShips) as readonly PlayerShipTy
 export const defaultPlayerShip: PlayerShipType = 'standard';
 
 export const isPlayerShipType = (value: unknown): value is PlayerShipType => typeof value === 'string' && Object.hasOwn(playerShips, value);
-
-/** How many cards the crew's decks start with between them, and the most they can hold. */
-export function countCrewCards(design: PlayerShipDesign): { cards: number; maxCards: number } {
-    const systems = crewRoleNames.map(role => design[role]);
-    return {
-        cards: systems.reduce((total, system) => total + system.cards.length, 0),
-        maxCards: systems.reduce((total, system) => total + (system.maxDeckSize ?? defaultMaxDeckSize), 0),
-    };
-}

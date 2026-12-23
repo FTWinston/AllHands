@@ -132,7 +132,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                     </ul>
 
                     <div className={styles.choices}>
-                        <ShipSelect value={props.shipType} onChange={props.setShipType} />
+                        <ShipSelect value={props.shipType} onChange={props.setShipType} startCountdown={startCountdown} />
                         <DifficultySelect value={props.difficulty} onChange={props.setDifficulty} />
                     </div>
 

@@ -1,0 +1,112 @@
+import { playerShips, playerShipTypes, type PlayerShipDesign, type PlayerShipType } from 'common-data/features/ships/utils/playerShips';
+import { useState } from 'react';
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test';
+import { ShipSelect as Component } from './ShipSelect';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+
+const meta = {
+    title: 'game-ui/Lobby/Ship Select',
+    component: Component,
+    parameters: {
+        layout: 'fullscreen',
+    },
+    args: {
+        value: 'standard',
+        onChange: fn(),
+        startCountdown: 0,
+    },
+    render: function Render(args) {
+        const [value, setValue] = useState(args.value);
+        return (
+            <div style={{ width: '30em', padding: '1em' }}>
+                <Component
+                    {...args}
+                    value={value}
+                    onChange={(chosen) => {
+                        setValue(chosen);
+                        args.onChange(chosen);
+                    }}
+                />
+            </div>
+        );
+    },
+} satisfies Meta<typeof Component>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const getButton = () => screen.getByRole('button', { name: /^Ship/ });
+
+export const Closed: Story = {};
+
+/** What the chosen ship starts with, a station at a time. */
+export const Open: Story = {
+    play: async () => {
+        await userEvent.click(getButton());
+        const panel = within(await screen.findByRole('dialog', { name: 'Choose a ship' }));
+        await expect(panel.getByRole('tab', { name: /Your ship/ })).toHaveAttribute('aria-selected', 'true');
+        // It's already chosen.
+        await expect(panel.queryByRole('button', { name: 'Choose this ship' })).toBeNull();
+
+        await userEvent.click(panel.getByRole('tab', { name: 'Tactical' }));
+        const { tactical } = playerShips.standard;
+        await waitFor(() => expect(panel.getByRole('tabpanel', { name: 'Tactical' })).toHaveTextContent(`${tactical.cards.length} cards, and can hold up to 12.`));
+        const cards = within(panel.getByRole('tabpanel', { name: 'Tactical' }));
+        await expect(cards.getAllByRole('listitem')).toHaveLength(new Set(tactical.cards).size);
+        await expect(cards.getByRole('img', { name: '2 of these' })).toBeInTheDocument();
+    },
+};
+
+/** As the panel covers the lobby, it says when the game's about to start. */
+export const Launching: Story = {
+    args: { startCountdown: 3 },
+    play: async () => {
+        await userEvent.click(getButton());
+        await waitFor(() => expect(screen.getByRole('timer')).toHaveTextContent('Launching in 3'));
+    },
+};
+
+/** Looking at another ship doesn't choose it until its button's pressed. There's only one real ship so far, so this has a made-up one. */
+export const Choosing: Story = {
+    beforeEach: () => {
+        const designs = playerShips as Record<string, PlayerShipDesign>;
+        const types = playerShipTypes as PlayerShipType[];
+        const { standard } = playerShips;
+        designs.test = {
+            ...standard,
+            label: 'Test',
+            description: 'A made-up ship, with a much bigger helm deck.',
+            appearance: 'circle',
+            helm: { ...standard.helm, cards: [...standard.helm.cards, 'punchIt', 'juke', 'drift', 'orbit'], maxDeckSize: 16 },
+        };
+        types.push('test' as PlayerShipType);
+
+        return () => {
+            types.pop();
+            delete designs.test;
+        };
+    },
+    play: async ({ args }) => {
+        await userEvent.click(getButton());
+        const panel = within(await screen.findByRole('dialog'));
+        await userEvent.click(panel.getByRole('tab', { name: 'Test' }));
+        await waitFor(() => expect(panel.getByRole('tabpanel', { name: 'Helm' })).toHaveTextContent('12 cards, and can hold up to 16.'));
+        await expect(args.onChange).not.toHaveBeenCalled();
+
+        // Closing it leaves the ship as it was, and it starts there next time.
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await expect(getButton()).toHaveFocus();
+        await expect(getButton()).toHaveTextContent('Standard');
+
+        await userEvent.keyboard('{Enter}');
+        const reopened = within(await screen.findByRole('dialog'));
+        await waitFor(() => expect(reopened.getByRole('tab', { name: /Your ship/ })).toHaveFocus());
+        await userEvent.keyboard('{ArrowDown}');
+        await userEvent.click(await reopened.findByRole('button', { name: 'Choose this ship' }));
+        await expect(args.onChange).toHaveBeenCalledWith('test');
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await expect(getButton()).toHaveTextContent('Test');
+        await expect(getButton()).toHaveTextContent('36 cards, up to 52');
+    },
+};

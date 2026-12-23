@@ -3,6 +3,7 @@ import { getHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { cardSellPrice, minDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { playerShips, playerShipTypes, type PlayerShipDesign } from 'common-data/features/ships/utils/playerShips';
+import { countCrewCards, getDeckLimit, getShipStats } from 'common-data/features/ships/utils/playerShipStats';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { difficultySpeeds } from 'common-data/types/GameDifficulty';
 import { offerAnswers, offerAtMs } from 'content/sectors/sector1/slowBoat/slowBoat.engine';
@@ -163,7 +164,7 @@ describe('GameRoom ship choice', () => {
 
     beforeEach(() => {
         const { helm } = playerShips[standard];
-        designs.test = { ...playerShips[standard], label: 'Test', helm: { ...helm, cards: ['pivot', 'pivot', 'burn'], maxDeckSize: 7 } };
+        designs.test = { ...playerShips[standard], label: 'Test', appearance: 'circle', helm: { ...helm, cards: ['pivot', 'pivot', 'burn'], maxDeckSize: 7 } };
     });
 
     afterEach(() => {
@@ -185,6 +186,28 @@ describe('GameRoom ship choice', () => {
         expect(getHelmCards(ship)).toEqual(['burn', 'pivot', 'pivot']);
         expect(ship.helmState.maxDeckSize).toBe(7);
         expect(ship.tacticalState.maxDeckSize).toBe(12);
+        expect(ship.appearance).toBe('circle');
+    });
+
+    it.each(['standard', 'test'])('gives a crew what the lobby says the %s ship has', async (type) => {
+        const { room, shipClient } = await claimAllRoles();
+        await send(room, shipClient, 'shipType', type);
+        room.tickStartCountdown(startCountdownDuration);
+
+        const ship = getCrew(room).ship!;
+        const stats = getShipStats(designs[type]);
+        expect(ship.hullState.maxShield).toBe(stats.shields);
+        expect(ship.hullState.maxHealth).toBe(stats.hull);
+        expect(ship.tacticalState.slots).toHaveLength(stats.weaponSlots);
+
+        let cards = 0;
+        for (const role of roles) {
+            const system = ship.getCrewSystem(role);
+            expect(system.powerLevel).toBe(stats.power[role]);
+            expect(system.maxDeckSize).toBe(getDeckLimit(designs[type][role]));
+            cards += system.maxHealth;
+        }
+        expect(cards).toBe(countCrewCards(designs[type]).cards);
     });
 
     it('can\'t be made by a crew member, or be anything unknown', async () => {

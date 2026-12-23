@@ -6,8 +6,8 @@ export const playerStartPosition: PlayerShipSetupInfo['position'] = { x: 0, y: 0
 
 /** Sets up the kind of ship that a crew chose to start with. */
 export const getPlayerShipSetup = (type: PlayerShipType): PlayerShipSetupInfo => {
-    const { label: _label, ...systems } = playerShips[type];
-    return { name: 'Ship', position: playerStartPosition, ...systems };
+    const { label: _label, description: _description, ...setup } = playerShips[type];
+    return { name: 'Ship', position: playerStartPosition, ...setup };
 };
 
 /** The ship a crew has unless they choose another. */

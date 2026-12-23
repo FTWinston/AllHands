@@ -20,7 +20,7 @@ function createBattle(skill: number, hostile = true, random?: IRandom) {
     ], 'player');
 
     // Defenceless dummy: a PlayerShip with no crew never acts.
-    const { appearance: _a, faction: _f, ...playerSetup } = shipSetup(undefined, 0, 0);
+    const { faction: _f, ...playerSetup } = shipSetup(undefined, 0, 0);
     const dummy = new PlayerShip(state, playerSetup);
     state.add(dummy);
 
