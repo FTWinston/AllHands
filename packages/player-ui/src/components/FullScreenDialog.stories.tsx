@@ -87,6 +87,13 @@ export const WhatStaysUsable: Story = {
         const isUsable = (name: string) => !page.getByText(name).closest('[inert]');
         const behind = page.getByRole('button', { name: 'Behind' });
 
+        // Closing it goes back to what opened it, which has to be usable again by then.
+        await userEvent.click(behind);
+        await waitFor(() => expect(isUsable('Behind')).toBe(false));
+        await waitFor(() => expect(page.getByRole('dialog').contains(document.activeElement)).toBe(true));
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => expect(behind).toHaveFocus());
+
         await userEvent.click(behind);
         await waitFor(() => expect(isUsable('Behind')).toBe(false));
         await expect(['In the header', 'Inside', 'Resume'].every(isUsable)).toBe(true);
@@ -117,6 +124,5 @@ export const WhatStaysUsable: Story = {
 
         await userEvent.keyboard('{Escape}');
         await waitFor(() => expect(isUsable('Behind')).toBe(true));
-        await waitFor(() => expect(behind).toHaveFocus());
     },
 };
