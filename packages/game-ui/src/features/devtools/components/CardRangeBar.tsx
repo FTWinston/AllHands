@@ -82,8 +82,8 @@ export const CardRangeBar: FC<Props> = ({ info, send }) => {
                     value={info.system}
                     onChange={system => send({ action: 'filter', system })}
                 />
-                <Button onClick={() => send({ action: 'step', delta: -1 })} title="Previous card">◀</Button>
-                <Button onClick={() => send({ action: 'step', delta: 1 })} title="Next card">▶</Button>
+                <Button onClick={() => send({ action: 'step', delta: -1 })} title="Previous card" aria-label="Previous card">◀</Button>
+                <Button onClick={() => send({ action: 'step', delta: 1 })} title="Next card" aria-label="Next card">▶</Button>
                 <Button onClick={() => send({ action: 'step', delta: 1, untestedOnly: true })} title="Next card without a status">Next untested</Button>
                 <Button onClick={() => send({ action: 'replay' })} title="Deal the card again, and any helpers that have been played">Replay</Button>
                 <Button onClick={() => send({ action: 'reset' })} outlined title="Set the range up afresh, for this card">Reset</Button>
