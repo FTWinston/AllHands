@@ -1,0 +1,95 @@
+.balance {
+    color: var(--text);
+    background-color: var(--space);
+    font-family: var(--main-font-family);
+    padding: clamp(1em, 3vw, 2em) max(4vw, 1em);
+    display: grid;
+    gap: 1em;
+    align-content: start;
+
+    h1 {
+        font-family: var(--title-font-family);
+        font-size: 1.8em;
+        margin: 0;
+    }
+
+    p {
+        margin: 0;
+        max-width: 80ch;
+        color: var(--text-muted);
+    }
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 0.75em;
+    color: var(--label);
+}
+
+.summary {
+    padding: 0.625em 0.75em;
+    border-radius: 0.5em;
+}
+
+p.good {
+    background-color: color-mix(in srgb, var(--good-mid) 18%, transparent);
+    color: var(--good-lightest);
+}
+
+p.bad {
+    background-color: color-mix(in srgb, var(--danger-mid) 22%, transparent);
+    color: var(--danger-lightest);
+}
+
+.chart {
+    width: 100%;
+    max-width: 48em;
+}
+
+.gridLine {
+    stroke: var(--line);
+}
+
+.axis {
+    fill: var(--label);
+    font-size: 12px;
+}
+
+.targetBand {
+    fill: color-mix(in srgb, var(--good-mid) 18%, transparent);
+}
+
+.targetLine {
+    fill: none;
+    stroke: var(--good-light);
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+}
+
+.table {
+    border-collapse: collapse;
+    font-family: var(--readout-font-family);
+    font-size: 0.9em;
+
+    th, td {
+        padding: 0.25em 0.75em;
+        text-align: right;
+        border-bottom: 1px solid var(--line);
+    }
+
+    th[scope="row"] {
+        text-align: left;
+        font-family: var(--main-font-family);
+    }
+
+    td.bad {
+        color: var(--danger-lightest);
+        background-color: color-mix(in srgb, var(--danger-mid) 30%, transparent);
+    }
+
+    code {
+        color: var(--text-muted);
+    }
+}

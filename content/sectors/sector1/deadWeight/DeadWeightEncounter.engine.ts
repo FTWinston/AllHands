@@ -86,7 +86,7 @@ export class DeadWeightEncounter extends Encounter {
     /** Game time at which the tug jumps away, once it's let go of the module and can't fly itself out. */
     private tugLeavesAt: number | null = null;
 
-    private readonly progress = new StagedLines(progressLines, 'rising');
+    private readonly towProgress = new StagedLines(progressLines, 'rising');
     private fleeAnnounced = false;
     private torpedoAnnounced = false;
 
@@ -286,7 +286,7 @@ export class DeadWeightEncounter extends Encounter {
 
     /** Halden Ring says how far the tug has got, as nothing shows it. */
     private announceProgress(tug: AiShip): void {
-        const line = this.progress.next(distance(tug.getPosition(this.state.currentTime), this.routeStart) / towDistance);
+        const line = this.towProgress.next(distance(tug.getPosition(this.state.currentTime), this.routeStart) / towDistance);
         if (line) {
             this.hail(halden, line);
         }
@@ -308,6 +308,8 @@ export const deadWeightDefinition: EncounterDefinition = {
     name: 'Dead Weight',
     kind: 'combat',
     objective: { type: 'recover', subject: 'the water module' },
+    // Towing the module all the way, at about the crew's best speed once it gets going.
+    expectedDurationMs: 150_000,
     defaultEnvironment: 'gasGiant',
     request: {
         from: halden,

@@ -103,6 +103,7 @@ export class FeverShipEncounter extends Encounter {
 
         this.ostler = ostler;
         this.spawnObjects([ostler]);
+        this.setObjectiveSubject(ostler);
     }
 
     protected override tick(): void {

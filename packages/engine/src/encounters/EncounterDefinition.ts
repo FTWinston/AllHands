@@ -16,6 +16,11 @@ export interface EncounterDefinition {
     objective?: ObjectiveInfo;
     /** Environment used when launched standalone from dev tools. */
     defaultEnvironment?: EnvironmentType;
+    /**
+     * Roughly how long the encounter takes, in game time, for the music to build up over (see `ObjectiveProgress`).
+     * Only used where progress towards the objective can't be measured otherwise, as with protect and recover. By default, `defaultExpectedDurationMs`.
+     */
+    expectedDurationMs?: number;
     /** Who is asking for help here, and what they said. Absent for stations, and for encounters that nobody called about. */
     request?: EncounterRequest;
     create(state: GameState, node: SectorNodeInfo): Encounter;
