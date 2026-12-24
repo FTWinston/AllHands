@@ -187,6 +187,16 @@ try {
         }
     }, seconds * 1000 + stepLimit);
 
+    await step('Pause and resume, and see the viewscreen carry on from where it was', async () => {
+        const menuButton = await viewscreen.page.getByTitle('Menu', { exact: true }).elementHandle();
+        await menuButton.click();
+        await viewscreen.page.getByText('Resume game').click();
+        await showsGame(viewscreen);
+        if (!await menuButton.evaluate(button => button.isConnected)) {
+            throw new Error('The viewscreen started again on resuming, rather than having stayed there under the menu');
+        }
+    });
+
     await step('Reload helm\'s phone, and see it get its station back', async () => {
         const [helm] = phones;
         await helm.page.reload();

@@ -6,6 +6,7 @@ import { ErrorBoundary } from 'common-ui/components/ErrorBoundary';
 import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
+import { classNames } from 'common-ui/utils/classNames';
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { DevTools } from 'src/features/devtools/DevTools';
 import { useRoomConnection } from 'src/hooks/useRoomConnection';
@@ -17,6 +18,7 @@ import { useStationToasts } from '../features/stationToasts/useStationToasts';
 import { Viewscreen } from '../features/viewscreen/Viewscreen';
 import { useRejoinAfterLiveReload } from '../hooks/useRejoinAfterLiveReload';
 import { useServerConnection } from '../hooks/useServerConnection';
+import styles from './GameUI.module.css';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
@@ -68,8 +70,9 @@ export const GameUI = () => {
 
     useDevTimeHotkeys(room, devTools, serverState);
 
-    // With dev tools, pausing leaves the game on screen, so orders can be given while paused. The menu is then opened separately.
+    // The menu covers the game while it's paused. With dev tools, though, pausing leaves the game on screen, so orders can be given while paused, and the menu is opened separately.
     const [menuOpen, setMenuOpen] = useState(false);
+    const showPauseMenu = serverState === 'paused' && (!devTools || menuOpen);
 
     useEffect(() => {
         if (serverState !== 'paused') {
@@ -111,10 +114,8 @@ export const GameUI = () => {
     });
     const stationToasts = <StationToasts toasts={useStationToasts(heldStations ?? null)} paused={serverState === 'paused'} />;
 
-    const showPausedGame = devTools && serverState === 'paused' && !menuOpen;
-
     // An error that got past this component would unmount it, which stops the server, ending the game for everyone. So each screen's errors go no further than the screen.
-    const containErrors = (screen: 'game' | 'lobby' | 'menu', content: ReactNode) => (
+    const containErrors = (screen: 'game' | 'lobby' | 'menu' | 'toasts', content: ReactNode) => (
         <ErrorBoundary
             key={screen}
             suggestion={tryAgain => (
@@ -162,36 +163,49 @@ export const GameUI = () => {
             );
         }
 
-        if (connectionState === 'connected' && (serverState !== 'paused' || showPausedGame)) {
-            // The viewscreen also covers 'ended', where it shows the outcome.
-            if (serverState === 'active' || serverState === 'ended' || showPausedGame) {
-                if (room && shipId && timeProvider) {
-                    const children = devTools && (
-                        <DevTools room={room} encounters={devEncounters} paused={serverState === 'paused'} />
-                    );
+        if (connectionState === 'disconnected') {
+            return renderMenu();
+        }
 
-                    return containErrors('game', (
-                        <TimeProviderContext.Provider value={timeProvider}>
-                            <Viewscreen
-                                room={room}
-                                shipId={shipId}
-                                // A game that's over can't be paused or resumed, so the only place left to go is the main menu.
-                                showMenu={serverState === 'ended' ? disconnect : devTools ? openMenu : pause}
-                                // Only a multi-crew game can be joined, rather than hosted.
-                                newGame={serverType === 'local' && !allowMultipleCrews ? newGame : undefined}
-                            >
-                                {children}
-                                {stationToasts}
-                            </Viewscreen>
-                        </TimeProviderContext.Provider>
-                    ));
-                } else {
-                    console.warn(
-                        'expected room, shipId & timeProvider to be set when serverState is active', {
-                            room, shipId,
-                        }
+        if (connectionState === 'connected') {
+            // The viewscreen also covers 'ended', where it shows the outcome.
+            if (serverState === 'active' || serverState === 'paused' || serverState === 'ended') {
+                const game = room && shipId && timeProvider && (
+                    <TimeProviderContext.Provider value={timeProvider}>
+                        <Viewscreen
+                            room={room}
+                            shipId={shipId}
+                            // A game that's over can't be paused or resumed, so the only place left to go is the main menu.
+                            showMenu={serverState === 'ended' ? disconnect : devTools ? openMenu : pause}
+                            covered={showPauseMenu}
+                            // Only a multi-crew game can be joined, rather than hosted.
+                            newGame={serverType === 'local' && !allowMultipleCrews ? newGame : undefined}
+                        >
+                            {devTools && (
+                                <DevTools room={room} encounters={devEncounters} paused={serverState === 'paused'} />
+                            )}
+                        </Viewscreen>
+                    </TimeProviderContext.Provider>
+                );
+
+                if (game || showPauseMenu) {
+                    // The game stays where it is under the pause menu. If it was removed, everything in it would start again on resuming, by fading in from black and repeating its alerts.
+                    return (
+                        <>
+                            <div className={classNames(styles.game, showPauseMenu ? styles.covered : null)}>
+                                {containErrors('game', game)}
+                            </div>
+                            {showPauseMenu && <div className={styles.pauseMenu}>{renderMenu()}</div>}
+                            {containErrors('toasts', stationToasts)}
+                        </>
                     );
                 }
+
+                console.warn(
+                    'expected room, shipId & timeProvider to be set when serverState is active', {
+                        room, shipId,
+                    }
+                );
             } else if (serverState === 'setup') {
                 if (serverAddress && room && crewId && serverType) {
                     return containErrors('lobby', (
@@ -218,38 +232,38 @@ export const GameUI = () => {
             } else {
                 console.warn('unexpected serverState', serverState);
             }
-        } else if (connectionState === 'disconnected' || serverState === 'paused') {
-            return containErrors('menu', (
-                <>
-                    <MenuSelector
-                        isConnectedToGame={connectionState === 'connected'}
-                        hostingFailed={hostingFailed}
-                        failedJoin={serverType === 'remote' ? failedJoin : null}
-                        hostSingleCrewServer={() => {
-                            setAllowMultipleCrews(false);
-                            setServerType('local');
-                        }}
-                        hostMultiCrewServer={() => {
-                            setAllowMultipleCrews(true);
-                            setServerType('local');
-                        }}
-                        joinServer={(address) => {
-                            setServerType('remote');
-                            setServerAddress(address);
-                        }}
-                        difficulty={difficulty}
-                        runDifficulty={runDifficulty}
-                        setDifficulty={setDifficulty}
-                        resumeGame={resume}
-                        disconnect={disconnect}
-                        quit={window.electronAPI.quit}
-                    />
-                    {connectionState === 'connected' && stationToasts}
-                </>
-            ));
         }
 
         // Whether connectionState is "connecting" or one of the expected/required props is missing, show "connecting" screen.
         return <Screen centered>Connecting…</Screen>;
+    }
+
+    /** The main menu, or while in a game, the pause menu. */
+    function renderMenu() {
+        return containErrors('menu', (
+            <MenuSelector
+                isConnectedToGame={connectionState === 'connected'}
+                hostingFailed={hostingFailed}
+                failedJoin={serverType === 'remote' ? failedJoin : null}
+                hostSingleCrewServer={() => {
+                    setAllowMultipleCrews(false);
+                    setServerType('local');
+                }}
+                hostMultiCrewServer={() => {
+                    setAllowMultipleCrews(true);
+                    setServerType('local');
+                }}
+                joinServer={(address) => {
+                    setServerType('remote');
+                    setServerAddress(address);
+                }}
+                difficulty={difficulty}
+                runDifficulty={runDifficulty}
+                setDifficulty={setDifficulty}
+                resumeGame={resume}
+                disconnect={disconnect}
+                quit={window.electronAPI.quit}
+            />
+        ));
     }
 };

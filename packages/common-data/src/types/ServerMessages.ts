@@ -24,8 +24,8 @@ export interface ServerMessages {
         /** Whether the server has dev tools on. Only crew members are told. */
         devTools?: boolean;
     };
-    /** Says which ship the crew has, or null when it's taken away as the game is paused. */
-    ship: { shipId: string | null };
+    /** Says which ship the crew has. */
+    ship: { shipId: string };
     pong: Pong;
     /** Has clients ping again at once, as the time scale has changed, or the game has been paused or resumed. */
     timeScale: { timeScale: number };

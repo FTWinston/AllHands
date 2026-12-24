@@ -34,6 +34,8 @@ type Props = PropsWithChildren<{
     room: ClientRoom;
     shipId: string;
     showMenu: () => void;
+    /** Set while the pause menu hides this, so there's no use in drawing it. */
+    covered: boolean;
     /** Omitted in a multi-crew game. */
     newGame?: () => void;
 }>;
@@ -69,7 +71,8 @@ const ViewscreenScene: FC<Props> = (props) => {
     viewerFaction.current = localShip?.faction ?? viewerFaction.current;
 
     const phase = (useRoomState(props.room, state => state.phase) ?? null) as GamePhase | null;
-    const isEnded = useRoomState(props.room, state => state.gameStatus) === 'ended';
+    const gameStatus = useRoomState(props.room, state => state.gameStatus);
+    const isEnded = gameStatus === 'ended';
     const outcome = (useRoomState(props.room, state => state.outcome) ?? null) as GameOutcome | null;
     const runDifficulty = useRoomState(props.room, state => state.runDifficulty);
     // Snapshots are plain objects, so the shared info interfaces describe them.
@@ -80,8 +83,8 @@ const ViewscreenScene: FC<Props> = (props) => {
     const hail = (useRoomState(props.room, state => state.hail) ?? null) as unknown as HailInfo | null;
 
     useViewscreenEffects(props.room, props.shipId, phase, isEnded ? outcome : null);
-    useBridgeChatter(!isEnded && phase !== null);
-    useWakeLock();
+    useBridgeChatter(gameStatus === 'active' && phase !== null);
+    useWakeLock(!props.covered);
     const showOutcome = useShowOutcome(isEnded, outcome);
 
     const encounterKind = (useRoomState(props.room, state => state.encounterKind) ?? null) as SectorNodeKind | null;
@@ -163,6 +166,7 @@ const ViewscreenScene: FC<Props> = (props) => {
             scienceTargetId={(localShip as PlayerShipInfo | undefined)?.scienceTargetId}
             weaponEffectsRef={weaponEffectsRef}
             showMenu={props.showMenu}
+            covered={props.covered}
         >
             {props.children}
             {objective && <ObjectiveDisplay objective={objective} outcome={encounterOutcome} />}

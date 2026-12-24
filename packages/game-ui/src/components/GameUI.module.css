@@ -1,0 +1,14 @@
+/* Only here so that everything in it can be hidden at once. */
+.game {
+    display: contents;
+}
+
+/* Hidden, but otherwise carrying on as it was. */
+.covered {
+    visibility: hidden;
+}
+
+.pauseMenu {
+    position: fixed;
+    inset: 0;
+}

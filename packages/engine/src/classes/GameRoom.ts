@@ -692,15 +692,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
     pause() {
         console.log('Game paused');
+        // Everyone keeps hold of their ship, as they go on showing the game, though nothing can be done in it.
         this.state.gameStatus = 'paused';
-
-        // Clients keep showing the game while paused with dev tools, so they must keep hold of their ship.
-        if (!DEV_TOOLS_ENABLED) {
-            for (const crew of this.state.crews.values()) {
-                crew.unassignFromShip();
-            }
-        }
-
         this.broadcastTimeScale();
     }
 

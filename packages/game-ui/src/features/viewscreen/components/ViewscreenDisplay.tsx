@@ -39,6 +39,8 @@ type Props = PropsWithChildren<{
     scienceTargetId?: string;
     weaponEffectsRef: RefObject<WeaponEffect[]>;
     showMenu: () => void;
+    /** Stop drawing every frame, as something else is hiding this. */
+    covered?: boolean;
 }>;
 
 /** Quiet, so the instruments stay in the background of a fight, which has plenty of its own light. */
@@ -152,7 +154,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 className={styles.spaceMap}
                 center={getCenter}
                 objects={getObjects}
-                animate
+                animate={!props.covered}
                 maxPixels={maxCanvasPixels}
                 viewer={props.viewer}
                 cellRadius={cellRadius}
