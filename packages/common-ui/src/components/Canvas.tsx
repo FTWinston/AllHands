@@ -51,8 +51,9 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
                 identifier = undefined;
 
                 if (isFailing.current) {
-                    // That frame may have been cut short before it restored everything it saved.
-                    context.reset();
+                    // That frame may have been cut short before it restored everything it saved. Setting the size clears all of that, and unlike `context.reset()`, works on older iPhones.
+                    const { width } = context.canvas;
+                    context.canvas.width = width;
                 }
 
                 context.save();
