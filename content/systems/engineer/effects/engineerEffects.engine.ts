@@ -143,10 +143,6 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     shieldFocus: {
         apply: (system) => {
-            if (system.system === 'hull') {
-                return false;
-            }
-
             system.removeEffect('shieldReduced', 'expired');
             system.shieldPassThroughModifier -= 50;
             return true;
@@ -162,12 +158,12 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     // Nothing to do here: `Ship.damage` looks for this on any friendly ship nearby when one is hit.
     shieldsExtended: {
-        apply: system => system.system === 'hull',
+        apply: () => true,
         remove: () => {},
     },
     // Nothing to do here: an encounter that cares whether a ship is being powered looks for this on its hull.
     powerReceived: {
-        apply: system => system.system === 'hull',
+        apply: () => true,
         remove: () => {},
     },
     runningQuiet: {
@@ -185,10 +181,6 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     shieldReduced: {
         apply: (system) => {
-            if (system.system === 'hull') {
-                return false;
-            }
-
             system.removeEffect('shieldFocus', 'expired');
             system.shieldPassThroughModifier += 10;
             return true;
@@ -241,7 +233,7 @@ export const effects = defineEngineEffects(sharedEffects, {
     divertTacticalLoss: createOneToOneTransferEffect('divertTacticalGain', -1),
     // Nothing to do here: the reactor looks for it when it gives the engineer a card.
     manualOverride: {
-        apply: system => system.system === 'reactor',
+        apply: () => true,
         remove: () => {},
     },
     // Nothing to do here: the cards that spend Charge look for it on their target system.
@@ -307,10 +299,6 @@ export const effects = defineEngineEffects(sharedEffects, {
     // Takes all the hull's power, as a reset does, as unpowered shields absorb nothing.
     shieldsVented: {
         apply: (system) => {
-            if (system.system !== 'hull') {
-                return false;
-            }
-
             system.adjustSystemPowerLevel(-100);
             return true;
         },
@@ -376,11 +364,11 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     // Whether it ends by lapsing, starting the countdown or the encounter ending, the Confirm cards are no longer wanted.
     autoDestructRequested: {
-        apply: system => system.system === 'engineer',
+        apply: () => true,
         remove: system => removeConfirmCards(system.systemState.getShip()),
     },
     autoDestructing: {
-        apply: system => system.system === 'engineer',
+        apply: () => true,
         remove: (system, removal) => {
             const ship = system.systemState.getShip();
             removeAbortCards(ship);
@@ -398,10 +386,6 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     braced: {
         apply: (system) => {
-            if (system.system !== 'hull') {
-                return false;
-            }
-
             system.systemState.applyDamage.addHandler('braced', false, damage => damage * (1 - braceHullDamageReduction / 100));
             return true;
         },

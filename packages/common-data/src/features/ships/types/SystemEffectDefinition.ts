@@ -1,8 +1,11 @@
 import { Cooldown } from 'src/types/Cooldown';
 import { SystemEffectType } from '../utils/systemEffectDefinitions';
+import { ShipSystem } from './ShipSystem';
 
 export interface SystemEffectDefinition {
     category: SystemEffectCategory;
+    /** The only systems that can have this effect. Any other refuses it, and it can't be moved there. Any system can have it if this isn't given. */
+    systems?: readonly ShipSystem[];
     duration?: number;
     usesLevels: boolean;
     maxLevel?: number;

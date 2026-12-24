@@ -9,33 +9,32 @@ import { CrewSystemState } from 'engine/state/systems/CrewSystemState';
 import { EngineerSystemTile } from 'engine/state/systems/engineer/EngineerSystemTile';
 import { autoDestructConfirmationsNeeded, chargeMaxLevel, transferPowerRange, cards as sharedCards } from './engineerCards.shared';
 
-type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownState | null };
+type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownState | null; lastTickTime: number };
 
 /**
  * The effects that no card can move or copy to another system: banking power, emergency power and burning out do something when they're removed,
- * an auto-destruct request or countdown can only be the engineer system's, vented shields are only ever the hull's,
- * a cannibalised system is where its parts came from, and only the reactor can have a manual override.
+ * Ground Out would do away with an auto-destruct request or countdown, as the hull can't have one, and a cannibalised system is where its parts came from.
  */
 const untransferable: ReadonlySet<SystemEffectType> = new Set([
-    'resetting', 'reactorBreach', 'relocating', 'bankingPower', 'burningOut', 'shieldsVented', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower', 'manualOverride',
+    'resetting', 'reactorBreach', 'relocating', 'bankingPower', 'burningOut', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower',
 ]);
 
-/** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so the Daisy Chain and Ground Out cards leave them alone. */
+/** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so the Shunt, Daisy Chain and Ground Out cards leave them alone. */
 const powerLinked: ReadonlySet<SystemEffectType> = new Set([
     'distributePowerLoss', 'distributePowerGain', 'drawPowerGain', 'drawPowerLoss', 'divertAllPowerGain', 'divertAllPowerLoss',
     'divertHelmGain', 'divertHelmLoss', 'divertScienceGain', 'divertScienceLoss', 'divertTacticalGain', 'divertTacticalLoss',
 ]);
 
-/** Note the type, level and cooldown of each of a system's effects that the filter accepts. */
+/** Note the type, level, cooldown and last tick of each of a system's effects that the filter accepts. */
 function saveEffects(system: EngineerSystemTile, filter: (effect: EngineerSystemTile['effects'][number]) => boolean): SavedEffect[] {
     return system.effects
         .filter(filter)
-        .map(e => ({ type: e.type, level: e.level, progress: e.progress }));
+        .map(e => ({ type: e.type, level: e.level, progress: e.progress, lastTickTime: e.lastTickTime }));
 }
 
 /**
  * Apply a set of saved effects onto a system, consolidating leveled effects where they already exist.
- * Used by the Shunt card to transfer effects between systems while preserving cooldowns.
+ * Used by the cards that transfer effects between systems while preserving cooldowns.
  */
 function applySwappedEffects(system: EngineerSystemTile, effects: SavedEffect[]) {
     for (const saved of effects) {
@@ -54,10 +53,13 @@ function applySwappedEffects(system: EngineerSystemTile, effects: SavedEffect[])
             }
         } else {
             system.addEffect(saved.type, saved.level);
-            // Override cooldown with preserved one.
+            // Override cooldown with preserved one, and keep to when it was due to tick.
             const added = system.effects.find(e => e.type === saved.type);
-            if (added && saved.progress) {
-                added.progress = saved.progress;
+            if (added) {
+                added.lastTickTime = saved.lastTickTime;
+                if (saved.progress) {
+                    added.progress = saved.progress;
+                }
             }
         }
     }
@@ -355,16 +357,17 @@ export const cards = defineEngineCards(sharedCards, {
             const neighborIndex = systemIndex ^ 1;
             const neighbor = ship.engineerState.systems[neighborIndex];
 
-            // Save transferable effects from both systems.
-            const systemEffects = saveEffects(system, e => !untransferable.has(e.type));
-            const neighborEffects = saveEffects(neighbor, e => !untransferable.has(e.type));
+            // Save transferable effects from both systems. Any that the other one can't have stay where they are.
+            const canMove = (type: SystemEffectType) => !untransferable.has(type) && !powerLinked.has(type) && system.canHaveEffect(type) && neighbor.canHaveEffect(type);
+            const systemEffects = saveEffects(system, e => canMove(e.type));
+            const neighborEffects = saveEffects(neighbor, e => canMove(e.type));
 
-            // Remove transferable effects from both systems (properly undoes power adjustments etc.)
+            // Remove transferable effects from both systems. This undoes power adjustments etc., but they haven't ended, so nothing else they'd do then happens.
             for (const e of systemEffects) {
-                system.removeEffect(e.type, 'expired');
+                system.removeEffect(e.type, 'cleared');
             }
             for (const e of neighborEffects) {
-                neighbor.removeEffect(e.type, 'expired');
+                neighbor.removeEffect(e.type, 'cleared');
             }
 
             // Add neighbor's old effects to system (and vice versa), consolidating leveled effects.
@@ -582,7 +585,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     daisyChain: {
         synergy: { wants: ['layout'] },
-        play: (_world, ship, system) => {
+        play: (world, ship, system) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             if (systemIndex >= 4) {
                 return false;
@@ -595,10 +598,10 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            // The copies run out when the originals do.
+            // The copies run out when the originals do, but any that tick start doing so now.
             applySwappedEffects(
                 ship.engineerState.systems[systemIndex + 2],
-                copied.map(e => ({ ...e, progress: e.progress && new CooldownState(e.progress.startTime, e.progress.endTime) }))
+                copied.map(e => ({ ...e, progress: e.progress && new CooldownState(e.progress.startTime, e.progress.endTime), lastTickTime: world.currentTime }))
             );
             return true;
         },

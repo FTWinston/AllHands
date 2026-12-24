@@ -75,11 +75,21 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         this.systemState.adjustPowerLevel(value);
     }
 
+    /** Whether this system is one that can have the given effect. */
+    canHaveEffect(effectType: SystemEffectType): boolean {
+        return getSystemEffectDefinition(effectType).systems?.includes(this.system) ?? true;
+    }
+
     /**
      * Add an effect to this system, or reset its duration if already present.
      * It lasts for the duration given, in ms, or the effect's own if none is.
+     * Returns false if this system can't have it.
      */
     addEffect(effectType: SystemEffectType, level: number = 1, duration?: number): boolean {
+        if (!this.canHaveEffect(effectType)) {
+            return false;
+        }
+
         const startTime = this.systemState.getWorld().currentTime;
 
         const definition = getSystemEffectDefinition(effectType);
