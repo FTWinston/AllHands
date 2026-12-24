@@ -32,6 +32,7 @@ Middle of three runs, before and after, with the graphics card:
 
 - **Card text was measured far too often.** `RestrictedHeightText` finds the biggest text that fits by trying sizes, and did that on every render, even with nothing changed. That was nearly half of all tactical's work, as its weapon slots update constantly. It now only measures when the text or the space for it changes.
 - **The hex grid was hundreds of separate lines.** Each cell was stroked by itself, every frame. It's now one path, which takes 0.3ms a frame rather than 1.1ms on the viewscreen (on an RTX 4070). That path is kept until the view's size or zoom changes, which took the script's part of that from 0.14ms to 0.07ms, and from 0.75ms to 0.24ms on helm with a slowed-down processor, zoomed right out.
+- **Stars were drawn from images.** Each switched between three of them, a couple of hundred times a frame. They're now rectangles. Along with keeping the hex grid's path, that took the viewscreen's page from 144ms a second to 93ms, and the graphics process from 372ms to 270ms, drawing eight ships at 1920x1080 with nothing firing. Those were measured later, by themselves, on a busier computer, so don't compare them with the table.
 - **Dragging re-rendered everything that uses it.** `DragCardProvider` gave out a new context value each time it rendered.
 
 Science and the engineer changed by less than the difference between runs.
