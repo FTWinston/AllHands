@@ -711,6 +711,21 @@ describe('Shunt', () => {
         expect(tile('science').getEffectLevel('flux')).toBe(1);
     });
 
+    it('doesn\'t change how many times an effect acts before it ends', () => {
+        const { ship, tile, play, wait } = createShip();
+        const health = ship.helmState.health + ship.scienceState.health;
+        tile('helm').addEffect('irradiated');
+
+        wait(3000);
+        play('shunt', 'helm');
+        for (const time of [1000, 2000, 2000]) {
+            wait(time);
+        }
+
+        expect(tile('science').hasEffect('irradiated')).toBe(false);
+        expect(ship.scienceState.health + ship.helmState.health).toBe(health - 4);
+    });
+
     it.each([
         ['drawPower', 'helm', 'helm'],
         ['distributePower', 'helm', 'science'],

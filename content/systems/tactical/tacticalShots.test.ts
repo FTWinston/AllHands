@@ -485,11 +485,12 @@ describe('the Alpha Strike modifiers', () => {
         wait(paintTargetInterval);
         expect(tactical.lockLevel).toBe(2);
 
-        // Lock fades on its own, but no more is gained once the painting's over.
-        wait(paintTargetDuration);
-        const level = tactical.lockLevel;
+        // The last time is just as the painting ends, and no more is gained once it's over.
         wait(paintTargetInterval);
-        expect(tactical.lockLevel).toBeLessThanOrEqual(level);
+        expect(tactical.lockLevel).toBe(3);
+        expect(tactical.hasEffect('paintingTarget')).toBe(false);
+        wait(paintTargetInterval);
+        expect(tactical.lockLevel).toBe(3);
     });
 });
 

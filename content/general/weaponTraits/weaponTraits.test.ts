@@ -91,12 +91,13 @@ describe('the irradiating weapon trait', () => {
         wait(irradiatedInterval);
         expect(target.tacticalState.health).toBe(health - 3);
 
+        // The last comes just as it ends.
         wait(irradiatedInterval);
+        expect(target.tacticalState.health).toBe(health - 4);
         expect(tile('tactical').hasEffect('irradiated')).toBe(false);
 
-        const healthAfter = target.tacticalState.health;
         wait(irradiatedInterval * 2);
-        expect(target.tacticalState.health).toBe(healthAfter);
+        expect(target.tacticalState.health).toBe(health - 4);
     });
 });
 
