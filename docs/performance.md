@@ -37,6 +37,24 @@ Middle of three runs, before and after, with the graphics card:
 
 Science and the engineer changed by less than the difference between runs.
 
+### Updating the phones less often
+
+Later that month, with nobody playing any cards, just the game going on around them. Again the middle of three runs, with the graphics card:
+
+| | Updates a second | | Busy, per second | |
+|---|---|---|---|---|
+| | before | after | before | after |
+| Helm | 70 | 1 | 282ms | 195ms |
+| Engineer | 39 | 2 | 351ms | 282ms |
+| Tactical | 21 | 1 | 153ms | 118ms |
+| Science | 21 | 1 | 162ms | 134ms |
+
+An update is React changing the page, which the browser then has to style, lay out and paint. While everyone's playing cards, helm went from 54 of them a second to 22, the engineer from 43 to 11, tactical from 33 to 13, and science from 26 to 8. The computer was too busy to be sure of how much time that saved.
+
+- **Every progress ring had a timer of its own**, which re-rendered it 20 times a second, all out of step with each other. They're now all moved at once, by one timer that writes to their elements (`useCooldownElement`).
+- **Helm re-rendered its whole map every frame.** It now only does that while a card is being aimed, and otherwise just draws it, as the viewscreen does. Don't use a value in `HelmSpaceMap`'s render that changes from frame to frame without a card being aimed, as nothing will keep it up to date: work it out as the map is drawn instead.
+- **Dragging still re-rendered everything a card can be dropped on**, as dnd-kit gives out a new context of its own whenever the options it's given are new objects. They're now constants, which nearly halved how often helm's hexagons render while playing.
+
 ## What was fine
 
 - **The server**: a tick takes about 0.5ms, and rarely took over 2ms, of the 50ms it has.
@@ -45,5 +63,5 @@ Science and the engineer changed by less than the difference between runs.
 ## What's left
 
 - **The engineer** is now the slowest station. Its time is spread over working out styles and layout for its many effects and timers, with no one cause. It's playable, but the first place to look if a real phone struggles.
-- **Helm** re-renders the whole map component every frame. Moving its buttons out of that made no measurable difference, so they were left where they were.
+- **Helm** pauses for a moment as a card that goes on the map is picked up, as each of the map's hexagons is then a drop target of its own, and dnd-kit is slow with hundreds of them. They all re-render each time the card moves to another one, too.
 - None of this has been tried on a real phone. Slowing down a computer's processor doesn't imitate a phone's graphics or heat.
