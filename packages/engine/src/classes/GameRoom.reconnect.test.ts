@@ -1,8 +1,9 @@
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { roomIdentifier } from 'common-data/utils/constants';
+import { AiShip } from 'src/state/AiShip';
 import { PromptState } from 'src/state/PromptState';
-import { settle, setupGameRoom } from 'src/testUtils';
+import { settle, setupGameRoom, shipSetup } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { GameRoom, startCountdownDuration } from './GameRoom';
 import type { ColyseusTestServer } from '@colyseus/testing';
@@ -203,6 +204,31 @@ describe('GameRoom rejoining mid-game', () => {
 
         const state = await stateSeenBy(room, client) as { objects: Record<string, { antimatter?: number }> };
         expect(state.objects[crew.shipId!].antimatter).toBe(crew.ship!.antimatter);
+    });
+
+    it("doesn't show anyone what's out of sensor range, on resuming or rejoining", async () => {
+        const { room, crew, crewId, shipClient, clients } = await setup();
+        const ship = crew.ship!;
+        const { x, y } = ship.getPosition(room.state.currentTime);
+        const addShip = (distance: number) => {
+            const other = new AiShip(room.state, { ...shipSetup(undefined, x + distance, y), goal: { type: 'search-and-destroy' }, skill: 1 });
+            room.state.add(other);
+            return other.id;
+        };
+        const near = addShip(20);
+        const far = addShip(500);
+        ship.updateKnownObjects(room.state.currentTime);
+
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'resume');
+        await leave(clients.helm);
+        const helm = await rejoin(room, crewId, clients.helm);
+
+        for (const client of [shipClient, helm, clients.tactical, clients.science]) {
+            const { objects } = await stateSeenBy(room, client) as { objects: Record<string, unknown> };
+            expect(Object.keys(objects)).toEqual(expect.arrayContaining([ship.id, near]));
+            expect(Object.keys(objects)).not.toContain(far);
+        }
     });
 
     it("doesn't let anyone take a station from a connected player, or give up their own", async () => {

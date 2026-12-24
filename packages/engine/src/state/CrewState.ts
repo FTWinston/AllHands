@@ -283,9 +283,11 @@ export class CrewState extends Schema {
 
         this.shipViewRoles = newShipViewRoles;
 
-        // Add all game objects to the viewscreen, helm and tactical clients' views.
+        // Add every object the ship knows of to the clients' views. The ship adds the rest as it detects them.
         for (const object of state.objects.values()) {
-            this.addObjectToViews(object);
+            if (this.ship.knownObjects.has(object.id)) {
+                this.addObjectToViews(object);
+            }
         }
 
         // Notify all clients about the ship assignment.
