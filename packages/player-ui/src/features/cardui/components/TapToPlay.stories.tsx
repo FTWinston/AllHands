@@ -1,5 +1,7 @@
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
+import { ComponentProps, useState } from 'react';
 import { PausedBar } from 'src/components/PausedBar';
 import { EngineerDisplay } from 'src/features/engineer/components/EngineerDisplay';
 import { UI as EngineerUI } from 'src/features/engineer/components/EngineerDisplay.stories';
@@ -13,9 +15,10 @@ import { UI as TacticalUI } from 'src/features/tactical/components/TacticalDispl
 import { PauseContext } from 'src/hooks/usePaused';
 import { setViewport } from 'src/utils/setViewport';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import type { ComponentProps } from 'react';
 
 const playCard = fn();
 const repair = fn();
@@ -272,6 +275,41 @@ export const ChoosingACard: Story = {
         await userEvent.click(canvas.getByRole('button', { name: 'helm' }));
         await expect(playCard.mock.calls).toEqual([[1, 'swapHorizontal', 'system', 'helm']]);
         await expect(canvas.queryByText('Play one card:')).toBeNull();
+    },
+};
+
+/** While choosing, the card that offers the choice can be discarded to make room for another, or damaged. Then there's nothing left to choose for. */
+export const LosingTheChoice: Story = {
+    render: function Render() {
+        const [cards, setCards] = useState<Snapshot<CardInstance[]>>([{ id: 1, type: 'swapSystems' }]);
+
+        return (
+            <>
+                <EngineerDisplay
+                    {...EngineerUI.args as ComponentProps<typeof EngineerDisplay>}
+                    cards={cards}
+                    power={5}
+                    playCard={playCard}
+                />
+                <div style={{ position: 'absolute', top: 0 }}>
+                    <button onClick={() => setCards([{ id: 2, type: 'swapSystems' }])}>Replace the card</button>
+                    <button onClick={() => setCards([{ id: 2, type: 'swapSystems', extraTraits: { damaged: ExtraTraitType.Negative } }])}>Damage the card</button>
+                </div>
+            </>
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        for (const loss of ['Replace the card', 'Damage the card']) {
+            await waitFor(() => expect(canvasElement.querySelectorAll('[data-card="swapSystems"]')).toHaveLength(1));
+            await tapCard(canvasElement, 'swapSystems');
+            await expect(canvas.getByRole('group', { name: 'Hand' })).toHaveAttribute('inert');
+
+            await fireEvent.click(canvas.getByRole('button', { name: loss }));
+            await expect(canvas.queryByText('Play one card:')).toBeNull();
+            await expect(canvas.getByRole('group', { name: 'Hand' })).not.toHaveAttribute('inert');
+        }
     },
 };
 
