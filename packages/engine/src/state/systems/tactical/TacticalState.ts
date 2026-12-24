@@ -502,6 +502,11 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     }
 
     playWeapon(slot: WeaponSlotState, cardType: WeaponSlotTargetedCardType, targetId: string): EngineCardDefinition | null {
+        if (slot.card?.type !== cardType) {
+            console.error('card type mismatch');
+            return null;
+        }
+
         if (this.holdingFire) {
             console.warn('cannot fire: holding fire');
             return null;

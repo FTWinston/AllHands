@@ -1,4 +1,5 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getSideAspect } from 'common-data/features/ships/types/SystemSide';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
@@ -400,6 +401,25 @@ describe('TacticalState firing', () => {
             expect(hit.targetSystem).toBe(aim);
             expect(hit.sourceId).toBe(ship.id);
         }
+    });
+
+    it('only fires a loaded weapon as what it is, whatever the client says it\'s playing', () => {
+        const { state, ship, tactical } = createTactical(['laserCannon']);
+        const enemy = new AiShip(state, { ...shipSetup('player', 5, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
+        state.add(enemy);
+        ship.updateKnownObjects(0);
+        const slot = loadWeapon(tactical);
+        slot.addCharge(slot.getParameter('totalCharge'), 0);
+        const { charge } = slot;
+        const cardId = slot.card!.id;
+
+        for (const wrongType of ['fusionTorpedo', 'lowYield', 'nonsense' as CardType] as const) {
+            expect(tactical.playCard(cardId, wrongType, 'enemy', enemy.id)).toBeNull();
+        }
+        expect(slot.charge).toBe(charge);
+
+        expect(tactical.playCard(cardId, 'laserCannon', 'enemy', enemy.id)).not.toBeNull();
+        expect(slot.charge).toBeLessThan(charge);
     });
 
     it('can\'t fire a weapon that\'s loaded and charged once tactical is put out, and can again once it\'s repaired', () => {
