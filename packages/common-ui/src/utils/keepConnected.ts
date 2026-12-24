@@ -8,6 +8,10 @@ export const maxRetryDelay = 4_000;
 export const heartbeatInterval = 2_000;
 /** How many pings can go unanswered before the connection is given up on. */
 export const maxUnansweredPings = 2;
+/** How often a connection is checked once the page wakes, for whether anything has arrived. */
+export const wakeCheckInterval = 500;
+/** How many of those checks can find nothing before the connection is given up on. */
+export const maxSilentWakeChecks = 3;
 
 /** Kept for the tab, so it survives a reload but isn't shared with other players' windows in the same browser. */
 export const rejoinTokenKey = 'all-hands:rejoin-token';
@@ -46,12 +50,17 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let joinTimer: ReturnType<typeof setTimeout> | undefined;
     let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+    let wakeTimer: ReturnType<typeof setInterval> | undefined;
+    /** Finds out whether the current connection still works. Undefined unless the server has welcomed us, as only then is it meant to. */
+    let checkConnection: (() => void) | undefined;
 
     const stopTimers = () => {
         clearTimeout(retryTimer);
         clearTimeout(joinTimer);
         clearInterval(heartbeatTimer);
+        clearInterval(wakeTimer);
         retryTimer = undefined;
+        checkConnection = undefined;
     };
 
     /** Stops listening to the current room and closes it, without waiting for the server, which may be unreachable. */
@@ -90,6 +99,17 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
             room = joinedRoom;
             sessionStorage.setItem(rejoinTokenKey, joinedRoom.reconnectionToken);
             let unanswered = 0;
+            const ping = () => joinedRoom.send('ping', { clientSendTime: Date.now() });
+
+            // Anything at all that arrives shows that the connection works.
+            const { events } = joinedRoom.connection;
+            const receive = events.onmessage;
+            events.onmessage = (event) => {
+                if (thisAttempt === attempt) {
+                    clearInterval(wakeTimer);
+                }
+                receive?.(event);
+            };
 
             joinedRoom.onMessage('joined', () => {
                 clearTimeout(joinTimer);
@@ -104,8 +124,22 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
                     }
 
                     unanswered++;
-                    joinedRoom.send('ping', { clientSendTime: Date.now() });
+                    ping();
                 }, heartbeatInterval);
+
+                checkConnection = () => {
+                    // Any that went unanswered may only have done so because the phone was asleep.
+                    unanswered = 0;
+                    ping();
+
+                    let silentChecks = 0;
+                    wakeTimer = setInterval(() => {
+                        // These are counted, rather than waiting once, so that if the phone is slow to wake, there's time between them to deal with whatever has arrived.
+                        if (++silentChecks >= maxSilentWakeChecks) {
+                            lose();
+                        }
+                    }, wakeCheckInterval);
+                };
             });
             joinedRoom.onMessage('pong', () => unanswered = 0);
             joinedRoom.onLeave((code) => {
@@ -128,13 +162,23 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
             connect();
         }
     };
-    globalThis.document?.addEventListener('visibilitychange', retryNow);
+    // A phone's connection can die without closing while it's asleep, and it'd look live until enough pings had gone unanswered.
+    const onVisibilityChange = () => {
+        // This starts afresh each time the page is shown, and doesn't carry on while it's hidden, when the phone could fall asleep partway through.
+        clearInterval(wakeTimer);
+
+        retryNow();
+        if (document.visibilityState !== 'hidden') {
+            checkConnection?.();
+        }
+    };
+    globalThis.document?.addEventListener('visibilitychange', onVisibilityChange);
     globalThis.window?.addEventListener('online', retryNow);
 
     connect();
 
     return () => {
-        globalThis.document?.removeEventListener('visibilitychange', retryNow);
+        globalThis.document?.removeEventListener('visibilitychange', onVisibilityChange);
         globalThis.window?.removeEventListener('online', retryNow);
         abandon(true);
     };
