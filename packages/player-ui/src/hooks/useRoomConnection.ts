@@ -1,5 +1,5 @@
 import { useRoomState } from '@colyseus/react';
-import { Room, getStateCallbacks } from '@colyseus/sdk';
+import { getStateCallbacks } from '@colyseus/sdk';
 import { crewRoleNames, getRole, type CrewRole } from 'common-data/features/ships/types/CrewRole';
 import { getJoinRefusal, type JoinRefusal } from 'common-data/types/JoinRefusal';
 import { roomIdentifier, soloCrewIdentifier } from 'common-data/utils/constants';
@@ -7,15 +7,16 @@ import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
 import { keepConnected } from 'common-ui/utils/keepConnected';
 import { useEffect, useRef, useState } from 'react';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 import type { GameState } from 'engine/state/GameState';
 
 // A temporary stub that satisfies useRoomState's property access when room is null.
-const emptyRoom = { state: null, serializer: { decoder: null } } as unknown as Room<unknown, GameState>;
+const emptyRoom = { state: null, serializer: { decoder: null } } as unknown as ClientRoom;
 
 export function useRoomConnection(
     setConnectionState: (state: ConnectionState) => void
 ) {
-    const [connectedRoom, setConnectedRoom] = useState<Room<unknown, GameState> | null>(null);
+    const [connectedRoom, setConnectedRoom] = useState<ClientRoom | null>(null);
     const timeSynchronizer = useRef<TimeSynchronizer | null>(null);
     const [crewId] = useState<string>(() => new URLSearchParams(window.location.search).get('crew') ?? soloCrewIdentifier);
     const [role, setRole] = useState<CrewRole | null>(null);
@@ -38,7 +39,7 @@ export function useRoomConnection(
         const wsUrl = `ws://${window.location.hostname}:${window.location.port}`;
         console.log(`connecting to game server at ${wsUrl}..., using crew ID ${crewId}`);
 
-        const leave = keepConnected<GameState>({
+        const leave = keepConnected({
             url: wsUrl,
             // Only the viewscreen can create the game.
             join: (client, rejoinToken) => client.join<GameState>(roomIdentifier, { type: 'crew', crewId, rejoinToken }),

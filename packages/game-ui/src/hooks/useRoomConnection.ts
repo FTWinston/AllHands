@@ -1,5 +1,5 @@
 import { useRoomState } from '@colyseus/react';
-import { ErrorCode, MatchMakeError, Room } from '@colyseus/sdk';
+import { ErrorCode, MatchMakeError } from '@colyseus/sdk';
 import { roomIdentifier } from 'common-data/utils/constants';
 import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
 import { keepConnected } from 'common-ui/utils/keepConnected';
@@ -9,16 +9,17 @@ import type { FailedJoin } from '../features/menus/types/FailedJoin';
 import type { DevEncounterInfo } from 'common-data/features/sectors/types/DevEncounterInfo';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 import type { GameState } from 'engine/state/GameState';
 
 // A temporary stub that satisfies useRoomState's property access when room is null.
-const emptyRoom = { state: null, serializer: { decoder: null } } as unknown as Room<unknown, GameState>;
+const emptyRoom = { state: null, serializer: { decoder: null } } as unknown as ClientRoom;
 
 export function useRoomConnection(
     serverAddress: ServerAddress | undefined | null,
     setConnectionState: (state: ConnectionState) => void
 ) {
-    const [room, setConnectedRoom] = useState<Room<unknown, GameState> | null>(null);
+    const [room, setConnectedRoom] = useState<ClientRoom | null>(null);
     const timeSynchronizer = useRef<TimeSynchronizer | null>(null);
     const [crewId, setCrewId] = useState<string | null>(null);
     const [shipId, setShipId] = useState<string | null>(null);
@@ -40,7 +41,7 @@ export function useRoomConnection(
         // Sent when rejoining, to get the same crew back.
         let joinedCrewId: string | undefined;
 
-        const leave = keepConnected<GameState>({
+        const leave = keepConnected({
             url: wsUrl,
             // Cards known from earlier games count as seen by the crew from the start.
             join: (client, rejoinToken) => client.joinOrCreate<GameState>(roomIdentifier, { type: 'ship', crewId: joinedCrewId, rejoinToken, knownCardTypes: [...getKnownCardTypes()] }),

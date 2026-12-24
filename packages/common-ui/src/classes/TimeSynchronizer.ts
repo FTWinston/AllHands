@@ -1,5 +1,5 @@
-import { Room } from '@colyseus/sdk';
 import { ITimeProvider } from 'common-data/features/space/types/ITimeProvider';
+import type { ClientRoom } from '../types/ClientRoom';
 
 type PongMessage = {
     clientSendTime: number;
@@ -16,7 +16,7 @@ const serverTimeTolerance = 250;
  * Provide access to a predicted server clock, from on the client, in a Colyseus multiplayer environment.
  */
 export class TimeSynchronizer implements ITimeProvider {
-    private room: Room;
+    private room: ClientRoom;
     private stopped = false;
     private readonly localEpoch: number = Date.now();
 
@@ -39,7 +39,7 @@ export class TimeSynchronizer implements ITimeProvider {
     private smoothingTimerId: number | null = null;
     private pingHistory: { offset: number; roundTripTime: number }[] = [];
 
-    constructor(room: Room) {
+    constructor(room: ClientRoom) {
         this.room = room;
 
         // Listen for pongs, which are the server's response to the pings this class sends.

@@ -1,4 +1,5 @@
-import { Client, type Room } from '@colyseus/sdk';
+import { Client } from '@colyseus/sdk';
+import type { ClientRoom } from '../types/ClientRoom';
 
 /** How long to wait to be welcomed into the room before trying again. */
 export const joinTimeout = 10_000;
@@ -16,13 +17,13 @@ export const maxSilentWakeChecks = 3;
 /** Kept for the tab, so it survives a reload but isn't shared with other players' windows in the same browser. */
 export const rejoinTokenKey = 'all-hands:rejoin-token';
 
-interface Connection<TState> {
+interface Connection {
     /** The server's address. */
     url: string;
     /** Join the room, passing on the token from the last connection, if there was one, for the server to recognise us by. */
-    join(client: Client, rejoinToken: string | undefined): Promise<Room<unknown, TState>>;
+    join(client: Client, rejoinToken: string | undefined): Promise<ClientRoom>;
     /** Set up a room that has just been joined. The server sends `joined` once it has welcomed us. */
-    onRoom(room: Room<unknown, TState>): void;
+    onRoom(room: ClientRoom): void;
     /** The room's connection is gone, or couldn't be made, in which case the error says why. Another attempt follows, unless we leave. */
     onLost(hadJoined: boolean, error?: unknown): void;
 }
@@ -32,7 +33,7 @@ interface Connection<TState> {
  * Each attempt is a fresh join, which works the same however long we were away, including after a page reload.
  * Returns a function that leaves for good.
  */
-export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<TState>): () => void {
+export function keepConnected({ url, join, onRoom, onLost }: Connection): () => void {
     /** Fails if the address isn't one, just as joining fails if there's nothing at the address. */
     const joinRoom = async () => {
         const client = new Client(url, {
@@ -42,7 +43,7 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
         return join(client, sessionStorage.getItem(rejoinTokenKey) ?? undefined);
     };
 
-    let room: Room<unknown, TState> | null = null;
+    let room: ClientRoom | null = null;
     /** Identifies the current attempt, so anything from an earlier one is ignored. */
     let attempt = 0;
     let failures = 0;

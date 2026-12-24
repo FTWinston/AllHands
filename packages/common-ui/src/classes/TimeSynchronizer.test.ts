@@ -1,6 +1,6 @@
-import { Room } from '@colyseus/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TimeSynchronizer } from './TimeSynchronizer';
+import type { ClientRoom } from '../types/ClientRoom';
 
 /** Connects one to a server that answers pings at once, though its answers can be held up on their way back. */
 function connect() {
@@ -19,7 +19,7 @@ function connect() {
             setTimeout(() => handlers.get('pong')!(pong), Math.max(0, stalledUntil - Date.now()));
         },
     };
-    const synchronizer = new TimeSynchronizer(room as unknown as Room);
+    const synchronizer = new TimeSynchronizer(room as unknown as ClientRoom);
 
     return {
         synchronizer,
@@ -50,7 +50,7 @@ describe('TimeSynchronizer', () => {
     it('takes on the server\'s time as soon as it hears it, however far behind the game is', () => {
         const handlers = new Map<string, (message: unknown) => void>();
         const room = { onMessage: (type: string, handler: (message: unknown) => void) => handlers.set(type, handler), send: vi.fn() };
-        const synchronizer = new TimeSynchronizer(room as unknown as Room);
+        const synchronizer = new TimeSynchronizer(room as unknown as ClientRoom);
 
         // As if the game had been paused for a minute.
         const serverTime = Date.now() - 60_000;

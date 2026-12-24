@@ -3,14 +3,14 @@ import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { getWeaponVisual } from 'common-ui/features/spacemap/utils/weaponVisuals';
 import { useEffect, useRef } from 'react';
-import type { Room } from '@colyseus/sdk';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 /**
  * Play the viewscreen's sound effects: weapons fire, explosions, our ship being hit, moving around the sector map,
  * and the end of the game. The outcome should be null until the game has ended.
  */
-export function useViewscreenEffects(room: Room, shipId: string, phase: GamePhase | null, outcome: GameOutcome | null) {
+export function useViewscreenEffects(room: ClientRoom, shipId: string, phase: GamePhase | null, outcome: GameOutcome | null) {
     useEffect(() => room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
         if (effect.type === 'explosion') {
             sounds.explosion();

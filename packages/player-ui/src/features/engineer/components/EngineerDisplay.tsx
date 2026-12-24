@@ -18,7 +18,7 @@ import { SystemList } from './SystemList';
 type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     power: number;
     playCard: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;
-    repair: (system: string) => void;
+    repair: (system: ShipSystem) => void;
     cards: Snapshot<CardInstance[]>;
     systems: IArray<(SystemInfo | HullSystemInfo) & SystemCards>;
     repairCapacity: number;
@@ -65,7 +65,7 @@ export const EngineerDisplay = (props: Props) => {
                 playCard={playOrChoose}
                 cardHand={cards}
                 availablePower={headerProps.power}
-                onAlternateDrop={repair}
+                onAlternateDrop={targetId => repair(targetId as ShipSystem)}
             >
                 <CrewHeader
                     crew="engineer"

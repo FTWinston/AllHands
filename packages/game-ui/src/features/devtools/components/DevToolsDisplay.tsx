@@ -1,4 +1,5 @@
-import { cardDefinitions, CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { type CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { cardTypes } from 'common-data/features/cards/utils/cardTypes';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { systemEffectDefinitions, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
@@ -20,7 +21,7 @@ type Props = {
     setOpen: (open: boolean) => void;
     adjustHealth: (system: ShipSystem, relative: boolean, amount: number) => void;
     addEffect: (system: ShipSystem, effect: SystemEffectType) => void;
-    addCard: (system: CrewRoleName, cardId: string) => void;
+    addCard: (system: CrewRoleName, cardId: CardType) => void;
     adjustTimeScale: (timeScale: number) => void;
     serverTimeScale: number;
     /** When on, each encounter starts with its objective already met. */
@@ -91,9 +92,9 @@ export const DevToolsDisplay: FC<Props> = (props) => {
                     ) },
                     { id: 'cards', label: 'Add Card', disabled: system === 'hull' || system === 'reactor', content: (
                         <div className={styles.tabContent}>
-                            {Object.keys(cardDefinitions).map(cardId => (
+                            {cardTypes.map(cardId => (
                                 <Button key={cardId} onClick={() => props.addCard(system as CrewRoleName, cardId)}>
-                                    {getCardDefinition(cardId as CardType).name}
+                                    {getCardDefinition(cardId).name}
                                 </Button>
                             ))}
                         </div>
