@@ -1,4 +1,5 @@
 import type { AnySharedContent } from 'common-data/content/SharedContent';
+import type { CardParameters, CardParametersBase } from 'common-data/features/cards/types/CardParameters';
 import type { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import type { SystemEffectDefinition } from 'common-data/features/ships/types/SystemEffectDefinition';
 import type { SectorTheme } from 'src/campaign/sectorThemes';
@@ -18,18 +19,18 @@ import type {
 import type { SystemEffectFunctionality } from 'src/effects/EngineSystemEffectDefinition';
 import type { EncounterDefinition } from 'src/encounters/EncounterDefinition';
 
-type FunctionalityFor<TTargetType extends CardTargetType>
-    = TTargetType extends 'no-target' ? NoTargetCardFunctionality
-        : TTargetType extends 'weapon-slot' ? WeaponSlotTargetCardFunctionality
-            : TTargetType extends 'weapon' ? WeaponTargetCardFunctionality
-                : TTargetType extends 'system' ? SystemTargetCardFunctionality
-                    : TTargetType extends 'enemy' ? EnemyTargetCardFunctionality
-                        : TTargetType extends 'scan' ? ScanTargetCardFunctionality
-                            : TTargetType extends 'location' ? LocationTargetCardFunctionality
-                                : TTargetType extends 'ship' ? ShipTargetCardFunctionality
+type FunctionalityFor<TTargetType extends CardTargetType, TParameters extends CardParametersBase>
+    = TTargetType extends 'no-target' ? NoTargetCardFunctionality<TParameters>
+        : TTargetType extends 'weapon-slot' ? WeaponSlotTargetCardFunctionality<TParameters>
+            : TTargetType extends 'weapon' ? WeaponTargetCardFunctionality<TParameters>
+                : TTargetType extends 'system' ? SystemTargetCardFunctionality<TParameters>
+                    : TTargetType extends 'enemy' ? EnemyTargetCardFunctionality<TParameters>
+                        : TTargetType extends 'scan' ? ScanTargetCardFunctionality<TParameters>
+                            : TTargetType extends 'location' ? LocationTargetCardFunctionality<TParameters>
+                                : TTargetType extends 'ship' ? ShipTargetCardFunctionality<TParameters>
                                     : never;
 
-type CardsLike = Readonly<Record<string, { targetType: CardTargetType }>>;
+type CardsLike = Readonly<Record<string, { targetType: CardTargetType; parameters: CardParameters }>>;
 
 type ChoiceKeys<TCards extends CardsLike> = { [K in keyof TCards]: TCards[K]['targetType'] extends 'choice' ? K : never }[keyof TCards];
 
@@ -37,9 +38,10 @@ type ChoiceKeys<TCards extends CardsLike> = { [K in keyof TCards]: TCards[K]['ta
  * What each of the given cards does when it's played (and drawn, damaged and repaired), keyed by card type.
  * Choice cards have no play functionality of their own: they resolve to one of their options when played (see `CrewSystemState.playCard`),
  * so they only need an entry to give the AI an evaluator for them.
+ * Each card's functions are given the parameters that its own shared definition has, all of them numbers. The type is written out here, rather than named, so that errors list them.
  */
 export type EngineCards<TCards extends CardsLike> = {
-    [K in Exclude<keyof TCards, ChoiceKeys<TCards>>]: FunctionalityFor<TCards[K]['targetType']>;
+    [K in Exclude<keyof TCards, ChoiceKeys<TCards>>]: FunctionalityFor<TCards[K]['targetType'], { readonly [P in keyof TCards[K]['parameters']]: number }>;
 } & {
     [K in ChoiceKeys<TCards>]?: ChoiceTargetCardFunctionality;
 };
@@ -49,7 +51,7 @@ export type EngineEffects<TEffects> = { [K in keyof TEffects]: SystemEffectFunct
 
 /**
  * What each of a content folder's cards does, checked against those cards' shared definitions (its `cards/*.shared.ts`):
- * every card must be covered, and each one's functions are given the parameters its target type has.
+ * every card must be covered, and each one's functions are given what its target type has, and only the parameters that its shared definition does.
  */
 export function defineEngineCards<TCards extends CardsLike>(_shared: TCards, cards: NoInfer<EngineCards<TCards>>): EngineCards<TCards> {
     return cards;
@@ -82,6 +84,7 @@ export interface EngineContent<TDesigns extends Record<string, ShipDesignDefinit
     readonly side: 'engine';
     /** The folder's shared content, whose cards and effects this gives the behaviour of. */
     readonly shared: AnySharedContent | undefined;
+    /** Each only works with its own card's parameters, which nothing checks from here on: whatever plays a card gives it those of its own definition (see `SystemState.playCard`). */
     readonly cards: Readonly<Record<string, EngineCardFunctionality | undefined>>;
     readonly effects: Readonly<Record<string, SystemEffectFunctionality>>;
     readonly designs: TDesigns;

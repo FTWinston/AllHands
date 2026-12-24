@@ -130,6 +130,8 @@ Built after all three encounters, from what each of them had written for itself 
 
 **Timers** (`after(delayMs, fn)`, `every(intervalMs, fn, firstAfterMs?)`): game time, cancellable, and all cancelled once the encounter is decided. If the game jumps several intervals at once, a repeating timer runs once, not once per interval. They run before `tick`.
 
+**After the outcome:** `tick` and `onObjectRemoved` are no longer called, so encounters don't have to check for it, though tracked groups still drop what leaves. What little is left to do goes in `afterOutcome(delayMs, fn)`, a timer that the outcome doesn't cancel. If it's set while the encounter is still undecided, it only starts counting at the outcome. It came later, as every encounter had its own checks, and Dead Weight a timer of its own.
+
 **Groups of objects** (`track<T>()`): a list that drops each object as it leaves the game, however it goes, before `onObjectRemoved` is called. Harriers, escorts, cruisers and drones are all tracked groups, so no encounter prunes its own lists.
 
 **Lines said in stages** (`StagedLines`, beside `Encounter`): what's said as something gets steadily worse, such as a ship's shields falling or a thief getting away. `next(value)` gives the line to say now, if there is one: each only once, and only the last if several stages go by at once. It came later, from Slow Boat, Dead Weight and the sector's boss each having written it. So did `numberName` (in `engine/src/utils`), for ships that come in numbers, like Harrier Two.

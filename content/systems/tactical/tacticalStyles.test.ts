@@ -464,6 +464,13 @@ describe('Tractor Beam', () => {
         return { ...fight, slot, shipHelm, enemyHelm, waitAll, fire };
     }
 
+    it('is held to the least damage a weapon can do without changing the card itself', () => {
+        const { slot } = createTow();
+
+        expect(slot.getParameters().damage).toBe(1);
+        expect(cardDefinitions.tractorBeam.parameters.damage).toBe(0);
+    });
+
     const { maxRange, totalCharge, drainPerSecond, targetSlowdown, ownSlowdown } = cardDefinitions.tractorBeam.parameters;
     const holdSeconds = totalCharge / drainPerSecond;
 

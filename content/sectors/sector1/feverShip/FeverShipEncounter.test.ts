@@ -145,6 +145,39 @@ describe('FeverShipEncounter', () => {
             expect(state.hail).toMatchObject({ speaker: ostlerName, text: 'DOCTRINE... NINE...' });
             expect(hear(state, 20_000)).toEqual([`${ostlerCrew}: She's stopped. We've got the engine room. Thank you, and sorry about your paintwork.`]);
         });
+
+        it('is still a success if a healthy one goes out at the same moment, with nothing said about that', () => {
+            const { state, campaign, ostler } = createFeverShip({ infected: 'helm' });
+
+            putOut(ostler, 'helm');
+            putOut(ostler, 'tactical');
+            campaign.tick(0);
+
+            expect(state.encounter!.outcome).toBe('success');
+            expect(powers(ostler)).toMatchObject({ science: 2, engineer: 2 });
+            expect(hearFromNow(state, 20_000)).toEqual([
+                `${ostlerName}: DOCTRINE... NINE...`,
+                `${ostlerCrew}: She's stopped. We've got the engine room. Thank you, and sorry about your paintwork.`,
+            ]);
+        });
+
+        it('is the end of it: whatever happens to her afterwards, the update doesn\'t dig in, nothing is said, and it\'s still a success', () => {
+            const { state, campaign, ostler } = createFeverShip({ infected: 'helm' });
+            putOut(ostler, 'helm');
+            campaign.tick(0);
+            hear(state, 20_000);
+            const before = powers(ostler);
+
+            putOut(ostler, 'tactical');
+            ostler.hullState.adjustHealth(-(ostler.hullState.health - 1));
+            campaign.tick(0);
+            expect(powers(ostler)).toEqual(before);
+            expect(hearFromNow(state)).toEqual([]);
+
+            ostler.destroy();
+            expect(state.encounter!.outcome).toBe('success');
+            expect(hearFromNow(state)).toEqual([]);
+        });
     });
 
     describe('putting out a healthy system', () => {
@@ -377,5 +410,16 @@ describe('FeverShipEncounter', () => {
 
             expect(ship.hullState.shield).toBe(shield);
         });
+    });
+});
+
+describe('Fever Ship music progress', () => {
+    it('follows how much of Ostler\'s crew systems are out', () => {
+        const { state, campaign, ostler } = createFeverShip({ infected: 'helm' });
+
+        putOut(ostler, 'science');
+        campaign.tick(0);
+
+        expect(state.musicProgress).toBe(0.25);
     });
 });

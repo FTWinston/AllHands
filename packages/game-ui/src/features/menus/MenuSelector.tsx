@@ -6,12 +6,15 @@ import { InGameMenu } from './components/InGameMenu';
 import { JoinMenu } from './components/JoinMenu';
 import { MainMenu } from './components/MainMenu';
 import { SettingsMenu } from './components/SettingsMenu';
+import type { FailedJoin } from './types/FailedJoin';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 type Props = {
     isConnectedToGame: boolean;
     /** Set after trying to host a game that couldn't be started, for the main menu to say so. */
     hostingFailed?: boolean;
+    /** Set after trying to join a game that couldn't be, which opens the join menu for the address to be corrected. */
+    failedJoin?: FailedJoin | null;
     hostSingleCrewServer: () => void;
     hostMultiCrewServer: () => void;
     joinServer: (address: ServerAddress) => void;
@@ -25,7 +28,7 @@ type Props = {
 };
 
 export const MenuSelector: FC<Props> = (props) => {
-    const [joining, setJoining] = useState(false);
+    const [joining, setJoining] = useState(!!props.failedJoin);
     const [viewingCardCompendium, setViewingCardCompendium] = useState(false);
     const [viewingSettings, setViewingSettings] = useState(false);
     const [viewingDifficulty, setViewingDifficulty] = useState(false);
@@ -62,7 +65,12 @@ export const MenuSelector: FC<Props> = (props) => {
         return (
             <JoinMenu
                 joinServer={props.joinServer}
-                back={() => setJoining(false)}
+                failedJoin={props.failedJoin}
+                back={() => {
+                    setJoining(false);
+                    // Forgets any game that couldn't be joined.
+                    props.disconnect();
+                }}
             />
         );
     }

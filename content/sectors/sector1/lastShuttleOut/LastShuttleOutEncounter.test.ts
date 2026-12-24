@@ -366,15 +366,25 @@ describe('LastShuttleOutEncounter', () => {
             expect(evacuation.state.phase).toBe('map');
         });
 
-        it('leaves live fragments where they are once it\'s over', () => {
+        it('leaves fragments where they are once it\'s over, live or dead', () => {
             const evacuation = createEvacuation();
+            const { state, campaign, encounter } = evacuation;
             evacuate(evacuation, [0]);
-            const live = shipsNamed(evacuation.state, 'Fragment').filter(fragment => evacuation.encounter.isLive(fragment));
+            const fragments = shipsNamed(state, 'Fragment');
+            const live = fragments.filter(fragment => encounter.isLive(fragment));
 
             expect(live.length).toBeGreaterThan(0);
             for (const fragment of live) {
                 expect(fragment.ai.commander.isWithdrawing).toBe(false);
             }
+
+            const dead = fragments.find(fragment => !encounter.isLive(fragment))!;
+            for (let leg = 0; leg < 5; leg++) {
+                flyLeg(state, dead);
+            }
+            expect(dead.ai.commander.isRouteComplete).toBe(true);
+            campaign.tick(0);
+            expect(state.objects.has(dead.id)).toBe(true);
         });
     });
 

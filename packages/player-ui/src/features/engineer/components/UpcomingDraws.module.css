@@ -22,8 +22,6 @@
     border-radius: 0.1em;
     background-color: black;
     color: var(--primary-light);
-    /* Its colours change as it becomes the next one, in step with it sliding there. */
-    transition: color var(--transition), border-color var(--transition);
 }
 
 /* These shrink to fit, when a card has been split several ways. */
@@ -31,7 +29,20 @@
     flex: 0 1 1.3em;
     min-width: 0;
     height: 1.3em;
-    transition: filter var(--transition);
+}
+
+/*
+ * One that's becoming the next one changes colour halfway through sliding there, when it's moving fastest.
+ * That's in a single step, as fading any of these would mean styling and painting every frame, where the slide alone doesn't.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .draw {
+        transition: color 0s var(--halfway), border-color 0s var(--halfway);
+    }
+
+    .icon {
+        transition: filter 0s var(--halfway);
+    }
 }
 
 /* The next one glows, as does the cards icon on the tile of the system that it's for. */

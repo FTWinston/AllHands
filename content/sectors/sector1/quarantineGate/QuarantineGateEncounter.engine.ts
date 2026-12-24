@@ -212,10 +212,6 @@ export class QuarantineGateEncounter extends Encounter {
     }
 
     protected override tick(): void {
-        if (this.isComplete) {
-            return;
-        }
-
         this.applyTunings();
         this.checkShields();
 
@@ -227,7 +223,7 @@ export class QuarantineGateEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        if (this.isComplete || reason !== 'destroyed') {
+        if (reason !== 'destroyed') {
             return;
         }
 
@@ -546,6 +542,8 @@ export const quarantineGateDefinition: EncounterDefinition = {
     name: 'The Gate That Never Closed',
     kind: 'boss',
     objective: gateObjective,
+    // Disabling the gate is a matter of keys, not damage, so its progress goes by time: finding the master, then the boat's ninety seconds docked.
+    expectedDurationMs: 240_000,
     defaultEnvironment: 'nebula',
     request: {
         from: 'The Shallows',

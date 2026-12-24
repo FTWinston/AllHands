@@ -32,18 +32,21 @@ export const effects = defineEffects({
     /** On a ship's tactical system: a flare it launched is burning. It does nothing itself: an encounter decides what that's worth. */
     flareBurning: {
         category: SystemEffectCategory.Neutral,
+        systems: ['tactical'],
         usesLevels: false,
         duration: flareDuration,
     },
     /** On a ship's tactical system: its weapons can't fire (see the Hold Fire card). When it runs out, Lock is gained on the ship that was locked. */
     holdingFire: {
         category: SystemEffectCategory.Neutral,
+        systems: ['tactical'],
         usesLevels: false,
         duration: holdFireDuration,
     },
     /** On a ship's tactical system: every crew system of the locked ship can be aimed at, from any side of it, until the next shot at it (see the Called Shot card). */
     calledShot: {
         category: SystemEffectCategory.Positive,
+        systems: ['tactical'],
         usesLevels: false,
         duration: calledShotDuration,
     },
@@ -53,6 +56,7 @@ export const effects = defineEffects({
      */
     paintingTarget: {
         category: SystemEffectCategory.Positive,
+        systems: ['tactical'],
         usesLevels: false,
         duration: paintTargetDuration,
         tickInterval: paintTargetInterval,
@@ -63,6 +67,7 @@ export const effects = defineEffects({
      */
     steadyAim: {
         category: SystemEffectCategory.Positive,
+        systems: ['tactical'],
         usesLevels: true,
         maxLevel: steadyAimMaxLevel,
         duration: steadyAimDuration,
@@ -70,6 +75,7 @@ export const effects = defineEffects({
     /** On a ship's tactical system: Lock held against one other ship (see `TacticalState.lockTargetId`). Each level makes every shot at that ship more accurate. */
     lock: {
         category: SystemEffectCategory.Positive,
+        systems: ['tactical'],
         usesLevels: true,
         maxLevel: 5,
     },
@@ -80,6 +86,7 @@ export const effects = defineEffects({
      */
     heldByTractorBeam: {
         category: SystemEffectCategory.Negative,
+        systems: ['helm'],
         usesLevels: true,
         tickInterval: 250,
     },
@@ -89,6 +96,7 @@ export const effects = defineEffects({
      */
     tractorBeamEngaged: {
         category: SystemEffectCategory.Neutral,
+        systems: ['helm'],
         usesLevels: true,
         tickInterval: 250,
     },

@@ -196,6 +196,19 @@ describe('StandingOrdersEncounter', () => {
         });
     });
 
+    it('is still a success if the platform is destroyed after it has stood down, and the clerk says no more about it', () => {
+        const { state, encounter, ship, platform } = createStandingOrders();
+        platform.hullState.setShield(0);
+        send(platform, ship, getSignalCardType(encounter.inspectionSignal));
+        listenToHails(state, 30_000);
+
+        platform.destroy();
+
+        expect(state.encounter!.outcome).toBe('success');
+        expect(state.hail).toBeNull();
+        expect(listenToHails(state, 5000)).toEqual([]);
+    });
+
     it('is a failure if the platform is destroyed, drones and all', () => {
         const { state, campaign, ship, platform } = createStandingOrders();
         platform.hullState.setShield(0);

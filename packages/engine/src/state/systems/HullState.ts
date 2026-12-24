@@ -32,7 +32,7 @@ export class HullState extends SystemState {
 
     /** The shields' max level. */
     get maxShield() {
-        return getShieldCapacity(this.cardPool);
+        return getShieldCapacity(this.cardPool.cards);
     }
 
     get shield() {

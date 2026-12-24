@@ -21,7 +21,6 @@ import { ViewscreenDisplay } from './components/ViewscreenDisplay';
 import { ViewscreenPhaseDisplay } from './components/ViewscreenPhaseDisplay';
 import { useShowOutcome } from './hooks/useShowOutcome';
 import { useViewscreenEffects } from './hooks/useViewscreenEffects';
-import type { Room } from '@colyseus/sdk';
 import type { OutfitBundleInfo, RoleCardInfo, SalvageCardInfo } from 'common-data/features/cards/types/CardRewardInfo';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { HailInfo } from 'common-data/features/sectors/types/HailInfo';
@@ -29,10 +28,10 @@ import type { EncounterOutcome, ObjectiveInfo } from 'common-data/features/secto
 import type { SectorMapInfo } from 'common-data/features/sectors/types/SectorMapInfo';
 import type { SectorMessageInfo } from 'common-data/features/sectors/types/SectorMessageInfo';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = PropsWithChildren<{
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
     shipId: string;
     showMenu: () => void;
     /** Omitted in a multi-crew game. */

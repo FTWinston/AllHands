@@ -4,7 +4,7 @@ import { RefObject, useLayoutEffect, useRef } from 'react';
 export const duration = 240;
 
 /** A much stronger ease-in-out than the built-in one, so each move is a distinct step, even though it's quick. */
-export const easing = 'cubic-bezier(0.8, 0, 0.2, 1)';
+const easing = 'cubic-bezier(0.8, 0, 0.2, 1)';
 
 /** Marks a copy of an item that has left the row, while it slides away. */
 const leavingAttribute = 'data-leaving';

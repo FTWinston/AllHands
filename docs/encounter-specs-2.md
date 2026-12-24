@@ -512,7 +512,7 @@ Both forms are built, on `dead-weight`. The question held: the tug gets away on 
 - **The bailiffs can only be driven off with torpedoes.** With a torpedo loaded they hold 12 to 20 units from a crew that chases them, outside cannon range, and their engineers repair what does land. One torpedo takes a bailiff's shields and all but one hull card, and it flees. The crew's deck has one torpedo, back round in about a minute. So "bailiffs first" is two torpedoes, and is the slow way, not the safe one.
 - **A bailiff that flees is gone for good:** the encounter has it withdraw, and the first one says its line. "Both gone" is each one destroyed, departed or withdrawing. Otherwise a fleeing bailiff would come back once its engineer had repaired it, and leaving takes about 20 seconds.
 - **With both bailiffs gone the tug cuts the line at once**, and withdraws.
-- **The tug jumps away 5 seconds after the line is cut, from `tick`**, as the outcome comes with the cut and `complete()` cancels every timer.
+- **The tug jumps away 5 seconds after the line is cut, with `afterOutcome`**, as the outcome comes with the cut and `complete()` cancels every other timer.
 - **The tug destroyed while towing destroys the module**, so it's the module's failure, with its line, "...That was the water.". The spec had no line for it.
 - **Spill is a hit on the module's hull** through `Ship.damage`, half the torpedo's amount, rounded, so shields extended over the module would take it.
 - **The tug is called "Tug Lien"**, as a ship and as a speaker: "Receivership Tug Lien" is long on the target lists. The module is "Water Module", in the ring's faction, spawned in its own batch. The bailiffs are "Bailiff One" and "Bailiff Two".

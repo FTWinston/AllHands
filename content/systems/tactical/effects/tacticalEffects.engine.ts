@@ -149,10 +149,6 @@ function releaseBeam(helm: EngineerSystemTile, level: number, removal: EffectRem
 function tractorBeamEffect(ownBeams: WeakMap<EngineerSystemTile, TractorBeam>) {
     return {
         apply: (system: EngineerSystemTile, level: number) => {
-            if (system.system !== 'helm') {
-                return false;
-            }
-
             system.systemState.getShip().helmState.maneuverSpeedModifier -= level;
             if (ownBeams === beamsByTargetHelm) {
                 markCaught(system);
@@ -176,16 +172,12 @@ function tractorBeamEffect(ownBeams: WeakMap<EngineerSystemTile, TractorBeam>) {
 export const effects = defineEngineEffects(sharedEffects, {
     // Nothing to do here: an encounter that cares whether a flare is burning looks for this on a ship's tactical system.
     flareBurning: {
-        apply: system => system.system === 'tactical',
+        apply: () => true,
         remove: () => {},
     },
     // The tactical system keeps its own count of Lock, for its client to see and its weapons to use, so it's told of every change to the level.
     lock: {
         apply: (system, level) => {
-            if (system.system !== 'tactical') {
-                return false;
-            }
-
             system.systemState.getShip().tacticalState.lockLevelChanged(level);
             return true;
         },
@@ -194,10 +186,6 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     holdingFire: {
         apply: (system) => {
-            if (system.system !== 'tactical') {
-                return false;
-            }
-
             system.systemState.getShip().tacticalState.holdFireChanged(true);
             return true;
         },
@@ -205,16 +193,12 @@ export const effects = defineEngineEffects(sharedEffects, {
         remove: (system, removal) => system.systemState.getShip().tacticalState.holdFireChanged(false, removal === 'expired', holdFireLockGain),
     },
     calledShot: {
-        apply: system => system.system === 'tactical',
+        apply: () => true,
         remove: system => system.systemState.getShip().tacticalState.calledShotEnded(),
     },
     // The tactical system gives its weapons the accuracy, and to any loaded while this lasts.
     steadyAim: {
         apply: (system, level) => {
-            if (system.system !== 'tactical') {
-                return false;
-            }
-
             system.systemState.getShip().tacticalState.steadyAimChanged(level * steadyAimAccuracy);
             return true;
         },
@@ -222,7 +206,7 @@ export const effects = defineEngineEffects(sharedEffects, {
         onLevelChanged: (system, newLevel) => system.systemState.getShip().tacticalState.steadyAimChanged(newLevel * steadyAimAccuracy),
     },
     paintingTarget: {
-        apply: system => system.system === 'tactical',
+        apply: () => true,
         remove: system => system.systemState.getShip().tacticalState.paintEnded(),
         tick: system => system.systemState.getShip().tacticalState.paintTick(),
     },

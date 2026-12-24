@@ -3,11 +3,10 @@ import { crewRoleNames, getRole } from 'common-data/features/ships/types/CrewRol
 import { FC } from 'react';
 import { enterFullscreen } from '../../utils/fullscreen';
 import { RejoinDisplay } from './RejoinDisplay';
-import type { Room } from '@colyseus/sdk';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = {
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
     crewId: string;
 };
 

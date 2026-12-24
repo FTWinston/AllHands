@@ -80,10 +80,6 @@ export const effects = defineEngineEffects(sharedEffects, {
         // Insight does nothing by itself: science's cards spend it (see `ScienceState.spendInsight`).
         // The science system keeps its own count of Insight, for its client to see, so it's told of every change to the level.
         apply: (system, level) => {
-            if (system.system !== 'science') {
-                return false;
-            }
-
             system.systemState.getShip().scienceState.insightLevelChanged(level);
             return true;
         },
@@ -105,7 +101,7 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     jammed: {
         // Nothing to do here: scans of the ship fail while it's there (see `ScienceState.isJamming`).
-        apply: system => system.system === 'science',
+        apply: () => true,
         remove: () => {},
     },
     gravitonDrag: createManeuverSpeedEffect(-1),

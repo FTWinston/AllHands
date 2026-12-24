@@ -71,8 +71,9 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     }
 
     update(currentTime: number) {
-        this.removeExpiredEffects(currentTime);
+        // Ticks come first, as an effect's last one is due just as it runs out.
         this.processEffectTicks(currentTime);
+        this.removeExpiredEffects(currentTime);
     }
 
     /** Update each tile's copies of its system's cards, which only the engineer of a player ship can see. */
@@ -100,15 +101,19 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     }
 
     /**
-     * Run tick functions for effects that have a tick interval.
+     * Run tick functions for effects that have a tick interval, once for each interval that has passed since they last ran, up to when the effect runs out.
+     * Each is counted from when the last was due, not from when it ran, so an effect ticks as many times however long the game's own ticks are.
      */
     private processEffectTicks(currentTime: number) {
         for (const tile of this.systems) {
-            for (const effect of tile.effects) {
-                const def = getSystemEffectDefinition(effect.type);
-                if (def.tickInterval && def.tick && currentTime >= effect.lastTickTime + def.tickInterval) {
-                    effect.lastTickTime = currentTime;
-                    def.tick(tile, effect.level);
+            // A tick can add or remove effects on the same tile (e.g. a tractor beam can break), so find them all first.
+            for (const effect of tile.effects.filter(({ type }) => getSystemEffectDefinition(type).tickInterval)) {
+                const { tick, tickInterval } = getSystemEffectDefinition(effect.type);
+                const until = Math.min(currentTime, effect.progress?.endTime ?? currentTime);
+
+                while (tick && tickInterval && effect.lastTickTime + tickInterval <= until && tile.effects.includes(effect)) {
+                    effect.lastTickTime += tickInterval;
+                    tick(tile, effect.level);
                 }
             }
         }

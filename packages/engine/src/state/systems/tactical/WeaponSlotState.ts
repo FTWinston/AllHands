@@ -76,7 +76,8 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
             return { cost: 0 };
         }
 
-        const resolved = this.card.getParameters(this.modifiers);
+        // A copy, as with nothing modifying them, these are the card definition's own.
+        const resolved = { ...this.card.getParameters(this.modifiers) };
 
         for (const [key, value] of Object.entries(resolved)) {
             const min = parameterMinimumValues[key] ?? 0;

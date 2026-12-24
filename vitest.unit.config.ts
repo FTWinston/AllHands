@@ -5,7 +5,7 @@ import viteConfig from './vite.config.storybook';
 const timeouts = { testTimeout: 30_000, hookTimeout: 60_000 };
 
 /**
- * Every test project apart from Storybook's, which `vitest.config.ts` adds to these.
+ * Every test project apart from those that need a browser, which `vitest.config.ts` adds to these: Storybook's, and the music's balance.
  * They have a config of their own because Vitest sets up every project in the one it's given, even with `--project`,
  * and setting up Storybook takes longer than running most test files.
  */
@@ -20,7 +20,7 @@ export default defineConfig({
                 test: {
                     name: 'unit',
                     include: ['packages/*/src/**/*.test.{js,ts,jsx,tsx}', 'content/**/*.test.{ts,tsx}'],
-                    exclude: ['**/*.data.test.ts', '**/*.balance.test.ts'],
+                    exclude: ['**/*.data.test.ts', '**/*.balance.test.ts', '**/*.audio.test.ts'],
                     setupFiles: ['vitest.setup.ts'],
                     environment: 'node',
                     ...timeouts,

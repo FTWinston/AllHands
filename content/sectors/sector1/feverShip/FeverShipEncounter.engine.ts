@@ -103,11 +103,12 @@ export class FeverShipEncounter extends Encounter {
 
         this.ostler = ostler;
         this.spawnObjects([ostler]);
+        this.setObjectiveSubject(ostler);
     }
 
     protected override tick(): void {
         const ostler = this.ostler;
-        if (this.isComplete || !ostler) {
+        if (!ostler) {
             return;
         }
 
@@ -133,7 +134,7 @@ export class FeverShipEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        if (object === this.ostler && reason === 'destroyed' && !this.isComplete) {
+        if (object === this.ostler && reason === 'destroyed') {
             this.complete('failure');
         }
     }

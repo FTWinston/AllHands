@@ -303,7 +303,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         this.activeManeuver = maneuver;
         this.flyingSteadyPlatform = synergy?.provides?.includes('steadyPlatform') ?? false;
         this.activeManeuverOpensFollowOn = !!options.cutsShort;
-        this.markCardSlotted(maneuver.card);
+        this.cardPool.markSlotted(maneuver.card);
 
         // The ship is under way from now, even if it hasn't had time to get anywhere yet.
         this.lastMovedTime = currentTime;
@@ -371,7 +371,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
             this.activeManeuverOpensFollowOn = false;
             this.lastManeuverEndTime = null;
             this.followOn = null;
-            this.markCardUnslotted(maneuver.card);
+            this.cardPool.markUnslotted(maneuver.card);
             this.putCardAway(maneuver.card, -1, false);
 
             this.finishManeuverEnded();

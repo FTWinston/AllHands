@@ -89,6 +89,18 @@ export function isAudioRunning() {
     return context?.state === 'running';
 }
 
+/**
+ * The audio context, whether or not sound effects are enabled, creating it if need be: for music, which has its own output and volume.
+ * It only runs once the browser lets audio start, on a tap or key press. Null where there's no Web Audio.
+ */
+export function getAudioContext(): AudioContext | null {
+    if (typeof AudioContext === 'undefined') {
+        return null;
+    }
+    unlock();
+    return context;
+}
+
 /** The audio context and its output, if sound is enabled and the browser has let audio start. */
 export function getAudioOutput(): { context: AudioContext; output: GainNode } | null {
     if (!context || !output || context.state !== 'running' || !isSoundEnabled()) {
@@ -134,11 +146,11 @@ type ToneOptions = {
     volume: number;
 };
 
-/** Play a single oscillator note, gated unless otherwise specified. */
-export function playTone(options: ToneOptions) {
+/** Play a single oscillator note, gated unless otherwise specified. Returns how to cut it short. */
+export function playTone(options: ToneOptions): () => void {
     const audio = getAudioOutput();
     if (!audio) {
-        return;
+        return () => {};
     }
 
     const { context, output } = audio;
@@ -201,6 +213,8 @@ export function playTone(options: ToneOptions) {
         source.start(start);
         source.stop(end);
     }
+
+    return () => gain.disconnect();
 }
 
 type NoiseOptions = {
@@ -265,8 +279,9 @@ type ChatterOptions = {
     volume: number;
 };
 
-/** Play a run of random burbling bleeps, like a bank of computers working something out. */
-export function playChatter(options: ChatterOptions) {
+/** Play a run of random burbling bleeps, like a bank of computers working something out. Returns how to cut it short. */
+export function playChatter(options: ChatterOptions): () => void {
+    const stops: (() => void)[] = [];
     let previous = -1;
 
     for (let i = 0; i < options.count; i++) {
@@ -280,7 +295,7 @@ export function playChatter(options: ChatterOptions) {
         const isSquare = Math.random() < 0.15;
         const frequency = chatterFrequencies[index];
 
-        playTone({
+        stops.push(playTone({
             type: isSquare ? 'square' : 'sine',
             frequency,
             // Each bleep bends a little, up or down, so a run of them burbles.
@@ -291,8 +306,10 @@ export function playChatter(options: ChatterOptions) {
             duration: options.step * 0.8,
             // Square waves sound much louder than sine waves at the same volume.
             volume: isSquare ? options.volume * 0.5 : options.volume,
-        });
+        }));
     }
+
+    return () => stops.forEach(stop => stop());
 }
 
 function applyEnvelope(gain: GainNode, start: number, end: number, volume: number, envelope: Envelope, attack = 0.005) {

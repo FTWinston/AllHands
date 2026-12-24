@@ -3,6 +3,7 @@ import { DeflectorEffectDelivery, DeflectorEffectModifier, DeflectorEffectSubsta
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType, EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { deflectorSlotParts, isDeflectorSlotName } from 'common-data/features/cards/utils/deflectorSlots';
 import { SectorDestinationInfo } from 'common-data/features/sectors/types/SectorDestinationInfo';
 import { CrewRoleName, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { engineerSystem, helmSystem, scienceSystem, shipSystems, ShipSystem, tacticalSystem } from 'common-data/features/ships/types/ShipSystem';
@@ -134,6 +135,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
             this.scannedShip = null;
             this.scannedShipId = null;
+            this.scienceScanDataChanged.invoke();
         }
     }
 
@@ -191,6 +193,9 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
                 console.warn('Cannot scan system: ' + system);
                 return;
         }
+
+        // Whoever is scanning this ship's science can see if it's them that it's scanning.
+        this.scienceScanDataChanged.invoke();
 
         this.notifyTacticalSystemKnowledge(targetShip);
 
@@ -353,6 +358,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.unsubscribeFromTactical();
         this.unsubscribeFromScience();
         this.unsubscribeFromEngineer();
+        this.scienceScanDataChanged.invoke();
     }
 
     override playCard(cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string): EngineCardDefinition | null {
@@ -459,7 +465,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         // Empty the slot before the card goes anywhere else, so it's never synced as being in two places at once.
         // (That used to crash Colyseus's encoder: https://github.com/colyseus/schema/pull/259)
         this[slot] = null;
-        this.markCardUnslotted(card);
+        this.cardPool.markUnslotted(card);
         this.putCardAway(card, -1, false);
         return true;
     }
@@ -580,27 +586,17 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
     }
 
     override playCardIntoDeflectorSlot(card: CardState, cardDefinition: EngineScanTargetCardDefinition, slotId: string, parameters: CardParameters): boolean {
-        if (cardDefinition.parameters[slotId] === null) {
+        if (!isDeflectorSlotName(slotId)) {
+            console.warn('unknown science slot: ' + slotId);
+            return false;
+        }
+
+        if (!cardDefinition[deflectorSlotParts[slotId]]) {
             console.log(`card cannot be played into the ${slotId} slot`);
             return false;
         }
 
-        let slot: ScienceSlotField;
-
-        switch (slotId) {
-            case 'modifier':
-                slot = 'modifierSlotCard';
-                break;
-            case 'substance':
-                slot = 'substanceSlotCard';
-                break;
-            case 'delivery':
-                slot = 'deliverySlotCard';
-                break;
-            default:
-                console.warn('unknown science slot: ' + slotId);
-                return false;
-        }
+        const slot: ScienceSlotField = `${slotId}SlotCard`;
 
         if (!cardDefinition.load(this.getWorld(), this.getShip(), slotId, parameters)) {
             console.log('card refused to load');
@@ -610,10 +606,10 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         // Fill the slot before returning a displaced card to the hand, so the card is never in both at once.
         const previousCard = this[slot];
         this[slot] = card;
-        this.markCardSlotted(card);
+        this.cardPool.markSlotted(card);
 
         if (previousCard) {
-            this.markCardUnslotted(previousCard);
+            this.cardPool.markUnslotted(previousCard);
             this.returnCardToHand(previousCard);
         }
         this.updateDeflectorCard();

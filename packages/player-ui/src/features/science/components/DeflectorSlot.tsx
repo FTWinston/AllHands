@@ -1,4 +1,5 @@
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { DeflectorSlotName, deflectorSlotParts, getDeflectorSlotTargetId } from 'common-data/features/cards/utils/deflectorSlots';
 import { Button } from 'common-ui/components/Button';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { default as EjectIcon } from 'common-ui/icons/eject.svg?react';
@@ -9,49 +10,39 @@ import styles from './DeflectorSlot.module.css';
 
 type Props = {
     cardType: CardType | null;
-    slotType: 'deflectorModifier' | 'deflectorSubstance' | 'deflectorDelivery';
+    slot: DeflectorSlotName;
     label: string;
     emptyEffectLabel: string;
     onClose?: () => void;
 };
 
-const cardHasSubstance = (card: ActiveCardInfo) => {
-    const def = getCardDefinition(card.cardType);
-    return def?.targetType === 'scan' && def.deflectorSubstance !== undefined;
+/** The part of the deflector's effect that a card would give it in this slot, if it can go there. */
+function getSlotEffect(slot: DeflectorSlotName, cardType: CardType) {
+    const definition = getCardDefinition(cardType);
+    return definition.targetType === 'scan' ? definition[deflectorSlotParts[slot]] : undefined;
+}
+
+const acceptsCard: Record<DeflectorSlotName, (card: ActiveCardInfo) => boolean> = {
+    modifier: card => getSlotEffect('modifier', card.cardType) !== undefined,
+    substance: card => getSlotEffect('substance', card.cardType) !== undefined,
+    delivery: card => getSlotEffect('delivery', card.cardType) !== undefined,
 };
 
-const cardHasDelivery = (card: ActiveCardInfo) => {
-    const def = getCardDefinition(card.cardType);
-    return def?.targetType === 'scan' && def.deflectorDelivery !== undefined;
-};
-
-const cardHasModifier = (card: ActiveCardInfo) => {
-    const def = getCardDefinition(card.cardType);
-    return def?.targetType === 'scan' && def.deflectorModifier !== undefined;
-};
-
-export function DeflectorSlot({ cardType, slotType, label, emptyEffectLabel, onClose }: Props) {
-    const slotId = `deflector/${slotType}`;
+export function DeflectorSlot({ cardType, slot, label, emptyEffectLabel, onClose }: Props) {
     const cardDefinition = cardType ? getCardDefinition(cardType) : null;
-    const effectParameter = cardDefinition && cardDefinition.targetType === 'scan' ? cardDefinition[slotType] : null;
-
-    const canAcceptCard = slotType === 'deflectorDelivery'
-        ? cardHasDelivery
-        : slotType === 'deflectorSubstance'
-            ? cardHasSubstance
-            : cardHasModifier;
+    const effect = cardType ? getSlotEffect(slot, cardType) : undefined;
 
     return (
         <CardDropTarget
             className={classNames(styles.slotRoot, cardDefinition ? styles.slotNotEmpty : undefined)}
             targetType="scan"
-            id={slotId}
+            id={getDeflectorSlotTargetId(slot)}
             label={`Deflector ${label.toLowerCase()}`}
-            canAcceptCard={canAcceptCard}
+            canAcceptCard={acceptsCard[slot]}
         >
             <span className={styles.slotText}>
                 <span className={styles.slotLabel}>{label}</span>
-                <span className={styles.slotEffect}>{effectParameter ?? emptyEffectLabel}</span>
+                <span className={styles.slotEffect}>{effect ?? emptyEffectLabel}</span>
                 <span className={styles.slotCardName}>
                     {cardDefinition ? `from ${cardDefinition.name}` : 'Default'}
                 </span>

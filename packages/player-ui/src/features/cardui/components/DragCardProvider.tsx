@@ -4,15 +4,18 @@ import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
+import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
 import { createContext, useState, useContext, PropsWithChildren, RefObject, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useCardRefused } from 'src/hooks/useCardRefused';
 import { usePaused } from 'src/hooks/usePaused';
 import { dragAccessibility } from '../utils/dragAccessibility';
 import { focusHand } from '../utils/focusHand';
 import { moveBetweenCards } from '../utils/moveBetweenCards';
 import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
 import { DragArrow } from './DragArrow';
+import styles from './DragCardProvider.module.css';
 import { HeldCardBar } from './HeldCardBar';
 
 export type ActiveCardInfo = {
@@ -70,6 +73,14 @@ function getDragDisplayMode(activeCard: ActiveInfo | null): DragDisplayMode {
 }
 
 type DroppedCard = Pick<ActiveCardInfo, 'id' | 'cardType'>;
+
+/** A card that has been played, which the server might yet refuse. */
+type PlayedCard = {
+    name: string;
+    /** Whether it was already said to be refused, as that could be told without the server. */
+    isRefused: boolean;
+    stopSound?: () => void;
+};
 
 type DragContextValue = {
     /** The card being dragged, or that was picked up by tapping (see `isHeld`). */
@@ -203,6 +214,11 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     const [droppedCardEffect, setDroppedCardEffect] = useState<DroppedCardEffect | null>(null);
     const [droppedCard, setDroppedCard] = useState<DroppedCard | null>(null);
 
+    /** The last play of each card, by its id. */
+    const playedCards = useRef(new Map<number, PlayedCard>());
+    /** The name of the card that the server refused, if none has been played since. */
+    const [refusedCardName, setRefusedCardName] = useState<string | null>(null);
+
     // Store the initial pointer position so we can compute current pointer = initialPointer + delta
     const initialPointerRef = useRef({ x: 0, y: 0 });
 
@@ -219,16 +235,20 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         const { targetType } = target;
         if (canPlayOn(card, target)) {
             // The server will refuse this, so say so straight away.
-            const isRefused = targetType !== 'any' && (card.isDamaged || card.isUnaffordable || card.isBlocked);
+            const isRefused = targetType !== 'any' && !!(card.isDamaged || card.isUnaffordable || card.isBlocked);
+            const played: PlayedCard = { name: (card.definition ?? getCardDefinition(card.cardType)).name, isRefused };
 
             if (targetType === 'any') {
                 sounds.cardDiscarded();
             } else if (isRefused) {
                 sounds.refused();
             } else {
-                sounds.cardPlayed();
+                played.stopSound = sounds.cardPlayed();
             }
             vibrate(vibrations.cardDropped);
+
+            playedCards.current.set(card.id, played);
+            setRefusedCardName(null);
 
             onCardDropped(card.id, card.cardType, targetType as CardTargetType, targetId);
 
@@ -243,6 +263,20 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             sounds.refused();
         }
     };
+
+    // By now the card has been shown and heard being played, so take that back. It may also have left the hand for another reason, or another card may have been played, which stays as it is.
+    useCardRefused((cardId) => {
+        const played = playedCards.current.get(cardId);
+        if (!played || played.isRefused) {
+            return;
+        }
+
+        played.stopSound?.();
+        sounds.refused();
+        setRefusedCardName(played.name);
+        setDroppedCard(current => current?.id === cardId ? null : current);
+        setDroppedCardEffect(current => current?.id === cardId ? null : current);
+    });
 
     // Kept in a ref, so that what's given out below never changes.
     const playRef = useRef(play);
@@ -421,6 +455,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
                     {isHeld && heldCard && <HeldCardBar card={heldCard} />}
                     {children}
                 </TapToPlayContext.Provider>
+                <div role="status" className={styles.refusal}>{refusedCardName !== null && `Couldn't use ${refusedCardName}`}</div>
                 {activeCard && !isHeld && dragPosition && getDragDisplayMode(activeCard) === 'arrow' && (
                     <DragArrow
                         startX={dragPosition.startX}

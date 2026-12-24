@@ -216,6 +216,7 @@ export class QuietRunningEncounter extends Encounter {
             position: { ...centre, angle: Math.PI },
         }]);
         this.relay = relay;
+        this.setObjectiveSubject(relay);
 
         // The ring is turned by a random angle, so there may be a gap or a picket straight ahead.
         const count = this.node.elite ? elitePicketCount : picketCount;
@@ -271,7 +272,7 @@ export class QuietRunningEncounter extends Encounter {
     }
 
     protected override tick(): void {
-        if (this.isComplete || !this.relay) {
+        if (!this.relay) {
             return;
         }
 

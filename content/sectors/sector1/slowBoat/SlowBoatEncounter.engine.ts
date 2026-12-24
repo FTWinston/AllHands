@@ -141,7 +141,7 @@ export class SlowBoatEncounter extends Encounter {
 
     protected override tick(): void {
         const marrow = this.marrow;
-        if (this.isComplete || !marrow) {
+        if (!marrow) {
             return;
         }
 
