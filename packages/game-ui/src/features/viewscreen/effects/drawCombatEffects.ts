@@ -8,13 +8,18 @@ import { drawExplosion, drawWreck, wreckDuration } from './drawExplosion';
 import { drawHullHit, drawShieldHit, hullFireDuration } from './drawImpacts';
 import { drawBeam, drawDeflector, drawProjectile } from './drawShots';
 import { drawWarpAway, warpAwayDuration, warpAwayHideDuration } from './drawWarpAway';
-import { getEngineOffset } from './engineOffset';
+import { findHullPoint, getHullDistance, getPointOnShip } from './hullEdge';
 import { getLayer, glow } from './light';
 import { ObjectTracker, TrackedObject, litShipColor } from './objectTracker';
-import { findBeamImpact, getEffectSeed, getShotAim } from './shotPaths';
+import { ShotAim, findBeamImpact, getEffectSeed, getShotAim } from './shotPaths';
 
 /** How long an effect's shot stays around after it's finished, for what comes after it, in milliseconds. */
 const shotLinger = 1200;
+
+/** How far from a ship's center its beams start, hits on its hull land, and its engine glow goes, until its drawing has loaded. */
+const defaultMuzzleDistance = 0.8;
+const defaultContactDistance = 0.55;
+const defaultEngineDistance = 0.85;
 
 const bloomScale = 4;
 const bloomBlur = 'blur(5px)';
@@ -37,6 +42,20 @@ function getExpiry(effect: WeaponEffect) {
 /** Where each projectile was launched from. It keeps flying from there, even if the ship that launched it moves on or is destroyed. */
 const launchPoints = new WeakMap<ShotEffect, Vector2D>();
 
+/** Where on its ship's hull each beam was fired from. It stays there, as the ship moves and turns while it's firing. */
+const muzzles = new WeakMap<ShotEffect, Vector2D>();
+
+function getMuzzle(shot: ShotEffect, source: TrackedObject, aim: ShotAim) {
+    let muzzle = muzzles.get(shot);
+
+    if (!muzzle) {
+        muzzle = findHullPoint(source, Math.atan2(aim.dy, aim.dx), defaultMuzzleDistance);
+        muzzles.set(shot, muzzle);
+    }
+
+    return getPointOnShip(source, muzzle);
+}
+
 /** Which way each hit came from. It stays that way, however the ships involved move on while it's playing out. */
 const contactAngles = new WeakMap<ImpactEffect, number>();
 
@@ -57,6 +76,20 @@ function getContactAngle(impact: ImpactEffect, target: Vector2D, tracker: Object
     return angle;
 }
 
+/** Where on its target's hull each hit landed. It stays there, as the target moves and turns. */
+const hullContacts = new WeakMap<ImpactEffect, Vector2D>();
+
+function getHullContact(impact: ImpactEffect, target: TrackedObject, tracker: ObjectTracker) {
+    let contact = hullContacts.get(impact);
+
+    if (!contact) {
+        contact = findHullPoint(target, getContactAngle(impact, target, tracker), defaultContactDistance);
+        hullContacts.set(impact, contact);
+    }
+
+    return getPointOnShip(target, contact);
+}
+
 function drawShot(ctx: CanvasRenderingContext2D, shot: ShotEffect, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number) {
     const source = tracker.get(shot.sourceId);
     const visual = getWeaponVisual(shot.weapon);
@@ -65,7 +98,8 @@ function drawShot(ctx: CanvasRenderingContext2D, shot: ShotEffect, effects: read
         return;
     }
 
-    const target = (shot.targetId ? tracker.get(shot.targetId) : undefined) ?? shot.targetPosition;
+    const targetObject = shot.targetId ? tracker.get(shot.targetId) : undefined;
+    const target = targetObject ?? shot.targetPosition;
     const elapsed = time - shot.startTime;
 
     if (visual.kind === 'projectile') {
@@ -80,12 +114,15 @@ function drawShot(ctx: CanvasRenderingContext2D, shot: ShotEffect, effects: read
             drawProjectile(ctx, shot, visual, getShotAim(shot, source, target), launch, time);
         }
     } else if (elapsed >= 0 && elapsed <= visual.duration) {
-        const aim = getShotAim(shot, source, target, findBeamImpact(shot, effects));
+        const impact = findBeamImpact(shot, effects);
+        const hullContact = targetObject && impact && impact.damage > 0 ? getHullContact(impact, targetObject, tracker) : undefined;
+        const aim = getShotAim(shot, source, target, hullContact);
+        const muzzle = getMuzzle(shot, source, aim);
 
         if (visual.kind === 'beam') {
-            drawBeam(ctx, shot, visual, aim, time);
+            drawBeam(ctx, shot, visual, aim, muzzle, time);
         } else {
-            drawDeflector(ctx, shot, visual, aim, time);
+            drawDeflector(ctx, shot, visual, aim, muzzle, time);
         }
     }
 }
@@ -101,7 +138,7 @@ function drawImpact(ctx: CanvasRenderingContext2D, impact: ImpactEffect, tracker
     const dt = time - impact.startTime;
 
     if (impact.damage > 0) {
-        drawHullHit(ctx, impact, target, target.isPresent, contactAngle, dt);
+        drawHullHit(ctx, impact, target, getHullContact(impact, target, tracker), target.isPresent, contactAngle, dt);
     } else {
         drawShieldHit(ctx, target, contactAngle, dt);
     }
@@ -113,9 +150,9 @@ function drawEngineGlow(ctx: CanvasRenderingContext2D, ship: TrackedObject, time
 
     if (strength > 0.02) {
         const flicker = 0.88 + 0.12 * Math.sin(time * 0.05 + ship.x);
-        const engineOffset = getEngineOffset(ship.appearance);
-        const x = ship.x - Math.cos(ship.angle) * engineOffset;
-        const y = ship.y + Math.sin(ship.angle) * engineOffset;
+        // A ship with a notch in its back has its engine in the notch, rather than out in the space between its tails.
+        const engineDistance = getHullDistance(ship.appearance, Math.PI, defaultEngineDistance);
+        const { x, y } = getPointOnShip(ship, { x: -engineDistance, y: 0 });
 
         glow(ctx, x, y, 0.4 * flicker, '#6ea8ff', 0.25 + strength * 0.45);
     }
