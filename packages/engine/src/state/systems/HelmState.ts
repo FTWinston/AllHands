@@ -12,11 +12,11 @@ import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { CardCooldownState } from '../CardCooldownState';
 import { CardState } from '../CardState';
 import { CooldownState } from '../CooldownState';
-import type { World } from '../World';
 import { MotionKeyframe } from '../MotionKeyframe';
 import { CrewSystemState } from './CrewSystemState';
 import type { GameObject } from '../GameObject';
 import type { Ship } from '../Ship';
+import type { World } from '../World';
 
 /** A maneuver shorter than this doesn't count as one to follow on from, so that tiny hops can't build Momentum. */
 export const momentumMinManeuverDuration = 1000;

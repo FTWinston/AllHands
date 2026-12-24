@@ -3,8 +3,8 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useState } from 'react';
-import { expect, fn, waitFor, within } from 'storybook/test';
 import { setViewport } from 'src/utils/setViewport';
+import { expect, fn, waitFor, within } from 'storybook/test';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
 import { getChargeValue } from '../utils/weaponCards';
 import { TacticalDisplay as Component } from './TacticalDisplay';
