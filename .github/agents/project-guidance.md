@@ -180,6 +180,7 @@ The `npm run dev:live` command does the same, but shows changes to the UI's code
   - **Unit Tests:** Traditional tests in `*.test.ts` files (Node environment)
   - **Storybook Tests:** Component tests via Storybook (browser environment with Playwright)
 - **Running tests:** `npm run test` from root
+- **Smoke test:** `npm run test:smoke` builds the game as it's shipped, and plays a short game with it in a headless browser, failing if anything throws
 - **Coverage:** Vitest with coverage-v8
 - **Browser testing:** Available via `@vitest/browser` and Playwright
 

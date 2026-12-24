@@ -1,7 +1,8 @@
-// Runs the profiling build of the engine without Electron, timing each tick and patch. Started by profile.mjs, which talks to it over IPC.
+// Runs a build of the engine from profiling/dist without Electron, timing each tick and patch. Started by game.mjs, which talks to it over IPC.
 // Usage: node --expose-gc profiling/server.cjs <port> [build]
 const os = require('os');
 const path = require('path');
+const util = require('util');
 const Module = require('module');
 
 const [port, build = 'current'] = process.argv.slice(2);
@@ -14,6 +15,13 @@ process.resourcesPath = dist;
 const load = Module._load;
 Module._load = function (request, ...rest) {
     return request === 'electron' ? { app: { isPackaged: true } } : load.call(this, request, ...rest);
+};
+
+// Errors that the game catches, so as to carry on, are only ever logged, so pass those on.
+const { error: logError } = console;
+console.error = (...args) => {
+    logError(...args);
+    process.send({ loggedError: util.format(...args) });
 };
 
 const { Room, matchMaker } = require('@colyseus/core');
@@ -45,6 +53,8 @@ function parseEncounter(encounter) {
     return [id, form === 'elite'];
 }
 
+const crewSystems = ['helm', 'tactical', 'science', 'engineer'];
+
 const commands = {
     reset() {
         ticks = [];
@@ -60,15 +70,20 @@ const commands = {
     async load(encounterId) {
         return !!(await getRoom()).campaign?.devLoadEncounter(...parseEncounter(encounterId));
     },
-    /** Repairs a card in each of the crew's systems, which called often enough keeps their ship alive, so that every run measures a busy fight. */
-    async sustain() {
+    /** Repairs cards in each of the crew's systems, just one unless told otherwise, which called often enough keeps their ship alive, so that every run measures a busy fight. */
+    async sustain(cards = 1) {
         const room = await getRoom();
         for (const crew of room.state.crews.values()) {
-            for (const name of ['hull', 'reactor', 'helm', 'tactical', 'science', 'engineer']) {
-                crew.ship?.getSystem(name)?.adjustHealth(1);
+            for (const name of ['hull', 'reactor', ...crewSystems]) {
+                crew.ship?.getSystem(name)?.adjustHealth(cards);
             }
         }
         return { status: room.state.gameStatus, phase: room.state.phase, objects: room.state.objects?.size, outcome: room.state.encounter?.outcome ?? null };
+    },
+    /** How many cards each station has in its hand. */
+    async hands() {
+        const [crew] = (await getRoom()).state.crews.values();
+        return Object.fromEntries(crewSystems.map(name => [name, crew.ship?.getSystem(name)?.hand.length ?? 0]));
     },
 };
 
