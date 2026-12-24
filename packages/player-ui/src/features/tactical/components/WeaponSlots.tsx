@@ -17,7 +17,6 @@ export const WeaponSlots = (props: Props) => {
     return (
         <ol
             className={styles.weaponSlots}
-            // @ts-expect-error CSS custom property
             style={{ '--slotCount': props.slots.length }}
         >
             {props.slots.map((slot, index) => (

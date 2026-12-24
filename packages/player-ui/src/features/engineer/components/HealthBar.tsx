@@ -62,7 +62,6 @@ export const HealthBar = (props: Props) => {
                 <span
                     key={state}
                     className={classNames(styles.section, styles[state])}
-                    // @ts-expect-error CSS custom property
                     style={{ '--count': counts[state] }}
                 />
             ))}
@@ -98,7 +97,6 @@ export const HealthBar = (props: Props) => {
 const Beneath = (props: PropsWithChildren<{ count: number; className?: string }>) => (
     <span
         className={classNames(styles.beneathSection, props.className)}
-        // @ts-expect-error CSS custom property
         style={{ '--count': props.count }}
     >
         {props.children}

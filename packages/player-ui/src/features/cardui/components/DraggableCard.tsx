@@ -67,7 +67,7 @@ export const DraggableCard: FC<Props> = (props) => {
 
     const dragDisplayMode = useDragDisplayMode();
     const isAnyHeld = useIsHeld();
-    const isActive = activeCard?.id === props.id && activeCard.cardType === props.type;
+    const isActive = !activeCard?.isAlternateDrag && activeCard?.id === props.id && activeCard.cardType === props.type;
     const isBeingDragged = isActive && !isAnyHeld;
     const isHeld = isActive && isAnyHeld;
     const droppedCard = useDroppedCard();
@@ -151,7 +151,6 @@ export const DraggableCard: FC<Props> = (props) => {
                 props.className
             )}
             style={{
-                // @ts-expect-error CSS custom property
                 '--index': props.index,
                 ...(followCursor && transform ? {
                     transform: `translate(${transform.x}px, ${transform.y}px)`,

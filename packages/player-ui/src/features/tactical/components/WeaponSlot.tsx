@@ -167,7 +167,7 @@ export const WeaponSlot = (props: Props) => {
 
     // Only an undamaged weapon-target card can go on the slotted card. Dragging the slotted card itself (to fire it) is left alone.
     const cardTakesActiveCard = activeCard?.targetType === 'weapon' && !activeCard.isDamaged && canTakeModifier;
-    const isDraggingSlottedCard = !!card && activeCard?.id === card.id && activeCard.cardType === card.type;
+    const isDraggingSlottedCard = !!card && !activeCard?.isAlternateDrag && activeCard?.id === card.id && activeCard.cardType === card.type;
     const ignoreCardPointer = !!activeCard && !cardTakesActiveCard && !isDraggingSlottedCard;
 
     let statusTitle: string;

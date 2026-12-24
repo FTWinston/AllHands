@@ -1,6 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
 import { classNames } from 'common-ui/utils/classNames';
-import { ActiveCardInfo, useActiveCard, useIsHeld, useTapToPlay } from 'src/features/cardui/components/DragCardProvider';
+import { ActiveInfo, useActiveCard, useIsHeld, useTapToPlay } from 'src/features/cardui/components/DragCardProvider';
 import { usePaused } from 'src/hooks/usePaused';
 import { default as RepairIcon } from '../assets/repair.svg?react';
 import styles from './RepairIndicator.module.css';
@@ -10,8 +10,7 @@ type Props = {
     max: number;
 };
 
-/** Repair capacity is spent on a system like a card would be, though it isn't one. */
-const repairInfo = { targetType: 'system', isAlternateDrag: true } as ActiveCardInfo;
+const repairInfo: ActiveInfo = { targetType: 'system', isAlternateDrag: true };
 
 export const RepairIndicator = (props: Props) => {
     const isPaused = usePaused();

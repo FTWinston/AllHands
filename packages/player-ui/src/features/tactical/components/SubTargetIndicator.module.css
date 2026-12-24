@@ -19,7 +19,7 @@
     }
 }
 
-.hiddenDropTarget {
+.hidden {
     --scaleY: 0.001;
 }
 

@@ -1,9 +1,9 @@
-import { useRoomState, type Snapshot } from '@colyseus/react';
 import { getShopRole } from 'common-data/features/sectors/utils/isStationKind';
 import { getOrderPrice } from 'common-data/features/ships/utils/antimatter';
 import { useCallback, useEffect, useState } from 'react';
 import { isOutsideEncounter } from '../../nonEncounter/isOutsideEncounter';
 import type { OrdersModel } from '../types/OrdersModel';
+import type { Snapshot } from '@colyseus/react';
 import type { Room } from '@colyseus/sdk';
 import type { OrderPreview } from 'common-data/features/cards/types/OrderPreview';
 import type { GamePhase } from 'common-data/features/sectors/types/GamePhase';
@@ -13,9 +13,7 @@ import type { CrewSystemInfo, PlayerShipInfo } from 'common-data/features/space/
 import type { GameState } from 'engine/state/GameState';
 
 /** Controls a crew member's work orders: placing one at a shop station for another crew member, and choosing a delivered card. Returns null during an encounter. */
-export function useOrders(room: Room<unknown, GameState>, crew: CrewRoleName, system: Snapshot<CrewSystemInfo> | undefined, ship: Snapshot<PlayerShipInfo> | undefined): OrdersModel | null {
-    const phase = (useRoomState(room, state => state.phase) ?? null) as GamePhase | null;
-    const encounterKind = (useRoomState(room, state => state.encounterKind) ?? null) as SectorNodeKind | null;
+export function useOrders(room: Room<unknown, GameState>, phase: GamePhase | null, encounterKind: SectorNodeKind | null, crew: CrewRoleName, system: Snapshot<CrewSystemInfo> | undefined, ship: Snapshot<PlayerShipInfo> | undefined): OrdersModel | null {
     const shopRole = phase === 'encounter' ? getShopRole(encounterKind) : null;
 
     // A preview is only sent to the crew member who asks for it, so it isn't part of the room state.

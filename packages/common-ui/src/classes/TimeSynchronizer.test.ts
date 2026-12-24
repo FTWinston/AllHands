@@ -2,6 +2,40 @@ import { Room } from '@colyseus/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TimeSynchronizer } from './TimeSynchronizer';
 
+/** Connects one to a server that answers pings at once, though its answers can be held up on their way back. */
+function connect() {
+    const handlers = new Map<string, (message: unknown) => void>();
+    let timeScale = 1;
+    let clockSetAt = Date.now();
+    let clockSetTo = 0;
+    let stalledUntil = 0;
+
+    const getServerTime = () => clockSetTo + (Date.now() - clockSetAt) * timeScale;
+
+    const room = {
+        onMessage: (type: string, handler: (message: unknown) => void) => handlers.set(type, handler),
+        send: (_type: string, { clientSendTime }: { clientSendTime: number }) => {
+            const pong = { clientSendTime, serverTime: getServerTime(), timeScale };
+            setTimeout(() => handlers.get('pong')!(pong), Math.max(0, stalledUntil - Date.now()));
+        },
+    };
+    const synchronizer = new TimeSynchronizer(room as unknown as Room);
+
+    return {
+        synchronizer,
+        /** How far out its idea of the server's time is, in milliseconds. */
+        getError: () => Math.abs(synchronizer.getServerTime() - getServerTime()),
+        /** Has nothing arrive from the server for a while, and then all of it at once. */
+        stall: (duration: number) => stalledUntil = Date.now() + duration,
+        changeTimeScale: (scale: number) => {
+            clockSetTo = getServerTime();
+            clockSetAt = Date.now();
+            timeScale = scale;
+            handlers.get('timeScale')!({ timeScale });
+        },
+    };
+}
+
 describe('TimeSynchronizer', () => {
     beforeEach(() => {
         vi.useFakeTimers();
@@ -21,5 +55,37 @@ describe('TimeSynchronizer', () => {
         handlers.get('pong')!({ clientSendTime: Date.now(), serverTime, timeScale: 1 });
 
         expect(synchronizer.getServerTime()).toBeCloseTo(serverTime);
+    });
+
+    // The longest has two replies arrive late.
+    it.each([500, 2000, 5000])('isn\'t put out by the connection stalling for %dms', async (duration) => {
+        const { synchronizer, getError, stall } = connect();
+        synchronizer.start();
+        // It's now about to ping.
+        await vi.advanceTimersByTimeAsync(21_400);
+        stall(duration);
+
+        let worstError = 0;
+        for (let time = 0; time < 40_000; time += 100) {
+            await vi.advanceTimersByTimeAsync(100);
+            worstError = Math.max(worstError, getError());
+        }
+
+        synchronizer.stop();
+        expect(worstError).toBeLessThan(1);
+    });
+
+    it('takes on a new time scale at once', async () => {
+        const { synchronizer, getError, changeTimeScale } = connect();
+        synchronizer.start();
+        await vi.advanceTimersByTimeAsync(20_000);
+
+        changeTimeScale(0.5);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(getError()).toBeLessThan(1);
+
+        await vi.advanceTimersByTimeAsync(20_000);
+        synchronizer.stop();
+        expect(getError()).toBeLessThan(1);
     });
 });

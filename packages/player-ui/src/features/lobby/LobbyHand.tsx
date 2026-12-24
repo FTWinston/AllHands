@@ -34,10 +34,7 @@ export const LobbyHand: FC<Props> = ({ cards, isOccupied, hasRole }) => {
         <div
             {...handAttributes}
             className={cardHandStyles.hand}
-            style={{
-                // @ts-expect-error CSS custom property
-                '--numCards': knownCards.length,
-            }}
+            style={{ '--numCards': knownCards.length }}
         >
             {knownCards.map((card, index) => (
                 <DraggableCard

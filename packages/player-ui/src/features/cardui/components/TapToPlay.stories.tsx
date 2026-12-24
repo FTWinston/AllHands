@@ -1,5 +1,7 @@
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
+import { ComponentProps, useState } from 'react';
 import { PausedBar } from 'src/components/PausedBar';
 import { EngineerDisplay } from 'src/features/engineer/components/EngineerDisplay';
 import { UI as EngineerUI } from 'src/features/engineer/components/EngineerDisplay.stories';
@@ -13,9 +15,11 @@ import { UI as TacticalUI } from 'src/features/tactical/components/TacticalDispl
 import { PauseContext } from 'src/hooks/usePaused';
 import { setViewport } from 'src/utils/setViewport';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import type { ComponentProps } from 'react';
+import type { SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
 
 const playCard = fn();
 const repair = fn();
@@ -86,6 +90,33 @@ export const FiringAWeapon: Story = {
         await expect(canvas.queryByRole('button', { name: 'Discard' })).toBeNull();
         await userEvent.click(canvas.getByRole('button', { name: /, on Enemy Ship 4/ }));
         await expect(playCard).toHaveBeenLastCalledWith(5, 'laserArray', 'enemy', expect.stringMatching(/^target4:/));
+    },
+};
+
+/** Something on the ship that can no longer be aimed at shrinks away, and can't be tapped while it does. */
+export const LosingATarget: Story = {
+    render: function Render() {
+        const [subTargets, setSubTargets] = useState<SubTargetInfo[]>([{ id: 'helm', system: 'helm', aspect: null }, { id: 'tactical', system: 'tactical', aspect: null }]);
+
+        return (
+            <>
+                {tactical({ targets: TacticalUI.args!.targets!.slice(3, 4), subTargetsByTarget: { target4: { subTargets } } })}
+                <button style={{ position: 'absolute', top: 0 }} onClick={() => setSubTargets([subTargets[1]])}>Lose the engines</button>
+            </>
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await tapCard(canvasElement, 'laserArray', 'Fire');
+        const [engines] = canvas.getAllByRole('button', { name: /, on Enemy Ship 4/ });
+
+        await fireEvent.click(canvas.getByRole('button', { name: 'Lose the engines' }));
+        await waitFor(() => expect(engines).not.toHaveAttribute('role', 'button'), { interval: 10 });
+        await expect(engines).toBeInTheDocument();
+        await expect(engines.getAnimations()).not.toHaveLength(0);
+
+        await waitFor(() => expect(engines).not.toBeInTheDocument());
+        await expect(canvas.getAllByRole('button', { name: /, on Enemy Ship 4/ })).toHaveLength(1);
     },
 };
 
@@ -272,6 +303,41 @@ export const ChoosingACard: Story = {
         await userEvent.click(canvas.getByRole('button', { name: 'helm' }));
         await expect(playCard.mock.calls).toEqual([[1, 'swapHorizontal', 'system', 'helm']]);
         await expect(canvas.queryByText('Play one card:')).toBeNull();
+    },
+};
+
+/** While choosing, the card that offers the choice can be discarded to make room for another, or damaged. Then there's nothing left to choose for. */
+export const LosingTheChoice: Story = {
+    render: function Render() {
+        const [cards, setCards] = useState<Snapshot<CardInstance[]>>([{ id: 1, type: 'swapSystems' }]);
+
+        return (
+            <>
+                <EngineerDisplay
+                    {...EngineerUI.args as ComponentProps<typeof EngineerDisplay>}
+                    cards={cards}
+                    power={5}
+                    playCard={playCard}
+                />
+                <div style={{ position: 'absolute', top: 0 }}>
+                    <button onClick={() => setCards([{ id: 2, type: 'swapSystems' }])}>Replace the card</button>
+                    <button onClick={() => setCards([{ id: 2, type: 'swapSystems', extraTraits: { damaged: ExtraTraitType.Negative } }])}>Damage the card</button>
+                </div>
+            </>
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        for (const loss of ['Replace the card', 'Damage the card']) {
+            await waitFor(() => expect(canvasElement.querySelectorAll('[data-card="swapSystems"]')).toHaveLength(1));
+            await tapCard(canvasElement, 'swapSystems');
+            await expect(canvas.getByRole('group', { name: 'Hand' })).toHaveAttribute('inert');
+
+            await fireEvent.click(canvas.getByRole('button', { name: loss }));
+            await expect(canvas.queryByText('Play one card:')).toBeNull();
+            await expect(canvas.getByRole('group', { name: 'Hand' })).not.toHaveAttribute('inert');
+        }
     },
 };
 

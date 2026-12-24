@@ -21,7 +21,6 @@ export const LinearProgress: FC<Props> = (props) => {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(generationProgress * 100)}
-            // @ts-expect-error CSS custom property
             style={{ '--fraction': generationProgress }}
             title={props.title}
         />

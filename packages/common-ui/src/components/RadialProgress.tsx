@@ -24,7 +24,6 @@ export const RadialProgress: FC<Props> = (props) => {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(generationProgress * 100)}
-            // @ts-expect-error CSS custom property
             style={{ '--fraction': adjustedProgress, '--background-color': props.backgroundColor }}
             title={props.title}
         />

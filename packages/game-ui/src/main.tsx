@@ -1,3 +1,4 @@
+import { Button } from 'common-ui/components/Button';
 import { ErrorBoundary } from 'common-ui/components/ErrorBoundary';
 import { registerUiContent } from 'common-ui/content/registerUiContent';
 import { uiContent } from 'content/content.ui';
@@ -25,9 +26,16 @@ declare global {
 
 registerUiContent(uiContent);
 
+const reloadSuggestion = (
+    <>
+        <p>Reload to get back to the main menu.</p>
+        <Button onClick={() => window.location.reload()}>Reload</Button>
+    </>
+);
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <StrictMode>
-        <ErrorBoundary>
+        <ErrorBoundary suggestion={reloadSuggestion}>
             <GameUI />
         </ErrorBoundary>
     </StrictMode>

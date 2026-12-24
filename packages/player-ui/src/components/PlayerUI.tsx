@@ -1,18 +1,32 @@
 import { type ConnectionState } from 'common-data/types/ConnectionState';
+import { Button } from 'common-ui/components/Button';
+import { ErrorBoundary } from 'common-ui/components/ErrorBoundary';
 import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
 import { useWakeLock } from 'common-ui/hooks/useWakeLock';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { CrewGameEnded } from '../features/gameEnded/CrewGameEnded';
 import { GameLobby } from '../features/lobby/GameLobby';
 import { JoinRefused } from '../features/rejoin/JoinRefused';
 import { Rejoin } from '../features/rejoin/Rejoin';
 import { PauseContext } from '../hooks/usePaused';
+import { usePreloadedCrewUI } from '../hooks/usePreloadedCrewUI';
 import { useRoomConnection } from '../hooks/useRoomConnection';
 import { ConnectionNotice } from './ConnectionNotice';
-import { LazyCrewUI, preloadCrewUI } from './LazyCrewUI';
+import { LazyCrewUI } from './LazyCrewUI';
 import { PausedBar } from './PausedBar';
+
+const stationErrorSuggestion = (tryAgain: () => void) => (
+    <>
+        <p>If trying again doesn't help, reload to get back to the game.</p>
+        <p>
+            <Button onClick={tryAgain}>Try again</Button>
+            {' '}
+            <Button outlined onClick={() => window.location.reload()}>Reload</Button>
+        </p>
+    </>
+);
 
 export const PlayerUI = () => {
     const [connectionState, setConnectionState]
@@ -22,16 +36,12 @@ export const PlayerUI = () => {
 
     useWakeLock();
     useDevTimeHotkeys(room, devTools, serverState);
+    usePreloadedCrewUI(connectionState === 'connected');
 
     const pause = useMemo(
         () => room && serverState === 'paused' ? { canAct: devTools, resume: () => room.send('resume') } : null,
         [room, serverState, devTools]
     );
-
-    // Fetch the in-game UI while the lobby is showing.
-    useEffect(() => {
-        preloadCrewUI();
-    }, []);
 
     if (connectionState === 'connected') {
         // Someone without a station in a game that's underway has to pick one.
@@ -46,11 +56,14 @@ export const PlayerUI = () => {
                     <TimeProviderContext.Provider value={timeProvider}>
                         <PauseContext.Provider value={pause}>
                             <Suspense fallback={<Screen centered>Loading…</Screen>}>
-                                <LazyCrewUI
-                                    room={room}
-                                    shipId={shipId}
-                                    role={role}
-                                />
+                                {/* An error that got past this component would leave the game, giving up this player's station. */}
+                                <ErrorBoundary suggestion={stationErrorSuggestion}>
+                                    <LazyCrewUI
+                                        room={room}
+                                        shipId={shipId}
+                                        role={role}
+                                    />
+                                </ErrorBoundary>
                                 <PausedBar />
                             </Suspense>
                         </PauseContext.Provider>

@@ -34,7 +34,7 @@ export class TimeSynchronizer implements ITimeProvider {
 
     private pingTimerId: number | null = null;
     private smoothingTimerId: number | null = null;
-    private pingHistory: number[] = [];
+    private pingHistory: { offset: number; roundTripTime: number }[] = [];
 
     constructor(room: Room) {
         this.room = room;
@@ -51,7 +51,7 @@ export class TimeSynchronizer implements ITimeProvider {
     }
 
     public async start() {
-        // To start with, do 5 pings in quick succession, so we can take an average.
+        // To start with, do 5 pings in quick succession, so we can take an average of the quickest.
         for (let i = 0; i < 5; i++) {
             this.sendPing();
             await new Promise(r => setTimeout(r, 100)); // Tiny delay prevents packet merging
@@ -152,16 +152,16 @@ export class TimeSynchronizer implements ITimeProvider {
         // If ServerTime is 1000, and it took 10ms (5ms one way) to get here:
         // The server was at 1000 when my wall clock was approximately (sentTime + 5ms).
         const estimatedWallClockAtServerSample = sentTime + latency;
-        const rawOffset = serverTime - this.getScaledWallClock(estimatedWallClockAtServerSample);
+        const offset = serverTime - this.getScaledWallClock(estimatedWallClockAtServerSample);
 
         // 5. Add to history, removing the oldest record if we have more than 5.
-        this.pingHistory.push(rawOffset);
+        this.pingHistory.push({ offset, roundTripTime: rtt });
         if (this.pingHistory.length > 5) {
             this.pingHistory.shift();
         }
 
         // 6. Calculate Target
-        this.targetOffset = this.calculateAverageOffset();
+        this.targetOffset = this.calculateOffset();
 
         // Until now it was only a guess, which is well out when joining a game that's been paused, so there's nothing to drift from.
         if (!this.hasSynced) {
@@ -170,14 +170,16 @@ export class TimeSynchronizer implements ITimeProvider {
         }
     }
 
-    private calculateAverageOffset(): number {
-        if (this.pingHistory.length === 0) {
-            return 0;
-        }
+    /**
+     * The average offset from whichever half of the recent pings were quickest.
+     * A slow one was most likely held up on its way there or its way back, rather than on both, so its offset is out by up to half the time it took.
+     * More than one is used as they're all a little out: the server's clock only moves on when it ticks.
+     */
+    private calculateOffset(): number {
+        const quickest = [...this.pingHistory]
+            .sort((a, b) => a.roundTripTime - b.roundTripTime)
+            .slice(0, Math.ceil(this.pingHistory.length / 2));
 
-        const sum = this.pingHistory.reduce((a, b) => a + b, 0);
-        const mean = sum / this.pingHistory.length;
-
-        return mean;
+        return quickest.reduce((total, { offset }) => total + offset, 0) / quickest.length;
     }
 }

@@ -19,7 +19,7 @@ export type ActiveCardInfo = {
     id: number;
     targetType: CardTargetType;
     cardType: CardType;
-    isAlternateDrag?: boolean;
+    isAlternateDrag?: false;
     isDamaged?: boolean;
     isPriority?: boolean;
     /** Traits this card has gained, on top of its definition's. */
@@ -36,6 +36,14 @@ export type ActiveCardInfo = {
     definition?: UICardDefinition;
 };
 
+/** Repair capacity, which is spent on a system like a card would be, though it isn't one. */
+type ActiveRepairInfo = {
+    targetType: 'system';
+    isAlternateDrag: true;
+};
+
+export type ActiveInfo = ActiveCardInfo | ActiveRepairInfo;
+
 type DragPosition = {
     startX: number;
     startY: number;
@@ -45,7 +53,7 @@ type DragPosition = {
 
 export type DragDisplayMode = 'arrow' | 'card' | 'none';
 
-function getDragDisplayMode(activeCard: ActiveCardInfo | null): DragDisplayMode {
+function getDragDisplayMode(activeCard: ActiveInfo | null): DragDisplayMode {
     if (!activeCard) return 'none';
     if (activeCard.isAlternateDrag) return 'arrow';
     switch (activeCard.targetType) {
@@ -65,7 +73,7 @@ type DroppedCard = Pick<ActiveCardInfo, 'id' | 'cardType'>;
 
 type DragContextValue = {
     /** The card being dragged, or that was picked up by tapping (see `isHeld`). */
-    activeCard: ActiveCardInfo | null;
+    activeCard: ActiveInfo | null;
     /** Whether the active card was picked up by tapping, or with a keyboard, so is played by pressing a target rather than being dropped on one. */
     isHeld?: boolean;
     /** A card that was just played, which stays hidden while its drop effect shows, rather than returning to the hand until the server removes it. */
@@ -84,11 +92,11 @@ export type CardTarget = {
 
 type TapToPlay = {
     /** Picks a card up, for a target to be pressed next. */
-    hold: (card: ActiveCardInfo) => void;
+    hold: (card: ActiveInfo) => void;
     /** Puts the held card back, by default returning to where it was picked up from. */
     release: (returnFocus?: boolean) => void;
     /** Plays the held card, or one that needn't be held as it isn't aimed at anything, showing it where the element is. */
-    playOn: (card: ActiveCardInfo, targetId: string, target: CardTarget, element: Element) => void;
+    playOn: (card: ActiveInfo, targetId: string, target: CardTarget, element: Element) => void;
     /** Marks a target as the one the held card would be played on, without playing it yet, so its effect can be shown first. */
     chooseTarget: (targetId: string | null) => void;
     /** Makes a target known, returning how to forget it. */
@@ -110,10 +118,14 @@ const TapToPlayContext = createContext<TapToPlay>({
 export const useTapToPlay = () => useContext(TapToPlayContext);
 export const useIsHeld = () => useContext(ActiveCardContext).isHeld === true;
 
-/** Whether a target takes a card. Damaged cards can only be discarded ('any'), and campaign cards, or those that aren't in a hand, can only be played. */
-export const canPlayOn = (card: ActiveCardInfo, { targetType, canAcceptCard }: CardTarget) =>
-    (card.isDamaged ? targetType === 'any' : (targetType === card.targetType || (targetType === 'any' && !card.isPriority && !card.isNotInHand)))
-    && (canAcceptCard === undefined || canAcceptCard(card));
+/**
+ * Whether a target takes a card. Damaged cards can only be discarded ('any'), and campaign cards, or those that aren't in a hand, can only be played.
+ * Repair capacity isn't a card, so nothing that's particular about which cards it takes will take it.
+ */
+export const canPlayOn = (card: ActiveInfo, { targetType, canAcceptCard }: CardTarget) => card.isAlternateDrag
+    ? (targetType === card.targetType || targetType === 'any') && canAcceptCard === undefined
+    : (card.isDamaged ? targetType === 'any' : (targetType === card.targetType || (targetType === 'any' && !card.isPriority && !card.isNotInHand)))
+        && (canAcceptCard === undefined || canAcceptCard(card));
 
 export const useActiveCard = () => useContext(ActiveCardContext).activeCard;
 export const useIsOverValidTarget = () => useContext(ActiveCardContext).overTargetId !== null;
@@ -172,8 +184,8 @@ type Props = PropsWithChildren<{
 }>;
 
 export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noDropEffect }: Props) => {
-    const [draggedCard, setDraggedCard] = useState<ActiveCardInfo | null>(null);
-    const [heldCard, setHeldCard] = useState<ActiveCardInfo | null>(null);
+    const [draggedCard, setDraggedCard] = useState<ActiveInfo | null>(null);
+    const [heldCard, setHeldCard] = useState<ActiveInfo | null>(null);
     const activeCard = draggedCard ?? heldCard;
     const isHeld = draggedCard === null && heldCard !== null;
     const isPaused = usePaused();
@@ -189,7 +201,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     const initialPointerRef = useRef({ x: 0, y: 0 });
 
     /** Plays a card on a target, if it takes it, showing it at a position in the window. */
-    const play = (card: ActiveCardInfo, targetId: string, target: CardTarget, position: { x: number; y: number } | null) => {
+    const play = (card: ActiveInfo, targetId: string, target: CardTarget, position: { x: number; y: number } | null) => {
         if (card.isAlternateDrag) {
             if (onAlternateDrop) {
                 sounds.cardPlayed();
@@ -298,7 +310,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     const handleDragStart = (event: DragStartEvent) => {
         tapToPlay.release(false);
 
-        const data = event.active.data.current as ActiveCardInfo | undefined;
+        const data = event.active.data.current as ActiveInfo | undefined;
         if (data) {
             setDraggedCard(data);
             vibrate(vibrations.cardPickedUp);
