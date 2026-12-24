@@ -211,11 +211,7 @@ export const cards = defineEngineCards(sharedCards, {
     efficiency: {
         synergy: { provides: ['weaponCharge'] },
         aiEvaluator: weaponModifierEvaluator('efficiency'),
-        // Refused by a weapon whose shots use as little charge as they can already, such as a Pulse Array, as it would only do less damage.
         prime: (_world, _ship, slot, parameters) => {
-            if (getChargePerShot(slot.getParameters()) <= 1) {
-                return false;
-            }
             adjustChargePerShot(slot, -(parameters.chargePerShotReduction ?? 1));
             scaleParameter(slot, 'damage', 100 - (parameters.damageReductionPercent ?? 25));
             return true;
@@ -257,11 +253,7 @@ export const cards = defineEngineCards(sharedCards, {
     reload: {
         synergy: { provides: ['weaponCharge'] },
         aiEvaluator: weaponModifierEvaluator('reload'),
-        // Refused by a weapon that can already be reloaded, such as a Photonic Cannon, as it would gain nothing.
         prime: (_world, _ship, slot) => {
-            if (slot.card?.hasTrait('reloadable')) {
-                return false;
-            }
             addTrait(slot, 'reloadable');
             return true;
         },

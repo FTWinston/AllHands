@@ -1,6 +1,7 @@
 import { type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { getSideDirection, SystemSide } from 'common-data/features/ships/types/SystemSide';
+import { momentumDecayInterval, momentumWindow } from 'common-data/features/ships/utils/momentum';
 import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { HelmSystemInfo, SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Position } from 'common-data/features/space/types/Position';
@@ -16,18 +17,6 @@ import { MotionKeyframe } from '../MotionKeyframe';
 import { CrewSystemState } from './CrewSystemState';
 import type { GameObject } from '../GameObject';
 import type { Ship } from '../Ship';
-
-/**
- * How soon after the last maneuver finished the next one has to start, in milliseconds, to add a level of Momentum.
- * The same as `momentumWindow` in the helm's shared effects, which the helm's description of Momentum quotes.
- */
-export const momentumWindow = 2000;
-
-/**
- * How long a ship has to be still before it loses a level of Momentum, in milliseconds, and then how long it takes to lose each further level.
- * The same as `momentumDecayInterval` in the helm's shared effects, which the helm's description of Momentum quotes.
- */
-export const momentumDecayInterval = 3000;
 
 /** A maneuver shorter than this doesn't count as one to follow on from, so that tiny hops can't build Momentum. */
 export const momentumMinManeuverDuration = 1000;

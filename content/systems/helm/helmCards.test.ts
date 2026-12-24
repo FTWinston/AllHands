@@ -14,10 +14,8 @@ import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { PlayerShip } from 'engine/state/PlayerShip';
-import { momentumDecayInterval as engineMomentumDecayInterval, momentumWindow as engineMomentumWindow } from 'engine/state/systems/HelmState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
-import { momentumDecayInterval, momentumWindow } from './effects/helmEffects.shared';
 import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import type { EngineWeaponSlotCardDefinition } from 'engine/cards/EngineCardDefinition';
 import type { GameObject } from 'engine/state/GameObject';
@@ -230,16 +228,6 @@ describe('Punch It', () => {
         runUntilManeuverEnds();
         expect(card.getParameter('evasion')).toBe(10);
         expect(helm.evasion).toBe(0);
-    });
-});
-
-describe('Momentum', () => {
-    it('is described with the same decay time as the engine uses', () => {
-        expect(momentumDecayInterval).toBe(engineMomentumDecayInterval);
-    });
-
-    it('is described with the same follow-on window as the engine uses', () => {
-        expect(momentumWindow).toBe(engineMomentumWindow);
     });
 });
 

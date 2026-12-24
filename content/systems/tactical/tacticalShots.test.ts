@@ -1,6 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
+import { weaponTakesModifier } from 'common-data/features/cards/utils/weaponTakesModifier';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getShotsLeft, getShotsPerLoad } from 'common-data/features/space/utils/weaponShots';
 import { getCardSynergy } from 'engine/cards/cardSynergies';
@@ -11,6 +12,7 @@ import { chargeDecayInterval } from 'engine/state/systems/tactical/WeaponSlotSta
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { paintTargetDuration, paintTargetInterval } from './effects/tacticalEffects.shared';
+import type { CardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import type { EngineWeaponSlotCardDefinition } from 'engine/cards/EngineCardDefinition';
 
 const rooms = setupGameRoom();
@@ -537,6 +539,30 @@ describe('modifiers', () => {
 
         slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
         expect(play('dynamicLensing', slot.id)).toBe(false);
+    });
+
+    it('can each be played on exactly the weapons their definitions say, as that\'s all the phone has to go by', () => {
+        const { tactical, play } = createFight();
+        const slot = tactical.slots[0];
+        const definitions = Object.entries(cardDefinitions) as [CardType, CardDefinition][];
+
+        for (const [weapon, { targetType, traits = [], parameters }] of definitions) {
+            if (targetType !== 'weapon-slot') {
+                continue;
+            }
+
+            for (const [modifier, definition] of definitions) {
+                if (definition.targetType !== 'weapon') {
+                    continue;
+                }
+
+                expect(play(weapon, slot.id)).toBe(true);
+                // An energised weapon comes in charged, so takes no modifier.
+                const takesIt = !traits.includes('energised') && weaponTakesModifier(definition, { hasTrait: trait => traits.includes(trait), parameters });
+                expect(play(modifier, slot.id), `${modifier} on ${weapon}`).toBe(takesIt);
+                tactical.ejectWeapon(slot.id);
+            }
+        }
     });
 });
 

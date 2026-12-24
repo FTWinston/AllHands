@@ -97,6 +97,7 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 3,
+            accuracyIncrease: 30,
         },
         deflectorModifier: 'Coherent',
         deflectorSubstance: 'Tetryon',

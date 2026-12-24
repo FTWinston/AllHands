@@ -114,7 +114,3 @@ export type EngineCardDefinition = EngineNoTargetCardDefinition
     | EngineSystemTargetCardDefinition
     | EngineLocationTargetCardDefinition
     | EngineShipTargetCardDefinition;
-
-export type EngineCardInstance = EngineCardDefinition & {
-    id: number;
-};
