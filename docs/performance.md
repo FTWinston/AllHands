@@ -71,6 +71,10 @@ What was on the `card-styles` branch on 24 December, against the same with every
 
 Every "after" run was better than every "before" one, apart from one of tactical's. Frames a second (57 to 60) and pauses over 50ms didn't change: those that are left come from picking up and playing cards.
 
+### Since then
+
+- **The engineer's upcoming draws faded their colours and glow as they slid**, which the browser has to style and paint every frame. A slide by itself is left to the graphics process. They now change colour in one step, halfway through. With nobody playing any cards, that took the engineer from 324 to 435ms a second, over four runs, to 257 to 331ms. The computer was busy, hence such a spread, but compared with tactical and science in the same runs, it's about a sixth less.
+
 ## What was fine
 
 - **The server**: a tick takes about 0.5ms, and rarely took over 2ms, of the 50ms it has.
