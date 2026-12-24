@@ -249,8 +249,8 @@ export const cards = defineEngineCards(sharedCards, {
             const currentTime = world.currentTime;
             let restarted = false;
             for (const effect of system.effects) {
-                if (effect.progress) {
-                    const def = getSystemEffectDefinition(effect.type);
+                const def = getSystemEffectDefinition(effect.type);
+                if (effect.progress && !def.unremovable) {
                     const duration = def.duration ?? (effect.progress.endTime - effect.progress.startTime);
                     effect.progress = new CooldownState(currentTime, currentTime + duration);
                     if (def.tickInterval) {

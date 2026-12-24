@@ -249,6 +249,28 @@ describe('A reactor breach', () => {
         expect(tile('hull').hasEffect('reactorBreach')).toBe(false);
         expect(isDestroyed()).toBe(false);
     });
+
+    it('isn\'t delayed by Sustain, which still restarts everything else', () => {
+        const { state, tile, play, wait, isDestroyed } = createBreachedShip();
+        const getEndTime = () => tile('reactor').effects.find(effect => effect.type === 'disruptGeneration')!.progress!.endTime;
+        tile('reactor').addEffect('disruptGeneration', 1, 5_000);
+        const duration = getEndTime() - state.currentTime;
+
+        wait(1_000);
+        expect(play('sustain', 'reactor')).toBe(true);
+        expect(getEndTime()).toBe(state.currentTime + duration);
+
+        wait(1_999);
+        expect(isDestroyed()).toBe(false);
+        wait(1);
+        expect(isDestroyed()).toBe(true);
+    });
+
+    it('is no reason to play Sustain by itself', () => {
+        const { play } = createBreachedShip();
+
+        expect(play('sustain', 'reactor')).toBe(false);
+    });
 });
 
 describe('Discharge', () => {
