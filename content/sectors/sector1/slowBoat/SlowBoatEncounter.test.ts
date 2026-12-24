@@ -139,7 +139,9 @@ describe('SlowBoatEncounter', () => {
         expect(ship.antimatter).toBe(antimatterRewards.combat);
         expect(state.objects.has(marrow.id)).toBe(false);
         expect(harriers.map(harrier => harrier.ai.commander.isWithdrawing)).toEqual([true, true]);
+        // Marrow has the last word, and only says it once.
         expect(listenToHails(state, minHailDuration)).toEqual([{ speaker: 'Clinic Ship Marrow', text: 'Jump point. Forty patients say thank you, and so do I.' }]);
+        expect(listenToHails(state, 30_000)).toEqual([]);
     });
 
     it('is a failure if the clinic ship is destroyed: nothing is earned, nothing is said, and the harriers leave', () => {

@@ -32,7 +32,7 @@ export class HullState extends SystemState {
 
     /** The shields' max level. */
     get maxShield() {
-        return getShieldCapacity(this.cardPool);
+        return getShieldCapacity(this.cardPool.cards);
     }
 
     get shield() {
@@ -104,9 +104,9 @@ export class HullState extends SystemState {
     }
 
     /** Cancel the shields' tuning, and stop hull cards setting another until that many more have tried, e.g. when enemy sensors disrupt the shields. */
-    scrambleShields(cards: number | undefined) {
+    scrambleShields(cards: number) {
         this.clearShieldTuning();
-        this.hullTile.adjustEffectLevel('shieldScrambled', cards ?? 0);
+        this.hullTile.adjustEffectLevel('shieldScrambled', cards);
     }
 
     protected override cardDamaged(card: CardState) {

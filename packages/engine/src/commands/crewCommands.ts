@@ -1,12 +1,12 @@
+import { cardTargetTypes } from 'common-data/features/cards/types/CardTargetType';
+import { cardTypes } from 'common-data/features/cards/utils/cardTypes';
 import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { anyMessage, shape } from './messageShape';
 import type { Campaign } from '../campaign/Campaign';
 import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
 import type { CrewSystemState } from '../state/systems/CrewSystemState';
-import type { Client } from '@colyseus/core';
-import type { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
-import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import type { GameClient } from '../types/GameClient';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 
 /** Who sent a crew command, and what it can act on. */
@@ -15,7 +15,7 @@ export interface CrewCommandContext {
     /** Null until the game has started. */
     readonly campaign: Campaign | null;
     /** The client that sent it, for any reply. */
-    readonly client: Client;
+    readonly client: GameClient;
     readonly ship: PlayerShip;
     /** The crew member who sent it. */
     readonly role: CrewRoleName;
@@ -33,26 +33,36 @@ export interface CrewCommand<TMessage> {
     accepts(message: unknown): message is TMessage;
     /** Carries it out, returning whether it was accepted. */
     run(context: CrewCommandContext, message: TMessage): boolean;
+    /** Tells the client that sent it that it wasn't carried out, whatever the reason, so the message could still hold anything. Left out if the client doesn't need to know. */
+    onRefused?(client: GameClient, message: unknown): void;
 }
 
-/** Infers a command's message from its `accepts`. */
-function crewCommand<TMessage>(command: CrewCommand<TMessage>): CrewCommand<TMessage> {
-    return command;
+/**
+ * Makes a command from what it accepts, and the rest of it.
+ * They're separate so that TypeScript knows what the message is by the time it gets to `run`. Together, it'd take the message to be anything.
+ */
+function crewCommand<TMessage>(accepts: CrewCommand<TMessage>['accepts'], command: Omit<CrewCommand<TMessage>, 'accepts'>): CrewCommand<TMessage> {
+    return { accepts, ...command };
 }
 
 const deckCard = shape({ cardId: 'integer' });
 
+/** Enough of a message to say which card it was about. */
+const namesCard = shape({ cardId: 'integer' });
+
 const chargePrefix = 'charge:';
 
-/** Every crew command, by the type of message that sends it. Who sent it, and whether the game is running, has been checked before `run` is called. */
-export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
+/**
+ * Every crew command, by the type of message that sends it. Who sent it, and whether the game is running, has been checked before `run` is called.
+ * What clients can send is type-checked against these: see `CrewMessages`.
+ */
+export const crewCommands = {
     /** Plays a card from hand on a target. A target of 'any' instead discards it, or for tactical, charges a weapon slot with it. */
-    playCard: crewCommand({
+    playCard: crewCommand(shape({ cardId: 'integer', cardType: cardTypes, targetType: [...cardTargetTypes, 'any'], targetId: 'string' }), {
         whilePausedForDevTools: true,
-        accepts: shape({ cardId: 'integer', cardType: 'string', targetType: 'string', targetId: 'string' }),
         run: ({ ship, role, system }, { cardId, cardType, targetType, targetId }) => {
             if (targetType !== 'any') {
-                if (system.playCard(cardId, cardType as CardType, targetType as CardTargetType, targetId) === null) {
+                if (system.playCard(cardId, cardType, targetType, targetId) === null) {
                     return false;
                 }
 
@@ -72,11 +82,15 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
             // Discarding a card isn't playing it.
             return targetId === 'discard' && system.discardCard(cardId);
         },
+        onRefused: (client, message) => {
+            if (namesCard(message)) {
+                client.send('cardRefused', { cardId: message.cardId });
+            }
+        },
     }),
 
-    repair: crewCommand({
+    repair: crewCommand(shape({ system: shipSystems }), {
         role: 'engineer',
-        accepts: shape({ system: shipSystems }),
         run: ({ ship }, { system }) => {
             if (ship.engineerState.repairCapacity <= 0) {
                 return false;
@@ -87,27 +101,24 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
         },
     }),
 
-    cancelManeuver: crewCommand({
+    cancelManeuver: crewCommand(anyMessage, {
         role: 'helm',
-        accepts: anyMessage,
         run: ({ ship }) => {
             ship.helmState.cancelActiveManeuver();
             return true;
         },
     }),
 
-    closeScan: crewCommand({
+    closeScan: crewCommand(anyMessage, {
         role: 'science',
-        accepts: anyMessage,
         run: ({ ship }) => {
             ship.scienceState.closeScan();
             return true;
         },
     }),
 
-    unmountDeflector: crewCommand({
+    unmountDeflector: crewCommand(shape({ slot: ['modifier', 'substance', 'delivery'] }), {
         role: 'science',
-        accepts: shape({ slot: ['modifier', 'substance', 'delivery'] }),
         run: ({ ship }, { slot }) => {
             switch (slot) {
                 case 'modifier':
@@ -124,60 +135,51 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
         },
     }),
 
-    ejectWeapon: crewCommand({
+    ejectWeapon: crewCommand(shape({ slotId: 'string' }), {
         role: 'tactical',
-        accepts: shape({ slotId: 'string' }),
         run: ({ ship }, { slotId }) => ship.tacticalState.ejectWeapon(slotId),
     }),
 
     /** Tactical's client says which target it's showing, so that the rest of the crew's screens can mark it. An empty id says there's none. */
-    selectTarget: crewCommand({
+    selectTarget: crewCommand(shape({ targetId: 'string' }), {
         role: 'tactical',
-        accepts: shape({ targetId: 'string' }),
         run: ({ ship }, { targetId }) => ship.tacticalState.selectTarget(targetId),
     }),
 
     /** Tactical acknowledges the sector intro or outro message. */
-    dismissMessage: crewCommand({
+    dismissMessage: crewCommand(anyMessage, {
         role: 'tactical',
-        accepts: anyMessage,
         run: ({ campaign }) => campaign?.dismissMessage() === true,
     }),
 
     /** Tactical answers what's being asked over comms. */
-    answerPrompt: crewCommand({
+    answerPrompt: crewCommand(shape({ optionId: 'string' }), {
         role: 'tactical',
-        accepts: shape({ optionId: 'string' }),
         run: ({ campaign }, { optionId }) => campaign?.answerPrompt(optionId) === true,
     }),
 
     /** Plays a card that isn't part of an encounter, such as helm's route cards on the sector map. */
-    playNonEncounterCard: crewCommand({
-        accepts: deckCard,
+    playNonEncounterCard: crewCommand(deckCard, {
         run: ({ campaign, ship, system }, { cardId }) => {
             const card = system.nonEncounterCards.find(candidate => candidate.id === cardId);
             return card !== undefined && campaign?.selectRoute(ship, card.route.nodeId) === true;
         },
     }),
 
-    moveDeckCard: crewCommand({
-        accepts: shape({ cardId: 'integer', toIndex: 'integer' }),
+    moveDeckCard: crewCommand(shape({ cardId: 'integer', toIndex: 'integer' }), {
         run: ({ campaign, ship, system }, { cardId, toIndex }) => campaign?.economy.moveDeckCard(ship, system, cardId, toIndex) === true,
     }),
 
-    sellDeckCard: crewCommand({
-        accepts: deckCard,
+    sellDeckCard: crewCommand(deckCard, {
         run: ({ campaign, ship, system }, { cardId }) => campaign?.economy.sellDeckCard(ship, system, cardId) === true,
     }),
 
-    buyShopCard: crewCommand({
-        accepts: deckCard,
+    buyShopCard: crewCommand(deckCard, {
         run: ({ campaign, ship, system }, { cardId }) => campaign?.economy.buyShopCard(ship, system, cardId) === true,
     }),
 
     /** Replies with what a work order for the given deck card could deliver. */
-    previewOrder: crewCommand({
-        accepts: deckCard,
+    previewOrder: crewCommand(deckCard, {
         run: ({ campaign, client, ship, system }, { cardId }) => {
             const preview = campaign?.economy.previewOrder(ship, system, cardId);
             if (!preview) {
@@ -189,39 +191,32 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
         },
     }),
 
-    placeOrder: crewCommand({
-        accepts: deckCard,
+    placeOrder: crewCommand(deckCard, {
         run: ({ campaign, ship, system }, { cardId }) => campaign?.economy.placeOrder(ship, system, cardId) === true,
     }),
 
-    takeDelivery: crewCommand({
-        accepts: deckCard,
+    takeDelivery: crewCommand(deckCard, {
         run: ({ campaign, ship, system }, { cardId }) => campaign?.economy.takeDelivery(ship, system, cardId) === true,
     }),
 
-    takeSalvage: crewCommand({
-        accepts: deckCard,
+    takeSalvage: crewCommand(deckCard, {
         run: ({ campaign, ship, role }, { cardId }) => campaign?.economy.takeSalvage(ship, role, cardId) === true,
     }),
 
-    scrapSalvage: crewCommand({
-        accepts: anyMessage,
+    scrapSalvage: crewCommand(anyMessage, {
         run: ({ campaign, ship, role }) => campaign?.economy.scrapSalvage(ship, role) === true,
     }),
 
     /** The crew member choosing salvage holds it out of the way, or brings it back. */
-    hideSalvage: crewCommand({
-        accepts: shape({ hidden: 'boolean' }),
+    hideSalvage: crewCommand(shape({ hidden: 'boolean' }), {
         run: ({ ship, role }, { hidden }) => ship.hideSalvage(role, hidden),
     }),
 
-    takeOutfitCard: crewCommand({
-        accepts: deckCard,
+    takeOutfitCard: crewCommand(deckCard, {
         run: ({ campaign, ship, role }, { cardId }) => campaign?.economy.takeOutfitCard(ship, role, cardId) === true,
     }),
 
-    voteBundle: crewCommand({
-        accepts: shape({ bundleIndex: 'integer' }),
+    voteBundle: crewCommand(shape({ bundleIndex: 'integer' }), {
         run: ({ campaign, ship, role }, { bundleIndex }) => campaign?.economy.voteBundle(ship, role, bundleIndex) === true,
     }),
 };

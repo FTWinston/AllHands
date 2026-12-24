@@ -4,19 +4,15 @@ import { followGame, isOutOfTouch, type MusicGameState } from './game/followGame
 import { GameMusic, hitStrength } from './game/GameMusic';
 import { MusicPlayer } from './MusicPlayer';
 import { useMusicVolume } from './musicSettings';
-import type { Room } from '@colyseus/sdk';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
-import type { CardPlayed } from 'common-data/features/ships/types/CardPlayed';
-import type { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import type { PlayerShipInfo, SystemSummariesInfo } from 'common-data/features/space/types/GameObjectInfo';
-import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 import type { GameStatus } from 'engine/types/GameStatus';
 
 // Stands in for the room before there is one, so useRoomState can still be called.
-const emptyRoom = { state: null, serializer: { decoder: null } } as unknown as Room<unknown, GameState>;
+const emptyRoom = { state: null, serializer: { decoder: null } } as unknown as ClientRoom;
 
 /** The one music director for the whole app: the music carries on across screens, e.g. through the pause menu. */
 let gameMusic: GameMusic | null = null;
@@ -43,7 +39,7 @@ function getGameMusic() {
  * @param room null while not connected to a game.
  * @param reconnecting whether the connection to a game was lost, and it's being rejoined.
  */
-export function useGameMusic(room: Room<unknown, GameState> | null, shipId: string | null, reconnecting: boolean) {
+export function useGameMusic(room: ClientRoom | null, shipId: string | null, reconnecting: boolean) {
     const music = getGameMusic();
     const volume = useMusicVolume();
     const roomOrEmpty = room ?? emptyRoom;
@@ -96,9 +92,9 @@ export function useGameMusic(room: Room<unknown, GameState> | null, shipId: stri
         }
 
         const unsubscribers = [
-            room.onMessage<CardPlayed>('cardPlayed', ({ system }) => music.cardPlayed(system)),
-            room.onMessage<ShipHit>('shipHit', ({ system, damage }) => music.hit(system, hitStrength(damage, latestSystems.current?.[system]?.maxHealth ?? 0))),
-            room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
+            room.onMessage('cardPlayed', ({ system }) => music.cardPlayed(system)),
+            room.onMessage('shipHit', ({ system, damage }) => music.hit(system, hitStrength(damage, latestSystems.current?.[system]?.maxHealth ?? 0))),
+            room.onMessage('weaponEffect', (effect) => {
                 if (effect.type === 'shot') {
                     music.shotsFired();
                 }

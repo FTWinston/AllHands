@@ -3,18 +3,22 @@ import { isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { antimatterRewards, baseOrderPrice, cardSellPrice, getAntimatterReward, getOrderPrice, getShopCardPrice, minDeckSize, shopCardPrices } from 'common-data/features/ships/utils/antimatter';
 import { boardingMs, QuarantineGateEncounter } from 'content/sectors/sector1/quarantineGate/quarantineGate.engine';
 import { relayScenarioId } from 'content/sectors/sector1/quietRunning/QuietRunningEncounter.engine';
+import { fluxLimit } from 'content/systems/engineer/engineer.shared';
+import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { CardState } from 'src/state/CardState';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
 import { PlayerShip } from 'src/state/PlayerShip';
 import { leaveSectorStart, seededRandom, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips } from 'src/utils/shipQueries';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getSynergyCardTypes } from '../cards/cardSynergies';
 import { playerShipSetup } from './playerShipSetup';
 import { sectorThemes } from './sectorThemes';
 import { shopCardCount } from './stationShop';
 import { deliveryCardCount } from './workOrders';
 import type { Campaign } from './Campaign';
+import type { EngineSystemTargetCardDefinition } from 'src/cards/EngineCardDefinition';
+import type { GameState } from 'src/state/GameState';
 import type { HullSystemTile } from 'src/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
@@ -474,6 +478,134 @@ describe('Campaign scene changes', () => {
         await finishSceneChange();
 
         expect(state.sceneChange).toBeNull();
+        expect(state.phase).toBe('map');
+    });
+});
+
+describe('Campaign ships that have warped away', () => {
+    /** Two ships, whose fight is over. The first has warped away, and the second is still there. */
+    function warpFirstShipAway() {
+        const created = createCampaign(2);
+        created.campaign.dismissMessage();
+        created.campaign.devLoadEncounter('skirmish');
+        completeEncounter(created.campaign);
+        expect(created.campaign.warpAway(created.ships[0])).toBe(true);
+        return created;
+    }
+
+    const allHealth = (ship: PlayerShip) => ship.engineerState.systems.map(tile => tile.health);
+
+    /** Let game time pass, in steps as long as the game's. */
+    function pass(state: GameState, durationMs: number) {
+        for (let elapsed = 0; elapsed < durationMs; elapsed += 50) {
+            state.tick(50);
+        }
+    }
+
+    it('aren\'t hurt by hits, while the ships still there are', () => {
+        const { ships: [first, second] } = warpFirstShipAway();
+        const before = allHealth(first);
+        const { shield } = first.hullState;
+        const hitReceived = vi.fn();
+        first.hitReceived.addListener('test', hitReceived);
+        first.helmState.adjustEffectLevel('momentum', 2);
+
+        expect(first.damage({ amount: 200, traits: ['irradiating', 'draining'], targetSystem: 'hull' })).toBe(0);
+
+        expect(allHealth(first)).toEqual(before);
+
+        // Nothing else that a hit does happens either.
+        expect(first.hullState.shield).toBe(shield);
+        expect(hitReceived).not.toHaveBeenCalled();
+        expect(first.helmState.momentumLevel).toBe(2);
+        expect(first.hullState.hasEffect('irradiated')).toBe(false);
+        expect(first.hullState.hasEffect('drained')).toBe(false);
+
+        second.damage({ amount: 5, traits: [], targetSystem: 'helm' });
+        expect(second.helmState.health).toBeLessThan(second.helmState.maxHealth);
+    });
+
+    it('aren\'t hurt by status effects, or losing their shields', () => {
+        const { state, ships } = warpFirstShipAway();
+        const [first, second] = ships;
+        const before = allHealth(first);
+
+        for (const ship of ships) {
+            ship.hullState.adjustEffectLevel('irradiated', 1);
+            ship.helmState.adjustEffectLevel('feedback', 1);
+            ship.helmState.scheduledDraw.invoke();
+            // Enough to overload the system.
+            ship.scienceState.adjustEffectLevel('flux', fluxLimit);
+            // Damages the volatile hull cards.
+            ship.hullState.adjustShield(-ship.hullState.maxShield);
+        }
+        pass(state, 5_000);
+
+        expect(allHealth(first)).toEqual(before);
+        for (const system of [second.hullState, second.helmState, second.scienceState]) {
+            expect(system.health).toBeLessThan(system.maxHealth);
+        }
+    });
+
+    it.each([['reactorBreach', 'reactor'], ['autoDestructing', 'engineer']] as const)('aren\'t destroyed by %s running out', (effect, system) => {
+        const { state, campaign, ships: [first, second] } = warpFirstShipAway();
+        first.engineerState.getTile(system).addEffect(effect);
+        const before = allHealth(second);
+
+        pass(state, 30_000);
+
+        expect(first.engineerState.getTile(system).hasEffect(effect)).toBe(false);
+        expect(state.objects.has(first.id)).toBe(true);
+        // It isn't there to explode, either.
+        expect(allHealth(second)).toEqual(before);
+
+        expect(campaign.warpAway(second)).toBe(true);
+        expect(state.phase).toBe('map');
+    });
+
+    it('can still be repaired, but not stripped for parts', () => {
+        const { ships: [ship] } = warpFirstShipAway();
+        const { engineerState, helmState } = ship;
+        const play = (type: 'cannibalise' | 'juryRig') => engineerState.playSystemCard(getCardDefinition(type) as EngineSystemTargetCardDefinition, 'helm', { cost: 0, cards: 1 });
+
+        // Its cards wouldn't be damaged, so the parts would come from nothing.
+        expect(play('cannibalise')).toBe(false);
+        expect(helmState.hasEffect('cannibalised')).toBe(false);
+
+        ship.hasWarpedAway = false;
+        helmState.adjustHealth(-2);
+        ship.hasWarpedAway = true;
+        expect(play('juryRig')).toBe(true);
+        expect(helmState.health).toBe(helmState.maxHealth - 1);
+    });
+
+    it('can be hurt again once the next encounter starts', () => {
+        const { state, campaign, ships: [first, second] } = warpFirstShipAway();
+        expect(campaign.warpAway(second)).toBe(true);
+        settleRewards(campaign);
+        campaign.selectRoute(first, state.map!.availableNodeIds[0]);
+        expect(state.phase).toBe('encounter');
+
+        first.damage({ amount: 5, traits: [], targetSystem: 'helm' });
+        expect(first.helmState.health).toBeLessThan(first.helmState.maxHealth);
+    });
+
+    it('still reach the map if they\'re hit as the screens fade out', async () => {
+        const { state, campaign, ships: [ship] } = createCampaign();
+        campaign.dismissMessage();
+        campaign.devLoadEncounter('skirmish');
+        completeEncounter(campaign);
+        state.sceneChangeDelay = 20;
+        ship.hullState.adjustHealth(1 - ship.hullState.health);
+        ship.hullState.setShield(0);
+
+        expect(campaign.warpAway(ship)).toBe(true);
+        ship.damage({ amount: 50, traits: [], targetSystem: 'hull' });
+
+        await new Promise(resolve => setTimeout(resolve, 40));
+        rooms.getClock().tick();
+
+        expect(state.gameStatus).not.toBe('ended');
         expect(state.phase).toBe('map');
     });
 });

@@ -36,6 +36,25 @@ export function getLayer(name: string, width: number, height: number) {
  */
 let restoreCount = 0;
 
+const restoreListeners = new Set<() => void>();
+
+/**
+ * Call a function each time any of the canvases below is given back, after being blanked. This is for whatever's drawn from them without being drawn again every frame.
+ * Returns a function that stops this.
+ */
+export function watchPaintedLayers(onRestored: () => void) {
+    restoreListeners.add(onRestored);
+    return () => restoreListeners.delete(onRestored);
+}
+
+function handleRestored() {
+    restoreCount++;
+
+    for (const onRestored of restoreListeners) {
+        onRestored();
+    }
+}
+
 const paintedLayers = new Map<string, { canvas: HTMLCanvasElement; paintedAtRestoreCount: number }>();
 
 /** Get an offscreen canvas that's painted once and then kept, rather than being painted every frame. It's only painted again if its size changes, or it might have been blanked. */
@@ -44,7 +63,7 @@ export function getPaintedLayer(name: string, width: number, height: number, pai
 
     if (!layer) {
         const canvas = document.createElement('canvas');
-        canvas.addEventListener('contextrestored', () => restoreCount++);
+        canvas.addEventListener('contextrestored', handleRestored);
         layer = { canvas, paintedAtRestoreCount: -1 };
         paintedLayers.set(name, layer);
     }

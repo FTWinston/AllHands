@@ -4,18 +4,17 @@ import { useCallback } from 'react';
 import { isOutsideEncounter } from '../../nonEncounter/isOutsideEncounter';
 import type { BundleOption, RewardsModel } from '../types/RewardsModel';
 import type { Snapshot } from '@colyseus/react';
-import type { Room } from '@colyseus/sdk';
 import type { OutfitBundleInfo } from 'common-data/features/cards/types/CardRewardInfo';
 import type { GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
 import type { CrewSystemInfo, PlayerShipInfo } from 'common-data/features/space/types/GameObjectInfo';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 /**
  * Controls the cards a crew member is gaining outside of an encounter: choosing their outfitting card or bundle, and selling cards from a deck over its cap.
  * Returns null during an encounter.
  */
-export function useRewards(room: Room<unknown, GameState>, phase: GamePhase | null, encounterKind: SectorNodeKind | null, crew: CrewRoleName, system: Snapshot<CrewSystemInfo> | undefined, ship: Snapshot<PlayerShipInfo> | undefined): RewardsModel | null {
+export function useRewards(room: ClientRoom, phase: GamePhase | null, encounterKind: SectorNodeKind | null, crew: CrewRoleName, system: Snapshot<CrewSystemInfo> | undefined, ship: Snapshot<PlayerShipInfo> | undefined): RewardsModel | null {
     const sellDeckCard = useCallback((cardId: number) => {
         room.send('sellDeckCard', { cardId });
     }, [room]);

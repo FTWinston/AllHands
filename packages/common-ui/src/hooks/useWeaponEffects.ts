@@ -1,12 +1,12 @@
-import { Room } from '@colyseus/sdk';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { useEffect, useRef } from 'react';
+import type { ClientRoom } from '../types/ClientRoom';
 
 /**
  * Listen for weapon effect messages from the server and maintain a list of active effects.
  * Expired effects are not pruned here: they're pruned in drawWeaponEffects.
  */
-export function useWeaponEffects(room: Room | null) {
+export function useWeaponEffects(room: ClientRoom | null) {
     const effectsRef = useRef<WeaponEffect[]>([]);
 
     useEffect(() => {
@@ -14,7 +14,7 @@ export function useWeaponEffects(room: Room | null) {
             return;
         }
 
-        const handler = room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
+        const handler = room.onMessage('weaponEffect', (effect) => {
             effectsRef.current.push(effect);
         });
 

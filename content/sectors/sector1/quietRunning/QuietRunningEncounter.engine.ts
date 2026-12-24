@@ -272,7 +272,7 @@ export class QuietRunningEncounter extends Encounter {
     }
 
     protected override tick(): void {
-        if (this.isComplete || !this.relay) {
+        if (!this.relay) {
             return;
         }
 

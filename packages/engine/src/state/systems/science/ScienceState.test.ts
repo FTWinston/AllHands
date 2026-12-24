@@ -282,6 +282,89 @@ describe('ScienceState scanned systems', () => {
     });
 });
 
+describe('ScienceState scanning a ship\'s science', () => {
+    /** The scanner scans the target's science, once the target is already scanning whatever is given. */
+    function createScannedScience(prepare?: (world: ReturnType<typeof createWorld>) => void) {
+        const world = createWorld();
+        prepare?.(world);
+        world.scanner.scienceState.subscribeToSystem(world.target, 'science');
+        return { ...world, scanSystem: () => world.scanner.scienceState.scannedScience!.scanSystem };
+    }
+
+    /** Another ship that isn't the scanner or its target. */
+    function addThirdShip(state: ReturnType<typeof createWorld>['state']) {
+        const ship = new AiShip(state, { ...shipSetup('player', 0, 5), goal: { type: 'search-and-destroy' }, skill: 1 });
+        state.add(ship);
+        return ship;
+    }
+
+    it('shows which of its systems the scanned ship is already scanning', () => {
+        const { scanSystem } = createScannedScience(({ scanner, target }) => target.scienceState.subscribeToSystem(scanner, 'tactical'));
+
+        expect(scanSystem()).toBe('tactical');
+    });
+
+    it('keeps up as the scanned ship\'s own scan starts, moves to another system and stops', () => {
+        const { scanner, target, scanSystem } = createScannedScience();
+        expect(scanSystem()).toBeNull();
+
+        target.scienceState.subscribeToSystem(scanner, 'helm');
+        expect(scanSystem()).toBe('helm');
+
+        target.scienceState.subscribeToSystem(scanner, 'engineer');
+        expect(scanSystem()).toBe('engineer');
+
+        target.scienceState.closeScan();
+        expect(scanSystem()).toBeNull();
+    });
+
+    it('keeps up while each ship is scanning the other\'s science', () => {
+        const { scanner, target, scanSystem } = createScannedScience();
+
+        target.scienceState.subscribeToSystem(scanner, 'science');
+        expect(scanSystem()).toBe('science');
+        expect(target.scienceState.scannedScience!.scanSystem).toBe('science');
+
+        scanner.scienceState.subscribeToSystem(target, 'helm');
+        expect(target.scienceState.scannedScience!.scanSystem).toBe('helm');
+    });
+
+    it('stops once the scanned ship loses track of the one scanning it', () => {
+        const { scanner, target, scanSystem } = createScannedScience(({ scanner, target }) => target.scienceState.subscribeToSystem(scanner, 'helm'));
+        expect(scanSystem()).toBe('helm');
+
+        target.scienceState.unsubscribeFromShip(scanner.id);
+
+        expect(scanSystem()).toBeNull();
+    });
+
+    it('says nothing of a scan of any other ship', () => {
+        const { state, scanner, target, scanSystem } = createScannedScience();
+        const third = addThirdShip(state);
+
+        target.scienceState.subscribeToSystem(third, 'helm');
+        expect(scanSystem()).toBeNull();
+
+        target.scienceState.subscribeToSystem(scanner, 'tactical');
+        expect(scanSystem()).toBe('tactical');
+
+        target.scienceState.subscribeToSystem(third, 'tactical');
+        expect(scanSystem()).toBeNull();
+    });
+
+    it('tells each ship scanning it only of its own systems', () => {
+        const { state, scanner, target, scanSystem } = createScannedScience();
+        const third = addThirdShip(state);
+        third.scienceState.subscribeToSystem(target, 'science');
+
+        target.scienceState.subscribeToSystem(third, 'engineer');
+
+        expect(third.scienceState.scannedScience!.scanSystem).toBe('engineer');
+        expect(scanSystem()).toBeNull();
+        expect(scanner.scienceState.scannedScience!.targetId).toBe(target.id);
+    });
+});
+
 describe('ScienceState reading a hand', () => {
     function scan(scanner: AiShip, target: AiShip, scannedSystemIndex: number) {
         const card = scanner.scienceState.hand[0];
@@ -593,6 +676,21 @@ describe('ScienceState deflector slots', () => {
 
         science.unmountSubstanceCard();
         expect(science.deflectorCard.type).toBe('deflectorModulatedGravitonField');
+    });
+
+    it('only takes a card that has the part the slot is for, whatever a phone says', () => {
+        const { scanner } = createWorld();
+        const science = scanner.scienceState;
+        science.adjustPowerLevel(5);
+        const card = new CardState(9001, 'tetryonScan');
+        science.hand.push(card);
+
+        for (const slot of ['modifier', 'delivery', 'anythingElse']) {
+            expect(science.playCard(card.id, 'tetryonScan', 'scan', `deflector/${slot}`)).toBeNull();
+        }
+
+        expect(science.hand).toContain(card);
+        expect([science.modifierSlotCard, science.substanceSlotCard, science.deliverySlotCard]).toEqual([null, null, null]);
     });
 
     it('can still send state to clients after a card is unmounted from a slot into the deck', async () => {

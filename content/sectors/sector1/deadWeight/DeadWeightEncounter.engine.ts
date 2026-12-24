@@ -83,8 +83,6 @@ export class DeadWeightEncounter extends Encounter {
     private enginesOut = false;
     /** Whether the module is leaving with the tug, so its removal isn't a loss. */
     private towedAway = false;
-    /** Game time at which the tug jumps away, once it's let go of the module and can't fly itself out. */
-    private tugLeavesAt: number | null = null;
 
     private readonly towProgress = new StagedLines(progressLines, 'rising');
     private fleeAnnounced = false;
@@ -148,17 +146,8 @@ export class DeadWeightEncounter extends Encounter {
 
     protected override tick(): void {
         const tug = this.tug;
-
-        // The tug only jumps away once it has let go, so this happens after the outcome. The crew may have destroyed it in the meantime.
-        if (tug && this.tugLeavesAt !== null && this.state.currentTime >= this.tugLeavesAt) {
-            this.tugLeavesAt = null;
-            if (this.state.objects.has(tug.id)) {
-                tug.depart();
-            }
-        }
-
         const line = this.line;
-        if (this.isComplete || !tug || !line?.isAttached) {
+        if (!tug || !line?.isAttached) {
             return;
         }
 
@@ -169,7 +158,7 @@ export class DeadWeightEncounter extends Encounter {
         }
 
         if (tug.helmState.health <= 0) {
-            this.stopTug();
+            this.stopTug(tug);
             return;
         }
 
@@ -188,10 +177,6 @@ export class DeadWeightEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        if (this.isComplete) {
-            return;
-        }
-
         if (object === this.tug && reason === 'destroyed' && this.isTowing) {
             // Whatever destroys the tug destroys what it's holding on to.
             this.line?.release(this.state.currentTime);
@@ -216,15 +201,24 @@ export class DeadWeightEncounter extends Encounter {
         }
     }
 
-    /** Its engines are out, so it has stopped where it is (as any ship does), and it lets go a few seconds later. */
-    private stopTug(): void {
+    /**
+     * Its engines are out, so it has stopped where it is (as any ship does), and it lets go a few seconds later.
+     * It can't fly itself out, so a few seconds after that it jumps away.
+     */
+    private stopTug(tug: AiShip): void {
         this.enginesOut = true;
 
         this.hail(tugName, 'Drive\'s dead. Fine. Keep it. Cutting the line.', { urgent: true });
 
         this.after(lineCutDelayMs, () => {
-            this.tugLeavesAt = this.state.currentTime + tugJumpDelayMs;
             this.lineCut();
+
+            this.afterOutcome(tugJumpDelayMs, () => {
+                // The crew may have destroyed it in the meantime.
+                if (this.state.objects.has(tug.id)) {
+                    tug.depart();
+                }
+            });
         });
     }
 

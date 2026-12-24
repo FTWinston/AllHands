@@ -75,11 +75,21 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         this.systemState.adjustPowerLevel(value);
     }
 
+    /** Whether this system is one that can have the given effect. */
+    canHaveEffect(effectType: SystemEffectType): boolean {
+        return getSystemEffectDefinition(effectType).systems?.includes(this.system) ?? true;
+    }
+
     /**
      * Add an effect to this system, or reset its duration if already present.
      * It lasts for the duration given, in ms, or the effect's own if none is.
+     * Returns false if this system can't have it.
      */
     addEffect(effectType: SystemEffectType, level: number = 1, duration?: number): boolean {
+        if (!this.canHaveEffect(effectType)) {
+            return false;
+        }
+
         const startTime = this.systemState.getWorld().currentTime;
 
         const definition = getSystemEffectDefinition(effectType);
@@ -127,10 +137,11 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         return true;
     }
 
-    /** Remove every effect from this system early, as a reset does. Each does what it would if removed early, so this isn't for clearing them away: see `clearEffects`. */
+    /** Remove every effect from this system early, as a reset does, other than any that can't be removed. Each does what it would if removed early, so this isn't for clearing them away: see `clearEffects`. */
     removeAllEffects() {
         // Removing one end of a power transfer removes the other, which looks for the first in turn. So each has to be gone before it's undone, or it would be undone twice.
-        for (const type of this.effects.map(effect => effect.type)) {
+        const removable = this.effects.map(effect => effect.type).filter(type => !getSystemEffectDefinition(type).unremovable);
+        for (const type of removable) {
             this.removeEffect(type, 'early');
         }
     }
@@ -168,7 +179,7 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
      * Adds the effect at the adjustment's level if positive, and it is not already present.
      * Returns true if no more levels can be added after the increment.
      */
-    adjustEffectLevel(effectType: LeveledSystemEffectType, adjustment: number | undefined) {
+    adjustEffectLevel(effectType: LeveledSystemEffectType, adjustment: number) {
         if (!adjustment) {
             return false;
         }

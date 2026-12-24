@@ -100,6 +100,24 @@ describe('drawHexGrid', () => {
         }
     });
 
+    it.each([1, 1.25, 4 / 3, 2, 2.5])('never draws lines thicker than one of the canvas\'s pixels, at a pixel ratio of %d', (pixelRatio) => {
+        const pixelSize = 0.03;
+        let path = new FakePath();
+        const ctx = { lineWidth: 0, translate() {}, stroke: (stroked: FakePath) => {
+            path = stroked;
+        } };
+
+        drawHexGrid(ctx as unknown as CanvasRenderingContext2D, { x: 0, y: 0, width: 20, height: 30 }, pixelSize, 'green', pixelRatio);
+        expect(ctx.lineWidth / pixelSize * pixelRatio).toBeLessThanOrEqual(1);
+
+        // Side by side, those standing for one line are as thick as it, and centered on it. A cell's first line faces 30 degrees below its right, relative to its center.
+        const count = Math.round(pixelSize / ctx.lineWidth);
+        const offsets = path.lines.slice(0, count).map(({ x1, y1 }) => x1 * Math.cos(Math.PI / 6) + y1 * Math.sin(Math.PI / 6) - Math.sqrt(3) / 2);
+
+        expect(count * ctx.lineWidth).toBeCloseTo(pixelSize);
+        offsets.forEach((offset, index) => expect(offset).toBeCloseTo((index + 0.5) * ctx.lineWidth - pixelSize / 2, 5));
+    });
+
     it('is only built again when the size of the view changes', () => {
         for (let step = 0; step < 50; step++) {
             drawGrid({ x: step * 0.37, y: step * -0.29, width: 20, height: 30 });

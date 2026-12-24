@@ -2,23 +2,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { chooseIpAddress } from './chooseIpAddress';
+
 import type { ServerConfig } from 'common-data/types/ServerConfig';
-
-function getIpAddress() {
-    const networkInterfaces = os.networkInterfaces();
-    for (const interfaceName in networkInterfaces) {
-        const networkInterface = networkInterfaces[interfaceName];
-        if (networkInterface) {
-            for (const anInterface of networkInterface) {
-                if (anInterface.family === 'IPv4' && !anInterface.internal) {
-                    return anInterface.address;
-                }
-            }
-        }
-    }
-
-    return '127.0.0.1';
-}
 
 export function getServerConfig() {
     const serverConfigFromFile: Partial<ServerConfig> = JSON.parse(
@@ -28,11 +14,8 @@ export function getServerConfig() {
         )
     );
 
-    // Delete settings that should never come from the server config file.
-    delete serverConfigFromFile.ipAddress;
-
     const serverDefaults: ServerConfig = {
-        ipAddress: getIpAddress(),
+        ipAddress: '',
         httpPort: 2567,
         pingInterval: 1000,
         tickRate: 20,
@@ -46,6 +29,8 @@ export function getServerConfig() {
         ...serverDefaults,
         ...serverConfigFromFile,
     };
+
+    serverConfig.ipAddress = serverConfig.ipAddress.trim() || chooseIpAddress(os.networkInterfaces());
 
     return serverConfig;
 }

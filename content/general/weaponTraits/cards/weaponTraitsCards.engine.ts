@@ -1,7 +1,6 @@
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { defineEngineCards } from 'engine/content/EngineContent';
-import { cards as sharedCards, glitchDamage } from './weaponTraitsCards.shared';
-import type { CardParameters } from 'common-data/features/cards/types/CardParameters';
+import { cards as sharedCards } from './weaponTraitsCards.shared';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { CardEvaluator } from 'engine/ai/types';
 import type { Ship } from 'engine/state/Ship';
@@ -9,8 +8,8 @@ import type { World } from 'engine/state/World';
 
 /** A Glitch card's play: it damages its own station's system. */
 function glitch(role: CrewRoleName) {
-    return (_world: World, ship: Ship, parameters: CardParameters) => {
-        ship.getSystem(role).applyDamage.invoke(parameters.damage ?? glitchDamage);
+    return (_world: World, ship: Ship, parameters: { damage: number }) => {
+        ship.getSystem(role).applyDamage.invoke(parameters.damage);
         return true;
     };
 }

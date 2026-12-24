@@ -20,6 +20,7 @@ import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { CardState } from '../CardState';
 import { GameObject } from '../GameObject';
 import { SensorGhost } from '../SensorGhost';
+import { CardPool } from './CardPool';
 import { SystemEffect } from './engineer/SystemEffect';
 import { SystemSummaryState } from './SystemSummaryState';
 import type { Ship } from '../Ship';
@@ -52,7 +53,16 @@ export abstract class SystemState extends Schema implements SystemInfo {
             this.holdCard(card);
         }
 
-        this.health = this.maxHealth = this.initializeCardPool(cards);
+        this.cardPool = new CardPool(cards, _ship, {
+            cardDamaged: (card) => {
+                getCardDefinition(card.type)?.damaged?.(this._world, this._ship, card);
+                this.cardDamaged(card);
+            },
+            cardRepaired: (card) => {
+                getCardDefinition(card.type)?.repaired?.(this._world, this._ship, card);
+            },
+        });
+        this.health = this.maxHealth = this.cardPool.maxHealth;
         this.summary.update(this);
     }
 
@@ -289,99 +299,18 @@ export abstract class SystemState extends Schema implements SystemInfo {
     chanceToHitPercentageModifier: number = 0;
 
     /**
-     * This system's damageable cards, wherever they physically are (hand, deck, or a slot).
-     * Cards with the expendable trait are never included: they don't affect health and can't be damaged.
+     * The cards that make up this system's health, and which of them will be damaged and repaired next.
+     * Damage and repair them with this system's own methods, which keep its health in step.
      */
-    protected readonly cardPool = new Set<CardState>();
+    protected readonly cardPool: CardPool;
 
     /**
-     * Undamaged pool cards, in the order they'll be damaged next. Cards currently occupying a
-     * slot are kept after lastUnslottedIndex, so they're only damaged once every other card already is.
-     */
-    private readonly damageQueue: CardState[] = [];
-    private lastUnslottedIndex = 0;
-
-    /** Damaged pool cards, in the order they'll be repaired next. */
-    private readonly repairQueue: CardState[] = [];
-
-    /** Pool cards currently occupying a system-specific slot. */
-    private readonly slottedCards = new Set<CardState>();
-
-    /**
-     * Populate this system's card pool from its underlying cards (skipping expendable ones),
-     * and returning the number of cards in the pool, which is also the max health.
-     * Cards are damaged in a random order, whatever order they're drawn in.
-     */
-    private initializeCardPool(cards: readonly CardState[]): number {
-        for (const card of cards) {
-            if (card.hasTrait('expendable')) {
-                continue;
-            }
-
-            this.cardPool.add(card);
-            this.damageQueue.push(card);
-        }
-
-        this.getWorld().random.shuffle(this.damageQueue);
-        this.lastUnslottedIndex = this.damageQueue.length;
-
-        return this.cardPool.size;
-    }
-
-    /**
-     * Mark a pool card as occupying a slot, so it's only damaged as a last resort. No-op for
-     * cards outside this system's pool (e.g. expendable cards).
-     */
-    protected markCardSlotted(card: CardState) {
-        if (!this.cardPool.has(card) || this.slottedCards.has(card)) {
-            return;
-        }
-        this.slottedCards.add(card);
-
-        const index = this.damageQueue.indexOf(card);
-        if (index === -1) {
-            // Already damaged (in the repair queue); it'll land in the slotted section once repaired.
-            return;
-        }
-
-        this.damageQueue.splice(index, 1);
-        if (index < this.lastUnslottedIndex) {
-            this.lastUnslottedIndex--;
-        }
-        this.damageQueue.push(card);
-    }
-
-    /**
-     * Mark a pool card as no longer occupying a slot, randomly repositioning it among the other
-     * undamaged cards. No-op for cards outside this system's pool.
-     */
-    protected markCardUnslotted(card: CardState) {
-        if (!this.slottedCards.delete(card)) {
-            return;
-        }
-
-        const index = this.damageQueue.indexOf(card);
-        if (index === -1) {
-            // Already damaged (in the repair queue); it'll be randomly positioned once repaired.
-            return;
-        }
-
-        this.damageQueue.splice(index, 1);
-        this.insertUnslotted(card);
-    }
-
-    /** Insert a card at a random position among the not-yet-slotted section of the damage queue. */
-    private insertUnslotted(card: CardState) {
-        const index = this.getWorld().random.getInt(this.lastUnslottedIndex + 1);
-        this.damageQueue.splice(index, 0, card);
-        this.lastUnslottedIndex++;
-    }
-
-    /**
-     * Recompute health from the damage queue, and propagate the change to the linked engineer system.
+     * Update health and max health from the card pool, and propagate the change to the linked engineer system.
      */
     private syncHealth() {
-        (this as { health: number }).health = this.damageQueue.length;
+        const self = this as { health: number; maxHealth: number };
+        self.health = this.cardPool.health;
+        self.maxHealth = this.cardPool.maxHealth;
         this.summary.update(this);
         this.linkedEngineerSystemTile.setHealthFromSystem(this);
 
@@ -389,108 +318,31 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.healthChanged();
     }
 
-    /**
-     * How many working pool cards are stabilised (critically damaged if they're damaged again),
-     * how many are damaged (so can be repaired), and how many are critically damaged (so can't).
-     */
+    /** How many of this system's cards are stabilised, damaged and critically damaged (see `CardPool`). */
     getDamageBreakdown() {
-        const stabilised = this.damageQueue.filter(card => card.hasTrait('stabilised')).length;
-        const damaged = this.repairQueue.length;
-        const critical = this.cardPool.size - this.damageQueue.length - damaged;
-        return { stabilised, damaged, critical };
+        return this.cardPool.getBreakdown();
     }
 
-    /**
-     * Adjust health by randomly damaging (negative) or repairing (positive) that many cards.
-     * Slotted cards are only damaged once every other pool card is already damaged.
-     */
+    /** Adjust health by damaging (negative) or repairing (positive) that many cards. */
     adjustHealth(adjustment: number) {
         const amount = Math.round(adjustment);
 
         if (amount < 0) {
-            this.damageCards(-amount);
+            this.cardPool.damage(-amount);
         } else if (amount > 0) {
-            this.repairCards(amount);
-        }
-    }
-
-    private damageCards(count: number) {
-        for (let i = 0; i < count; i++) {
-            const card = this.damageQueue[0];
-            if (!card) {
-                break;
-            }
-
-            this.damageCard(card);
-        }
-
-        this.syncHealth();
-    }
-
-    /** Damage every undamaged pool card that matches, wherever it is in the damage queue. */
-    protected damageSpecificCards(predicate: (card: CardState) => boolean) {
-        const cards = this.damageQueue.filter(predicate);
-        if (cards.length === 0) {
+            this.cardPool.repair(amount);
+        } else {
             return;
         }
 
-        for (const card of cards) {
-            // An earlier card's own damage may already have damaged this one.
-            if (this.damageQueue.includes(card)) {
-                this.damageCard(card);
-            }
-        }
-
         this.syncHealth();
     }
 
-    /** Damage an undamaged pool card, taking it out of the damage queue. Stabilised cards become critically damaged. */
-    private damageCard(card: CardState) {
-        const index = this.damageQueue.indexOf(card);
-        this.damageQueue.splice(index, 1);
-
-        if (index < this.lastUnslottedIndex) {
-            this.lastUnslottedIndex--;
+    /** Damage every working card that matches, whichever would be damaged next. */
+    protected damageSpecificCards(predicate: (card: CardState) => boolean) {
+        if (this.cardPool.damageMatching(predicate)) {
+            this.syncHealth();
         }
-
-        if (card.hasTrait('stabilised')) {
-            card.removeTrait('stabilised');
-            card.addTrait('critical', ExtraTraitType.Normal);
-        } else {
-            card.addTrait('damaged', ExtraTraitType.Normal);
-
-            // Damaged cards go into the repair queue to be potentially repaired later.
-            // (Critically damaged cards do not.)
-            this.getWorld().random.insert(this.repairQueue, card);
-        }
-
-        // Trigger any "damaged" effect on the card definition.
-        getCardDefinition(card.type)?.damaged?.(this._world, this._ship, card);
-
-        this.cardDamaged(card);
-    }
-
-    private repairCards(count: number) {
-        for (let i = 0; i < count; i++) {
-            const card = this.repairQueue.shift();
-            if (!card) {
-                break;
-            }
-
-            card.removeTrait('damaged');
-            card.addTrait('stabilised', ExtraTraitType.Normal);
-
-            if (this.slottedCards.has(card)) {
-                this.damageQueue.push(card);
-            } else {
-                this.insertUnslotted(card);
-            }
-
-            // Trigger any "repaired" effect on the card definition.
-            getCardDefinition(card.type)?.repaired?.(this._world, this._ship, card);
-        }
-
-        this.syncHealth();
     }
 
     /**
@@ -498,34 +350,13 @@ export abstract class SystemState extends Schema implements SystemInfo {
      * Returns how many were repaired.
      */
     fullyRepairCards(count: number): number {
-        const cards = [
-            ...this.repairQueue,
-            ...[...this.cardPool].filter(card => card.hasTrait('critical')),
-        ].slice(0, Math.max(0, count));
+        const repaired = this.cardPool.repairFully(count);
 
-        for (const card of cards) {
-            const repairIndex = this.repairQueue.indexOf(card);
-            if (repairIndex !== -1) {
-                this.repairQueue.splice(repairIndex, 1);
-            }
-
-            card.removeTrait('damaged');
-            card.removeTrait('critical');
-
-            if (this.slottedCards.has(card)) {
-                this.damageQueue.push(card);
-            } else {
-                this.insertUnslotted(card);
-            }
-
-            getCardDefinition(card.type)?.repaired?.(this._world, this._ship, card);
-        }
-
-        if (cards.length > 0) {
+        if (repaired > 0) {
             this.syncHealth();
         }
 
-        return cards.length;
+        return repaired;
     }
 
     /**
@@ -535,31 +366,10 @@ export abstract class SystemState extends Schema implements SystemInfo {
      */
     moveDamage(cardId: number): boolean {
         const card = [...this.hand, ...this.deck].find(candidate => candidate.id === cardId);
-        const replacement = [...this.deck].reverse().find(candidate => this.damageQueue.includes(candidate));
-        if (!card || !card.isDamaged || !this.cardPool.has(card) || !replacement) {
+        const replacement = [...this.deck].reverse().find(candidate => this.cardPool.isWorking(candidate));
+        if (!card || !replacement || !this.cardPool.moveDamage(card, replacement)) {
             return false;
         }
-
-        // Neither is in a slot, so each can take the other's place in line.
-        this.damageQueue[this.damageQueue.indexOf(replacement)] = card;
-        const repairIndex = this.repairQueue.indexOf(card);
-        if (repairIndex !== -1) {
-            this.repairQueue[repairIndex] = replacement;
-        }
-
-        const damage = card.hasTrait('critical') ? 'critical' : 'damaged';
-        const wasStabilised = replacement.hasTrait('stabilised');
-
-        card.removeTrait(damage);
-        if (wasStabilised) {
-            card.addTrait('stabilised', ExtraTraitType.Normal);
-            replacement.removeTrait('stabilised');
-        }
-        replacement.addTrait(damage, ExtraTraitType.Normal);
-
-        getCardDefinition(card.type)?.repaired?.(this._world, this._ship, card);
-        getCardDefinition(replacement.type)?.damaged?.(this._world, this._ship, replacement);
-        this.cardDamaged(replacement);
 
         this.syncHealth();
         return true;
@@ -569,29 +379,22 @@ export abstract class SystemState extends Schema implements SystemInfo {
         // First, so that whatever an effect did to this system's cards, such as their cost, is undone before they're put back.
         this.clearEffects();
 
-        for (const card of [...this.slottedCards]) {
-            this.markCardUnslotted(card);
-        }
+        this.cardPool.markAllUnslotted();
 
         // Damaged and critically damaged cards are all stabilised between encounters, as if they were repaired, so every encounter starts with a working deck.
         // Only a station repairs stabilised cards fully.
-        for (const card of this.cardPool) {
-            if (card.hasTrait('critical')) {
-                card.removeTrait('critical');
-                this.repairQueue.push(card);
-            }
-        }
-        this.repairCards(this.repairQueue.length);
+        this.cardPool.stabiliseAll();
+        this.syncHealth();
 
         // Restore the deck from the card pool. Clear down modifiers, but don't clean up extra card traits.
         this.deck.clear();
-        this.deck.push(...this.cardPool);
+        this.deck.push(...this.cardPool.cards);
 
         // And clear the hand, so that it can be repopulated.
         this.hand.clear();
         this.handChanged();
 
-        for (const card of this.cardPool) {
+        for (const card of this.cardPool.cards) {
             card.modifiers.clear();
         }
         this.costAdjustment = 0;
@@ -618,7 +421,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
         if (fromIndex !== toIndex) {
             this.reorderDeck(fromIndex, toIndex);
-            this.reorderCardPoolFromDeck();
+            this.cardPool.matchOrder(this.deck);
         }
 
         return true;
@@ -661,7 +464,10 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
 
         const [card] = this.deck.splice(index, 1);
-        this.removeFromCardPool(card);
+        if (this.cardPool.remove(card)) {
+            this.syncHealth();
+            this.cardPoolChanged();
+        }
         return card;
     }
 
@@ -671,84 +477,16 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.deck.push(card);
         this._ship.markCardTypesSeen([card.type]);
 
-        if (card.hasTrait('expendable') || this.cardPool.has(card)) {
-            return;
-        }
-
-        this.cardPool.add(card);
-        this.reorderCardPoolFromDeck();
-
-        if (card.isDamaged) {
-            this.repairQueue.push(card);
-        } else {
-            this.insertUnslotted(card);
-        }
-
-        (this as { maxHealth: number }).maxHealth = this.cardPool.size;
-        this.syncHealth();
-        this.cardPoolChanged();
-    }
-
-    private removeFromCardPool(card: CardState) {
-        if (!this.cardPool.delete(card)) {
-            return;
-        }
-
-        this.slottedCards.delete(card);
-
-        const damageIndex = this.damageQueue.indexOf(card);
-        if (damageIndex !== -1) {
-            this.damageQueue.splice(damageIndex, 1);
-            if (damageIndex < this.lastUnslottedIndex) {
-                this.lastUnslottedIndex--;
-            }
-        }
-
-        const repairIndex = this.repairQueue.indexOf(card);
-        if (repairIndex !== -1) {
-            this.repairQueue.splice(repairIndex, 1);
-        }
-
-        (this as { maxHealth: number }).maxHealth = this.cardPool.size;
-        this.syncHealth();
-        this.cardPoolChanged();
-    }
-
-    /** Order the card pool to match the deck, with any pool cards that aren't in the deck (e.g. in the hand) left at the end. */
-    private reorderCardPoolFromDeck() {
-        const ordered = [
-            ...this.deck.filter(card => this.cardPool.has(card)),
-            ...[...this.cardPool].filter(card => !this.deck.includes(card)),
-        ];
-
-        this.cardPool.clear();
-        for (const card of ordered) {
-            this.cardPool.add(card);
+        if (this.cardPool.add(card)) {
+            this.cardPool.matchOrder(this.deck);
+            this.syncHealth();
+            this.cardPoolChanged();
         }
     }
 
-    /**
-     * Fully repair this system: repair all damaged and critically damaged cards,
-     * rebuilding the damage queue and the repair queue in the process.
-     */
+    /** Fully repair this system: every card is as good as new, including critically damaged and stabilised ones. */
     fullyRepair() {
-        // Start from a clean slate and rebuild from the card pool, so every card
-        // ends up repaired regardless of which queue (or no queue) it's in.
-        // Critically damaged cards live in neither queue — only in the pool —
-        // so rebuilding from the pool is the only complete way to reach them.
-        this.damageQueue.splice(0, this.damageQueue.length);
-        this.lastUnslottedIndex = 0;
-        this.repairQueue.splice(0, this.repairQueue.length);
-
-        for (const card of this.cardPool) {
-            card.removeTrait('damaged');
-            card.removeTrait('critical');
-            card.removeTrait('stabilised');
-
-            this.slottedCards.delete(card);
-            this.insertUnslotted(card);
-        }
-
+        this.cardPool.renew();
         this.syncHealth();
 
         this.clearEffects();
@@ -1134,7 +872,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         return this.linkedEngineerSystemTile.removeEffect(effect, removal);
     }
 
-    adjustEffectLevel(effect: LeveledSystemEffectType, adjustment: number | undefined) {
+    adjustEffectLevel(effect: LeveledSystemEffectType, adjustment: number) {
         return this.linkedEngineerSystemTile.adjustEffectLevel(effect, adjustment);
     }
 

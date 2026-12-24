@@ -293,6 +293,20 @@ describe('DeadWeightEncounter', () => {
         expect(state.encounter!.outcome).toBe('success');
     });
 
+    it('is still a success if the module is destroyed after the line is cut, and Halden Ring says no more about it', () => {
+        const { state, campaign, bailiffs, module } = createDeadWeight();
+        for (const bailiff of bailiffs) {
+            bailiff.destroy();
+        }
+        campaign.tick(0);
+        expect(hearFromNow(state, 30_000)).toContain(lineParted);
+
+        module.destroy();
+
+        expect(state.encounter!.outcome).toBe('success');
+        expect(hearFromNow(state)).toEqual([]);
+    });
+
     it('is a failure if the module is destroyed: the tug and bailiffs leave, and the run carries on', () => {
         const { state, campaign, ship, tug, module, bailiffs } = createDeadWeight();
         hearOpening(state);

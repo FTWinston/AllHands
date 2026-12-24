@@ -22,6 +22,9 @@ process.on('unhandledRejection', (reason, promise) => {
 
 const clientConfig = getClientConfig();
 
+/** How `npm run dev:live` says where it's serving the screens from. A packaged app ignores this, so that it only ever shows its own files. */
+const { LIVE_GAME_UI_URL, LIVE_PLAYER_UI_PORT }: typeof process.env = electronApp.isPackaged ? {} : process.env;
+
 /** The server that's running, if there is one. */
 let server: undefined | { address: ServerAddress; multiship: boolean; stop: () => Promise<void> };
 
@@ -50,7 +53,7 @@ async function hostServer(configOverride?: Partial<ServerConfig>): Promise<Serve
 
     await stopServer();
 
-    const address = { ip: serverConfig.ipAddress, port: serverConfig.httpPort };
+    const address = { ip: serverConfig.ipAddress, port: LIVE_PLAYER_UI_PORT ? Number(LIVE_PLAYER_UI_PORT) : serverConfig.httpPort };
     server = { address, multiship: serverConfig.multiship, stop: await startServer(serverConfig) };
     return address;
 }
@@ -67,6 +70,11 @@ function createWindow() {
             preload: path.join(__dirname, 'preload.js'),
         },
     });
+
+    if (LIVE_GAME_UI_URL) {
+        mainWindow.loadURL(LIVE_GAME_UI_URL);
+        return;
+    }
 
     const hostUiIndexPath = electronApp.isPackaged
         ? path.join(process.resourcesPath, 'app', 'game-ui', 'index.html')

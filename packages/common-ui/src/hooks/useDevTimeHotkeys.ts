@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { Room } from '@colyseus/sdk';
+import type { ClientRoom } from '../types/ClientRoom';
 
 /** What the dev time hotkeys ask the server to do; the type is also the name of the message sent. */
 export type DevTimeHotkeyAction
@@ -56,7 +56,7 @@ export function getDevTimeHotkeyAction(event: HotkeyEvent, gameStatus: string): 
  * Dev tools: 1, 2 and 3 set the time scale to 0.25x, 0.5x and 1x, and Space pauses or resumes, for playtesting from whichever window has focus.
  * Does nothing unless `enabled`. The server only honours the time scale when it has dev tools on too.
  */
-export function useDevTimeHotkeys(room: Room | null, enabled: boolean, gameStatus: string) {
+export function useDevTimeHotkeys(room: ClientRoom | null, enabled: boolean, gameStatus: string) {
     useEffect(() => {
         if (!enabled || !room) {
             return;

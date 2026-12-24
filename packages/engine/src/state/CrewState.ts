@@ -12,9 +12,11 @@ import { PlayerShip } from './PlayerShip';
 import { PromptState } from './PromptState';
 import { SensorGhost } from './SensorGhost';
 import { Ship } from './Ship';
+import type { GameClient } from '../types/GameClient';
+import type { ServerMessages } from 'common-data/types/ServerMessages';
 
 export class CrewState extends Schema {
-    constructor(clients: ClientArray, shipClientId: string, crewId: string) {
+    constructor(clients: ClientArray<GameClient>, shipClientId: string, crewId: string) {
         super();
         this.clients = clients;
         this.shipClientId = shipClientId;
@@ -23,7 +25,7 @@ export class CrewState extends Schema {
 
     crewId: string; // unique ID of this crew
 
-    private clients: ClientArray;
+    private clients: ClientArray<GameClient>;
 
     // Tracks which clients currently have the ship in their view, and under what role.
     // Used by assignToShip to do same-tick remove→add when a role changes, keeping both
@@ -292,30 +294,7 @@ export class CrewState extends Schema {
         }
 
         // Notify all clients about the ship assignment.
-        this.sendShipMessage(this.ship!.id);
-    }
-
-    /** Signal clients that the ship is unassigned (pause). Does not touch views.
-     *
-     * The ship is intentionally kept in every client's view during pause to avoid
-     * Colyseus 'refId not found' errors. Those errors occur when an object is removed
-     * from a view in one state patch and then re-added in a later patch: the client
-     * discards the refId tracking on removal, so the subsequent delta is undecodable.
-     *
-     * Role changes during pause are handled atomically in assignToShip on resume —
-     * the old-role remove and the new-role add both land in the same state patch.
-     */
-    unassignFromShip() {
-        if (this.ship === null) {
-            throw new Error(`Crew ${this.crewId} has no ship to unassign from`);
-        }
-
-        this.sendShipMessage(null);
-    }
-
-    /** Send a 'ship' message with the given ship ID to all clients on this crew. */
-    private sendShipMessage(shipId: string | null) {
-        this.sendToAllClients('ship', { shipId });
+        this.sendToAllClients('ship', { shipId: this.ship.id });
     }
 
     /** Tell every client on this crew that their ship has been hit. */
@@ -328,7 +307,7 @@ export class CrewState extends Schema {
         this.sendToAllClients('cardPlayed', played);
     }
 
-    private sendToAllClients(type: string, message: unknown) {
+    private sendToAllClients<TType extends keyof ServerMessages>(type: TType, message: ServerMessages[TType]) {
         if (!this.clients) {
             return;
         }

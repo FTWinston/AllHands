@@ -8,7 +8,11 @@ import { drawHexGrid } from './drawHexGrid';
 import { drawGhostLabel, drawGhostObject, drawObject } from './drawObject';
 import type { ShipMapStyle } from '../../../objects/mapSvg';
 
-export type drawFunction = (context: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number) => void;
+/**
+ * The context is in world units, as `bounds` is, and `pixelSize` is how big a CSS pixel is in those.
+ * `pixelRatio` is how many of the canvas's own pixels there are to each CSS pixel, for anything that has to work in them.
+ */
+export type drawFunction = (context: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number, pixelRatio: number) => void;
 
 function getViewWorldBounds(viewBounds: DOMRect, cellRadius: number, worldCenter: Vector2D): Rectangle {
     const width = viewBounds.width / cellRadius;
@@ -37,7 +41,8 @@ export function drawMap(
     viewer: RelationshipViewer,
     drawExtraBackground?: drawFunction,
     drawExtraForeground?: drawFunction,
-    shipStyle?: ShipMapStyle
+    shipStyle?: ShipMapStyle,
+    pixelRatio = 1
 ) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -51,11 +56,11 @@ export function drawMap(
 
     ctx.translate(-worldBounds.x, -worldBounds.y);
 
-    drawExtraBackground?.(ctx, worldBounds, pixelSize);
+    drawExtraBackground?.(ctx, worldBounds, pixelSize, pixelRatio);
 
     ctx.globalAlpha = getGridAlpha(cellRadius);
 
-    drawHexGrid(ctx, worldBounds, pixelSize, gridColor);
+    drawHexGrid(ctx, worldBounds, pixelSize, gridColor, pixelRatio);
 
     ctx.globalAlpha = 1;
 
@@ -82,5 +87,5 @@ export function drawMap(
         ctx.translate(-position.x, -position.y);
     }
 
-    drawExtraForeground?.(ctx, worldBounds, pixelSize);
+    drawExtraForeground?.(ctx, worldBounds, pixelSize, pixelRatio);
 }

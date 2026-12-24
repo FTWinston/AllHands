@@ -6,17 +6,16 @@ import { useOrders } from '../features/orders/hooks/useOrders';
 import { useRewards } from '../features/rewards/hooks/useRewards';
 import { useSalvage } from '../features/rewards/hooks/useSalvage';
 import { useShop } from '../features/shop/hooks/useShop';
-import type { Room } from '@colyseus/sdk';
 import type { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { GameObjectInfo, PlayerShipInfo } from 'common-data/features/space/types/GameObjectInfo';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 export type StationProps = {
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
     shipId: string;
 };
 

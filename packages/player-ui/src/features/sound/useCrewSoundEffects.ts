@@ -1,20 +1,18 @@
 import { Snapshot, useRoomState } from '@colyseus/react';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { CrewSystemInfo, GameObjectInfo, HelmSystemInfo, ScienceSystemInfo, ShipInfo, TacticalSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { HumIntensity, useHum } from 'common-ui/features/sound/useHum';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
 import { useEffect, useRef } from 'react';
-import type { Room } from '@colyseus/sdk';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 /**
  * Play the sounds and vibrations for a crew station: drawing cards, system damage and repair, power changes, the hum of a highly powered system,
  * and things particular to each station.
  * (Playing a card makes its sound as it's dropped, in DragCardProvider.)
  */
-export function useCrewSoundEffects(room: Room<unknown, GameState>, shipId: string, ownSystem: CrewRoleName) {
+export function useCrewSoundEffects(room: ClientRoom, shipId: string, ownSystem: CrewRoleName) {
     const objects = useRoomState(room, state => state.objects) as Record<string, Snapshot<GameObjectInfo>>;
     const localShip = objects?.[shipId] as unknown as Snapshot<ShipInfo> | undefined;
     const systemState = localShip?.[`${ownSystem}State`] as Snapshot<CrewSystemInfo> | undefined;
@@ -38,7 +36,7 @@ export function useCrewSoundEffects(room: Room<unknown, GameState>, shipId: stri
 
     // Every hit shakes the whole ship. (The hit message arrives before the state patch with any damage to this system,
     // so that system's stronger vibration replaces this one.)
-    useEffect(() => room.onMessage<ShipHit>('shipHit', ({ damage }) => {
+    useEffect(() => room.onMessage('shipHit', ({ damage }) => {
         if (damage > 0) {
             vibrate(vibrations.shipHit);
         }

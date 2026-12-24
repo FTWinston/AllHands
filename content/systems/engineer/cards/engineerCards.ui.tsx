@@ -222,7 +222,7 @@ export const cards = defineUiCards(sharedCards, {
     },
     shunt: {
         name: 'Shunt',
-        description: 'Swap all status effects between a system and its horizontal neighbour, keeping their timers.',
+        description: 'Swap the status effects that a system and its horizontal neighbour can both have, timers and all. Power transfers stay put.',
         image: <ExampleIcon />,
     },
     reroute: {

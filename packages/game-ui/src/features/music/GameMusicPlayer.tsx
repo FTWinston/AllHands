@@ -1,11 +1,10 @@
 import { FC } from 'react';
 import { useGameMusic } from './useGameMusic';
-import type { Room } from '@colyseus/sdk';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = {
     /** Null while not connected to a game. */
-    room: Room<unknown, GameState> | null;
+    room: ClientRoom | null;
     /** Whether the connection to a game was lost, and it's being rejoined. */
     isReconnecting: boolean;
     shipId: string | null;

@@ -112,7 +112,7 @@ export class LastShuttleOutEncounter extends Encounter {
     private readonly shuttles: Shuttle[] = Array.from({ length: shuttleCount }, (_, index) => ({ index, name: numberName(index + 1), lane: null, ship: null, status: 'waiting' as const }));
     private readonly fragments = this.track<AiShip>();
     /** The fragments whose guns still work. */
-    private readonly liveFragments = new Set<AiShip>();
+    private readonly liveFragments = this.track<AiShip>();
     private fragmentsSpawned = 0;
     private lastLane: Lane | null = null;
     /** The calls and launches still to come, which an answer to the station's question replaces. */
@@ -180,10 +180,6 @@ export class LastShuttleOutEncounter extends Encounter {
     }
 
     protected override tick(): void {
-        if (this.isComplete) {
-            return;
-        }
-
         for (const shuttle of this.shuttles) {
             if (shuttle.status === 'flying' && shuttle.ship?.ai.commander.isRouteComplete) {
                 this.shuttleSaved(shuttle, shuttle.ship);
@@ -201,10 +197,8 @@ export class LastShuttleOutEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        this.liveFragments.delete(object as AiShip);
-
         const shuttle = this.shuttles.find(candidate => candidate.ship === object);
-        if (!shuttle || shuttle.status !== 'flying' || reason !== 'destroyed' || this.isComplete) {
+        if (!shuttle || shuttle.status !== 'flying' || reason !== 'destroyed') {
             return;
         }
 
