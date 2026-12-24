@@ -59,12 +59,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     /**
      * Each ship has a system order, for scanning, so you don't know which is which when you first meet it.
-     * This gets copied here as you reveal a system, and retained so that you still know what a system was when it is obscured.
-     */
-    @type(['uint8']) scannedSystemOrder = new ArraySchema<number>(0, 0, 0, 0);
-
-    /**
-     * Persists the identified system layout for each target ship, keyed by ship ID.
+     * This holds the order of each ship's systems that you've identified, keyed by ship ID, so that you still know what a system was when it is obscured.
      * Retained when a ship goes out of range; cleared only when a ship is destroyed (via forgetShip).
      * Sent to the client so the Science display can show the correct layout for any viewed ship.
      */
@@ -139,7 +134,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
             this.scannedShip = null;
             this.scannedShipId = null;
-            this.resetScannedSystemOrder();
         }
     }
 
@@ -178,15 +172,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             this.scannedShip = targetShip;
             this.scannedShipId = targetShip.id;
             this.subscribeToHull(targetShip);
-            // Restore previously identified system layout for this ship, or start fresh.
-            const history = this.systemOrderByTarget.get(targetShip.id);
-            if (history) {
-                for (let i = 0; i < this.scannedSystemOrder.length; i++) {
-                    this.scannedSystemOrder[i] = history.order[i] ?? 0;
-                }
-            } else {
-                this.resetScannedSystemOrder();
-            }
         }
 
         switch (system) {
@@ -345,17 +330,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.getShip().tacticalState.setSystemSubTargets(targetShip.id, identifiedSystems);
     }
 
-    /**
-     * Engine gap: ArraySchema#fill() is an unimplemented stub in the pinned @colyseus/schema
-     * version (throws "not implemented"). Reset the array element-by-element instead, matching
-     * the manual copy loop already used above for restoring history.
-     */
-    private resetScannedSystemOrder(): void {
-        for (let i = 0; i < this.scannedSystemOrder.length; i++) {
-            this.scannedSystemOrder[i] = 0;
-        }
-    }
-
     private updateSystemOrder(targetId: string, scannedSystemIndex: number, systemId: number): void {
         let targetSystemOrder = this.systemOrderByTarget.get(targetId);
         if (!targetSystemOrder) {
@@ -364,11 +338,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
 
         targetSystemOrder.order[scannedSystemIndex] = systemId;
-
-        // This is only for the ship being scanned, which needn't be the one a system was identified on.
-        if (this.scannedShipId === targetId) {
-            this.scannedSystemOrder[scannedSystemIndex] = systemId;
-        }
     }
 
     private copyHullData(state: ScannedHullState, source: HullSystemTile): void {

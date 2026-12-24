@@ -246,7 +246,6 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     deliverySlotCard: CardInstance | null;
     deflectorCard: CardInstance;
     scannedShipId: string | null;
-    scannedSystemOrder: IArray<number>;
     systemOrderByTarget: IMap<string, ScannedSystemOrderInfo>;
     identifiedVulnerability: EnemyTargetedCardType | null;
     scannedHelm: ScannedHelmInfo | null;

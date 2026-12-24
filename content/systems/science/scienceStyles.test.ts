@@ -889,7 +889,7 @@ describe('Active Ping', () => {
     }
 
     it('reveals every crew system of the target at once, for 1 Insight in all', () => {
-        const { science, ping } = createPing();
+        const { science, target, ping } = createPing();
 
         expect(ping()).toBe(true);
 
@@ -897,7 +897,7 @@ describe('Active Ping', () => {
         expect(science.scannedTactical).not.toBeNull();
         expect(science.scannedScience).not.toBeNull();
         expect(science.scannedEngineer).not.toBeNull();
-        expect([...science.scannedSystemOrder].every(system => system !== 0)).toBe(true);
+        expect([...science.systemOrderByTarget.get(target.id)!.order].every(system => system !== 0)).toBe(true);
         expect(science.insight).toBe(1);
     });
 
