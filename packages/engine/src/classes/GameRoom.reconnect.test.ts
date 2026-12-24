@@ -4,7 +4,7 @@ import { roomIdentifier } from 'common-data/utils/constants';
 import { PromptState } from 'src/state/PromptState';
 import { settle, setupGameRoom } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
-import { startCountdownDuration, type GameRoom } from './GameRoom';
+import { GameRoom, startCountdownDuration } from './GameRoom';
 import type { ColyseusTestServer } from '@colyseus/testing';
 import type { GameState } from 'src/state/GameState';
 
@@ -552,5 +552,27 @@ describe('GameRoom faults', () => {
 
         expect(logged).not.toHaveBeenCalled();
         logged.mockRestore();
+    });
+});
+
+describe('GameRoom ticks', () => {
+    it("don't play all the time that the host computer was asleep, or go back if its clock is put right", async () => {
+        const setTimestep = vi.spyOn(GameRoom.prototype, 'setTimestep');
+        const room = await rooms.getServer().createRoom<GameRoom>(roomIdentifier);
+        const tick = setTimestep.mock.calls[0][0]!;
+        setTimestep.mockRestore();
+        room.setTimestep();
+
+        const time = room.state.currentTime;
+        tick(50);
+        expect(room.state.currentTime).toBe(time + 50);
+
+        tick(20 * 60_000);
+        const timeOnWaking = room.state.currentTime;
+        expect(timeOnWaking).toBeGreaterThan(time + 50);
+        expect(timeOnWaking).toBeLessThan(time + 1000);
+
+        tick(-5000);
+        expect(room.state.currentTime).toBe(timeOnWaking);
     });
 });
