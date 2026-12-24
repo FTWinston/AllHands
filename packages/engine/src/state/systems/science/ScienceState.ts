@@ -464,7 +464,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         // Empty the slot before the card goes anywhere else, so it's never synced as being in two places at once.
         // (That used to crash Colyseus's encoder: https://github.com/colyseus/schema/pull/259)
         this[slot] = null;
-        this.markCardUnslotted(card);
+        this.cardPool.markUnslotted(card);
         this.putCardAway(card, -1, false);
         return true;
     }
@@ -615,10 +615,10 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         // Fill the slot before returning a displaced card to the hand, so the card is never in both at once.
         const previousCard = this[slot];
         this[slot] = card;
-        this.markCardSlotted(card);
+        this.cardPool.markSlotted(card);
 
         if (previousCard) {
-            this.markCardUnslotted(previousCard);
+            this.cardPool.markUnslotted(previousCard);
             this.returnCardToHand(previousCard);
         }
         this.updateDeflectorCard();
