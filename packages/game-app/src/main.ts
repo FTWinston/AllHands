@@ -64,7 +64,7 @@ function createWindow() {
         height: clientConfig.height,
         fullscreen: clientConfig.fullscreen,
         autoHideMenuBar: true,
-        resizable: !clientConfig.fullscreen,
+        // This has to stay resizable, even in fullscreen mode: on Windows, Electron 45 leaves a window that isn't at its usual size, covering only part of the screen.
         frame: !clientConfig.fullscreen, // Frame off in fullscreen mode, on otherwise.
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
