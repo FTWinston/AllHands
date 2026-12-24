@@ -872,7 +872,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         return this.linkedEngineerSystemTile.removeEffect(effect, removal);
     }
 
-    adjustEffectLevel(effect: LeveledSystemEffectType, adjustment: number | undefined) {
+    adjustEffectLevel(effect: LeveledSystemEffectType, adjustment: number) {
         return this.linkedEngineerSystemTile.adjustEffectLevel(effect, adjustment);
     }
 
