@@ -5,7 +5,6 @@ import { Canvas } from '../../../components/Canvas';
 import { useTimeProvider } from '../../../hooks/useTimeProvider';
 import { drawFunction, drawMap } from '../utils/drawMap';
 import type { ShipMapStyle } from '../../../objects/mapSvg';
-import type { CanvasResolution } from '../../../utils/sharpCanvas';
 
 type Props = {
     className?: string;
@@ -20,8 +19,8 @@ type Props = {
     center: Vector2D | ((time: number) => Vector2D);
     /** Redraw every animation frame, rather than only when this re-renders. Combine with function values for `center` and `objects`, to animate without re-rendering. */
     animate?: boolean;
-    /** Draw at the display's own resolution, within these limits (see `Canvas`). */
-    resolution?: CanvasResolution;
+    /** Draw at the display's own resolution, with up to this many pixels altogether (see `Canvas`). */
+    maxPixels?: number;
     viewer: RelationshipViewer;
     drawExtraForeground?: drawFunction;
     drawExtraBackground?: drawFunction;
@@ -43,7 +42,7 @@ export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
         drawExtraBackground,
         shipStyle,
         animate,
-        resolution,
+        maxPixels,
     } = props;
 
     const timeProvider = useTimeProvider();
@@ -63,7 +62,7 @@ export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
             style={style}
             draw={draw}
             animate={animate}
-            resolution={resolution}
+            maxPixels={maxPixels}
         />
     );
 });

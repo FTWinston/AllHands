@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getSharpCanvasSize, watchPixelRatio } from './sharpCanvas';
 
 const maxPixels = 2560 * 1440;
-const resolution = { maxPixels, minPixelRatio: 1 };
 
 describe('getSharpCanvasSize', () => {
     it.each([
@@ -11,7 +10,7 @@ describe('getSharpCanvasSize', () => {
         { display: 'a laptop at 175%', cssWidth: 1097, cssHeight: 617, displayPixelRatio: 1.75, expected: { width: 1920, height: 1080, pixelRatio: 1.75 } },
         { display: 'one with exactly as many as allowed', cssWidth: 1280, cssHeight: 720, displayPixelRatio: 2, expected: { width: 2560, height: 1440, pixelRatio: 2 } },
     ])('has every pixel of the display, on $display', ({ cssWidth, cssHeight, displayPixelRatio, expected }) => {
-        expect(getSharpCanvasSize(cssWidth, cssHeight, displayPixelRatio, resolution)).toEqual(expected);
+        expect(getSharpCanvasSize(cssWidth, cssHeight, displayPixelRatio, maxPixels)).toEqual(expected);
     });
 
     it.each([
@@ -20,7 +19,7 @@ describe('getSharpCanvasSize', () => {
         { display: 'an ultrawide one at 200%', cssWidth: 2560, cssHeight: 720, displayPixelRatio: 2 },
         { display: 'one that is on its side', cssWidth: 1080, cssHeight: 1920, displayPixelRatio: 2 },
     ])('has as many pixels as allowed, in the same proportions, on $display', ({ cssWidth, cssHeight, displayPixelRatio }) => {
-        const { width, height, pixelRatio } = getSharpCanvasSize(cssWidth, cssHeight, displayPixelRatio, resolution);
+        const { width, height, pixelRatio } = getSharpCanvasSize(cssWidth, cssHeight, displayPixelRatio, maxPixels);
 
         expect(width * height / maxPixels).toBeCloseTo(1, 2);
         expect(width / height).toBeCloseTo(cssWidth / cssHeight, 2);
@@ -32,15 +31,8 @@ describe('getSharpCanvasSize', () => {
         { reason: 'that is more than allowed', cssWidth: 3840, cssHeight: 2160, displayPixelRatio: 2 },
         { reason: 'the page is zoomed out', cssWidth: 1920, cssHeight: 1080, displayPixelRatio: 0.5 },
         { reason: 'it has no size', cssWidth: 0, cssHeight: 0, displayPixelRatio: 1 },
-    ])('never has less than one pixel for each CSS pixel, if that is the least it can have, even if $reason', ({ cssWidth, cssHeight, displayPixelRatio }) => {
-        expect(getSharpCanvasSize(cssWidth, cssHeight, displayPixelRatio, resolution)).toEqual({ width: cssWidth, height: cssHeight, pixelRatio: 1 });
-    });
-
-    it('can have less than one pixel for each CSS pixel otherwise', () => {
-        const { width, height, pixelRatio } = getSharpCanvasSize(1920, 1080, 1, { maxPixels: 1280 * 720, minPixelRatio: 0 });
-
-        expect([width, height]).toEqual([1280, 720]);
-        expect(pixelRatio).toBeCloseTo(2 / 3);
+    ])('never has less than one pixel for each CSS pixel, even if $reason', ({ cssWidth, cssHeight, displayPixelRatio }) => {
+        expect(getSharpCanvasSize(cssWidth, cssHeight, displayPixelRatio, maxPixels)).toEqual({ width: cssWidth, height: cssHeight, pixelRatio: 1 });
     });
 });
 

@@ -75,7 +75,7 @@ Every "after" run was better than every "before" one, apart from one of tactical
 ### Since then
 
 - **The engineer's upcoming draws faded their colours and glow as they slid**, which the browser has to style and paint every frame. A slide by itself is left to the graphics process. They now change colour in one step, halfway through. With nobody playing any cards, that took the engineer from 324 to 435ms a second, over four runs, to 257 to 331ms. The computer was busy, hence such a spread, but compared with tactical and science in the same runs, it's about a sixth less.
-- **The viewscreen is drawn at the display's own resolution**, if that has scaling, with up to 2560x1440 pixels altogether. The **Viewscreen detail** setting can lower that (`viewscreenDetail.ts`). It used to have one for each CSS pixel, and be stretched. Without scaling, nothing has changed. For a 4K display at 200%, that takes it from 1920x1080 pixels to 2560x1440. This is the viewscreen by itself, taking turns, and the middle of five runs:
+- **The viewscreen is drawn at the display's own resolution**, if that has scaling, with up to 2560x1440 pixels altogether (`maxCanvasPixels`). It used to have one for each CSS pixel, and be stretched. Without scaling, nothing has changed. For a 4K display at 200%, that takes it from 1920x1080 pixels to 2560x1440. This is the viewscreen by itself, taking turns, and the middle of five runs:
 
     | | Frames a second | | Page, per second | | Graphics process, per second | |
     |---|---|---|---|---|---|---|
@@ -90,15 +90,6 @@ Every "after" run was better than every "before" one, apart from one of tactical
     Without a graphics card, everything's drawn by the processor, and frames a second depend on how many pixels there are, so any cap that leaves this sharper also makes it slower. For 1920x1080 at 200%, with nothing firing, on a quieter computer than for the table: 34 with one pixel for each CSS pixel, 29 with a cap of 2048x1152, 25 with 2240x1260, and 19 with 2560x1440.
 
     This hasn't been tried on a computer without a separate graphics card, which would use the graphics built into its processor. Those should do better than none at all, but how much better isn't known.
-- **The Viewscreen detail setting** caps the pixels that space is drawn with at 1280x720 (Low), 1920x1080 (Medium) or 2560x1440 (High, the default). Low and Medium can have fewer than one for each CSS pixel. Without a graphics card, with nothing firing, one or two runs of 3 seconds at each:
-
-    | | Frames a second | | | Page's share of the whole processor | | |
-    |---|---|---|---|---|---|---|
-    | | Low | Medium | High | Low | Medium | High |
-    | 4K display at 200% | 34 to 36 | 32 | 32 to 34 | 1.7 to 1.8% | 2.9% | 3.8 to 3.9% |
-    | 1920x1080 display | 60 | 60 | 60 | 1.8% | 3.2% | 3.1 to 3.3% |
-
-    So Low about halves the page's work, but hardly changes the frame rate at 4K here. The graphics process was as busy at every setting there, as it still has to fill the whole display. It should help more where the drawing itself is what's slow, but that hasn't been tried.
 - **The hex grid's lines are never thicker than one of the canvas's pixels**, as those are far cheaper for Chromium to draw. Where they'd need to be, each is several thin ones, side by side. With a single thick line for each instead, the first row of that table went from 268ms to 511ms a second in Electron 45.
 
 ## What was fine

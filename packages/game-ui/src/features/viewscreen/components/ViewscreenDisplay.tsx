@@ -19,7 +19,7 @@ import { drawSpaceBackground } from '../effects/drawSpaceBackground';
 import { getWarpedAwayIds } from '../effects/drawWarpAway';
 import { ObjectTracker, trackObjects } from '../effects/objectTracker';
 import { useCombatLabels, useShakeAndFlashes } from '../utils/combatEffectSettings';
-import { useViewscreenResolution } from '../utils/viewscreenDetail';
+import { maxCanvasPixels } from '../utils/maxCanvasPixels';
 import styles from './ViewscreenDisplay.module.css';
 import { ViewscreenMenuButton } from './ViewscreenMenuButton';
 import type { Snapshot } from '@colyseus/react';
@@ -55,7 +55,6 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
 
     const showLabels = useCombatLabels();
     const shakeAndFlashes = useShakeAndFlashes();
-    const resolution = useViewscreenResolution();
 
     const lastCenter = useRef<Vector2D>({ x: 0, y: 0 });
     const tracker = useRef<ObjectTracker>(new Map()).current;
@@ -156,7 +155,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 center={getCenter}
                 objects={getObjects}
                 animate={!props.covered}
-                resolution={resolution}
+                maxPixels={maxCanvasPixels}
                 viewer={props.viewer}
                 cellRadius={cellRadius}
                 gridColor={gridColor}
