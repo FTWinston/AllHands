@@ -14,7 +14,7 @@ export function useWeaponEffects(room: ClientRoom | null) {
             return;
         }
 
-        const handler = room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
+        const handler = room.onMessage('weaponEffect', (effect) => {
             effectsRef.current.push(effect);
         });
 

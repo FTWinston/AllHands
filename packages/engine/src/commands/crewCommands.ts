@@ -6,8 +6,7 @@ import type { Campaign } from '../campaign/Campaign';
 import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
 import type { CrewSystemState } from '../state/systems/CrewSystemState';
-import type { Client } from '@colyseus/core';
-import type { CardRefusal } from 'common-data/features/cards/types/CardRefusal';
+import type { GameClient } from '../types/GameClient';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 
 /** Who sent a crew command, and what it can act on. */
@@ -16,7 +15,7 @@ export interface CrewCommandContext {
     /** Null until the game has started. */
     readonly campaign: Campaign | null;
     /** The client that sent it, for any reply. */
-    readonly client: Client;
+    readonly client: GameClient;
     readonly ship: PlayerShip;
     /** The crew member who sent it. */
     readonly role: CrewRoleName;
@@ -35,7 +34,7 @@ export interface CrewCommand<TMessage> {
     /** Carries it out, returning whether it was accepted. */
     run(context: CrewCommandContext, message: TMessage): boolean;
     /** Tells the client that sent it that it wasn't carried out, whatever the reason, so the message could still hold anything. Left out if the client doesn't need to know. */
-    onRefused?(client: Client, message: unknown): void;
+    onRefused?(client: GameClient, message: unknown): void;
 }
 
 /**
@@ -85,7 +84,7 @@ export const crewCommands = {
         },
         onRefused: (client, message) => {
             if (namesCard(message)) {
-                client.send('cardRefused', { cardId: message.cardId } satisfies CardRefusal);
+                client.send('cardRefused', { cardId: message.cardId });
             }
         },
     }),

@@ -9,7 +9,7 @@ import { optional, shape } from './messageShape';
 import type { Campaign } from '../campaign/Campaign';
 import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
-import type { Client } from '@colyseus/core';
+import type { GameClient } from '../types/GameClient';
 
 /** What the dev tools need of the room. */
 export interface DevToolsHost {
@@ -24,7 +24,7 @@ export interface DevToolsHost {
 
 /** Who sent a dev command. */
 export interface DevCommandContext {
-    readonly client: Client;
+    readonly client: GameClient;
     /** The sender's crew's ship, or null before the game has started. */
     readonly ship: PlayerShip | null;
 }
@@ -115,7 +115,7 @@ export class DevTools {
     };
 
     /** Tells a ship client that has just joined what it needs to know for the dev tools. */
-    onShipClientJoined(client: Client) {
+    onShipClientJoined(client: GameClient) {
         client.send('devEncounterList', getDevEncounterList());
     }
 }

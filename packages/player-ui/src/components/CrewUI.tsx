@@ -11,7 +11,6 @@ import { useCrewSoundEffects } from '../features/sound/useCrewSoundEffects';
 import { Tactical } from '../features/tactical/Tactical';
 import { CardRefusalContext } from '../hooks/useCardRefused';
 import type { StationProps } from '../hooks/useStation';
-import type { CardRefusal } from 'common-data/features/cards/types/CardRefusal';
 import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = {
@@ -39,7 +38,7 @@ export const CrewUI: FC<Props> = (props) => {
     const sceneChange = useRoomState(props.room, state => state.sceneChange);
 
     const listenForRefusals = useCallback(
-        (listener: (cardId: number) => void) => props.room.onMessage<CardRefusal>('cardRefused', ({ cardId }) => listener(cardId)),
+        (listener: (cardId: number) => void) => props.room.onMessage('cardRefused', ({ cardId }) => listener(cardId)),
         [props.room]
     );
 

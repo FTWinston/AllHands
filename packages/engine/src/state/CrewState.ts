@@ -12,9 +12,11 @@ import { PlayerShip } from './PlayerShip';
 import { PromptState } from './PromptState';
 import { SensorGhost } from './SensorGhost';
 import { Ship } from './Ship';
+import type { GameClient } from '../types/GameClient';
+import type { ServerMessages } from 'common-data/types/ServerMessages';
 
 export class CrewState extends Schema {
-    constructor(clients: ClientArray, shipClientId: string, crewId: string) {
+    constructor(clients: ClientArray<GameClient>, shipClientId: string, crewId: string) {
         super();
         this.clients = clients;
         this.shipClientId = shipClientId;
@@ -23,7 +25,7 @@ export class CrewState extends Schema {
 
     crewId: string; // unique ID of this crew
 
-    private clients: ClientArray;
+    private clients: ClientArray<GameClient>;
 
     // Tracks which clients currently have the ship in their view, and under what role.
     // Used by assignToShip to do same-tick remove→add when a role changes, keeping both
@@ -328,7 +330,7 @@ export class CrewState extends Schema {
         this.sendToAllClients('cardPlayed', played);
     }
 
-    private sendToAllClients(type: string, message: unknown) {
+    private sendToAllClients<TType extends keyof ServerMessages>(type: TType, message: ServerMessages[TType]) {
         if (!this.clients) {
             return;
         }

@@ -1,5 +1,3 @@
-import { ShipHit } from 'common-data/features/ships/types/ShipHit';
-import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { getWeaponVisual } from 'common-ui/features/spacemap/utils/weaponVisuals';
 import { useEffect, useRef } from 'react';
@@ -11,7 +9,7 @@ import type { ClientRoom } from 'common-ui/types/ClientRoom';
  * and the end of the game. The outcome should be null until the game has ended.
  */
 export function useViewscreenEffects(room: ClientRoom, shipId: string, phase: GamePhase | null, outcome: GameOutcome | null) {
-    useEffect(() => room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
+    useEffect(() => room.onMessage('weaponEffect', (effect) => {
         if (effect.type === 'explosion') {
             sounds.explosion();
         } else if (effect.type === 'warpAway') {
@@ -30,7 +28,7 @@ export function useViewscreenEffects(room: ClientRoom, shipId: string, phase: Ga
         }
     }), [room, shipId]);
 
-    useEffect(() => room.onMessage<ShipHit>('shipHit', ({ damage }) => {
+    useEffect(() => room.onMessage('shipHit', ({ damage }) => {
         if (damage > 0) {
             sounds.shipHit(damage);
         }

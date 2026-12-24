@@ -17,7 +17,7 @@ export function useOrders(room: ClientRoom, phase: GamePhase | null, encounterKi
 
     // A preview is only sent to the crew member who asks for it, so it isn't part of the room state.
     const [preview, setPreview] = useState<OrderPreview | null>(null);
-    useEffect(() => room.onMessage<OrderPreview>('orderPreview', setPreview), [room]);
+    useEffect(() => room.onMessage('orderPreview', setPreview), [room]);
 
     const previewOrder = useCallback((cardId: number) => {
         setPreview(null);

@@ -7,10 +7,7 @@ import { useMusicVolume } from './musicSettings';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
-import type { CardPlayed } from 'common-data/features/ships/types/CardPlayed';
-import type { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import type { PlayerShipInfo, SystemSummariesInfo } from 'common-data/features/space/types/GameObjectInfo';
-import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import type { ClientRoom } from 'common-ui/types/ClientRoom';
 import type { GameStatus } from 'engine/types/GameStatus';
 
@@ -95,9 +92,9 @@ export function useGameMusic(room: ClientRoom | null, shipId: string | null, rec
         }
 
         const unsubscribers = [
-            room.onMessage<CardPlayed>('cardPlayed', ({ system }) => music.cardPlayed(system)),
-            room.onMessage<ShipHit>('shipHit', ({ system, damage }) => music.hit(system, hitStrength(damage, latestSystems.current?.[system]?.maxHealth ?? 0))),
-            room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
+            room.onMessage('cardPlayed', ({ system }) => music.cardPlayed(system)),
+            room.onMessage('shipHit', ({ system, damage }) => music.hit(system, hitStrength(damage, latestSystems.current?.[system]?.maxHealth ?? 0))),
+            room.onMessage('weaponEffect', (effect) => {
                 if (effect.type === 'shot') {
                     music.shotsFired();
                 }

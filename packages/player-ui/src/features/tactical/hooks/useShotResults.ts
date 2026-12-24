@@ -1,4 +1,3 @@
-import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { useEffect, useRef, useState } from 'react';
 import { addShotResult, getShotOutcome, pruneShotResults, ShotResult, shotResultLifetime } from '../utils/shotResults';
 import type { ClientRoom } from 'common-ui/types/ClientRoom';
@@ -18,7 +17,7 @@ export function useShotResults(room: ClientRoom | null, shipId: string): ShotRes
 
         const timeouts = new Set<ReturnType<typeof setTimeout>>();
 
-        const stopListening = room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
+        const stopListening = room.onMessage('weaponEffect', (effect) => {
             const outcome = getShotOutcome(effect, shipId);
             if (!outcome) {
                 return;

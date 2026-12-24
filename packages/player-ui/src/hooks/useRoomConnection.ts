@@ -51,7 +51,7 @@ export function useRoomConnection(
 
                 timeSynchronizer.current.start();
 
-                joinedRoom.onMessage<{ crewId: string; devTools?: boolean }>('joined', (message) => {
+                joinedRoom.onMessage('joined', (message) => {
                     console.log(`joined crew ${message.crewId}`);
                     setDevTools(message.devTools === true);
 
@@ -78,7 +78,7 @@ export function useRoomConnection(
                     setConnectionState('connected');
                 });
 
-                joinedRoom.onMessage<{ shipId: string | null }>('ship', (message) => {
+                joinedRoom.onMessage('ship', (message) => {
                     console.log(`ship assigned: ${message.shipId}`);
                 });
             },

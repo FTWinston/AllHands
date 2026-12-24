@@ -1,6 +1,5 @@
 import { Snapshot, useRoomState } from '@colyseus/react';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { CrewSystemInfo, GameObjectInfo, HelmSystemInfo, ScienceSystemInfo, ShipInfo, TacticalSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { HumIntensity, useHum } from 'common-ui/features/sound/useHum';
@@ -37,7 +36,7 @@ export function useCrewSoundEffects(room: ClientRoom, shipId: string, ownSystem:
 
     // Every hit shakes the whole ship. (The hit message arrives before the state patch with any damage to this system,
     // so that system's stronger vibration replaces this one.)
-    useEffect(() => room.onMessage<ShipHit>('shipHit', ({ damage }) => {
+    useEffect(() => room.onMessage('shipHit', ({ damage }) => {
         if (damage > 0) {
             vibrate(vibrations.shipHit);
         }

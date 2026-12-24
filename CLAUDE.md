@@ -8,7 +8,7 @@ Multiplayer co-op starship bridge game. npm workspaces monorepo (TypeScript, Rea
   - `GameRoom` looks after clients, crews and the lobby; what clients ask for is declared in `commands/` (`crewCommands`, and `DevTools` for dev commands), each command saying who may send it and its message's `shape`. Its own `commands` cover the lobby and pausing.
   - `Campaign` (owned by the room) runs the flow, and its `economy` the decks and antimatter between fights. It listens to `GameState`'s `ticked` and `objectRemoved` events; nothing in the state refers back to it, and cards reach it only through `departures`.
   - Game objects, systems, AI and cards take a `World` (`state/World.ts`), the part of `GameState` they may use; encounters and the campaign take the whole `GameState`.
-- `common-ui` – shared React components, labels and card UI definitions (e.g. predefined sector/faction labels). Clients hold the room as a `ClientRoom`, which type-checks what they `send` against the server's commands. The types come from the commands themselves (`engine/commands/messageTypes`, imported as a type only), so there's no list of messages to keep in step.
+- `common-ui` – shared React components, labels and card UI definitions (e.g. predefined sector/faction labels). Clients hold the room as a `ClientRoom`, which type-checks what they `send` against the server's commands (the types come from the commands themselves, by `engine/commands/messageTypes`, so there's no list to keep in step), and what they listen for against `ServerMessages` (`common-data`), as is what the server sends.
 - `player-ui` – per-crew-station client (helm, science, tactical, engineer); `features/<name>/`.
 - `game-ui` – main viewscreen client. `game-app` – app/packaging.
 

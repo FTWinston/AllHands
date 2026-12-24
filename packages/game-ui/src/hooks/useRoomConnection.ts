@@ -53,20 +53,20 @@ export function useRoomConnection(
 
                 timeSynchronizer.current.start();
 
-                joinedRoom.onMessage<{ crewId: string }>('joined', (message) => {
+                joinedRoom.onMessage('joined', (message) => {
                     console.log(`joined as ship for crew ${message.crewId}`);
                     joinedCrewId = message.crewId;
                     setCrewId(message.crewId);
                     setConnectionState('connected');
                 });
 
-                joinedRoom.onMessage<{ shipId: string | null }>('ship', (message) => {
+                joinedRoom.onMessage('ship', (message) => {
                     console.log(`ship assigned: ${message.shipId}`);
                     setShipId(message.shipId);
                 });
 
                 if (import.meta.env.DEV_TOOLS) {
-                    joinedRoom.onMessage<DevEncounterInfo[]>('devEncounterList', (encounters) => {
+                    joinedRoom.onMessage('devEncounterList', (encounters) => {
                         setDevEncounters(encounters);
                     });
                 }

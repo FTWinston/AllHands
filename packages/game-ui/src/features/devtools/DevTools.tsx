@@ -49,12 +49,12 @@ export const DevTools: FC<Props> = ({ room, encounters, inLobby, paused }) => {
     const [serverTimeScale, setServerTimeScale] = useState(1);
 
     useEffect(() => {
-        const unsubscribe = room.onMessage<{ timeScale: number; devAutoWin: boolean }>('pong', (message) => {
+        const unsubscribe = room.onMessage('pong', (message) => {
             setServerTimeScale(message.timeScale);
             setServerAutoWin(message.devAutoWin);
         });
         // The time scale hotkeys change it too, so hear about that at once, rather than at the next pong.
-        const unsubscribeTimeScale = room.onMessage<{ timeScale: number }>('timeScale', (message) => {
+        const unsubscribeTimeScale = room.onMessage('timeScale', (message) => {
             setServerTimeScale(message.timeScale);
         });
         return () => {
