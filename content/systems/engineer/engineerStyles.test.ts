@@ -163,6 +163,24 @@ describe('A power transfer', () => {
     });
 });
 
+describe('Reset', () => {
+    it.each([0, 1])('moves power lost to reactor damage on to another system, whether that has lost %i already', (alreadyLost) => {
+        const { ship, tile, wait } = createShip();
+        const totalPower = () => shipSystems.reduce((total, system) => total + ship.getSystem(system).powerLevel, 0);
+        for (const system of shipSystems.filter(system => system !== 'helm')) {
+            tile(system).adjustEffectLevel('reducedPower', alreadyLost);
+        }
+        tile('helm').adjustEffectLevel('reducedPower', 2);
+        const before = totalPower();
+
+        tile('helm').addEffect('resetting');
+        wait(3_000);
+
+        expect(ship.helmState.powerLevel).toBe(3);
+        expect(totalPower()).toBe(before);
+    });
+});
+
 describe('Discharge', () => {
     it('spends all of a system\'s Charge, for 1 power per Charge for 10 seconds', () => {
         const { ship, tile, play, wait } = createShip();
