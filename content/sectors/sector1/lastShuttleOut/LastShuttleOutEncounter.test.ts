@@ -1,8 +1,8 @@
 import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distance } from 'common-data/features/space/utils/vectors';
-import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { seededRandom, setupGameRoom, startCampaign, TestRandom } from 'engine/testUtils';
+import { letCommanderNotice, place, play, shipsNamed, startEncounter } from 'engine/encounterTestUtils';
+import { setupGameRoom, TestRandom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import {
     coldAnswers, coldLaunchIntervalMs, firstLaunchMs, lanes, fragmentSpawnDistance, fragmentWaves, laneLength, launchIntervalMs, launchWarningMs, liveInWave,
@@ -13,33 +13,26 @@ import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect
 import type { IRandom } from 'common-data/types/IRandom';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
-import type { Ship } from 'engine/state/Ship';
 
 const rooms = setupGameRoom();
 
 const station = 'Corrie Deep Station';
 
 /** A campaign running Last Shuttle Out. Times in it are counted from when it started. */
-function createEvacuation({ elite = false, seed = 3, random = seededRandom(seed) }: { elite?: boolean; seed?: number; random?: IRandom } = {}) {
-    const state = rooms.createState(random);
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('lastShuttleOut', elite);
-    const start = state.currentTime;
+function createEvacuation(options: { elite?: boolean; seed?: number; random?: IRandom } = {}) {
+    const run = startEncounter<LastShuttleOutEncounter>(rooms, 'lastShuttleOut', options);
+    const start = run.state.currentTime;
 
     return {
-        state,
-        campaign,
-        ship: ships[0],
-        encounter: campaign.activeEncounter as LastShuttleOutEncounter,
+        ...run,
         /** Seconds since it started. */
-        elapsed: () => (state.currentTime - start) / 1000,
+        elapsed: () => (run.state.currentTime - start) / 1000,
     };
 }
 
 type Evacuation = ReturnType<typeof createEvacuation>;
 
-const named = (state: GameState, prefix: string) => [...state.objects.values()].filter(object => object.name.startsWith(prefix)) as AiShip[];
-const shuttleNamed = (state: GameState, name: string) => named(state, `Shuttle ${name}`)[0];
+const shuttleNamed = (state: GameState, name: string) => shipsNamed(state, `Shuttle ${name}`)[0];
 
 /**
  * Moves the campaign on, a tenth of a second at a time, without moving anything in the game, and returns what was said, with when.
@@ -62,25 +55,6 @@ function hearUntil({ state, campaign, elapsed }: Evacuation, seconds: number): s
     return heard;
 }
 
-/** Plays the game on, AI and all. */
-function play(state: GameState, ms: number) {
-    for (let elapsed = 0; elapsed < ms; elapsed += 100) {
-        state.tick(100);
-    }
-}
-
-/** Puts a ship where it's wanted, holding still. */
-function place(state: GameState, ship: Ship, x: number, y: number, angle = 0) {
-    ship.setMotion(new MotionKeyframe(state.currentTime, x, y, angle));
-}
-
-/** Has a ship's commander notice what's changed. It skips some updates at low skill, so give it a few. */
-function letCommanderNotice(state: GameState, ship: AiShip) {
-    for (let i = 0; i < 30; i++) {
-        ship.ai.commander.update(ship.ai.blackboard, state.currentTime);
-    }
-}
-
 /** Has a shuttle fly the rest of its lane at once, and the campaign notice. */
 function arrive({ state, campaign }: Evacuation, shuttle: AiShip) {
     flyLeg(state, shuttle);
@@ -90,8 +64,7 @@ function arrive({ state, campaign }: Evacuation, shuttle: AiShip) {
 /** Puts a ship on a route at the waypoint it's making for, and has it notice. */
 function flyLeg(state: GameState, ship: AiShip) {
     letCommanderNotice(state, ship);
-    const { x, y } = ship.ai.blackboard.destination!;
-    place(state, ship, x, y);
+    place(state, ship, ship.ai.blackboard.destination!);
     letCommanderNotice(state, ship);
 }
 
@@ -148,7 +121,7 @@ describe('LastShuttleOutEncounter', () => {
         const heard: string[] = [];
         while (evacuation.elapsed() < 240) {
             heard.push(...hearUntil(evacuation, evacuation.elapsed() + 0.1));
-            for (const shuttle of named(state, 'Shuttle')) {
+            for (const shuttle of shipsNamed(state, 'Shuttle')) {
                 if (!seen.has(shuttle.id)) {
                     seen.add(shuttle.id);
                     launches.push(Math.round(evacuation.elapsed()));
@@ -193,13 +166,13 @@ describe('LastShuttleOutEncounter', () => {
 
         for (let wave = 0; wave < 6; wave++) {
             hearUntil(evacuation, (firstLaunchMs + wave * launchIntervalMs) / 1000);
-            const fragments = named(state, 'Fragment').slice(before);
+            const fragments = shipsNamed(state, 'Fragment').slice(before);
             before += fragments.length;
 
             expect(fragments).toHaveLength(fragmentWaves[wave]);
             expect(fragments.filter(fragment => encounter.isLive(fragment))).toHaveLength(liveInWave[wave]);
 
-            const shuttle = named(state, 'Shuttle').at(-1)!;
+            const shuttle = shipsNamed(state, 'Shuttle').at(-1)!;
             const laneMiddle = { x: 0, y: -stationOffset };
             const angle = shuttle.getPosition(state.currentTime).angle;
             laneMiddle.x += Math.cos(angle) * laneLength / 2;
@@ -216,7 +189,7 @@ describe('LastShuttleOutEncounter', () => {
         const evacuation = createEvacuation();
         hearUntil(evacuation, (firstLaunchMs + launchIntervalMs) / 1000);
 
-        const fragments = named(evacuation.state, 'Fragment');
+        const fragments = shipsNamed(evacuation.state, 'Fragment');
         expect(fragments.map(fragment => fragment.name)).toEqual(['Fragment One', 'Fragment Two', 'Fragment Three', 'Fragment Four', 'Fragment Five', 'Fragment Six']);
         expect(new Set(fragments.map(fragment => fragment.appearance)).size).toBe(1);
         expect(new Set(fragments.map(fragment => fragment.faction)).size).toBe(1);
@@ -227,7 +200,7 @@ describe('LastShuttleOutEncounter', () => {
         const { state, ship } = evacuation;
         hearUntil(evacuation, firstLaunchMs / 1000);
 
-        const [fragment] = named(state, 'Fragment');
+        const [fragment] = shipsNamed(state, 'Fragment');
         expect(state.factionRegistry.areHostile(fragment, shuttleNamed(state, 'One'))).toBe(true);
         expect(state.factionRegistry.getRelationship(fragment, ship)).toBe(RelationshipType.Neutral);
         expect(state.factionRegistry.getRelationship(fragment, state.getObjectByScenarioId(stationScenarioId)!)).toBe(RelationshipType.Neutral);
@@ -282,7 +255,7 @@ describe('LastShuttleOutEncounter', () => {
             hearUntil(evacuation, firstLaunchMs / 1000);
             const shuttle = shuttleNamed(state, 'One');
             const at = shuttle.getPosition(state.currentTime);
-            place(state, ship, at.x - 3, at.y);
+            place(state, ship, { x: at.x - 3, y: at.y });
 
             const extend = ship.engineerState.hand.find(card => card.type === 'extendShields')!;
             expect(ship.engineerState.playCard(extend.id, 'extendShields', 'no-target', '')).not.toBeNull();
@@ -307,7 +280,7 @@ describe('LastShuttleOutEncounter', () => {
         const evacuation = createEvacuation();
         const { state } = evacuation;
         hearUntil(evacuation, firstLaunchMs / 1000);
-        const [first, second] = named(state, 'Fragment');
+        const [first, second] = shipsNamed(state, 'Fragment');
 
         first.damage({ amount: 40, traits: ['torpedoWeapon'], targetSystem: 'tactical' });
         expect(state.objects.has(first.id)).toBe(false);
@@ -322,8 +295,8 @@ describe('LastShuttleOutEncounter', () => {
         const evacuation = createEvacuation();
         const { state, encounter } = evacuation;
         hearUntil(evacuation, firstLaunchMs / 1000);
-        const dead = named(state, 'Fragment').find(fragment => !encounter.isLive(fragment))!;
-        const live = named(state, 'Fragment').find(fragment => encounter.isLive(fragment))!;
+        const dead = shipsNamed(state, 'Fragment').find(fragment => !encounter.isLive(fragment))!;
+        const live = shipsNamed(state, 'Fragment').find(fragment => encounter.isLive(fragment))!;
 
         // Every waypoint of its drift, one after another.
         for (let leg = 0; leg < 5; leg++) {
@@ -396,7 +369,7 @@ describe('LastShuttleOutEncounter', () => {
         it('leaves live fragments where they are once it\'s over', () => {
             const evacuation = createEvacuation();
             evacuate(evacuation, [0]);
-            const live = named(evacuation.state, 'Fragment').filter(fragment => evacuation.encounter.isLive(fragment));
+            const live = shipsNamed(evacuation.state, 'Fragment').filter(fragment => evacuation.encounter.isLive(fragment));
 
             expect(live.length).toBeGreaterThan(0);
             for (const fragment of live) {
@@ -433,11 +406,11 @@ describe('LastShuttleOutEncounter', () => {
             expect(five).toBeDefined();
             expect(six).toBeDefined();
             expect(five.getPosition(state.currentTime).angle).not.toBe(six.getPosition(state.currentTime).angle);
-            expect(named(state, 'Fragment')).toHaveLength(fragmentWaves.reduce((sum, count) => sum + count, 0));
+            expect(shipsNamed(state, 'Fragment')).toHaveLength(fragmentWaves.reduce((sum, count) => sum + count, 0));
 
             // Nothing more is launched on the old schedule.
             hearUntil(evacuation, 240);
-            expect(named(state, 'Shuttle')).toHaveLength(6);
+            expect(shipsNamed(state, 'Shuttle')).toHaveLength(6);
         });
 
         it.each([['holds the schedule if asked to', scheduleAnswers.hold], ['holds the schedule if nobody answers', null]])('%s', (_, answer) => {
@@ -490,11 +463,11 @@ describe('LastShuttleOutEncounter', () => {
 
             expect(launchCalls(heard).map(line => line.split(',')[0])).toEqual(['135: Shuttle Four', '175: Shuttle Five']);
             expect(heard).toContainEqual(expect.stringMatching(/^210: Reactor's gone\. Six won't be launching\.$/));
-            expect(named(state, 'Shuttle Six')).toEqual([]);
+            expect(shipsNamed(state, 'Shuttle Six')).toEqual([]);
             expect(encounter.lost).toBe(1);
 
             hearUntil(evacuation, 260);
-            expect(named(state, 'Shuttle Six')).toEqual([]);
+            expect(shipsNamed(state, 'Shuttle Six')).toEqual([]);
         });
 
         it('launches Four, Five and Six every 25 seconds with their shields down, if told to launch them cold', () => {
@@ -525,7 +498,7 @@ describe('LastShuttleOutEncounter', () => {
             const heard = hearUntil(evacuation, reactorFailsAtMs / 1000 + 15);
 
             expect(heard.some(line => line.includes('Reactor\'s gone'))).toBe(false);
-            expect(named(evacuation.state, 'Shuttle Six')).toHaveLength(1);
+            expect(shipsNamed(evacuation.state, 'Shuttle Six')).toHaveLength(1);
         });
     });
 
@@ -534,10 +507,10 @@ describe('LastShuttleOutEncounter', () => {
             const evacuation = createEvacuation();
             const { state, ship, encounter } = evacuation;
             // Out of the way.
-            place(state, ship, -60, 0);
+            place(state, ship, { x: -60, y: 0 });
             hearUntil(evacuation, firstLaunchMs / 1000);
-            const live = named(state, 'Fragment').find(fragment => encounter.isLive(fragment))!;
-            const dead = named(state, 'Fragment').filter(fragment => !encounter.isLive(fragment));
+            const live = shipsNamed(state, 'Fragment').find(fragment => encounter.isLive(fragment))!;
+            const dead = shipsNamed(state, 'Fragment').filter(fragment => !encounter.isLive(fragment));
 
             play(state, 5000);
             const science = ship.scienceState;
@@ -569,7 +542,7 @@ describe('LastShuttleOutEncounter', () => {
             });
 
             // The crew sits by the station, where every shuttle passes.
-            place(state, ship, 2, -8);
+            place(state, ship, { x: 2, y: -8 });
             play(state, (firstLaunchMs + 2 * launchIntervalMs) - 100);
             spy.mockRestore();
 
@@ -585,7 +558,7 @@ describe('LastShuttleOutEncounter', () => {
             const evacuation = createEvacuation();
             const { state, encounter } = evacuation;
             hearUntil(evacuation, firstLaunchMs / 1000);
-            const live = named(state, 'Fragment').find(fragment => encounter.isLive(fragment))!;
+            const live = shipsNamed(state, 'Fragment').find(fragment => encounter.isLive(fragment))!;
 
             arrive(evacuation, shuttleNamed(state, 'One'));
             letCommanderNotice(state, live);

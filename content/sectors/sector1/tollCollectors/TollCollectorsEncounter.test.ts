@@ -1,6 +1,6 @@
-import { getHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
-import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { hearOpening, letCommanderNotice, play, startEncounter } from 'engine/encounterTestUtils';
+import { listenToHails, setupGameRoom } from 'engine/testUtils';
 import { getHostileShips } from 'engine/utils/shipQueries';
 import { describe, expect, it, vi } from 'vitest';
 import { eliteReinforcementMs, tollCruiserScenarioId } from './TollCollectorsEncounter.engine';
@@ -11,16 +11,8 @@ const rooms = setupGameRoom();
 
 /** A campaign running Toll Collectors, with its cruiser and escorts picked out. */
 function createTollCollectors(elite = false) {
-    const state = rooms.createState(seededRandom(3));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('tollCollectors', elite);
-
+    const { state, campaign, ships } = startEncounter(rooms, 'tollCollectors', { elite });
     return { state, campaign, ships, ...findWardens(state) };
-}
-
-/** Lets the cruiser's opening demand be read, so whatever's said next is said straight away. */
-function hearOpening(state: GameState) {
-    listenToHails(state, getHailDuration(state.hail!.text));
 }
 
 function findWardens(state: GameState) {
@@ -113,10 +105,7 @@ describe('TollCollectorsEncounter', () => {
         cruiser.hullState.setShield(0);
 
         // The whole game runs here, AI and all, with a player ship that does nothing.
-        const tick = 100;
-        for (let elapsed = 0; elapsed < 120_000 && state.encounter!.outcome === null; elapsed += tick) {
-            state.tick(tick);
-        }
+        play(state, 120_000, { untilDecided: true });
 
         expect(state.encounter!.outcome).toBe('success');
         expect(removed.sort()).toEqual(['Escort One: departed', 'Escort Two: departed', 'Warden Cruiser Assize: departed']);
@@ -151,10 +140,7 @@ describe('TollCollectorsEncounter', () => {
 
         expect(escorts.map(escort => escort.ai.commander.isWithdrawing)).toEqual([false, false]);
 
-        // Its commander doesn't reassess the situation on every update, so give it plenty to come about.
-        for (let i = 0; i < 30; i++) {
-            escorts[0].ai.commander.update(escorts[0].ai.blackboard, state.currentTime);
-        }
+        letCommanderNotice(state, escorts[0]);
         expect(escorts[0].ai.blackboard.goal).toBe('search-and-destroy');
 
         expect(fleesWhenBadlyDamaged(state, escorts[0])).toBe(false);

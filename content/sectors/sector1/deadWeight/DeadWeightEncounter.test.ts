@@ -1,10 +1,9 @@
-import { minHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { transferPowerRange } from 'content/systems/engineer/engineer.shared';
-import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { hear, hearFromNow, hearOpening, letCommanderNotice, place, play, shipsNamed, startEncounter } from 'engine/encounterTestUtils';
+import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { coolantIntervalMs, lineCutDelayMs, moduleScenarioId, towDistance, towLength, tugDistance, tugJumpDelayMs, tugScenarioId, type DeadWeightEncounter } from './DeadWeightEncounter.engine';
 import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
@@ -20,51 +19,16 @@ const waterLost = `${halden}: ...That was the water.`;
 
 /** A campaign running Dead Weight, with its ships picked out. */
 function createDeadWeight({ elite = false, seed = 3 } = {}) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('deadWeight', elite);
+    const run = startEncounter<DeadWeightEncounter>(rooms, 'deadWeight', { elite, seed });
+    const tug = run.state.getObjectByScenarioId(tugScenarioId) as AiShip;
+    const module = run.state.getObjectByScenarioId(moduleScenarioId) as AiShip;
 
-    const encounter = campaign.activeEncounter as DeadWeightEncounter;
-    const tug = state.getObjectByScenarioId(tugScenarioId) as AiShip;
-    const module = state.getObjectByScenarioId(moduleScenarioId) as AiShip;
-    const bailiffs = [...state.objects.values()].filter(object => object.name.startsWith('Bailiff')) as AiShip[];
-
-    return { state, campaign, encounter, ship: ships[0], tug, module, bailiffs };
-}
-
-/** What's said over the next few seconds: long enough for anything urgent to have been said, and what follows it. */
-function hear(state: GameState, ms = minHailDuration * 4) {
-    return listenToHails(state, ms).map(({ speaker, text }) => `${speaker}: ${text}`);
-}
-
-/** What's just been said, if it's still up, and what's said after it. */
-function hearFromNow(state: GameState, ms?: number) {
-    const current = state.hail ? [`${state.hail.speaker}: ${state.hail.text}`] : [];
-    return [...current, ...hear(state, ms)];
-}
-
-/** Lets the opening lines be read, so whatever's said next is said straight away. */
-function hearOpening(state: GameState) {
-    hear(state, 30_000);
-}
-
-/** Plays the game on, AI and all. */
-function play(state: GameState, ms: number) {
-    for (let elapsed = 0; elapsed < ms; elapsed += 100) {
-        state.tick(100);
-    }
+    return { ...run, tug, module, bailiffs: shipsNamed(run.state, 'Bailiff') };
 }
 
 /** Puts the tug somewhere along its route, facing along it, holding still. */
 function moveTug(state: GameState, tug: AiShip, x: number) {
-    tug.setMotion(new MotionKeyframe(state.currentTime, x, 0, 0));
-}
-
-/** Has a ship's commander notice what's changed. It skips some updates at low skill, so give it a few. */
-function letCommanderNotice(state: GameState, ship: AiShip) {
-    for (let i = 0; i < 20; i++) {
-        ship.ai.commander.update(ship.ai.blackboard, state.currentTime);
-    }
+    place(state, tug, { x, y: 0 });
 }
 
 function putEnginesOut(tug: AiShip) {
@@ -389,7 +353,7 @@ describe('DeadWeightEncounter', () => {
             expect(module.hullState.health).toBe(health - 1);
 
             // The engineer powers it from close enough: Transfer Power costs one more than they normally have.
-            ship.setMotion(new MotionKeyframe(state.currentTime, module.getPosition(state.currentTime).x - transferPowerRange + 1, 0, 0));
+            place(state, ship, { x: module.getPosition(state.currentTime).x - transferPowerRange + 1, y: 0 });
             ship.engineerState.adjustPowerLevel(1);
             const card = ship.engineerState.hand.find(held => held.type === 'transferPower')!;
             expect(ship.engineerState.playCard(card.id, 'transferPower', 'no-target', '')).not.toBeNull();
@@ -428,7 +392,7 @@ describe('DeadWeightEncounter', () => {
         it('tows the module along its route, a line\'s length astern, with the bailiffs alongside while the crew is out of reach', () => {
             const { state, ship, tug, module, bailiffs } = createDeadWeight();
             // Too far away for the bailiffs to leave the tug for.
-            ship.setMotion(new MotionKeyframe(state.currentTime, -60, 0, 0));
+            place(state, ship, { x: -60, y: 0 });
 
             for (let elapsed = 0; elapsed < 60_000; elapsed += 1000) {
                 play(state, 1000);
@@ -455,7 +419,7 @@ describe('DeadWeightEncounter', () => {
             // The crew stays in reach, just behind the module.
             for (let elapsed = 0; elapsed < 90_000; elapsed += 1000) {
                 const at = module.getPosition(state.currentTime);
-                ship.setMotion(new MotionKeyframe(state.currentTime, at.x - 5, 0, 0));
+                place(state, ship, { x: at.x - 5, y: 0 });
                 play(state, 1000);
             }
             shots.mockRestore();

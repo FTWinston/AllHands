@@ -1,9 +1,10 @@
 import { appendFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { positionOf, rangeBetween, runCrew, startEncounter, type Behaviour } from 'engine/encounterTestUtils';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
 import {
     facingArc, highSensor, relayDistance, relayScenarioId, ringRadius, seenScore, sensorCycle, sensorStepMs, sightRange, signatureOf, windowMs,
@@ -29,15 +30,12 @@ const lit = 1;
 const dark = 0.75;
 
 function createRun(seed: number, elite = false) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('quietRunning', elite);
-    const encounter = campaign.activeEncounter as QuietRunningEncounter;
+    const { state, encounter, ship } = startEncounter<QuietRunningEncounter>(rooms, 'quietRunning', { seed, elite });
     const relay = state.getObjectByScenarioId(relayScenarioId) as AiShip;
 
     return {
         state,
-        ship: ships[0],
+        ship,
         encounter,
         relay,
         /** When the crew was seen, if it was, and how far from the relay it was then. */
@@ -57,18 +55,15 @@ function createRun(seed: number, elite = false) {
 }
 
 type Crew = ReturnType<typeof createRun>;
-/** Something the crew does, every tenth of a second. */
-type Behaviour = (crew: Crew, elapsedMs: number) => void;
 type Gap = { left: AiShip; right: AiShip };
 
-const at = ({ state }: Crew, object: { getPosition(time: number): Vector2D }) => object.getPosition(state.currentTime);
 const angleBetween = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 const bearingFromRelay = (crew: Crew, { x, y }: Vector2D) => {
-    const centre = at(crew, crew.relay);
+    const centre = positionOf(crew.state, crew.relay);
     return Math.atan2(-(y - centre.y), x - centre.x);
 };
 const pointAt = (crew: Crew, bearing: number, radius: number) => {
-    const centre = at(crew, crew.relay);
+    const centre = positionOf(crew.state, crew.relay);
     return { x: centre.x + Math.cos(bearing) * radius, y: centre.y - Math.sin(bearing) * radius };
 };
 
@@ -77,10 +72,10 @@ function gapsOf(crew: Crew) {
     const pickets = crew.encounter.pickets;
     return pickets.map((left, index) => {
         const right = pickets[(index + 1) % pickets.length];
-        const a = at(crew, left);
-        const b = at(crew, right);
+        const a = positionOf(crew.state, left);
+        const b = positionOf(crew.state, right);
         const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-        const centre = at(crew, crew.relay);
+        const centre = positionOf(crew.state, crew.relay);
         const along = Math.hypot(middle.x - centre.x, middle.y - centre.y);
         const half = Math.sqrt(sightRange ** 2 - (Math.hypot(a.x - b.x, a.y - b.y) / 2) ** 2);
         return { left, right, bearing: bearingFromRelay(crew, middle), outer: along + half, inner: along - half };
@@ -225,18 +220,18 @@ const allSystems = ['hull', 'reactor', 'helm', 'science', 'tactical', 'engineer'
 const allBut = (...kept: ShipSystem[]) => allSystems.filter(system => !kept.includes(system));
 
 /** Straight at the relay, the whole way, with these systems running quiet from the start. */
-const flyStraight = (speed: number, systems: readonly ShipSystem[] = []): Behaviour => (crew, elapsedMs) => {
+const flyStraight = (speed: number, systems: readonly ShipSystem[] = []): Behaviour<Crew> => (crew, elapsedMs) => {
     if (!crew.encounter.isSeen) {
         quiet(crew, systems);
     }
-    steer(crew, at(crew, crew.relay), speed, elapsedMs);
+    steer(crew, positionOf(crew.state, crew.relay), speed, elapsedMs);
 };
 
 /**
  * Out to where no picket can see, round the ring to the chosen gap as soon as science has chosen it, in along its middle line to just outside sight,
  * and then, with these systems running quiet, in to the relay when `go` says. Helm is at full power until then, and again once the ship's out of sight inside.
  */
-function cross(choose: ChooseGap, systems: readonly ShipSystem[], go: (crew: Crew, gap: HeldGap) => boolean): Behaviour {
+function cross(choose: ChooseGap, systems: readonly ShipSystem[], go: (crew: Crew, gap: HeldGap) => boolean): Behaviour<Crew> {
     let gap: ReturnType<typeof gapsOf>[number] | null = null;
     let committed = false;
 
@@ -247,16 +242,16 @@ function cross(choose: ChooseGap, systems: readonly ShipSystem[], go: (crew: Cre
             crew.chosenAt = (crew.state.currentTime - crew.startedAt) / 1000;
         }
 
-        const position = at(crew, crew.ship);
+        const position = positionOf(crew.state, crew.ship);
         const bearing = bearingFromRelay(crew, position);
-        const radius = Math.hypot(position.x - at(crew, crew.relay).x, position.y - at(crew, crew.relay).y);
+        const radius = rangeBetween(crew.state, crew.ship, crew.relay);
 
         if (committed) {
             const helm = crew.ship.helmState;
             if (gap && radius < gap.inner - 0.5 && helm.hasEffect('runningQuiet')) {
                 helm.removeEffect('runningQuiet', 'early');
             }
-            steer(crew, at(crew, crew.relay), helm.hasEffect('runningQuiet') ? dark : lit, elapsedMs);
+            steer(crew, positionOf(crew.state, crew.relay), helm.hasEffect('runningQuiet') ? dark : lit, elapsedMs);
             return;
         }
 
@@ -292,11 +287,10 @@ function cross(choose: ChooseGap, systems: readonly ShipSystem[], go: (crew: Cre
 }
 
 /** Tactical launches a flare just before either of the two pickets nearest the ship goes to high, once the ship is in sight. */
-const flareBeforeHigh: Behaviour = (crew) => {
+const flareBeforeHigh: Behaviour<Crew> = (crew) => {
     const { state, ship, encounter } = crew;
-    const position = at(crew, ship);
-    const nearest = [...encounter.pickets].sort((a, b) => Math.hypot(at(crew, a).x - position.x, at(crew, a).y - position.y) - Math.hypot(at(crew, b).x - position.x, at(crew, b).y - position.y)).slice(0, 2);
-    const inSight = Math.hypot(at(crew, nearest[0]).x - position.x, at(crew, nearest[0]).y - position.y) <= sightRange;
+    const nearest = [...encounter.pickets].sort((a, b) => rangeBetween(state, ship, a) - rangeBetween(state, ship, b)).slice(0, 2);
+    const inSight = rangeBetween(state, ship, nearest[0]) <= sightRange;
     const card = ship.tacticalState.hand.find(held => held.type === 'flare');
 
     if (inSight && card && crew.flaredAt === null && nearest.some(picket => untilHigh(crew, picket) <= 300)) {
@@ -306,14 +300,13 @@ const flareBeforeHigh: Behaviour = (crew) => {
 };
 
 /** Tactical has a second flare, bought, and launches one as the ship comes into sight and the other just before the first goes out. */
-const twoFlares: Behaviour = (crew) => {
+const twoFlares: Behaviour<Crew> = (crew) => {
     const { state, ship, encounter } = crew;
     if (!ship.tacticalState.hand.some(held => held.type === 'flare' && !held.hasTrait('primary')) && crew.flaredAt === null) {
         ship.tacticalState.addCardToHand(new CardState(ship.getCardId(), 'flare'));
     }
 
-    const position = at(crew, ship);
-    const inSight = encounter.pickets.some(picket => Math.hypot(at(crew, picket).x - position.x, at(crew, picket).y - position.y) <= sightRange);
+    const inSight = encounter.pickets.some(picket => rangeBetween(state, ship, picket) <= sightRange);
     const card = ship.tacticalState.hand.find(held => held.type === 'flare');
     const now = state.currentTime;
 
@@ -323,34 +316,27 @@ const twoFlares: Behaviour = (crew) => {
     }
 };
 
-/** Plays the encounter out, AI and all, until it's decided. */
-function run(crew: Crew, ...behaviours: Behaviour[]) {
-    const { state, ship, encounter } = crew;
-    let elapsed = 0;
+/** Science watches every picket at once, which no crew can, until a flare spoils the picture. */
+const watchSensors: Behaviour<Crew> = (crew) => {
+    if (crew.flaredAt !== null) {
+        return;
+    }
+
+    for (const picket of crew.encounter.pickets) {
+        const level = crew.encounter.sensorLevel(picket);
+        if (level === highSensor && crew.lastLevel.get(picket) !== highSensor && crew.lastLevel.has(picket)) {
+            crew.highAt.set(picket, crew.state.currentTime);
+        }
+        crew.lastLevel.set(picket, level);
+    }
+};
+
+/** Plays the encounter out until it's decided. */
+function run(crew: Crew, behaviours: Behaviour<Crew>[]) {
+    const { state, ship, encounter, relay } = crew;
     let minShield = ship.hullState.shield;
 
-    for (; elapsed < windowMs + 10_000 && state.encounter?.outcome === null; elapsed += 100) {
-        // Science watches every picket at once, which no crew can, until a flare spoils the picture.
-        if (crew.flaredAt === null) {
-            for (const picket of encounter.pickets) {
-                const level = encounter.sensorLevel(picket);
-                if (level === highSensor && crew.lastLevel.get(picket) !== highSensor && crew.lastLevel.has(picket)) {
-                    crew.highAt.set(picket, state.currentTime);
-                }
-                crew.lastLevel.set(picket, level);
-            }
-        }
-
-        for (const behaviour of behaviours) {
-            behaviour(crew, elapsed);
-        }
-
-        state.tick(100);
-
-        if (!state.encounter) {
-            break;
-        }
-
+    const { seconds, outcome } = runCrew(crew, windowMs + 10_000, [watchSensors, ...behaviours], (elapsedMs) => {
         minShield = Math.min(minShield, ship.hullState.shield);
 
         // Seen, the engineer brings everything back for the run.
@@ -363,16 +349,16 @@ function run(crew: Crew, ...behaviours: Behaviour[]) {
         }
 
         if (crew.seenAt === null && encounter.isSeen) {
-            crew.seenAt = elapsed / 1000;
-            crew.seenFromRelay = Math.round(Math.hypot(at(crew, ship).x - at(crew, crew.relay).x, at(crew, ship).y - at(crew, crew.relay).y));
+            crew.seenAt = elapsedMs / 1000;
+            crew.seenFromRelay = Math.round(rangeBetween(state, ship, relay));
         }
-    }
+    });
 
-    const destroyed = state.encounter === null;
+    const destroyed = outcome === 'crew destroyed';
     return {
-        outcome: destroyed ? 'destroyed' : state.encounter!.outcome,
-        score: destroyed || state.encounter!.outcome !== 'success' ? 0 : encounter.score,
-        seconds: elapsed / 1000,
+        outcome,
+        score: outcome === 'success' ? encounter.score : 0,
+        seconds,
         seenAt: crew.seenAt,
         seenFromRelay: crew.seenFromRelay,
         minShield: destroyed ? 0 : minShield,
@@ -399,7 +385,7 @@ const plans = {
     allDarkTight: () => [cross(forcedGap(12_000), allSystems, asTheyDrop())],
     flareWorstGap: () => [cross(stepGap(true), allBut('helm', 'tactical'), asTheyDrop()), flareBeforeHigh],
     twoFlaresNoReading: () => [cross(straightGap, [], atOnce()), twoFlares],
-} satisfies Record<string, () => Behaviour[]>;
+} satisfies Record<string, () => Behaviour<Crew>[]>;
 
 const elitePlans = {
     eliteNothing: () => [],
@@ -407,7 +393,7 @@ const elitePlans = {
     eliteHelmLitByDefector: () => [cross(defectorGap, allBut('helm'), withTimeToCross())],
     eliteAllDarkByDefector: () => [cross(defectorGap, allSystems, asTheyDrop())],
     eliteHelmLitInStep: () => [cross(stepGap(), allBut('helm'), withTimeToCross())],
-} satisfies Record<string, () => Behaviour[]>;
+} satisfies Record<string, () => Behaviour<Crew>[]>;
 
 type Plan = keyof typeof plans | keyof typeof elitePlans;
 type Played = ReturnType<typeof run>;
@@ -445,7 +431,7 @@ describe('Quiet Running, played out', () => {
     ])('%s', (plan, elite, behaviours) => {
         it.each(seeds)('seed %i', (seed) => {
             const crew = createRun(seed, elite);
-            const played = run(crew, ...behaviours());
+            const played = run(crew, behaviours());
             log(`${plan} seed ${seed}: ${JSON.stringify(played)}`);
             playedOut.set(plan as Plan, [...(playedOut.get(plan as Plan) ?? []), played]);
         });

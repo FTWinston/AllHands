@@ -1,12 +1,12 @@
 import { appendFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { rangeBetween, runCrew, shipsNamed, startEncounter, type Behaviour } from 'engine/encounterTestUtils';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
 import { coldAnswers, firstLaunchMs, launchIntervalMs, scheduleAnswers, type LastShuttleOutEncounter } from './LastShuttleOutEncounter.engine';
 import type { AiShip } from 'engine/state/AiShip';
-import type { GameObject } from 'engine/state/GameObject';
 
 const rooms = setupGameRoom();
 
@@ -23,14 +23,12 @@ const sixLaunchesMs = firstLaunchMs + 5 * launchIntervalMs;
 
 /** A campaign running Last Shuttle Out, and what the crew's science has found out about the fragments. */
 function createEvacuation(seed: number, elite = false) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('lastShuttleOut', elite);
+    const { state, encounter, ship } = startEncounter<LastShuttleOutEncounter>(rooms, 'lastShuttleOut', { seed, elite });
 
     return {
         state,
-        ship: ships[0],
-        encounter: campaign.activeEncounter as LastShuttleOutEncounter,
+        ship,
+        encounter,
         /** The fragments science has scanned. */
         scanned: new Set<string>(),
         /** Those of them that are live. */
@@ -41,42 +39,25 @@ function createEvacuation(seed: number, elite = false) {
 }
 
 type Crew = ReturnType<typeof createEvacuation>;
-/** Something the crew does, every tenth of a second. */
-type Behaviour = (crew: Crew, elapsedMs: number) => void;
 
-const named = ({ state }: Crew, prefix: string) => [...state.objects.values()].filter(object => object.name.startsWith(prefix)) as AiShip[];
-const range = ({ state }: Crew, a: GameObject, b: GameObject) => {
-    const from = a.getPosition(state.currentTime);
-    const to = b.getPosition(state.currentTime);
-    return Math.hypot(from.x - to.x, from.y - to.y);
-};
-const nearestFirst = (crew: Crew, ships: AiShip[]) => ships.sort((a, b) => range(crew, crew.ship, a) - range(crew, crew.ship, b));
+const nearestFirst = ({ state, ship }: Crew, ships: AiShip[]) => ships.sort((a, b) => rangeBetween(state, ship, a) - rangeBetween(state, ship, b));
 
-/** Plays the encounter out, AI and all, until it's decided. */
-function run(crew: Crew, ...behaviours: Behaviour[]) {
-    const { state, ship, encounter } = crew;
-    let elapsed = 0;
-
-    for (; elapsed < 400_000 && state.encounter?.outcome === null; elapsed += 100) {
-        for (const behaviour of behaviours) {
-            behaviour(crew, elapsed);
+/** Plays the encounter out until it's decided. */
+function run(crew: Crew, behaviours: Behaviour<Crew>[]) {
+    const { seconds, outcome } = runCrew(crew, 400_000, behaviours, (elapsedMs) => {
+        if (elapsedMs === sixLaunchesMs) {
+            crew.shieldAtSix = crew.ship.hullState.shield;
         }
+    });
 
-        state.tick(100);
-
-        if (elapsed === sixLaunchesMs) {
-            crew.shieldAtSix = ship.hullState.shield;
-        }
-    }
-
-    return { seconds: elapsed / 1000, outcome: state.encounter?.outcome, saved: encounter.saved };
+    return { seconds, outcome, saved: crew.encounter.saved };
 }
 
 /**
  * Helm keeps just behind the shuttle launched most recently, and waits by the station between launches.
  * It goes at no more than this speed: Zig-zag and Sweep go at 1 unit a second, Slow and Steady averages 0.75. Steering this well every half second is more than a crew could do.
  */
-const follow = (speed: number): Behaviour => (crew, elapsedMs) => {
+const follow = (speed: number): Behaviour<Crew> => (crew, elapsedMs) => {
     if (elapsedMs % 500 !== 0) {
         return;
     }
@@ -84,7 +65,7 @@ const follow = (speed: number): Behaviour => (crew, elapsedMs) => {
     const { state, ship } = crew;
     const now = state.currentTime;
     const at = ship.getPosition(now);
-    const target = named(crew, 'Shuttle').at(-1)?.getPosition(now) ?? { x: 3, y: -8 };
+    const target = shipsNamed(crew.state, 'Shuttle').at(-1)?.getPosition(now) ?? { x: 3, y: -8 };
     const distance = Math.hypot(target.x - at.x, target.y - at.y);
     const step = Math.min(Math.max(0, distance - 1.5), speed / 2);
     const scale = distance > 0 ? step / distance : 0;
@@ -93,7 +74,7 @@ const follow = (speed: number): Behaviour => (crew, elapsedMs) => {
 };
 
 /** The engineer keeps Extend Shields going the whole time. It only covers a shuttle within 4 units. */
-const cover: Behaviour = ({ ship }) => {
+const cover: Behaviour<Crew> = ({ ship }) => {
     if (!ship.hasExtendedShields) {
         ship.hullState.addEffect('shieldsExtended');
     }
@@ -103,12 +84,12 @@ const cover: Behaviour = ({ ship }) => {
  * Science finds out whether a fragment is live every so often, nearest first.
  * A fragment's tactical system is one of four scan slots, so finding it takes two or three of science's cards, which come every six seconds or so.
  */
-const scan = (everyMs: number): Behaviour => (crew, elapsedMs) => {
+const scan = (everyMs: number): Behaviour<Crew> => (crew, elapsedMs) => {
     if (elapsedMs === 0 || elapsedMs % everyMs !== 0) {
         return;
     }
 
-    const [next] = nearestFirst(crew, named(crew, 'Fragment').filter(fragment => !crew.scanned.has(fragment.id)));
+    const [next] = nearestFirst(crew, shipsNamed(crew.state, 'Fragment').filter(fragment => !crew.scanned.has(fragment.id)));
     if (next) {
         crew.scanned.add(next.id);
         if (crew.encounter.isLive(next)) {
@@ -121,7 +102,7 @@ const scan = (everyMs: number): Behaviour => (crew, elapsedMs) => {
  * Tactical lands a hit on the nearest fragment science has found to be live, aimed at its tactical system, as often as the weapon comes round, and never fires on any other.
  * Every shot hits: this is about what each plan comes to, not about aiming.
  */
-function shoot(weapon: 'cannon' | 'torpedo', firstAtMs: number, everyMs: number): Behaviour {
+function shoot(weapon: 'cannon' | 'torpedo', firstAtMs: number, everyMs: number): Behaviour<Crew> {
     let nextAt = firstAtMs;
     const { amount, traits, reach } = weapon === 'cannon'
         ? { amount: 20, traits: ['energyWeapon' as const], reach: 10 }
@@ -132,7 +113,7 @@ function shoot(weapon: 'cannon' | 'torpedo', firstAtMs: number, everyMs: number)
             return;
         }
 
-        const [target] = nearestFirst(crew, named(crew, 'Fragment').filter(fragment => crew.live.has(fragment.id) && range(crew, crew.ship, fragment) <= reach));
+        const [target] = nearestFirst(crew, shipsNamed(crew.state, 'Fragment').filter(fragment => crew.live.has(fragment.id) && rangeBetween(crew.state, crew.ship, fragment) <= reach));
         if (target) {
             target.damage({ amount, traits: [...traits], targetSystem: 'tactical', sourceId: crew.ship.id });
             nextAt = elapsedMs + everyMs;
@@ -140,7 +121,7 @@ function shoot(weapon: 'cannon' | 'torpedo', firstAtMs: number, everyMs: number)
     };
 }
 
-const answer = (id: string): Behaviour => ({ state, encounter }) => {
+const answer = (id: string): Behaviour<Crew> => ({ state, encounter }) => {
     if (state.prompt) {
         encounter.answerPrompt(id);
     }
@@ -163,13 +144,13 @@ const plans = {
     eliteNothing: () => [],
     eliteKeepChecks: () => [follow(1), cover, ...killing()],
     eliteCold: () => [follow(1), cover, ...killing(), answer(coldAnswers.cold)],
-} satisfies Record<string, () => Behaviour[]>;
+} satisfies Record<string, () => Behaviour<Crew>[]>;
 
 type Plan = keyof typeof plans;
 
 /** What each plan came to on each seed. */
 interface Played {
-    outcome: string | null | undefined;
+    outcome: string | null;
     seconds: number;
     saved: number;
     lost: number;
@@ -198,7 +179,7 @@ const savedIn = (runs: { saved: number }[]) => runs.map(({ saved }) => saved);
 describe('LastShuttleOutEncounter balance', { timeout: 30_000 }, () => {
     it.each(Object.keys(plans).flatMap(plan => seeds.map(seed => ({ plan: plan as Plan, seed }))))('plays out: $plan, seed $seed', ({ plan, seed }) => {
         const crew = createEvacuation(seed, plan.startsWith('elite'));
-        const { outcome, seconds, saved } = run(crew, ...plans[plan]());
+        const { outcome, seconds, saved } = run(crew, plans[plan]());
         const shield = crew.ship.hullState.shield;
 
         log(`${plan} seed ${seed}: ${outcome} at ${seconds}s, saved ${saved}, crew shield ${shield} (${crew.shieldAtSix ?? '-'} as Six launched), live fragments found ${crew.live.size}`);
