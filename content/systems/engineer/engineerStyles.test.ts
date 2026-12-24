@@ -1,5 +1,6 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
+import { type ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { systemEffectDefinitions } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
@@ -16,7 +17,6 @@ import {
     emergencyPowerDuration, emergencyPowerFlux, emergencyPowerGain, fluxLimit, railFeedDuration, redlineFluxInterval, redlinePowerGain, runQuietChargeInterval,
     ventShieldsDownDuration,
 } from './engineer.shared';
-import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 
 const rooms = setupGameRoom();
 
@@ -132,6 +132,34 @@ describe('Bank Power', () => {
         tile('science').removeEffect('bankingPower', 'early');
         expect(ship.scienceState.powerLevel).toBe(3);
         expect(tile('science').getEffectLevel('charge')).toBe(0);
+    });
+});
+
+describe('A power transfer', () => {
+    const transferCards = ['distributePower', 'drawPower', 'divertAllPower', 'divertHelm', 'divertScience', 'divertTactical'] as const;
+
+    it.each(transferCards)('leaves every system with its own power once either end of a %s is reset', (type) => {
+        for (const resetSystem of shipSystems) {
+            const { ship, tile, play, wait } = createShip();
+            const powers = () => shipSystems.map(system => ship.getSystem(system).powerLevel);
+            const before = powers();
+
+            // The engineer has the power for any of these only while playing it, so that being at the most it can have doesn't hide any it shouldn't.
+            ship.engineerState.adjustPowerLevel(2);
+            expect(play(type, 'reactor')).toBe(true);
+            ship.engineerState.adjustPowerLevel(-2);
+            expect(powers()).not.toEqual(before);
+
+            tile(resetSystem).addEffect('resetting');
+            wait(60_000);
+
+            expect(powers()).toEqual(before);
+
+            // Nor does the next encounter start with any different.
+            ship.cleanupAfterEncounter();
+            ship.startEncounter();
+            expect(powers()).toEqual(before);
+        }
     });
 });
 
