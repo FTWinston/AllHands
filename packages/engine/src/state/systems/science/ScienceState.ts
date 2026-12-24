@@ -695,6 +695,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.substanceSlotCard = null;
         this.modifierSlotCard = null;
         this.updateDeflectorCard();
+        this.identifiedVulnerability = null;
         super.cleanupAfterEncounter();
     }
 }
