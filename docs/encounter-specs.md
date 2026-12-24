@@ -132,6 +132,8 @@ Built after all three encounters, from what each of them had written for itself 
 
 **Groups of objects** (`track<T>()`): a list that drops each object as it leaves the game, however it goes, before `onObjectRemoved` is called. Harriers, escorts, cruisers and drones are all tracked groups, so no encounter prunes its own lists.
 
+**Lines said in stages** (`StagedLines`, beside `Encounter`): what's said as something gets steadily worse, such as a ship's shields falling or a thief getting away. `next(value)` gives the line to say now, if there is one: each only once, and only the last if several stages go by at once. It came later, from Slow Boat, Dead Weight and the sector's boss each having written it. So did `numberName` (in `engine/src/utils`), for ships that come in numbers, like Harrier Two.
+
 **Spawning** (`spawnShips(faction, spawns)`): creates AI ships from `ShipSpawn`s (`encounters/shipSpawns.ts`, formerly `spawnEnemies` in `CombatEncounter`) and adds them as one batch, so scenario ids resolve. It's for any faction, friendly ones included.
 
 **Cards kept in hand** (`keepInHand(role, cardType)`, `stopKeeping(cards)`): deals one card to that crew member on every player ship, with three traits:

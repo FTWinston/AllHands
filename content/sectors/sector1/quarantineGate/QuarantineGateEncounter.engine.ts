@@ -3,6 +3,8 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { distance } from 'common-data/features/space/utils/vectors';
 import { hostileToPlayer, playerFactionId } from 'engine/campaign/factions';
 import { Encounter, type EncounterTimer } from 'engine/encounters/Encounter';
+import { StagedLines, type StagedLine } from 'engine/encounters/StagedLines';
+import { numberName } from 'engine/utils/numberName';
 import { getPlayerShips } from 'engine/utils/shipQueries';
 import { keyTurnedDuration } from './quarantineGate.shared';
 import type { ObjectiveInfo } from 'common-data/features/sectors/types/ObjectiveInfo';
@@ -65,13 +67,11 @@ const droneSpacing = 3;
 /** What the pylons' shields are tuned against, one then the other. */
 const tunings: readonly ShieldTuningEffect[] = ['shieldTunedEnergy', 'shieldTunedTorpedo'];
 
-/** What the boat says as its shields fall to each fraction of their capacity, worst last. */
-const boatShieldLines: readonly (readonly [fraction: number, line: string])[] = [
+/** What the boat says as its shields fall to each fraction of their capacity. */
+const boatShieldLines: readonly StagedLine[] = [
     [0.5, 'Shields at half.'],
     [0.25, 'Shields nearly gone.'],
 ];
-
-const numberNames = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
 const briefing = 'Four pylons, one master. The other three copy its shield setting a moment late. Find the one that changes first and take its shields down. Only its shields. We need it working.';
 
@@ -128,7 +128,7 @@ export class QuarantineGateEncounter extends Encounter {
     private boarding: EncounterTimer | undefined;
     private halfway: EncounterTimer | undefined;
     private dockedAt: number | null = null;
-    private boatShieldLinesSaid = 0;
+    private readonly boatShieldStatus = new StagedLines(boatShieldLines, 'falling');
 
     /** The pylons still standing, in order round the square. */
     get pylons(): readonly AiShip[] {
@@ -196,7 +196,7 @@ export class QuarantineGateEncounter extends Encounter {
             const position = { ...corner, angle: -Math.atan2(-corner.y, -corner.x) };
             return this.spawnShips(gate, [{
                 design: 'gatePylon',
-                name: `Pylon ${numberNames[index]}`,
+                name: `Pylon ${numberName(index + 1)}`,
                 position,
                 goal: { type: 'defend-position', position, radius: pylonDefendRadius },
                 skill: pylonSkill,
@@ -421,7 +421,7 @@ export class QuarantineGateEncounter extends Encounter {
         const dock = this.beyondMaster(master, dockOffset);
 
         this.dockedAt = null;
-        this.boatShieldLinesSaid = 0;
+        this.boatShieldStatus.reset();
         [this.boat] = this.spawnShips(keepers, [{
             design: 'keeperBoat',
             scenarioId: boatScenarioId,
@@ -449,7 +449,7 @@ export class QuarantineGateEncounter extends Encounter {
 
             this.drones.add(...this.spawnShips(gate, [{
                 design: 'drone',
-                name: `Drone ${numberNames[this.dronesLaunched - 1] ?? this.dronesLaunched}`,
+                name: `Drone ${numberName(this.dronesLaunched)}`,
                 position: { x: at.x, y: at.y + side, angle: at.angle },
                 goal: { type: 'search-and-destroy', prefer: boatScenarioId },
                 skill: pylonSkill,
@@ -465,7 +465,10 @@ export class QuarantineGateEncounter extends Encounter {
             return;
         }
 
-        this.announceBoatShields(boat);
+        const line = this.boatShieldStatus.next(boat.hullState.shield / boat.hullState.maxShield);
+        if (line) {
+            this.hail(boatName, line);
+        }
 
         const now = this.state.currentTime;
         if (this.dockedAt === null && distance(boat.getPosition(now), master.getPosition(now)) <= dockRadius) {
@@ -473,21 +476,6 @@ export class QuarantineGateEncounter extends Encounter {
             this.hail(boatName, 'Docked. Ninety seconds.', { urgent: true });
             this.halfway = this.after(boardingMs / 2, () => this.hail(boatName, 'Halfway.'));
             this.boarding = this.after(boardingMs, () => this.liftQuarantine());
-        }
-    }
-
-    /** Only the worst of what hasn't been said yet, if they fell past both at once. */
-    private announceBoatShields(boat: AiShip): void {
-        const fraction = boat.hullState.shield / boat.hullState.maxShield;
-        let line: string | undefined;
-
-        while (this.boatShieldLinesSaid < boatShieldLines.length && fraction <= boatShieldLines[this.boatShieldLinesSaid][0]) {
-            line = boatShieldLines[this.boatShieldLinesSaid][1];
-            this.boatShieldLinesSaid++;
-        }
-
-        if (line) {
-            this.hail(boatName, line);
         }
     }
 

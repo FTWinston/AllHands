@@ -84,7 +84,10 @@ Cards, status effects, ship designs and their drawings that only this encounter 
 - **AI goal:** `AiGoalInfo`, then `Commander.ts`, and a stance in `ai/types.ts` if the helm has to fly differently.
 - **A hook on a ship:** a `ListenableEvent` on `Ship`, like `hitReceived`.
 
-A helper goes on the `Encounter` base class at its third use. The second encounter to need something copies it.
+A helper is shared at its third use: on the `Encounter` base class, or beside it in `engine/encounters/`. The second encounter to need something copies it. These have been earned already, besides what's on the class itself:
+
+- `StagedLines` (`engine/encounters/`): lines said as a ship's shields fall, or a route is flown. It gives each once, and only the last if several stages go by at once.
+- `numberName` (`engine/utils/`): One, Two, Three, for naming ships that come in numbers.
 
 Every build has also found a bug in shared behaviour. Fix it where it lives, test it there, give it its own commit, and say what else it changes.
 
@@ -112,7 +115,7 @@ Done when the class reads top to bottom as the spec's Rules section.
 Lines are how the crew learns everything it can't see. Each is one of four kinds:
 
 - **A tell:** `urgent`, with a `maxDelayMs`, because late is worse than never.
-- **Status:** said once per stage, and only the worst if several passed at once. A line that's the crew's only count of something queues, however small.
+- **Status:** said once per stage, and only the worst if several passed at once, which is what `StagedLines` does. A line that's the crew's only count of something queues, however small.
 - **Chatter:** waits for `!this.isHailing`, and is dropped otherwise.
 - **The briefing:** queued first, so it's read in full. It states the rule once, in words a crew can act on. Work out its reading time and start nothing urgent until it's over.
 
