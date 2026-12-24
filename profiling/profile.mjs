@@ -153,6 +153,12 @@ async function getMetrics({ session }) {
     return Object.fromEntries(metrics.map(metric => [metric.name, metric.value]));
 }
 
+/** How long the browser's graphics process has been busy, in seconds. It has one for every page, so there's no telling which of them that was for. */
+async function getGraphicsTime(browserSession) {
+    const { processInfo } = await browserSession.send('SystemInfo.getProcessInfo');
+    return processInfo.filter(({ type }) => type === 'GPU').reduce((sum, { cpuTime }) => sum + cpuTime, 0);
+}
+
 /** Drags a random card out of the player's hand, onto a random one of the places that will take it. */
 async function playCard({ page }) {
     const cards = page.locator('[data-card-hand] [data-card]');
@@ -274,8 +280,14 @@ try {
             client.received.length = 0;
             client.before = await getMetrics(client);
         }));
+        const browserSession = await browser.newBrowserCDPSession();
+        const graphicsBefore = { busy: await getGraphicsTime(browserSession), at: performance.now() };
 
         await wait(seconds * 1000);
+
+        // Each page's own figures only cover its main thread, not what it has the graphics process do.
+        const graphicsBusy = await getGraphicsTime(browserSession) - graphicsBefore.busy;
+        result.graphicsProcess = { msPerSecond: round(graphicsBusy * 1_000_000 / (performance.now() - graphicsBefore.at), 1), covers: 'all five screens together' };
 
         result.clients = {};
         await Promise.all(clients.map(async (client) => {

@@ -13,6 +13,8 @@ node profiling/profile.mjs --soak=quarantineGate,slowBoat,ambush    # memory aft
 
 To compare a change, copy `profiling/dist/current` to `profiling/dist/<name>` before rebuilding, then run each with `--build=<name>`. Take turns between them, three times each, with nothing else running: one run can be 10% out, or much more if the computer is busy.
 
+Each screen's figures are only for its page's main thread. What it has the browser's graphics process do is on top of that, and for the viewscreen by itself comes to 2 to 3 times as much. One process does that for all five screens, so `graphicsProcess` is a single figure for the lot, which can't be split between them. It can be over 1000ms a second, as it uses several threads.
+
 Without `--gpu`, all five screens are drawn by one process, in software, so making a phone quicker can make the viewscreen look slower. Don't judge the viewscreen that way.
 
 ## What was fixed
