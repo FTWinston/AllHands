@@ -24,7 +24,6 @@ await build({
         'electron',
         // Left to node_modules: @colyseus/core must share one copy of @colyseus/schema with our state classes,
         // and these packages (and express) have optional and dynamic requires that don't bundle cleanly.
-        'colyseus',
         '@colyseus/*',
         'express',
     ],

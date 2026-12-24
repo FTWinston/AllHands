@@ -1,6 +1,6 @@
 import path from 'path';
+import { Server } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { Server } from 'colyseus';
 import { roomIdentifier } from 'common-data/utils/constants';
 import compression from 'compression';
 import { engineContent } from 'content/content.engine';

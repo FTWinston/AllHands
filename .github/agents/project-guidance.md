@@ -45,7 +45,7 @@ The project is organized as an npm workspace with the following packages:
   - `ai/` - AI behavior for computer-controlled enemy ships
   - `cards/` - Card gameplay mechanics
 - **No UI** - purely server-side logic
-- Dependencies: `@colyseus/core`, `colyseus`, `express`
+- Dependencies: `@colyseus/core`, `express`
 
 #### 2. **player-ui** (`packages/player-ui`)
 - The interface for individual players (runs on smartphones)

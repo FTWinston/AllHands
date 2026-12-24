@@ -1,5 +1,5 @@
+import { Room, Client, ServerError } from '@colyseus/core';
 import { StateView } from '@colyseus/schema';
-import { Room, Client, ServerError } from 'colyseus';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
 import { crewRoleNames, getRole, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
