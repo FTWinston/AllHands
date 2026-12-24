@@ -155,7 +155,7 @@ async function getMetrics({ session }) {
 
 /** Drags a random card out of the player's hand, onto a random one of the places that will take it. */
 async function playCard({ page }) {
-    const cards = page.locator('[aria-roledescription="draggable"]');
+    const cards = page.locator('[data-card-hand] [data-card]');
     const count = await cards.count();
     const box = count > 0 ? await cards.nth(Math.floor(Math.random() * count)).boundingBox({ timeout: 1000 }).catch(() => null) : null;
     if (!box) {
@@ -210,7 +210,7 @@ try {
     const clients = [viewscreen, ...phones];
 
     for (const [index, { page }] of phones.entries()) {
-        const cards = page.locator('[aria-roledescription="draggable"]');
+        const cards = page.locator('[data-card-hand] [data-card]');
         await cards.nth(3).waitFor({ timeout: 15_000 });
         const box = await cards.nth(index).boundingBox();
         const x = box.x + box.width * 0.25;
@@ -229,7 +229,7 @@ try {
     }
 
     // Wait for the station screens, whose code is loaded once the game starts, then for the fight to get going.
-    await Promise.all(phones.map(({ page }) => page.locator('[aria-roledescription="draggable"]').first().waitFor({ timeout: 20_000 })));
+    await Promise.all(phones.map(({ page }) => page.locator('[data-card-hand] [data-card]').first().waitFor({ timeout: 20_000 })));
     await wait(4000);
     result.state = await ask('sustain');
 
