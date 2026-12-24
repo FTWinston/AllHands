@@ -297,7 +297,6 @@ const DropCellsInner: FC<Props> = (props) => {
             className={classNames(styles.cells, props.className)}
             ref={ref}
             style={{
-                // @ts-expect-error CSS custom property
                 '--cellWidth': `${cellWidthPx}px`,
                 '--cellHeight': `${cellHeightPx}px`,
             }}

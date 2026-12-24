@@ -34,7 +34,6 @@ export const UpcomingDraws = ({ draws, className }: Props) => {
         <span
             ref={rowRef}
             className={classNames(styles.draws, className)}
-            // @ts-expect-error CSS custom property
             style={{ '--transition': `${duration}ms ${easing}` }}
             aria-hidden="true"
         >

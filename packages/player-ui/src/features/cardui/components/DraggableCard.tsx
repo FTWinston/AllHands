@@ -151,7 +151,6 @@ export const DraggableCard: FC<Props> = (props) => {
                 props.className
             )}
             style={{
-                // @ts-expect-error CSS custom property
                 '--index': props.index,
                 ...(followCursor && transform ? {
                     transform: `translate(${transform.x}px, ${transform.y}px)`,

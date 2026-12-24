@@ -22,7 +22,6 @@ export const SubTargetList = (props: Props) => {
     return (
         <div
             className={classNames(styles.list, props.className)}
-            // @ts-expect-error CSS custom property
             style={{ '--count': knownItems.length }}
         >
             {knownItems.map((subTarget, index) => {

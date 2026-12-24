@@ -42,10 +42,7 @@ export const CardChoiceToPlay: FC<Props> = ({ cardId, cardTypes, availablePower,
             <h2 id={titleId} className={styles.title}>Play one card:</h2>
             <div
                 className={styles.cards}
-                style={{
-                    // @ts-expect-error CSS custom property
-                    '--numCards': cardTypes.length,
-                }}
+                style={{ '--numCards': cardTypes.length }}
             >
                 {cardTypes.map((cardType, index) => (
                     <DraggableCard

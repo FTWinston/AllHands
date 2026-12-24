@@ -91,7 +91,6 @@ export const SubTargetIndicator = (props: Props) => {
             // Disabling it would replace its element, so it wouldn't animate.
             canAcceptCard={props.hidden ? acceptNothing : undefined}
             className={classNames(styles.dropTarget, props.disabled ? styles.obscured : null, props.hidden ? styles.hidden : null)}
-            // @ts-expect-error CSS custom property
             style={{ '--index': props.index }}
         >
             <InfoPopup
