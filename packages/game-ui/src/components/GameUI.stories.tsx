@@ -1,5 +1,5 @@
 import { ErrorCode } from '@colyseus/sdk';
-import { expect, fn, mocked, spyOn, userEvent, within } from 'storybook/test';
+import { expect, fn, mocked, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
 import { GameUI as Component } from './GameUI';
 
@@ -22,6 +22,25 @@ type Story = StoryObj<typeof meta>;
 type Canvas = ReturnType<typeof within>;
 
 const getAddress = (canvas: Canvas) => canvas.findByRole('textbox', { name: 'Server address' });
+
+/** The game that this computer hosts is joined from here directly, as the address that phones use could be wrong, or change. If that doesn't work, hosting can be tried again. */
+export const HostingAGame: Story = {
+    play: async ({ canvas }) => {
+        spyOn(console, 'error').mockImplementation(() => {});
+        const joinGame = spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+        const { startServer, stopServer } = window.electronAPI;
+        mocked(startServer).mockResolvedValue({ ip: '10.255.255.1', port: 23552 });
+
+        for (const tries of [1, 2]) {
+            await userEvent.click(await canvas.findByRole('button', { name: 'Start single-crew game' }));
+            await waitFor(() => expect(joinGame).toHaveBeenCalledTimes(tries));
+            await expect(joinGame.mock.lastCall?.[0]).toMatch('127.0.0.1:23552');
+            await expect(await canvas.findByText(/^Couldn't start the game\./)).toBeInTheDocument();
+            await expect(startServer).toHaveBeenCalledTimes(tries);
+            await waitFor(() => expect(stopServer).toHaveBeenCalledTimes(tries));
+        }
+    },
+};
 
 /** Joining a game that isn't there comes back to the join screen, to correct the address, rather than to the main menu. */
 export const JoiningAGame: Story = {

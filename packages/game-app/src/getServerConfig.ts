@@ -15,7 +15,7 @@ export function getServerConfig() {
     );
 
     const serverDefaults: ServerConfig = {
-        ipAddress: chooseIpAddress(os.networkInterfaces()),
+        ipAddress: '',
         httpPort: 2567,
         pingInterval: 1000,
         tickRate: 20,
@@ -29,6 +29,8 @@ export function getServerConfig() {
         ...serverDefaults,
         ...serverConfigFromFile,
     };
+
+    serverConfig.ipAddress = serverConfig.ipAddress.trim() || chooseIpAddress(os.networkInterfaces());
 
     return serverConfig;
 }

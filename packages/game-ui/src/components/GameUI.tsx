@@ -6,7 +6,7 @@ import { ErrorBoundary } from 'common-ui/components/ErrorBoundary';
 import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { DevTools } from 'src/features/devtools/DevTools';
 import { useRoomConnection } from 'src/hooks/useRoomConnection';
 import { GameLobby } from '../features/lobby/GameLobby';
@@ -27,19 +27,33 @@ export const GameUI = () => {
     const [allowMultipleCrews, setAllowMultipleCrews] = useState(false);
     const [serverAddress, setServerAddress] = useState<ServerAddress>();
 
-    const [serverType, setServerType, hostingFailed] = useServerConnection(
+    const [serverType, setServerType, hostingFailed, failHosting] = useServerConnection(
         serverAddress,
         allowMultipleCrews,
         setServerAddress,
         setConnectionState
     );
 
-    const [room, crewId, shipId, serverState, timeProvider, devEncounters, failedJoin] = useRoomConnection(serverAddress, setConnectionState);
+    // A game that's hosted here is joined directly. The address that phones use for it could be wrong, if it was set by hand, or change along with the network.
+    const roomAddress = useMemo(
+        () => serverAddress && serverType === 'local' ? { ...serverAddress, ip: '127.0.0.1' } : serverAddress,
+        [serverAddress, serverType]
+    );
+
+    const [room, crewId, shipId, serverState, timeProvider, devEncounters, failedJoin] = useRoomConnection(roomAddress, setConnectionState);
 
     const disconnect = useCallback(() => {
         setServerType(undefined);
         setServerAddress(undefined);
     }, [setServerType, setServerAddress]);
+
+    // There's no use in hosting a game that can't be joined from here.
+    useEffect(() => {
+        if (serverType === 'local' && failedJoin) {
+            failHosting();
+            setServerAddress(undefined);
+        }
+    }, [serverType, failedJoin, failHosting]);
 
     useRejoinAfterLiveReload(serverType, serverAddress, allowMultipleCrews, (game) => {
         setAllowMultipleCrews(game.allowMultipleCrews);
