@@ -14,7 +14,7 @@ const missColor = '#9fb4bf';
 const shieldColor = '#7fe3ff';
 const damageColor = '#ff5a4a';
 
-/** Where tags go relative to the ship they're about, in world units, and how far apart they stack, in pixels. */
+/** Where tags go relative to the ship they're about, in world units, and how far apart they stack, in CSS pixels. */
 const tagOffset = { x: 1.6, y: -1.5 };
 const tagSpacing = 22;
 
@@ -23,19 +23,22 @@ const nameOffset = { x: contactLabelOffsetX.world, y: 1.15 };
 
 const backgroundColor = '#02070c';
 
-/** Draw short text labels saying what's going on: which ship is which, what each shot did, and what torpedoes have left to fly. */
-export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number) {
+/**
+ * Draw short text labels saying what's going on: which ship is which, what each shot did, and what torpedoes have left to fly.
+ * The context should be in world units. `pixelRatio` is how many of the canvas's own pixels there are to each CSS pixel.
+ */
+export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, pixelRatio: number) {
     const transform = ctx.getTransform();
 
-    /** `x` and `y` are in world units, and `offsetX` is then in pixels. */
+    /** `x` and `y` are in world units, and `offsetX` is then in CSS pixels. */
     const draw = (x: number, y: number, text: string, color: string, alpha: number, size: number, stackIndex = 0, offsetX = 0) => {
         if (alpha <= 0) {
             return;
         }
 
         const point = transform.transformPoint({ x, y });
-        const screenX = point.x + offsetX;
-        const screenY = point.y - stackIndex * tagSpacing;
+        const screenX = point.x / pixelRatio + offsetX;
+        const screenY = point.y / pixelRatio - stackIndex * tagSpacing;
 
         ctx.globalAlpha = Math.min(1, alpha);
         ctx.font = `${size}px "Share Tech Mono", monospace`;
@@ -46,7 +49,7 @@ export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonl
     };
 
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 

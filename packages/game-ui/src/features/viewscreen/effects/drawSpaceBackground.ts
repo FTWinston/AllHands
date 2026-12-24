@@ -1,14 +1,14 @@
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { getPaintedLayer, glow, seededRandom } from './light';
 
-/** Stars are spread over a square tile of this many pixels, repeated as needed. */
+/** Stars are spread over a square tile of this many CSS pixels, repeated as needed. */
 const starTileSize = 2048;
 
 const nebulaParallax = 0.03;
 
 /**
  * Stars are drawn as rectangles, as filling hundreds of circles every frame is slow, and so is drawing an image for each.
- * One with a radius of up to this many pixels is a single square with the same area as its circle, which looks no different.
+ * One with a radius of up to this many CSS pixels is a single square with the same area as its circle, which looks no different.
  */
 const maxSquareStarSize = 1.1;
 
@@ -77,9 +77,10 @@ function wrap(value: number, size: number) {
     return ((value % size) + size) % size;
 }
 
-/** Draw the stars around the given place. The context should be in the canvas's own pixels. This leaves its alpha and fill style changed. */
-export function drawStars(ctx: CanvasRenderingContext2D, center: Vector2D, cellRadius: number, time: number) {
-    const { width, height } = ctx.canvas;
+/** Draw the stars around the given place. The context should be in CSS pixels, each of which is `pixelRatio` of the canvas's own. This leaves its alpha and fill style changed. */
+export function drawStars(ctx: CanvasRenderingContext2D, center: Vector2D, cellRadius: number, time: number, pixelRatio: number) {
+    const width = ctx.canvas.width / pixelRatio;
+    const height = ctx.canvas.height / pixelRatio;
 
     for (const layer of starLayers) {
         for (const star of layer.stars) {
@@ -100,19 +101,22 @@ export function drawStars(ctx: CanvasRenderingContext2D, center: Vector2D, cellR
     }
 }
 
-/** Draw deep space: a dim nebula and layers of stars, drifting at different speeds as the view moves. */
-export function drawSpaceBackground(ctx: CanvasRenderingContext2D, center: Vector2D, cellRadius: number, time: number) {
+/**
+ * Draw deep space over the whole canvas: a dim nebula and layers of stars, drifting at different speeds as the view moves.
+ * `cellRadius` is in CSS pixels, each of which is `pixelRatio` of the canvas's own.
+ */
+export function drawSpaceBackground(ctx: CanvasRenderingContext2D, center: Vector2D, cellRadius: number, time: number, pixelRatio: number) {
     const { width, height } = ctx.canvas;
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
 
-    // The tile is at least as big as the screen, so a 2x2 block of tiles always covers it.
+    // The tile is at least as big as the screen, so a 2x2 block of tiles always covers it. It's in the canvas's own pixels, so that drawing it doesn't scale it.
     const nebulaSize = Math.max(width, height, 1);
     const nebula = getNebula(nebulaSize);
-    const nebulaX = wrap(center.x * cellRadius * nebulaParallax, nebulaSize);
-    const nebulaY = wrap(center.y * cellRadius * nebulaParallax, nebulaSize);
+    const nebulaX = wrap(center.x * cellRadius * pixelRatio * nebulaParallax, nebulaSize);
+    const nebulaY = wrap(center.y * cellRadius * pixelRatio * nebulaParallax, nebulaSize);
 
     for (const tileX of [-nebulaX, nebulaSize - nebulaX]) {
         for (const tileY of [-nebulaY, nebulaSize - nebulaY]) {
@@ -122,7 +126,8 @@ export function drawSpaceBackground(ctx: CanvasRenderingContext2D, center: Vecto
         }
     }
 
-    drawStars(ctx, center, cellRadius, time);
+    ctx.scale(pixelRatio, pixelRatio);
+    drawStars(ctx, center, cellRadius, time, pixelRatio);
 
     ctx.restore();
 }

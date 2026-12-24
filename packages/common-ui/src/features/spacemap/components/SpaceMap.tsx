@@ -19,6 +19,8 @@ type Props = {
     center: Vector2D | ((time: number) => Vector2D);
     /** Redraw every animation frame, rather than only when this re-renders. Combine with function values for `center` and `objects`, to animate without re-rendering. */
     animate?: boolean;
+    /** Draw at the display's own resolution, with up to this many pixels altogether (see `Canvas`). */
+    maxPixels?: number;
     viewer: RelationshipViewer;
     drawExtraForeground?: drawFunction;
     drawExtraBackground?: drawFunction;
@@ -40,15 +42,16 @@ export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
         drawExtraBackground,
         shipStyle,
         animate,
+        maxPixels,
     } = props;
 
     const timeProvider = useTimeProvider();
 
-    const draw = (ctx: CanvasRenderingContext2D, bounds: DOMRect) => {
+    const draw = (ctx: CanvasRenderingContext2D, bounds: DOMRect, pixelRatio: number) => {
         const currentTime = timeProvider.getServerTime();
         const frameObjects = typeof objects === 'function' ? objects(currentTime) : objects;
         const frameCenter = typeof center === 'function' ? center(currentTime) : center;
-        drawMap(ctx, bounds, gridColor, cellRadius, frameCenter, currentTime, Object.values(frameObjects), viewer, drawExtraBackground, drawExtraForeground, shipStyle);
+        drawMap(ctx, bounds, gridColor, cellRadius, frameCenter, currentTime, Object.values(frameObjects), viewer, drawExtraBackground, drawExtraForeground, shipStyle, pixelRatio);
     };
 
     return (
@@ -59,6 +62,7 @@ export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
             style={style}
             draw={draw}
             animate={animate}
+            maxPixels={maxPixels}
         />
     );
 });

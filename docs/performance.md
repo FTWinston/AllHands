@@ -74,6 +74,22 @@ Every "after" run was better than every "before" one, apart from one of tactical
 ### Since then
 
 - **The engineer's upcoming draws faded their colours and glow as they slid**, which the browser has to style and paint every frame. A slide by itself is left to the graphics process. They now change colour in one step, halfway through. With nobody playing any cards, that took the engineer from 324 to 435ms a second, over four runs, to 257 to 331ms. The computer was busy, hence such a spread, but compared with tactical and science in the same runs, it's about a sixth less.
+- **The viewscreen is drawn at the display's own resolution**, if that has scaling, with up to 2560x1440 pixels altogether (`maxCanvasPixels`). It used to have one for each CSS pixel, and be stretched. Without scaling, nothing has changed. For a 4K display at 200%, that takes it from 1920x1080 pixels to 2560x1440. This is the viewscreen by itself, taking turns, and the middle of five runs:
+
+    | | Frames a second | | Page, per second | | Graphics process, per second | |
+    |---|---|---|---|---|---|---|
+    | | before | after | before | after | before | after |
+    | With the graphics card, nothing firing | 60 | 60 | 59ms | 63ms | 215ms | 271ms |
+    | With the graphics card, in a fight | 60 | 60 | 121ms | 123ms | 451ms | 495ms |
+    | Without it, nothing firing | 27 | 18 | all of it | all of it | 65ms | 154ms |
+    | Without it, in a fight | 19 | 11 | all of it | all of it | 41ms | 95ms |
+
+    That's about what a real 2560x1440 display has always taken. One of those at 200% gains the most pixels, going from 1280x720 to 2560x1440. With the graphics card, that still has 60 frames a second, but in a fight takes the graphics process from 391ms to 699ms. Without it, it goes from 60 frames a second to 19 with nothing firing, and from 35 to 11 in a fight.
+
+    Without a graphics card, everything's drawn by the processor, and frames a second depend on how many pixels there are, so any cap that leaves this sharper also makes it slower. For 1920x1080 at 200%, with nothing firing, on a quieter computer than for the table: 34 with one pixel for each CSS pixel, 29 with a cap of 2048x1152, 25 with 2240x1260, and 19 with 2560x1440.
+
+    This hasn't been tried on a computer without a separate graphics card, which would use the graphics built into its processor. Those should do better than none at all, but how much better isn't known.
+- **The hex grid's lines are never thicker than one of the canvas's pixels**, as those are far cheaper for Chromium to draw. Where they'd need to be, each is several thin ones, side by side. With a single thick line for each instead, the first row of that table went from 268ms to 511ms a second in Electron 45.
 
 ## What was fine
 

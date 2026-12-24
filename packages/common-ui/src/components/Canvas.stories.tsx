@@ -36,6 +36,64 @@ export const Canvas: Story = {
     },
 };
 
+let changePixelRatio: (pixelRatio: number) => void;
+
+/** Drawn at the display's own resolution, up to a limit. When that changes, as when the window moves to another display, it's drawn again, even if it isn't animated. */
+export const AtDisplayResolution: Story = {
+    args: {
+        ...Canvas.args,
+        maxPixels: 800 * 400,
+        style: { width: '400px', height: '200px' },
+    },
+    render: Canvas.render,
+    // A story can't really change the display, so this acts as if it had.
+    beforeEach: () => {
+        const { matchMedia } = window;
+        const pixelRatio = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio')!;
+        const setPixelRatio = (value: number) => Object.defineProperty(window, 'devicePixelRatio', { value, configurable: true });
+
+        const query = new EventTarget() as MediaQueryList;
+        window.matchMedia = media => media.startsWith('(resolution:') ? query : matchMedia.call(window, media);
+        changePixelRatio = (value) => {
+            setPixelRatio(value);
+            query.dispatchEvent(new Event('change'));
+        };
+        setPixelRatio(1);
+
+        return () => {
+            window.matchMedia = matchMedia;
+            Object.defineProperty(window, 'devicePixelRatio', pixelRatio);
+        };
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = canvasElement.querySelector('canvas')!;
+        const getAlpha = (x: number, y: number) => canvas.getContext('2d')!.getImageData(x, y, 1, 1).data[3];
+
+        const expectDrawnAt = async (width: number, height: number) => {
+            await waitFor(() => expect([canvas.width, canvas.height]).toEqual([width, height]));
+
+            // Whatever its resolution, it's the same size on the page, with its top left and bottom right quarters filled.
+            await expect([canvas.clientWidth, canvas.clientHeight]).toEqual([400, 200]);
+            await waitFor(() => expect(getAlpha(width / 2 - 2, height / 2 - 2)).toBe(255));
+            await expect(getAlpha(width / 2 + 1, height / 2 - 2)).toBe(0);
+            await expect(getAlpha(width / 2 - 2, height / 2 + 1)).toBe(0);
+            await expect(getAlpha(width - 1, height - 1)).toBe(255);
+        };
+
+        await expectDrawnAt(400, 200);
+
+        changePixelRatio(1.5);
+        await expectDrawnAt(600, 300);
+
+        // That would be 1200 by 600, but it's only allowed as many pixels as this.
+        changePixelRatio(3);
+        await expectDrawnAt(800, 400);
+
+        changePixelRatio(1);
+        await expectDrawnAt(400, 200);
+    },
+};
+
 /** Errors while drawing some frames don't stop later ones, which aren't affected by what the errors left unfinished. They're logged when they start, not every frame. */
 export const RecoveringFromErrors: Story = {
     args: {

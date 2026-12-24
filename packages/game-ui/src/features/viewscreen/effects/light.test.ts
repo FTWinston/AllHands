@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getPaintedLayer } from './light';
+import { getPaintedLayer, watchPaintedLayers } from './light';
 
 /** A canvas that only knows the names of the things painted on it. As with a real one, changing its size blanks it, and nothing can be painted on it while it's lost. */
 class FakeCanvas extends EventTarget {
@@ -90,6 +90,32 @@ describe('getPaintedLayer', () => {
 
         expect(getNebula().content).toEqual(['black', 'glow']);
         expect(getSprite().content).toEqual(['glow']);
+    });
+
+    it.each(['the one it is painted from', 'it'])('is right after the last one is restored, for something only drawn from it as they are, with %s restored first', (first) => {
+        const getSprite = () => getFakeLayer(`static ${first} sprite`, 10, () => ['glow']);
+        const getNebula = () => getFakeLayer(`static ${first} nebula`, 100, () => ['black', ...getSprite().content]);
+
+        const nebula = getNebula();
+        const sprite = getSprite();
+        nebula.lose();
+        sprite.lose();
+
+        let drawn: string[] = [];
+        const stopWatching = watchPaintedLayers(() => {
+            drawn = [...getNebula().content];
+        });
+
+        for (const canvas of first === 'it' ? [nebula, sprite] : [sprite, nebula]) {
+            canvas.restore();
+        }
+
+        expect(drawn).toEqual(['black', 'glow']);
+
+        stopWatching();
+        drawn = [];
+        sprite.restore();
+        expect(drawn).toEqual([]);
     });
 
     it('is not painted twice over if only another one was lost', () => {
