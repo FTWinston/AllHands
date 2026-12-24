@@ -55,6 +55,37 @@ describe('GameState scenarioId lookup', () => {
     });
 });
 
+describe('GameState removing objects', () => {
+    it('only removes an object once, so its id is never given to two others', () => {
+        const state = createGameState();
+        const ship = aiShip(state);
+        state.add(ship);
+        const removals: string[] = [];
+        state.objectRemoved.addListener('test', ({ object, reason }) => removals.push(`${object.id} ${reason}`));
+
+        state.remove(ship, 'departed');
+        state.remove(ship);
+
+        expect(removals).toEqual([`${ship.id} departed`]);
+        const ids = Array.from({ length: 200 }, () => state.getNewId());
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('leaves an object that has the id of one already removed', () => {
+        const state = createGameState();
+        const gone = aiShip(state);
+        state.add(gone);
+        state.remove(gone);
+
+        const next = aiShip(state);
+        Object.assign(next, { id: gone.id });
+        state.add(next);
+        state.remove(gone);
+
+        expect(state.objects.get(gone.id)).toBe(next);
+    });
+});
+
 describe('GameState setTimeout', () => {
     it('waits for a delay in game time, however fast that is running', () => {
         const state = createGameState();

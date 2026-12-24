@@ -155,7 +155,12 @@ export class GameState extends Schema implements World {
         this.playerFaction = playerFaction;
     }
 
+    /** Does nothing if it's gone already, as its id would be given to two others if it were released twice. */
     public remove(object: GameObject, reason: RemovalReason = 'destroyed') {
+        if (this.objects.get(object.id) !== object) {
+            return;
+        }
+
         // Views must be updated while the object is still attached to `objects`; once it's
         // deleted its parent link is gone and the view can't queue the DELETE for clients.
         if (this.gameStatus === 'active') {

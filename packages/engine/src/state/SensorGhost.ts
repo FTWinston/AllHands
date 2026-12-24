@@ -71,7 +71,7 @@ export class SensorGhost extends MobileObject {
 
     /** Make it vanish, as something has found nothing there. Does nothing if it's gone already. */
     expose() {
-        if (this.world.objects.get(this.id) === this) {
+        if (this.isInGame) {
             this.destroy();
         }
     }

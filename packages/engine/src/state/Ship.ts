@@ -339,6 +339,11 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     protected wasHit(_hit: ShipHit) { }
 
     override destroy() {
+        // More damage can still reach a ship that has gone, such as the rest of the hit that destroyed it.
+        if (!this.isInGame) {
+            return;
+        }
+
         // Broadcast explosion effect before removal.
         this.world.broadcastWeaponEffect({
             type: 'explosion',
