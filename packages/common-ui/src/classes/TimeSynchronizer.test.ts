@@ -27,6 +27,8 @@ function connect() {
         getError: () => Math.abs(synchronizer.getServerTime() - getServerTime()),
         /** Has nothing arrive from the server for a while, and then all of it at once. */
         stall: (duration: number) => stalledUntil = Date.now() + duration,
+        /** Puts the server's clock behind where it would have been, as when the computer it's on has been asleep. */
+        holdBack: (duration: number) => clockSetTo -= duration,
         changeTimeScale: (scale: number) => {
             clockSetTo = getServerTime();
             clockSetAt = Date.now();
@@ -73,6 +75,19 @@ describe('TimeSynchronizer', () => {
 
         synchronizer.stop();
         expect(worstError).toBeLessThan(1);
+    });
+
+    it.each([2000, 20_000, 600_000])('takes on the server\'s time at the next ping after its clock was held back by %dms', async (duration) => {
+        const { synchronizer, getError, holdBack } = connect();
+        synchronizer.start();
+        await vi.advanceTimersByTimeAsync(20_000);
+
+        holdBack(duration);
+        // Pings are 3 seconds apart, and it then takes the new time on within another 0.1.
+        await vi.advanceTimersByTimeAsync(3100);
+
+        synchronizer.stop();
+        expect(getError()).toBeLessThan(1);
     });
 
     it('takes on a new time scale at once', async () => {

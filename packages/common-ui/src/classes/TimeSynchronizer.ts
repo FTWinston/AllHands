@@ -9,6 +9,9 @@ type PongMessage = {
     paused?: boolean;
 };
 
+/** How far out the server's time can seem, in milliseconds, beyond what a reply's journey accounts for. Its clock only moves on when it ticks. */
+const serverTimeTolerance = 250;
+
 /**
  * Provide access to a predicted server clock, from on the client, in a Colyseus multiplayer environment.
  */
@@ -153,6 +156,12 @@ export class TimeSynchronizer implements ITimeProvider {
         // The server was at 1000 when my wall clock was approximately (sentTime + 5ms).
         const estimatedWallClockAtServerSample = sentTime + latency;
         const offset = serverTime - this.getScaledWallClock(estimatedWallClockAtServerSample);
+
+        // A reply's time can only be out by as long as its journey took one way. If it's further out than that, then the server's clock has been held back,
+        // such as by the computer it's on having been asleep, so earlier pings no longer say anything about it.
+        if (this.hasSynced && Math.abs(offset - this.targetOffset) > latency + serverTimeTolerance) {
+            this.pingHistory.length = 0;
+        }
 
         // 5. Add to history, removing the oldest record if we have more than 5.
         this.pingHistory.push({ offset, roundTripTime: rtt });
