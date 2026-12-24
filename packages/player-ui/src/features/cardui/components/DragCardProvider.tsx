@@ -152,6 +152,12 @@ const clippedPointerWithin: CollisionDetection = (args) => {
     });
 };
 
+// These are kept out of the provider, as it renders on every move of the pointer, and dnd-kit re-renders every card and target when it's given different options.
+
+/** You must move the touch 100 pixels to start a drag, so you can see focused cards nicely. */
+const pointerSensorOptions = { activationConstraint: { distance: 100 } };
+const measuring = { droppable: { measure: getClientRect } };
+
 const clearFocus = () => {
     if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
@@ -377,14 +383,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         setDragPosition(null);
     };
 
-    // You must move the touch 100 pixels to start a drag, so you can see focused cards nicely.
-    const sensors = useSensors(
-        useSensor(PointerSensor, {
-            activationConstraint: {
-                distance: 100,
-            },
-        })
-    );
+    const sensors = useSensors(useSensor(PointerSensor, pointerSensorOptions));
 
     // The provider re-renders on every move of the pointer, which mustn't re-render everything that uses this context.
     const contextValue = useMemo(
@@ -396,7 +395,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         <DndContext
             sensors={sensors}
             collisionDetection={clippedPointerWithin}
-            measuring={{ droppable: { measure: getClientRect } }}
+            measuring={measuring}
             onDragStart={handleDragStart}
             onDragMove={handleDragMove}
             onDragOver={handleDragOver}
