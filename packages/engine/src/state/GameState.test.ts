@@ -1,7 +1,7 @@
 import { AiShip } from 'src/state/AiShip';
 import { GameState } from 'src/state/GameState';
 import { shipSetup, setupGameRoom } from 'src/testUtils';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 const rooms = setupGameRoom();
 
@@ -137,5 +137,26 @@ describe('GameState setTimeout', () => {
         expect(() => state.tick(50)).toThrow('faulty card');
         state.tick(50);
         expect(done).toEqual(['before', 'after']);
+    });
+});
+
+describe('GameState ticks', () => {
+    it('carry on past an object that throws every time, so that it only stops itself', () => {
+        const state = createGameState();
+        const [faulty, other] = [aiShip(state), aiShip(state)];
+        state.add(faulty);
+        state.add(other);
+        faulty.tick = () => {
+            throw new Error('faulty ship');
+        };
+        const tickOther = vi.spyOn(other, 'tick');
+        const ticked = vi.fn();
+        state.ticked.addListener('test', ticked);
+
+        expect(() => state.tick(50)).toThrow('faulty ship');
+        expect(() => state.tick(50)).toThrow('faulty ship');
+
+        expect(tickOther).toHaveBeenCalledTimes(2);
+        expect(ticked).toHaveBeenCalledTimes(2);
     });
 });

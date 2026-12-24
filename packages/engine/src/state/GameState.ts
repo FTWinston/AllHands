@@ -252,22 +252,37 @@ export class GameState extends Schema implements World {
         return this.phase === 'encounter' && this.gameStatus !== 'ended' && !isStationKind(this.encounterKind);
     }
 
+    /** If something in this throws, such as a faulty card, the rest of the tick still happens before the first error is thrown on, so one ship's fault doesn't stop everything else. */
     public tick(deltaTime: number) {
         const scaledDelta = deltaTime * this.timeScale;
         this.currentTime += scaledDelta;
-        this.runDelayed();
+
+        const errors: unknown[] = [];
+        const attempt = (update: () => void) => {
+            try {
+                update();
+            } catch (error) {
+                errors.push(error);
+            }
+        };
+
+        attempt(() => this.runDelayed());
 
         for (const object of this.objects.values()) {
-            object.tick(scaledDelta, this.currentTime);
+            attempt(() => object.tick(scaledDelta, this.currentTime));
         }
 
         if (this.isSimulatingSystems) {
             for (const field of [...this.fields.values()]) {
-                field.update(this.currentTime);
+                attempt(() => field.update(this.currentTime));
             }
         }
 
-        this.ticked.triggerListeners(scaledDelta);
+        attempt(() => this.ticked.triggerListeners(scaledDelta));
+
+        if (errors.length > 0) {
+            throw errors[0];
+        }
     }
 
     /**
