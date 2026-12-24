@@ -15,6 +15,7 @@ export default defineConfig([
         '**/node_modules/**',
         '**/dist/**',
         'packages/engine/src/generated/', // Generated at build time.
+        'packages/game-app/live/', // Bundled by dev-live.mjs.
     ]),
     {
         files: ['packages/*/src/**/*.{js,mjs,cjs,ts,jsx,tsx}', 'content/**/*.{ts,tsx}'],

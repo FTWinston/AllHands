@@ -131,6 +131,9 @@ npm run start
 # Development mode (runs game and auto-launches player UIs)
 npm run dev
 
+# As above, but with dev tools on, no build needed first, and changes to the UI showing in the running game
+npm run dev:live
+
 # Lint all code
 npm run lint
 
@@ -150,7 +153,7 @@ npm run package
 2. **Building:** TypeScript packages need to be compiled with `npm run build`
 3. **Testing:** Run `npm run test` to execute Vitest tests
 4. **Linting:** Run `npm run lint` to check and auto-fix code style issues
-5. **Running:** Use `npm run dev` for development or `npm run start` for production mode
+5. **Running:** Use `npm run dev:live` while working on the UI, `npm run dev` to try what's been built, or `npm run start` for production mode
 
 ### Development Mode Details
 
@@ -162,6 +165,13 @@ The `npm run dev` command:
 - Player windows are positioned in a row for easy testing
 
 This allows you to test the full multiplayer experience locally without needing actual smartphones.
+
+The `npm run dev:live` command does the same, but shows changes to the UI's code in the running game, without a build:
+- Vite serves player-ui on port 23553, where the lobby's address and QR code lead, so real phones show changes too. The computer's firewall has to allow Node.js for them to reach it
+- Vite serves game-ui on port 23554, to the app's own window only
+- Components and styles change in place, without anyone losing their place in the game. For other changes the page reloads and rejoins by itself. If every screen reloads at once, the game is left paused
+- The app and engine are bundled when it starts, with the dev tools on, so run it again after changing those
+- It leaves what `npm run build` made alone, and a packaged app can't be told to use it
 
 ### Testing
 
@@ -296,7 +306,7 @@ The crew's screens aim for WCAG 2.2 AA wherever the game allows.
 ### Debugging Tips
 - **VS Code Launch Configuration:** Available in `.vscode/` for debugging
 - **Server Port:** The game server runs on port 23552 by default
-- **Player UI URL:** Access player interface at `http://localhost:23552/`
+- **Player UI URL:** Access player interface at `http://localhost:23552/`, or `http://localhost:23553/` with `npm run dev:live`
 - **Colyseus Monitor:** Can be added for debugging state synchronization
 - **Browser DevTools:** Available for debugging React components in player-ui and game-ui
 

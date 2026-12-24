@@ -24,6 +24,10 @@ Cards, status effects, ship designs, encounters and sectors live in `content/`, 
 - Balance simulations (`*.balance.test.ts`, encounters played out with the real AI to check their tuning): `npm run test:balance -- --run`. Not part of the unit tests, as they're slow and fail whenever tuning changes.
 - Lint: `npx eslint <files>` (`npm run lint` runs with --fix over everything, and CI runs `npm run lint:check`, which fails on any warning)
 - End-to-end: `npm run dev` serves the game at http://localhost:23552/ (dev mode). Pressing **Start single-crew game** in the main menu also opens 4 mobile-sized Playwright windows (`launch-players.ts`), one per crew role, which auto-join and start the game. Those windows aren't controllable via Claude in Chrome; open the URL there yourself to drive the main screen.
+- Live changes: `npm run dev:live` (`dev-live.mjs`) is the same, but with dev tools on, no build needed first, and changes to the screens' code showing in the running game. Vite dev servers serve player-ui (http://localhost:23553/, which the join address and QR code lead to, for real phones too) and game-ui (23554, for the app's window only), and player-ui's passes everything to do with the game on to the real server on 23552.
+  - Components and styles change in place. Most other changes, such as to `GameUI`, `PlayerUI`, `common-data` or `content/`, reload the page, which then rejoins. If that reloads every screen at once, the game is paused, as everyone has left it for a moment.
+  - The app and engine are bundled into `packages/game-app/live` when it starts, so changes to those, including to card data that the engine uses, need it to be restarted. It doesn't touch what's in any `dist`.
+  - React's development build is a lot slower, so don't judge performance by it.
 
 ## Conventions
 - Match surrounding style; `*Info` interfaces in common-data are implemented directly by engine state classes (`implements SectorNodeInfo`) — don't write `toInfo()` converters. Use `IArray` in interfaces so both `ArraySchema` and plain arrays satisfy them.

@@ -15,6 +15,7 @@
     "build": "npm run build --workspaces --if-present",
     "build:devtools": "npm run build -w packages/common-data && npm run build:devtools -w packages/engine && npm run build -w packages/common-ui && npm run build -w packages/player-ui && npm run build:devtools -w packages/game-ui && npm run build -w packages/game-app",
     "dev": "concurrently --kill-others \"npm run start\" \"wait-on tcp:23552 && node launch-players.ts\"",
+    "dev:live": "node dev-live.mjs",
     "start": "npm run start --workspace=packages/game-app",
     "package": "npm run package --workspace=packages/game-app",
     "lint": "eslint . --fix",
