@@ -33,6 +33,13 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
 
     crew: CrewState | null = null;
 
+    /** Whether this ship has warped away from an encounter, and the next hasn't started. Other ships can still be there, so it stays in the game, but nothing can hurt it. */
+    hasWarpedAway = false;
+
+    override get isBeyondReach(): boolean {
+        return this.hasWarpedAway;
+    }
+
     public override tick(deltaTime: number, currentTime: number) {
         super.tick(deltaTime, currentTime);
 

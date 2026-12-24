@@ -95,8 +95,12 @@ function fluxOverload(system: EngineerSystemTile) {
     system.adjustSystemHealth(-1);
 }
 
-/** An auto-destructing ship explodes: every other ship close enough takes a heavy hit on its hull, and then the ship is destroyed. */
+/** An auto-destructing ship explodes: every other ship close enough takes a heavy hit on its hull, and then the ship is destroyed. Nothing happens if it has warped away. */
 function explode(ship: Ship) {
+    if (ship.isBeyondReach) {
+        return;
+    }
+
     for (const other of ship.shipsWithin(autoDestructRange)) {
         other.damage({ amount: autoDestructDamage, traits: [], targetSystem: 'hull', sourceId: ship.id });
     }

@@ -733,7 +733,8 @@ export const cards = defineEngineCards(sharedCards, {
             // The hull can't be stripped: with every card of it damaged, the ship is destroyed.
             const alreadyCannibalised = ship.engineerState.systems.some(tile => tile.hasEffect('cannibalised'));
             const damaged = system.systemState.health;
-            if (system.system === 'hull' || alreadyCannibalised || damaged <= 0) {
+            // Nor can a ship that has warped away, as its cards can't be damaged, so the parts would come from nothing.
+            if (system.system === 'hull' || alreadyCannibalised || damaged <= 0 || ship.isBeyondReach) {
                 return false;
             }
 

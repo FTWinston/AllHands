@@ -195,6 +195,7 @@ export class Campaign implements Departures, EconomyContext {
         }
 
         this.playerShipsInEncounter.delete(ship);
+        ship.hasWarpedAway = true;
 
         // There's no space view to show it in at a station.
         if (!this.isAtStation) {
@@ -324,6 +325,7 @@ export class Campaign implements Departures, EconomyContext {
         const atStation = isStationKind(node.kind);
 
         for (const ship of getPlayerShips(this.state)) {
+            ship.hasWarpedAway = false;
             ship.helmState.setNonEncounterCards([]);
             ship.scienceState.setDestinations([]);
 

@@ -438,8 +438,12 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.syncHealth();
     }
 
-    /** Damage an undamaged pool card, taking it out of the damage queue. Stabilised cards become critically damaged. */
+    /** Damage an undamaged pool card, taking it out of the damage queue. Stabilised cards become critically damaged. Does nothing while the ship is beyond reach. */
     private damageCard(card: CardState) {
+        if (this._ship.isBeyondReach) {
+            return;
+        }
+
         const index = this.damageQueue.indexOf(card);
         this.damageQueue.splice(index, 1);
 

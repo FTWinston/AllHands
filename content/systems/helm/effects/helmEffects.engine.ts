@@ -40,7 +40,7 @@ export function unscreenShip(interposer: Ship, screened: Ship) {
 export function getInterceptingShip(shooter: Ship, target: Ship, time: number): Ship | null {
     const helm = target.engineerState.getTile('helm');
     const interposer = helm.hasEffect('screened') ? interposers.get(helm) : undefined;
-    if (!interposer || interposer === shooter || interposer === target || interposer.helmState.getWorld().objects.get(interposer.id) !== interposer) {
+    if (!interposer || interposer === shooter || interposer === target || interposer.isBeyondReach || interposer.helmState.getWorld().objects.get(interposer.id) !== interposer) {
         return null;
     }
 
