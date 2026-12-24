@@ -35,6 +35,9 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
         draw,
     } = props;
 
+    /** Whether the last frame couldn't be drawn. */
+    const isFailing = useRef(false);
+
     useLayoutEffect(
         () => {
             if (!context) {
@@ -46,12 +49,33 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
 
             const performDraw = () => {
                 identifier = undefined;
+
+                if (isFailing.current) {
+                    // That frame may have been cut short before it restored everything it saved.
+                    context.reset();
+                }
+
                 context.save();
 
                 context.translate(-bounds.x, -bounds.y);
                 context.clearRect(bounds.x, bounds.y, bounds.width, bounds.height);
 
-                draw(context, bounds);
+                try {
+                    draw(context, bounds);
+                    isFailing.current = false;
+                } catch (error) {
+                    if (!animate) {
+                        // This is part of rendering, so an error boundary will show it.
+                        throw error;
+                    }
+
+                    // Later frames might be fine, so carry on. If they aren't, once is enough to say so.
+                    if (!isFailing.current) {
+                        console.error('Error while drawing:', error);
+                    }
+
+                    isFailing.current = true;
+                }
 
                 context.restore();
 
