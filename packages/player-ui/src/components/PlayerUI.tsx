@@ -5,15 +5,16 @@ import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
 import { useWakeLock } from 'common-ui/hooks/useWakeLock';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { CrewGameEnded } from '../features/gameEnded/CrewGameEnded';
 import { GameLobby } from '../features/lobby/GameLobby';
 import { JoinRefused } from '../features/rejoin/JoinRefused';
 import { Rejoin } from '../features/rejoin/Rejoin';
 import { PauseContext } from '../hooks/usePaused';
+import { usePreloadedCrewUI } from '../hooks/usePreloadedCrewUI';
 import { useRoomConnection } from '../hooks/useRoomConnection';
 import { ConnectionNotice } from './ConnectionNotice';
-import { LazyCrewUI, preloadCrewUI } from './LazyCrewUI';
+import { LazyCrewUI } from './LazyCrewUI';
 import { PausedBar } from './PausedBar';
 
 const stationErrorSuggestion = (tryAgain: () => void) => (
@@ -35,16 +36,12 @@ export const PlayerUI = () => {
 
     useWakeLock();
     useDevTimeHotkeys(room, devTools, serverState);
+    usePreloadedCrewUI(connectionState === 'connected');
 
     const pause = useMemo(
         () => room && serverState === 'paused' ? { canAct: devTools, resume: () => room.send('resume') } : null,
         [room, serverState, devTools]
     );
-
-    // Fetch the in-game UI while the lobby is showing.
-    useEffect(() => {
-        preloadCrewUI();
-    }, []);
 
     if (connectionState === 'connected') {
         // Someone without a station in a game that's underway has to pick one.
