@@ -1,4 +1,4 @@
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 
 import { MainMenu as Component } from './MainMenu';
 
@@ -26,4 +26,15 @@ type Story = StoryObj<typeof meta>;
 
 export const MainMenu: Story = {
     args: {},
+};
+
+/** Hosting didn't work, such as because another copy of the game is using the port. */
+export const HostingFailed: Story = {
+    args: {
+        hostingFailed: true,
+    },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByRole('alert')).toHaveTextContent("Couldn't start the game.");
+        await expect(canvas.getByRole('button', { name: /Start single-crew game/ })).toBeEnabled();
+    },
 };

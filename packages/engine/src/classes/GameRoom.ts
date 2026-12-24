@@ -43,6 +43,9 @@ const isCrewId = (id: unknown): id is string => typeof id === 'string' && id.len
 /** How long the game waits to start once every role is claimed, in milliseconds, so anyone can still change role. */
 export const startCountdownDuration = 5000;
 
+/** The most real time that one tick covers, in milliseconds. If the host computer sleeps or stalls, the game waits for it, rather than playing all of that time at once. */
+const maxTickDuration = 250;
+
 /**
  * Looks after the clients: who's on which crew in which role, what each of them is sent, and the lobby until the game starts.
  * What they ask for is carried out by the commands (see `crewCommands` and `DevTools`), and the game itself by the campaign.
@@ -86,12 +89,24 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         this.patchRate = 1000 / config.patchRate;
 
         // Convert tick rate (per second) to milliseconds, and have the room update the state that often.
-        this.setTimestep(deltaTime => this.update(deltaTime), 1000 / config.tickRate);
+        // It can be told that less than no time has passed, if the computer's clock is put back.
+        this.setTimestep(deltaTime => this.update(Math.min(Math.max(deltaTime, 0), maxTickDuration)), 1000 / config.tickRate);
 
         this.registerCommandHandlers();
 
         if (DEV_TOOLS_ENABLED) {
             this.registerDevCommandHandlers();
+        }
+    }
+
+    /**
+     * Told of anything thrown by the room's ticks, timers, messages or clients coming and going, such as by a fault in a card or an encounter.
+     * Only by having this does Colyseus catch those for us, so that the game carries on, rather than leaving them to end the process.
+     */
+    onUncaughtException(error: Error, methodName: string) {
+        // Refusing to let a client in isn't a fault, and it's told why.
+        if (!(error.cause instanceof ServerError)) {
+            console.error(`Error in ${methodName}:`, error.cause);
         }
     }
 

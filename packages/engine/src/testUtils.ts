@@ -19,7 +19,7 @@ import type { IRandom } from 'common-data/types/IRandom';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 import type { GameState } from 'src/state/GameState';
 
-const testServerConfig: ServerConfig = {
+export const testServerConfig: ServerConfig = {
     ipAddress: '127.0.0.1',
     httpPort: 0,
     pingInterval: 3000,
@@ -31,7 +31,7 @@ const testServerConfig: ServerConfig = {
 };
 
 /** A port that nothing is using, so that tests running at the same time don't collide, whether in this run or another one (in a second worktree, say). */
-const getFreePort = () => new Promise<number>((resolve, reject) => {
+export const getFreePort = () => new Promise<number>((resolve, reject) => {
     const probe = createServer();
     probe.on('error', reject);
     probe.listen(0, () => {

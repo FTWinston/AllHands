@@ -24,7 +24,7 @@ export const GameUI = () => {
     const [allowMultipleCrews, setAllowMultipleCrews] = useState(false);
     const [serverAddress, setServerAddress] = useState<ServerAddress>();
 
-    const [serverType, setServerType] = useServerConnection(
+    const [serverType, setServerType, hostingFailed] = useServerConnection(
         serverAddress,
         allowMultipleCrews,
         setServerAddress,
@@ -158,6 +158,7 @@ export const GameUI = () => {
             <>
                 <MenuSelector
                     isConnectedToGame={connectionState === 'connected'}
+                    hostingFailed={hostingFailed}
                     hostSingleCrewServer={() => {
                         setAllowMultipleCrews(false);
                         setServerType('local');

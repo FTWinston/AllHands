@@ -11,8 +11,8 @@ export function useServerConnection(
     setServerAddress: (value: ServerAddress) => void,
     setConnectionState: (value: ConnectionState) => void
 ) {
-    const serverTypeState = useState<ServerType>();
-    const serverType = serverTypeState[0];
+    const [serverType, setServerType] = useState<ServerType>();
+    const [hostingFailed, setHostingFailed] = useState(false);
 
     const isLocal = serverType === 'local';
     const isRemote = serverType === 'remote';
@@ -24,10 +24,19 @@ export function useServerConnection(
 
         const startHosting = async () => {
             setConnectionState('connecting');
-            const startServerAddress = await window.electronAPI.startServer({
-                multiship: allowMultipleCrews,
-            });
-            setServerAddress(startServerAddress);
+            setHostingFailed(false);
+
+            try {
+                const startServerAddress = await window.electronAPI.startServer({
+                    multiship: allowMultipleCrews,
+                });
+                setServerAddress(startServerAddress);
+            } catch (error) {
+                // Clearing this goes back to the main menu, and lets hosting be tried again.
+                console.error('failed to start the server:', error);
+                setHostingFailed(true);
+                setServerType(undefined);
+            }
         };
 
         startHosting();
@@ -43,11 +52,12 @@ export function useServerConnection(
         }
 
         setConnectionState('connecting');
+        setHostingFailed(false);
 
         return () => {
             setConnectionState('disconnected');
         };
     }, [isRemote, serverAddress, setServerAddress, setConnectionState]);
 
-    return serverTypeState;
+    return [serverType, setServerType, hostingFailed] as const;
 }

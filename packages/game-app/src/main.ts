@@ -20,33 +20,39 @@ process.on('unhandledRejection', (reason, promise) => {
     // Don't exit the process
 });
 
-// Override process.exit to prevent Colyseus from exiting the process during shutdown.
-// (That's the last action of a call to its gracefullyShutdown method, but we want to control app exit ourselves.)
-// To exit, you must call quitApp.
-const originalExit = process.exit;
-let allowExit = true;
-
-process.exit = ((code?: number) => {
-    if (allowExit) {
-        originalExit(code);
-    }
-}) as typeof process.exit;
-
 const clientConfig = getClientConfig();
 
-let stopServer: undefined | (() => Promise<void>);
+/** The server that's running, if there is one. */
+let server: undefined | { address: ServerAddress; multiship: boolean; stop: () => Promise<void> };
 
-async function tryStopServer() {
-    if (!stopServer) {
-        return;
+let lastServerChange: Promise<unknown> = Promise.resolve();
+
+/** Starts or stops the server once any earlier start or stop is done, so that a new server never finds the last one still using its port. */
+function changeServer<T>(change: () => Promise<T>): Promise<T> {
+    const result = lastServerChange.then(change);
+    lastServerChange = result.catch(() => {});
+    return result;
+}
+
+async function stopServer() {
+    const stopping = server;
+    server = undefined;
+    await stopping?.stop();
+}
+
+async function hostServer(configOverride?: Partial<ServerConfig>): Promise<ServerAddress> {
+    const serverConfig: ServerConfig = { ...getServerConfig(), ...configOverride };
+
+    // The window forgets that it was hosting if it's reloaded, so give it back the server that's still running, along with its game.
+    if (server?.multiship === serverConfig.multiship) {
+        return server.address;
     }
 
-    const performStop = stopServer;
-    stopServer = undefined;
+    await stopServer();
 
-    allowExit = false; // Don't allow process.exit to work during server stop.
-    await performStop();
-    allowExit = true;
+    const address = { ip: serverConfig.ipAddress, port: serverConfig.httpPort };
+    server = { address, multiship: serverConfig.multiship, stop: await startServer(serverConfig) };
+    return address;
 }
 
 function createWindow() {
@@ -70,7 +76,7 @@ function createWindow() {
 }
 
 async function quitApp() {
-    await tryStopServer();
+    await changeServer(stopServer);
 
     app.quit();
 }
@@ -80,24 +86,9 @@ app.on('window-all-closed', quitApp);
 app.whenReady().then(() => {
     ipcMain.handle('get-client-config', () => clientConfig);
 
-    ipcMain.handle('start-server', async (_event, configOverride?: Partial<ServerConfig>) => {
-        let serverConfig = getServerConfig();
+    ipcMain.handle('start-server', (_event, configOverride?: Partial<ServerConfig>) => changeServer(() => hostServer(configOverride)));
 
-        if (configOverride) {
-            serverConfig = { ...serverConfig, ...configOverride };
-        }
-
-        stopServer = await startServer(serverConfig);
-
-        const result: ServerAddress = {
-            ip: serverConfig.ipAddress,
-            port: serverConfig.httpPort,
-        };
-
-        return result;
-    });
-
-    ipcMain.handle('stop-server', tryStopServer);
+    ipcMain.handle('stop-server', () => changeServer(stopServer));
 
     ipcMain.handle('quit', quitApp);
 

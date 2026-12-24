@@ -153,9 +153,9 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     updateKnownObjects(currentTime: number) {
         const ownPosition = this.getPosition(currentTime);
 
-        for (const objectId of this._knownObjects) {
+        // What's been learned about an object is kept while it's out of range, so look for any that were when they left the game, too: its id will be used again.
+        for (const objectId of new Set([...this._knownObjects, ...this.scienceState.systemOrderByTarget.keys(), ...this.tacticalState.subTargetsByTarget.keys()])) {
             if (!this.world.objects.has(objectId)) {
-                // Object was removed from the game, so remove from known objects.
                 this.deleteKnownObject(objectId);
             }
         }
@@ -211,7 +211,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     private deleteKnownObject(objectId: string) {
         // Ship destroyed: full cleanup including all retained knowledge.
         this._knownObjects.delete(objectId);
-        this.tacticalState.subTargetsByTarget.delete(objectId);
+        this.tacticalState.forgetShip(objectId);
         this.scienceState.forgetShip(objectId);
         this.contactForgotten(objectId);
     }
@@ -339,6 +339,11 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     protected wasHit(_hit: ShipHit) { }
 
     override destroy() {
+        // More damage can still reach a ship that has gone, such as the rest of the hit that destroyed it.
+        if (!this.isInGame) {
+            return;
+        }
+
         // Broadcast explosion effect before removal.
         this.world.broadcastWeaponEffect({
             type: 'explosion',

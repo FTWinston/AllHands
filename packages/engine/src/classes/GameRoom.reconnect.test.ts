@@ -1,10 +1,11 @@
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { roomIdentifier } from 'common-data/utils/constants';
+import { AiShip } from 'src/state/AiShip';
 import { PromptState } from 'src/state/PromptState';
-import { settle, setupGameRoom } from 'src/testUtils';
+import { settle, setupGameRoom, shipSetup } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
-import { startCountdownDuration, type GameRoom } from './GameRoom';
+import { GameRoom, startCountdownDuration } from './GameRoom';
 import type { ColyseusTestServer } from '@colyseus/testing';
 import type { GameState } from 'src/state/GameState';
 
@@ -203,6 +204,31 @@ describe('GameRoom rejoining mid-game', () => {
 
         const state = await stateSeenBy(room, client) as { objects: Record<string, { antimatter?: number }> };
         expect(state.objects[crew.shipId!].antimatter).toBe(crew.ship!.antimatter);
+    });
+
+    it("doesn't show anyone what's out of sensor range, on resuming or rejoining", async () => {
+        const { room, crew, crewId, shipClient, clients } = await setup();
+        const ship = crew.ship!;
+        const { x, y } = ship.getPosition(room.state.currentTime);
+        const addShip = (distance: number) => {
+            const other = new AiShip(room.state, { ...shipSetup(undefined, x + distance, y), goal: { type: 'search-and-destroy' }, skill: 1 });
+            room.state.add(other);
+            return other.id;
+        };
+        const near = addShip(20);
+        const far = addShip(500);
+        ship.updateKnownObjects(room.state.currentTime);
+
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'resume');
+        await leave(clients.helm);
+        const helm = await rejoin(room, crewId, clients.helm);
+
+        for (const client of [shipClient, helm, clients.tactical, clients.science]) {
+            const { objects } = await stateSeenBy(room, client) as { objects: Record<string, unknown> };
+            expect(Object.keys(objects)).toEqual(expect.arrayContaining([ship.id, near]));
+            expect(Object.keys(objects)).not.toContain(far);
+        }
     });
 
     it("doesn't let anyone take a station from a connected player, or give up their own", async () => {
@@ -505,5 +531,74 @@ describe('GameRoom rejoining a multi-crew game', () => {
 
         expect([...room.state.crews.keys()]).toEqual([crewIds[0]]);
         expect(room.state.startCountdown).toBeGreaterThan(0);
+    });
+});
+
+describe('GameRoom faults', () => {
+    /** Runs the room's clock and ticks as a real game does, as they're otherwise left to the tests. */
+    const runForReal = (room: GameRoom) => room.setTimestep(deltaTime => room.update(deltaTime), 5);
+
+    /** Waits until the game has moved on by a few ticks. */
+    async function expectToCarryOn(room: GameRoom) {
+        const time = room.state.currentTime;
+        await vi.waitFor(() => expect(room.state.currentTime).toBeGreaterThan(time + 20));
+    }
+
+    it.each<[string, (state: GameState, fault: () => never) => void]>([
+        ['something waiting on game time', (state, fault) => state.setTimeout(fault, 10)],
+        ['a scene change', (state, fault) => {
+            state.sceneChangeDelay = 10;
+            state.changeScene('travel', fault);
+        }],
+        ["an object's every tick", (state, fault) => {
+            [...state.objects.values()][0].tick = fault;
+        }],
+    ])('logs an error thrown by %s, and carries on', async (_description, arrange) => {
+        const { room, shipClient } = await setup();
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const fault = new Error('faulty card');
+        const thrower = vi.fn(() => {
+            throw fault;
+        });
+
+        arrange(room.state, thrower as () => never);
+        runForReal(room);
+
+        await vi.waitFor(() => expect(logged).toHaveBeenCalledWith(expect.any(String), fault));
+        await expectToCarryOn(room);
+        expect(room.clients.getById(shipClient.sessionId)).toBeDefined();
+        logged.mockRestore();
+    });
+
+    it("doesn't log refusing a client as an error", async () => {
+        const { room } = await setup(false);
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(connect(room, { type: 'crew', crewId: 'none' })).rejects.toMatchObject({ code: joinRefusalCodes.noSuchCrew });
+
+        expect(logged).not.toHaveBeenCalled();
+        logged.mockRestore();
+    });
+});
+
+describe('GameRoom ticks', () => {
+    it("don't play all the time that the host computer was asleep, or go back if its clock is put right", async () => {
+        const setTimestep = vi.spyOn(GameRoom.prototype, 'setTimestep');
+        const room = await rooms.getServer().createRoom<GameRoom>(roomIdentifier);
+        const tick = setTimestep.mock.calls[0][0]!;
+        setTimestep.mockRestore();
+        room.setTimestep();
+
+        const time = room.state.currentTime;
+        tick(50);
+        expect(room.state.currentTime).toBe(time + 50);
+
+        tick(20 * 60_000);
+        const timeOnWaking = room.state.currentTime;
+        expect(timeOnWaking).toBeGreaterThan(time + 50);
+        expect(timeOnWaking).toBeLessThan(time + 1000);
+
+        tick(-5000);
+        expect(room.state.currentTime).toBe(timeOnWaking);
     });
 });

@@ -835,6 +835,12 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.applySystemSubTargets(targetId);
     }
 
+    /** Called once a ship has left the game, as its id will be used again. */
+    forgetShip(targetId: string): void {
+        this.identifiedSystems.delete(targetId);
+        this.subTargetsByTarget.delete(targetId);
+    }
+
     /**
      * Stop weapons firing until the `holdingFire` effect ends, when Lock is gained on the ship that is locked now.
      * Returns false if no ship is locked, or weapons are being held already.
