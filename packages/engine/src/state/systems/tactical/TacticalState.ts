@@ -441,13 +441,12 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return false;
         }
 
-        const { requiredWeaponTrait, prime } = cardDefinition;
-        if (requiredWeaponTrait && !slot.card.hasTrait(requiredWeaponTrait)) {
-            console.warn(`card requires weapon with trait: ${requiredWeaponTrait}`);
+        if (!slot.canTakeModifier(cardDefinition)) {
+            console.log('card doesn\'t go on this kind of weapon');
             return false;
         }
 
-        if (!prime(this.getWorld(), this.getShip(), slot, parameters)) {
+        if (!cardDefinition.prime(this.getWorld(), this.getShip(), slot, parameters)) {
             console.log('card refused to prime');
             return false;
         }

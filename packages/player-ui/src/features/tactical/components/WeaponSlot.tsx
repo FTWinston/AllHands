@@ -127,8 +127,8 @@ export const WeaponSlot = (props: Props) => {
 
     // While a weapon-target card is being dragged, the weapon only takes it if it can be played here. Otherwise, it takes a modifier until it's modified or charged, unless it's energised.
     const canModify = activeCardDefinition !== null
-        ? canPlayOnWeapon(activeCardDefinition, { card, modified, charge, hasBeenFullyCharged })
-        : canPlayOnWeapon({ targetType: 'weapon' }, { card, modified, charge, hasBeenFullyCharged });
+        ? canPlayOnWeapon(activeCardDefinition, props)
+        : canPlayOnWeapon({ targetType: 'weapon' }, props);
 
     const slotParameters = slotCardDefinition && card ? resolveParameters(slotCardDefinition.parameters, card.modifiers, modifiers) : {} as CardParameters;
 

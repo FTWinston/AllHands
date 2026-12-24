@@ -67,6 +67,22 @@ describe('TacticalOfficer', () => {
         expect(slot.charge).toBe(0);
     });
 
+    it.each([
+        ['pulseArray', 'efficiency'],
+        ['photonicCannon', 'reload'],
+    ])('charges a %s with %s, which it has no use for as a modifier', (weapon, modifier) => {
+        const { ship, officer, bb } = createWorld([weapon, modifier], 5);
+        (ship.tacticalState as { powerLevel: number }).powerLevel = 5;
+        officer.think(bb, 0); // load
+        const slot = ship.tacticalState.slots[0];
+        expect(slot.card?.type).toBe(weapon);
+
+        officer.think(bb, 1000);
+
+        expect(slot.modified).toBe(false);
+        expect(slot.charge).toBeGreaterThan(0);
+    });
+
     it('readies a torpedo with Low Yield once near its target, rather than having it lose its charge on the way', () => {
         for (const [distance, readied] of [[60, false], [15, true]] as const) {
             const { ship, officer, bb } = createWorld(['fusionTorpedo', 'lowYield'], distance);

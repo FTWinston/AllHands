@@ -73,6 +73,8 @@ export const cards = defineCards({
     efficiency: {
         targetType: 'weapon',
         system: 'tactical',
+        // Not for a weapon whose shots use as little charge as they can already, such as a Pulse Array, as it would only do less damage.
+        minChargePerShot: 2,
         // More shots, but each is this much weaker (in percent).
         parameters: { cost: 2, chargePerShotReduction: 1, damageReductionPercent: 25 },
     },
@@ -108,6 +110,8 @@ export const cards = defineCards({
     reload: {
         targetType: 'weapon',
         system: 'tactical',
+        // Not for a weapon that can already be reloaded, such as a Photonic Cannon, as it would gain nothing.
+        refusedWeaponTrait: 'reloadable',
         traits: ['reloadable'],
         parameters: { cost: 1 },
     },
