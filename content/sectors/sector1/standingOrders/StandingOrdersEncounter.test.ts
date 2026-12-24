@@ -2,8 +2,8 @@ import { getHailDuration, minHailDuration } from 'common-data/features/sectors/t
 import { isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
-import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { place, play, startEncounter } from 'engine/encounterTestUtils';
+import { listenToHails, setupGameRoom } from 'engine/testUtils';
 import { getHostileShips } from 'engine/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
 import { canBuildSignal, getSignalCardType } from './inspectionSignal.engine';
@@ -14,31 +14,15 @@ import type { Campaign } from 'engine/campaign/Campaign';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
 import type { PlayerShip } from 'engine/state/PlayerShip';
-import type { Ship } from 'engine/state/Ship';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
 const pings: SystemEffectType[] = ['phasedPing', 'coherentPing', 'invertedPing'];
 
 /** A campaign running Standing Orders, with the platform picked out. */
-function createStandingOrders({ seed = 3, elite = false } = {}) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('standingOrders', elite);
-
-    const encounter = campaign.activeEncounter as StandingOrdersEncounter;
-    const platform = state.getObjectByScenarioId(platformScenarioId) as AiShip;
-
-    return { state, campaign, encounter, ship: ships[0], platform };
-}
-
-function getHullTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile;
-}
-
-function dropShields(ship: Ship) {
-    getHullTile(ship).setShield(0);
+function createStandingOrders(options: { seed?: number; elite?: boolean } = {}) {
+    const run = startEncounter<StandingOrdersEncounter>(rooms, 'standingOrders', options);
+    return { ...run, platform: run.state.getObjectByScenarioId(platformScenarioId) as AiShip };
 }
 
 /** Uses a deflector on the platform, loaded as given. */
@@ -53,10 +37,6 @@ function hearPlatform(state: GameState) {
 
 function getPings(ship: PlayerShip) {
     return [...ship.engineerState.systems].flatMap(tile => [...tile.effects].filter(effect => pings.includes(effect.type)).map(effect => ({ system: tile.system, type: effect.type })));
-}
-
-function moveShip(state: GameState, ship: PlayerShip, x: number) {
-    ship.setMotion(new MotionKeyframe(state.currentTime, x, 0, 0));
 }
 
 function waitForPing(state: GameState, campaign: Campaign) {
@@ -114,7 +94,7 @@ describe('StandingOrdersEncounter', () => {
             waitForPing(state, campaign);
             expect(getPings(ship)).toEqual([]);
 
-            moveShip(state, ship, 12 - pingRange + 1);
+            place(state, ship, { x: 12 - pingRange + 1, y: 0 });
             waitForPing(state, campaign);
 
             const marks = getPings(ship);
@@ -126,7 +106,7 @@ describe('StandingOrdersEncounter', () => {
         it.each([['Phased', 'phasedPing'], ['Coherent', 'coherentPing']] as const)('is a %s one when that is the modifier', (modifier, effect) => {
             const { state, campaign, encounter, ship } = createStandingOrders();
             encounter.keyTo({ modifier, substance: 'Tetryon', delivery: 'Pulse' });
-            moveShip(state, ship, 5);
+            place(state, ship, { x: 5, y: 0 });
 
             waitForPing(state, campaign);
 
@@ -136,7 +116,7 @@ describe('StandingOrdersEncounter', () => {
         it('never comes when the modifier is the default, which is how the crew knows', () => {
             const { state, campaign, encounter, ship } = createStandingOrders();
             encounter.keyTo({ modifier: 'Modulated', substance: 'Tetryon', delivery: 'Pulse' });
-            moveShip(state, ship, 5);
+            place(state, ship, { x: 5, y: 0 });
 
             waitForPing(state, campaign);
             waitForPing(state, campaign);
@@ -159,7 +139,7 @@ describe('StandingOrdersEncounter', () => {
 
         it('stands the platform down if it is the right one, with its shields down', () => {
             const { state, campaign, encounter, ship, platform } = createStandingOrders();
-            dropShields(platform);
+            platform.hullState.setShield(0);
             send(platform, ship, 'deflectorModulatedGravitonField');
             expect(getHostileShips(state)).toHaveLength(1 + dronesPerWrongSignal);
 
@@ -185,7 +165,7 @@ describe('StandingOrdersEncounter', () => {
         it('launches drones if it is the wrong one, up to a limit, and the right one is still right', () => {
             const { state, encounter, ship, platform } = createStandingOrders();
             const signal = encounter.inspectionSignal;
-            dropShields(platform);
+            platform.hullState.setShield(0);
 
             send(platform, ship, 'deflectorModulatedGravitonField');
             expect(hearPlatform(state)).toEqual(['Inspection signal invalid. Enforcement dispatched.']);
@@ -204,7 +184,7 @@ describe('StandingOrdersEncounter', () => {
         it('reaches the platform when science uses the deflector on it', () => {
             const { state, encounter, ship, platform } = createStandingOrders();
             const { modifier, substance, delivery } = encounter.inspectionSignal;
-            dropShields(platform);
+            platform.hullState.setShield(0);
             ship.updateKnownObjects(state.currentTime);
 
             const science = ship.scienceState;
@@ -218,7 +198,7 @@ describe('StandingOrdersEncounter', () => {
 
     it('is a failure if the platform is destroyed, drones and all', () => {
         const { state, campaign, ship, platform } = createStandingOrders();
-        dropShields(platform);
+        platform.hullState.setShield(0);
         send(platform, ship, 'deflectorModulatedGravitonField');
 
         platform.destroy();
@@ -280,7 +260,7 @@ describe('StandingOrdersEncounter', () => {
             campaign.tick(0);
             expect(encounter.inspectionSignal).toEqual(before);
 
-            dropShields(platform);
+            platform.hullState.setShield(0);
             campaign.tick(0);
             state.currentTime += rekeyIntervalMs;
             campaign.tick(0);
@@ -296,7 +276,7 @@ describe('StandingOrdersEncounter', () => {
         it('makes the old signal wrong, and the new one right', () => {
             const { state, campaign, encounter, ship, platform } = createStandingOrders({ elite: true });
             const before = encounter.inspectionSignal;
-            dropShields(platform);
+            platform.hullState.setShield(0);
             campaign.tick(0);
             state.currentTime += rekeyIntervalMs;
             campaign.tick(0);
@@ -312,7 +292,7 @@ describe('StandingOrdersEncounter', () => {
             const { state, campaign, encounter, platform } = createStandingOrders();
             const before = encounter.inspectionSignal;
 
-            dropShields(platform);
+            platform.hullState.setShield(0);
             campaign.tick(0);
             state.currentTime += rekeyIntervalMs * 3;
             campaign.tick(0);
@@ -328,11 +308,9 @@ describe('StandingOrdersEncounter', () => {
             const ownShield = ship.hullState.shield;
 
             // Off to one side, far enough round that whatever it's armed with, it has to turn.
-            ship.setMotion(new MotionKeyframe(state.currentTime, 12, 8, 0));
+            place(state, ship, { x: 12, y: 8 });
 
-            for (let elapsed = 0; elapsed < 90_000; elapsed += 100) {
-                state.tick(100);
-            }
+            play(state, 90_000);
 
             const end = platform.getPosition(state.currentTime);
             expect(end.x).toBeCloseTo(start.x);

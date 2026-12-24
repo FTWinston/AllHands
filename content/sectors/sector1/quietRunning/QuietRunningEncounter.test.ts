@@ -3,8 +3,8 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { distance } from 'common-data/features/space/utils/vectors';
 import { flareDuration } from 'content/systems/tactical/tactical.shared';
 import { playerFactionId } from 'engine/campaign/factions';
-import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { listenToHails, seededRandom, setupGameRoom, startCampaign, TestRandom } from 'engine/testUtils';
+import { place, play, positionOf, rangeBetween, startEncounter, wait } from 'engine/encounterTestUtils';
+import { listenToHails, setupGameRoom, TestRandom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
 import {
     alertMs, allowance, arrivalRadius, defectorSensor, elitePicketCount, facingArc, flaresGiven, inStepMs, picketCount, relayDistance, relayScenarioId, ringRadius,
@@ -15,7 +15,6 @@ import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { IRandom } from 'common-data/types/IRandom';
 import type { AiShip } from 'engine/state/AiShip';
-import type { GameState } from 'engine/state/GameState';
 import type { Ship } from 'engine/state/Ship';
 
 const rooms = setupGameRoom();
@@ -23,54 +22,27 @@ const rooms = setupGameRoom();
 const keeper = 'Ketch Relay';
 const briefing = 'They add up all your power. Their sensors breathe: low, middle, high, middle. High sees anything. Middle lets you show ten, low fourteen. Find two breathing together, and go between them as they drop. I can hold the door three minutes.';
 
-function createRun({ elite = false, seed = 3, random = seededRandom(seed) }: { elite?: boolean; seed?: number; random?: IRandom } = {}) {
-    const state = rooms.createState(random);
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('quietRunning', elite);
-    const encounter = campaign.activeEncounter as QuietRunningEncounter;
-
-    return {
-        state,
-        campaign,
-        ship: ships[0],
-        encounter,
-        relay: state.getObjectByScenarioId(relayScenarioId) as AiShip,
-    };
+function createRun(options: { elite?: boolean; seed?: number; random?: IRandom } = {}) {
+    const run = startEncounter<QuietRunningEncounter>(rooms, 'quietRunning', options);
+    return { ...run, relay: run.state.getObjectByScenarioId(relayScenarioId) as AiShip };
 }
 
 type Run = ReturnType<typeof createRun>;
 
-const at = (state: GameState, object: { getPosition(time: number): Vector2D }) => object.getPosition(state.currentTime);
-
-/** Puts a ship where it's wanted, holding still. */
-function place(state: GameState, ship: Ship, { x, y }: Vector2D) {
-    ship.setMotion(new MotionKeyframe(state.currentTime, x, y, 0));
-}
-
-/** Moves the campaign on, without moving anything in the game. */
-function wait({ state, campaign }: Run, ms: number) {
-    for (let elapsed = 0; elapsed < ms; elapsed += 100) {
-        state.currentTime += 100;
-        campaign.tick(100);
-    }
-}
-
 /** The middle of the gap between two neighbouring pickets, on the ring. */
 function gapMiddle({ state, relay }: Run, a: AiShip, b: AiShip): Vector2D {
-    const centre = at(state, relay);
-    const pa = at(state, a);
-    const pb = at(state, b);
+    const centre = positionOf(state, relay);
+    const pa = positionOf(state, a);
+    const pb = positionOf(state, b);
     const mid = { x: (pa.x + pb.x) / 2 - centre.x, y: (pa.y + pb.y) / 2 - centre.y };
     const length = Math.hypot(mid.x, mid.y);
     return { x: centre.x + mid.x / length * ringRadius, y: centre.y + mid.y / length * ringRadius };
 }
 
-const tile = (ship: Ship, system: ShipSystem) => ship.engineerState.systems.find(candidate => candidate.system === system)!;
-
 /** Runs these of the ship's systems quiet, as Run Quiet does. */
 function runQuiet(ship: Ship, ...systems: ShipSystem[]) {
     for (const system of systems) {
-        tile(ship, system).addEffect('runningQuiet');
+        ship.getSystem(system).addEffect('runningQuiet');
     }
 }
 
@@ -94,14 +66,14 @@ describe('QuietRunningEncounter', () => {
 
             expect(state.encounter!.objective).toEqual({ type: 'reach', subject: 'Ketch Relay' });
             expect(relay.name).toBe(keeper);
-            expect(at(state, relay)).toMatchObject({ x: relayDistance, y: 0 });
+            expect(positionOf(state, relay)).toMatchObject({ x: relayDistance, y: 0 });
             expect(state.factionRegistry.getRelationshipBetween(relay.faction, playerFactionId)).toBe(RelationshipType.Friendly);
 
             expect(encounter.pickets).toHaveLength(picketCount);
             expect(encounter.pickets.map(picket => picket.name)).toEqual(['One', 'Two', 'Three', 'Four', 'Five', 'Six'].map(number => `Warden Picket ${number}`));
             for (const picket of encounter.pickets) {
-                const position = at(state, picket);
-                expect(distance(position, at(state, relay))).toBeCloseTo(ringRadius);
+                const position = positionOf(state, picket);
+                expect(distance(position, positionOf(state, relay))).toBeCloseTo(ringRadius);
                 expect(state.factionRegistry.getRelationshipBetween(picket.faction, playerFactionId)).toBe(RelationshipType.Neutral);
                 expect(picket.ai.commander.goal).toEqual({ type: 'defend-position', position: expect.objectContaining({ x: position.x, y: position.y }), radius: 30 });
             }
@@ -112,8 +84,8 @@ describe('QuietRunningEncounter', () => {
             // Drawing a different fraction of every range, so the ring is turned by a different angle.
             const angles = [0.25, 0.75].map((fraction) => {
                 const { state, encounter, relay } = createRun({ random: new TestRandom().floats((min, max) => min + fraction * (max - min)) });
-                const first = at(state, encounter.pickets[0]);
-                const centre = at(state, relay);
+                const first = positionOf(state, encounter.pickets[0]);
+                const centre = positionOf(state, relay);
                 return Math.atan2(first.y - centre.y, first.x - centre.x);
             });
 
@@ -150,7 +122,7 @@ describe('QuietRunningEncounter', () => {
             runQuiet(ship, 'hull', 'reactor', 'tactical', 'engineer');
             expect(signatureOf(ship)).toBe(allowance(3));
 
-            tile(ship, 'tactical').removeEffect('runningQuiet', 'early');
+            ship.tacticalState.removeEffect('runningQuiet', 'early');
             expect(signatureOf(ship)).toBeGreaterThan(allowance(3));
             expect(signatureOf(ship)).toBeLessThanOrEqual(allowance(1));
         });
@@ -171,7 +143,7 @@ describe('QuietRunningEncounter', () => {
             setSensors(encounter, [[one, left], [two, right]]);
             runQuiet(ship, ...quiet);
             place(state, ship, gapMiddle(run, one, two));
-            expect(distance(at(state, ship), at(state, one))).toBeCloseTo(14.5, 1);
+            expect(rangeBetween(state, ship, one)).toBeCloseTo(14.5, 1);
 
             wait(run, watchIntervalMs * 2);
 
@@ -186,10 +158,10 @@ describe('QuietRunningEncounter', () => {
                 setSensors(encounter, [[two, level]]);
                 runQuiet(ship, 'hull', 'reactor', 'helm', 'science', 'tactical', 'engineer');
                 // On the ring, close by One, and too far from Two for it to see the ship by itself.
-                const a = at(state, one);
-                const b = at(state, two);
+                const a = positionOf(state, one);
+                const b = positionOf(state, two);
                 place(state, ship, { x: a.x + (b.x - a.x) / 4, y: a.y + (b.y - a.y) / 4 });
-                expect(distance(at(state, ship), b)).toBeGreaterThan(sightRange);
+                expect(distance(positionOf(state, ship), b)).toBeGreaterThan(sightRange);
 
                 wait(run, watchIntervalMs * 2);
 
@@ -201,9 +173,9 @@ describe('QuietRunningEncounter', () => {
             const run = createRun();
             const { state, ship, encounter } = run;
             setSensors(encounter, encounter.pickets.map(picket => [picket, 5]));
-            const centre = at(state, run.relay);
+            const centre = positionOf(state, run.relay);
             place(state, ship, { x: centre.x - ringRadius + sightRange + 0.5, y: centre.y });
-            expect(Math.min(...encounter.pickets.map(picket => distance(at(state, picket), at(state, ship))))).toBeGreaterThan(sightRange);
+            expect(Math.min(...encounter.pickets.map(picket => rangeBetween(state, picket, ship)))).toBeGreaterThan(sightRange);
 
             wait(run, 5000);
 
@@ -214,8 +186,8 @@ describe('QuietRunningEncounter', () => {
             const run = createRun();
             const { state, ship, encounter } = run;
             setSensors(encounter, encounter.pickets.map(picket => [picket, 5]));
-            const centre = at(state, run.relay);
-            const picket = at(state, encounter.pickets[0]);
+            const centre = positionOf(state, run.relay);
+            const picket = positionOf(state, encounter.pickets[0]);
             const out = { x: picket.x - centre.x, y: picket.y - centre.y };
             const scale = (ringRadius + sightRange + 0.5) / ringRadius;
             place(state, ship, { x: centre.x + out.x * scale, y: centre.y + out.y * scale });
@@ -232,7 +204,7 @@ describe('QuietRunningEncounter', () => {
             setSensors(encounter, [[one, 5]]);
             // Just on the first picket's side of the middle, so it's the nearest and the one that sees, not tied with the second.
             const middle = gapMiddle(run, one, two);
-            const first = at(state, one);
+            const first = positionOf(state, one);
             place(state, ship, { x: middle.x + (first.x - middle.x) * 0.05, y: middle.y + (first.y - middle.y) * 0.05 });
             // The briefing is cut short, as being seen is urgent.
             const heard = listenToHails(state, watchIntervalMs * 2);
@@ -269,7 +241,7 @@ describe('QuietRunningEncounter', () => {
             encounter.pickets[0].damage({ amount: 10, traits: ['energyWeapon'], targetSystem: 'hull', sourceId: ship.id });
             wait(run, 20_000);
 
-            const centre = at(state, relay);
+            const centre = positionOf(state, relay);
             place(state, ship, { x: centre.x - arrivalRadius + 0.1, y: centre.y });
             const heard = listenToHails(state, 10_000);
 
@@ -284,31 +256,24 @@ describe('QuietRunningEncounter', () => {
     });
 
     describe('played out, AI and all', () => {
-        /** Plays the game on. */
-        function play(state: GameState, ms: number) {
-            for (let elapsed = 0; elapsed < ms; elapsed += 100) {
-                state.tick(100);
-            }
-        }
-
         it('has pickets that sit still and hold fire while they\'re neutral, then close in and fire once the crew is seen', () => {
             const run = createRun();
             const { state, ship, encounter } = run;
             // Inside the ring with everything running quiet, where no picket can see it but most could reach it with a cannon once they'd closed.
             runQuiet(ship, 'hull', 'reactor', 'helm', 'science', 'tactical', 'engineer');
-            const centre = at(state, run.relay);
+            const centre = positionOf(state, run.relay);
             place(state, ship, { x: centre.x - 6, y: centre.y });
-            const posts = encounter.pickets.map(picket => at(state, picket));
+            const posts = encounter.pickets.map(picket => positionOf(state, picket));
             const healthy = ship.hullState.health;
 
             play(state, 60_000);
 
             expect(encounter.isSeen).toBe(false);
             expect(ship.hullState.health).toBe(healthy);
-            encounter.pickets.forEach((picket, index) => expect(distance(at(state, picket), posts[index])).toBeLessThan(1));
+            encounter.pickets.forEach((picket, index) => expect(distance(positionOf(state, picket), posts[index])).toBeLessThan(1));
 
             encounter.pickets[0].damage({ amount: 10, traits: ['energyWeapon'], targetSystem: 'hull', sourceId: ship.id });
-            const nearest = () => Math.min(...encounter.pickets.map(picket => distance(at(state, picket), at(state, ship))));
+            const nearest = () => Math.min(...encounter.pickets.map(picket => rangeBetween(state, picket, ship)));
             const before = nearest();
             let elapsed = 0;
             for (; elapsed < 60_000 && ship.hullState.health === healthy; elapsed += 1000) {
@@ -353,7 +318,7 @@ describe('QuietRunningEncounter', () => {
 
             // Its middle is on the crew's side: the crew comes from the relay's bearing pi.
             const middle = gapMiddle(run, left, right);
-            const centre = at(state, relay);
+            const centre = positionOf(state, relay);
             const bearing = Math.atan2(-(middle.y - centre.y), middle.x - centre.x);
             expect(Math.abs(Math.atan2(Math.sin(bearing - Math.PI), Math.cos(bearing - Math.PI)))).toBeLessThanOrEqual(facingArc);
 
@@ -378,20 +343,20 @@ describe('QuietRunningEncounter', () => {
             expect(picket.scienceState.powerLevel).toBe(3);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
-            tile(picket, 'science').addEffect('auxPower');
-            tile(picket, 'science').addEffect('divertAllPowerGain', 3);
+            picket.scienceState.addEffect('auxPower');
+            picket.scienceState.adjustEffectLevel('divertAllPowerGain', 3);
             wait(run, 100);
             expect(picket.scienceState.powerLevel).toBe(3);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
             // Pushed down below nothing, it still reads true, and comes back right when what pushed it goes.
-            tile(picket, 'science').removeEffect('divertAllPowerGain', 'expired');
-            tile(picket, 'science').removeEffect('auxPower', 'expired');
-            tile(picket, 'science').addEffect('reducedPower', 5);
+            picket.scienceState.removeEffect('divertAllPowerGain', 'expired');
+            picket.scienceState.removeEffect('auxPower', 'expired');
+            picket.scienceState.adjustEffectLevel('reducedPower', 5);
             wait(run, 100);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
-            tile(picket, 'science').removeEffect('reducedPower', 'expired');
+            picket.scienceState.removeEffect('reducedPower', 'expired');
             wait(run, 100);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
@@ -418,14 +383,14 @@ describe('QuietRunningEncounter', () => {
             const { state, ship, encounter } = run;
             const [one, two] = encounter.pickets;
             setSensors(encounter);
-            place(state, ship, at(state, one));
+            place(state, ship, positionOf(state, one));
 
             launch(run);
             wait(run, 1000);
             expect(encounter.isFlareBurning).toBe(true);
             expect(encounter.isSeen).toBe(false);
 
-            ship.setMotion(new MotionKeyframe(state.currentTime, 0, 0, 0));
+            place(state, ship, { x: 0, y: 0 });
             burnOut(run);
             expect(encounter.isFlareBurning).toBe(false);
             expect(encounter.pickets.map(picket => encounter.sensorLevel(picket))).toEqual(encounter.pickets.map(() => 5));
@@ -472,7 +437,7 @@ describe('QuietRunningEncounter', () => {
         it('reaching the relay unseen is a success, with the keeper\'s thanks, and the pickets still neutral', () => {
             const run = createRun();
             const { state, ship, relay } = run;
-            const centre = at(state, relay);
+            const centre = positionOf(state, relay);
             runQuiet(ship, 'hull', 'reactor', 'helm', 'science', 'tactical', 'engineer');
             place(state, ship, { x: centre.x, y: centre.y + arrivalRadius - 0.1 });
 
@@ -488,7 +453,7 @@ describe('QuietRunningEncounter', () => {
         it('isn\'t reached from just outside the arrival radius', () => {
             const run = createRun();
             const { state, ship, relay } = run;
-            const centre = at(state, relay);
+            const centre = positionOf(state, relay);
             runQuiet(ship, 'hull', 'reactor', 'helm', 'science', 'tactical', 'engineer');
             place(state, ship, { x: centre.x - arrivalRadius - 0.1, y: centre.y });
 
@@ -577,8 +542,8 @@ describe('QuietRunningEncounter', () => {
 
         it.each([3, 7, 11, 13, 17])('has the defector on the crew\'s side of the ring (seed %i)', (seed) => {
             const { state, encounter, relay } = createRun({ elite: true, seed });
-            const position = at(state, encounter.defector!);
-            const centre = at(state, relay);
+            const position = positionOf(state, encounter.defector!);
+            const centre = positionOf(state, relay);
             const bearing = Math.atan2(-(position.y - centre.y), position.x - centre.x);
 
             expect(Math.abs(Math.atan2(Math.sin(bearing - Math.PI), Math.cos(bearing - Math.PI)))).toBeLessThanOrEqual(facingArc);

@@ -135,7 +135,6 @@ export class FeverShipEncounter extends Encounter {
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
         if (object === this.ostler && reason === 'destroyed' && !this.isComplete) {
             this.complete('failure');
-            this.silence();
         }
     }
 

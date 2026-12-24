@@ -1,10 +1,9 @@
+import { rangeBetween, runCrew, shipsNamed, startEncounter, type Behaviour } from 'engine/encounterTestUtils';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
-import { moduleScenarioId, tugScenarioId } from './DeadWeightEncounter.engine';
+import { moduleScenarioId, tugScenarioId, type DeadWeightEncounter } from './DeadWeightEncounter.engine';
 import type { AiShip } from 'engine/state/AiShip';
-import type { GameState } from 'engine/state/GameState';
-import type { PlayerShip } from 'engine/state/PlayerShip';
 
 const rooms = setupGameRoom();
 
@@ -13,46 +12,18 @@ const fullShield = 120;
 
 /** A campaign running Dead Weight, with its ships picked out. */
 function createDeadWeight(seed: number, elite = false) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('deadWeight', elite);
+    const { state, ship } = startEncounter<DeadWeightEncounter>(rooms, 'deadWeight', { seed, elite });
 
     return {
         state,
-        ship: ships[0],
+        ship,
         tug: state.getObjectByScenarioId(tugScenarioId) as AiShip,
         module: state.getObjectByScenarioId(moduleScenarioId) as AiShip,
-        bailiffs: [...state.objects.values()].filter(object => object.name.startsWith('Bailiff')) as AiShip[],
+        bailiffs: shipsNamed(state, 'Bailiff'),
     };
 }
 
 type Crew = ReturnType<typeof createDeadWeight>;
-/** Something the crew does, every tenth of a second. */
-type Behaviour = (crew: Crew, elapsedMs: number) => void;
-
-/** Plays the encounter out, AI and all, until it's decided, the game is over, or time's up. */
-function run(crew: Crew, maxMs: number, ...behaviours: Behaviour[]) {
-    const { state } = crew;
-    const tick = 100;
-    let elapsed = 0;
-
-    for (; elapsed < maxMs && state.encounter?.outcome === null; elapsed += tick) {
-        for (const behaviour of behaviours) {
-            behaviour(crew, elapsed);
-        }
-
-        state.tick(tick);
-    }
-
-    // The game ends, and the encounter with it, if the crew is destroyed.
-    return { seconds: elapsed / 1000, outcome: state.encounter ? state.encounter.outcome : 'crew destroyed' as const };
-}
-
-const range = (state: GameState, from: PlayerShip, to: AiShip) => {
-    const a = from.getPosition(state.currentTime);
-    const b = to.getPosition(state.currentTime);
-    return Math.hypot(a.x - b.x, a.y - b.y);
-};
 
 const theTug = ({ tug }: Crew) => tug;
 const aBailiff = ({ state, bailiffs }: Crew) => bailiffs.find(bailiff => state.objects.has(bailiff.id) && !bailiff.ai.commander.isWithdrawing);
@@ -61,7 +32,7 @@ const aBailiff = ({ state, bailiffs }: Crew) => bailiffs.find(bailiff => state.o
  * Helm keeps this far behind the tug (or whatever else it's after), flying straight for that point at no more than this speed. Every helm card goes at 1 unit a second at most,
  * and Slow and Steady, which the crew can always play, averages 0.75. Steering this well every half second is more than a crew could do.
  */
-const follow = (gap: number, speed: number, leading: (crew: Crew) => AiShip | undefined = theTug): Behaviour => (crew, elapsedMs) => {
+const follow = (gap: number, speed: number, leading: (crew: Crew) => AiShip | undefined = theTug): Behaviour<Crew> => (crew, elapsedMs) => {
     const { state, ship } = crew;
     const leader = leading(crew);
     if (elapsedMs % 500 !== 0 || !leader || !state.objects.has(leader.id)) {
@@ -84,7 +55,7 @@ const follow = (gap: number, speed: number, leading: (crew: Crew) => AiShip | un
  * Shots always hit: this is about what each costs, not about aiming. The cannon is the fourth card of the crew's tactical deck,
  * which draws one about every 6 seconds, so the first cannon shot is about 30 seconds in. A full charge is four shots.
  */
-function shoot(target: (crew: Crew) => AiShip | undefined, weapon: 'cannon' | 'torpedo', firstAtMs: number, intervalMs: number, aimAt?: 'helm'): Behaviour {
+function shoot(target: (crew: Crew) => AiShip | undefined, weapon: 'cannon' | 'torpedo', firstAtMs: number, intervalMs: number, aimAt?: 'helm'): Behaviour<Crew> {
     let nextAt = firstAtMs;
     const { amount, traits, reach } = weapon === 'cannon'
         ? { amount: 20, traits: ['energyWeapon' as const], reach: 10 }
@@ -92,7 +63,7 @@ function shoot(target: (crew: Crew) => AiShip | undefined, weapon: 'cannon' | 't
 
     return (crew, elapsedMs) => {
         const aimed = target(crew);
-        if (elapsedMs < nextAt || !aimed || !crew.state.objects.has(aimed.id) || range(crew.state, crew.ship, aimed) > reach) {
+        if (elapsedMs < nextAt || !aimed || !crew.state.objects.has(aimed.id) || rangeBetween(crew.state, crew.ship, aimed) > reach) {
             return;
         }
 
@@ -109,7 +80,7 @@ describe('DeadWeightEncounter balance', () => {
     it.each([3, 7])('a crew that does nothing loses the module to the marker in under three minutes, and little else (seed %i)', (seed) => {
         const crew = createDeadWeight(seed);
 
-        const { outcome, seconds } = run(crew, 300_000);
+        const { outcome, seconds } = runCrew(crew, 300_000);
 
         expect(outcome).toBe('failure');
         expect(seconds).toBeGreaterThan(150);
@@ -120,7 +91,7 @@ describe('DeadWeightEncounter balance', () => {
     it.each([3, 7])('a crew that keeps within cannon range and puts its cannon on the engines gets the module back inside a minute (seed %i)', (seed) => {
         const crew = createDeadWeight(seed);
 
-        const { outcome, seconds } = run(crew, 300_000, follow(7, 1), shoot(theTug, 'cannon', 35_000, 8000, 'helm'));
+        const { outcome, seconds } = runCrew(crew, 300_000, [follow(7, 1), shoot(theTug, 'cannon', 35_000, 8000, 'helm')]);
 
         expect(outcome).toBe('success');
         expect(seconds).toBeLessThan(60);
@@ -133,7 +104,7 @@ describe('DeadWeightEncounter balance', () => {
     it.each([3, 7])('a crew that can only manage Slow and Steady still gets close enough, as the tug starts slowly, but the bailiffs cost it more (seed %i)', (seed) => {
         const crew = createDeadWeight(seed);
 
-        const { outcome, seconds } = run(crew, 300_000, follow(7, 0.75), shoot(theTug, 'cannon', 35_000, 8000, 'helm'));
+        const { outcome, seconds } = runCrew(crew, 300_000, [follow(7, 0.75), shoot(theTug, 'cannon', 35_000, 8000, 'helm')]);
 
         expect(outcome).toBe('success');
         expect(seconds).toBeLessThan(60);
@@ -143,7 +114,7 @@ describe('DeadWeightEncounter balance', () => {
     it.each([3, 7])('a crew that sits at array range for the whole tow, shooting nothing, loses half its shields or more to the bailiffs, if not the ship (seed %i)', (seed) => {
         const crew = createDeadWeight(seed);
 
-        const { outcome } = run(crew, 300_000, follow(4, 1));
+        const { outcome } = runCrew(crew, 300_000, [follow(4, 1)]);
 
         expect(outcome).not.toBe('success');
         expect(crew.ship.hullState.shield).toBeLessThanOrEqual(fullShield / 2);
@@ -156,7 +127,7 @@ describe('DeadWeightEncounter balance', () => {
     it.each([3, 9, 13])('a crew that chases the bailiffs nearly always gets its cannon on the second, as it never keeps out of reach (seed %i)', (seed) => {
         const crew = createDeadWeight(seed);
 
-        const { outcome, seconds } = run(crew, 300_000, follow(7, 1, chasing => aBailiff(chasing) ?? chasing.tug), torpedoOnce(aBailiff, 30_000), shoot(aBailiff, 'cannon', 40_000, 8000));
+        const { outcome, seconds } = runCrew(crew, 300_000, [follow(7, 1, chasing => aBailiff(chasing) ?? chasing.tug), torpedoOnce(aBailiff, 30_000), shoot(aBailiff, 'cannon', 40_000, 8000)]);
 
         expect(outcome).toBe('success');
         expect(seconds).toBeLessThan(90);
@@ -167,7 +138,7 @@ describe('DeadWeightEncounter balance', () => {
     it.each([16, 19])('a crew that chases the bailiffs is often as quick as going for the engines (seed %i)', (seed) => {
         const crew = createDeadWeight(seed);
 
-        const { outcome, seconds } = run(crew, 300_000, follow(7, 1, chasing => aBailiff(chasing) ?? chasing.tug), torpedoOnce(aBailiff, 30_000), shoot(aBailiff, 'cannon', 40_000, 8000));
+        const { outcome, seconds } = runCrew(crew, 300_000, [follow(7, 1, chasing => aBailiff(chasing) ?? chasing.tug), torpedoOnce(aBailiff, 30_000), shoot(aBailiff, 'cannon', 40_000, 8000)]);
 
         expect(outcome).toBe('success');
         expect(seconds).toBeLessThan(70);
@@ -177,7 +148,7 @@ describe('DeadWeightEncounter balance', () => {
     it.each([3, 7])('a crew that goes after the bailiffs with its one torpedo, twice, gets the module back late (seed %i)', (seed) => {
         const crew = createDeadWeight(seed);
 
-        const { outcome, seconds } = run(crew, 300_000, follow(7, 1, chasing => aBailiff(chasing) ?? chasing.tug), torpedoOnce(aBailiff, 30_000), torpedoOnce(aBailiff, 100_000));
+        const { outcome, seconds } = runCrew(crew, 300_000, [follow(7, 1, chasing => aBailiff(chasing) ?? chasing.tug), torpedoOnce(aBailiff, 30_000), torpedoOnce(aBailiff, 100_000)]);
 
         expect(outcome).toBe('success');
         expect(seconds).toBeGreaterThan(100);
@@ -188,7 +159,7 @@ describe('DeadWeightEncounter balance', () => {
     it('a crew that torpedoes the tug once needs one cannon hit fewer, for half the module', () => {
         const crew = createDeadWeight(3);
 
-        const { outcome, seconds } = run(crew, 300_000, follow(7, 1), torpedoOnce(theTug, 25_000, 'helm'), shoot(theTug, 'cannon', 35_000, 8000, 'helm'));
+        const { outcome, seconds } = runCrew(crew, 300_000, [follow(7, 1), torpedoOnce(theTug, 25_000, 'helm'), shoot(theTug, 'cannon', 35_000, 8000, 'helm')]);
 
         expect(outcome).toBe('success');
         expect(seconds).toBeLessThan(50);
@@ -199,7 +170,7 @@ describe('DeadWeightEncounter balance', () => {
         it('a crew that does nothing has the module towed away with half its hull lost to its coolant', () => {
             const crew = createDeadWeight(3, true);
 
-            const { outcome } = run(crew, 300_000);
+            const { outcome } = runCrew(crew, 300_000);
 
             expect(outcome).toBe('failure');
             expect(crew.module.hullState.health).toBe(20);
@@ -207,11 +178,11 @@ describe('DeadWeightEncounter balance', () => {
 
         it('one torpedo on the tug is fatal to the module, unless the engines follow quickly', () => {
             const slow = createDeadWeight(3, true);
-            expect(run(slow, 300_000, torpedoOnce(theTug, 25_000, 'helm')).outcome).toBe('failure');
+            expect(runCrew(slow, 300_000, [torpedoOnce(theTug, 25_000, 'helm')]).outcome).toBe('failure');
             expect(slow.state.objects.has(slow.module.id)).toBe(false);
 
             const quick = createDeadWeight(3, true);
-            expect(run(quick, 300_000, follow(7, 1), torpedoOnce(theTug, 25_000, 'helm'), shoot(theTug, 'cannon', 35_000, 8000, 'helm')).outcome).toBe('success');
+            expect(runCrew(quick, 300_000, [follow(7, 1), torpedoOnce(theTug, 25_000, 'helm'), shoot(theTug, 'cannon', 35_000, 8000, 'helm')]).outcome).toBe('success');
             expect(quick.module.hullState.health).toBeLessThan(20);
         });
     });

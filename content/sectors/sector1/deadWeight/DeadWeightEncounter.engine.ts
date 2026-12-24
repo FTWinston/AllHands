@@ -2,6 +2,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { distance } from 'common-data/features/space/utils/vectors';
 import { hostileToPlayer, playerFactionId } from 'engine/campaign/factions';
 import { Encounter } from 'engine/encounters/Encounter';
+import { StagedLines, type StagedLine } from 'engine/encounters/StagedLines';
 import { TowLink } from './TowLink.engine';
 import type { Damage } from 'common-data/features/space/types/Damage';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
@@ -44,8 +45,8 @@ export const tugJumpDelayMs = 5000;
 /** Elite: how often the module's failing coolant costs it a hull card, while nothing is powering it. */
 export const coolantIntervalMs = 8000;
 
-/** What Halden Ring says as the tug gets a third and two thirds of the way to the end of its route, worst last. */
-const progressLines: readonly (readonly [fraction: number, line: string])[] = [
+/** What Halden Ring says as the tug gets a third and two thirds of the way to the end of its route. */
+const progressLines: readonly StagedLine[] = [
     [1 / 3, 'They\'re a third of the way to the marker.'],
     [2 / 3, 'Two thirds. Past the marker we can\'t follow.'],
 ];
@@ -85,7 +86,7 @@ export class DeadWeightEncounter extends Encounter {
     /** Game time at which the tug jumps away, once it's let go of the module and can't fly itself out. */
     private tugLeavesAt: number | null = null;
 
-    private progressLinesSaid = 0;
+    private readonly progress = new StagedLines(progressLines, 'rising');
     private fleeAnnounced = false;
     private torpedoAnnounced = false;
 
@@ -148,10 +149,12 @@ export class DeadWeightEncounter extends Encounter {
     protected override tick(): void {
         const tug = this.tug;
 
-        // The tug only jumps away once it has let go, so this happens after the outcome.
+        // The tug only jumps away once it has let go, so this happens after the outcome. The crew may have destroyed it in the meantime.
         if (tug && this.tugLeavesAt !== null && this.state.currentTime >= this.tugLeavesAt) {
             this.tugLeavesAt = null;
-            tug.depart();
+            if (this.state.objects.has(tug.id)) {
+                tug.depart();
+            }
         }
 
         const line = this.line;
@@ -247,7 +250,6 @@ export class DeadWeightEncounter extends Encounter {
         tug.depart();
         this.module?.depart();
         this.complete('failure');
-        this.silence();
         this.hail(tugName, 'Asset recovered. Good day.');
     }
 
@@ -257,7 +259,6 @@ export class DeadWeightEncounter extends Encounter {
         this.tug?.ai.commander.withdraw();
         this.sendBailiffsAway();
         this.complete('failure');
-        this.silence();
         this.hail(halden, '...That was the water.');
     }
 
@@ -283,16 +284,9 @@ export class DeadWeightEncounter extends Encounter {
         }
     }
 
-    /** Halden Ring says how far the tug has got, as nothing shows it. Only the furthest, if it got past both at once. */
+    /** Halden Ring says how far the tug has got, as nothing shows it. */
     private announceProgress(tug: AiShip): void {
-        const travelled = distance(tug.getPosition(this.state.currentTime), this.routeStart) / towDistance;
-        let line: string | undefined;
-
-        while (this.progressLinesSaid < progressLines.length && travelled >= progressLines[this.progressLinesSaid][0]) {
-            line = progressLines[this.progressLinesSaid][1];
-            this.progressLinesSaid++;
-        }
-
+        const line = this.progress.next(distance(tug.getPosition(this.state.currentTime), this.routeStart) / towDistance);
         if (line) {
             this.hail(halden, line);
         }
@@ -301,15 +295,11 @@ export class DeadWeightEncounter extends Encounter {
     /** Elite: the module loses some of its hull to its failing coolant, unless something is powering it. */
     private coolantFails(): void {
         const module = this.module;
-        if (!module || !this.state.objects.has(module.id) || this.isModulePowered(module)) {
+        if (!module || !this.state.objects.has(module.id) || module.hullState.hasEffect('powerReceived')) {
             return;
         }
 
         module.hullState.adjustHealth(-1);
-    }
-
-    private isModulePowered(module: AiShip): boolean {
-        return module.engineerState.systems.some(tile => tile.system === 'hull' && tile.hasEffect('powerReceived'));
     }
 }
 
