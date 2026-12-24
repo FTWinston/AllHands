@@ -52,13 +52,24 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
         accepts: shape({ cardId: 'integer', cardType: 'string', targetType: 'string', targetId: 'string' }),
         run: ({ ship, role, system }, { cardId, cardType, targetType, targetId }) => {
             if (targetType !== 'any') {
-                return system.playCard(cardId, cardType as CardType, targetType as CardTargetType, targetId) !== null;
+                if (system.playCard(cardId, cardType as CardType, targetType as CardTargetType, targetId) === null) {
+                    return false;
+                }
+
+                ship.crewPlayedCard(system.system);
+                return true;
             }
 
             if (targetId.startsWith(chargePrefix)) {
-                return role === 'tactical' && ship.tacticalState.chargeWeaponSlot(cardId, targetId.substring(chargePrefix.length));
+                if (role !== 'tactical' || !ship.tacticalState.chargeWeaponSlot(cardId, targetId.substring(chargePrefix.length))) {
+                    return false;
+                }
+
+                ship.crewPlayedCard('tactical');
+                return true;
             }
 
+            // Discarding a card isn't playing it.
             return targetId === 'discard' && system.discardCard(cardId);
         },
     }),

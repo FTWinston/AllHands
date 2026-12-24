@@ -318,6 +318,8 @@ export const deadWeightDefinition: EncounterDefinition = {
     name: 'Dead Weight',
     kind: 'combat',
     objective: { type: 'recover', subject: 'the water module' },
+    // Towing the module all the way, at about the crew's best speed once it gets going.
+    expectedDurationMs: 150_000,
     defaultEnvironment: 'gasGiant',
     request: {
         from: halden,
