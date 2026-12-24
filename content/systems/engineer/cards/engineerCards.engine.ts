@@ -267,7 +267,7 @@ export const cards = defineEngineCards(sharedCards, {
         play: (_world, ship, system, parameters) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const adjacent = ship.engineerState.getAdjacentSystems(systemIndex);
-            const powerChange = parameters['powerChange'] ?? 1;
+            const powerChange = parameters.powerChange;
             system.addEffect('distributePowerLoss', powerChange * adjacent.length);
 
             // Increase each adjacent system's power by powerChange.
@@ -282,7 +282,7 @@ export const cards = defineEngineCards(sharedCards, {
         play: (_world, ship, system, parameters) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const adjacent = ship.engineerState.getAdjacentSystems(systemIndex);
-            const powerChange = parameters['powerChange'] ?? 1;
+            const powerChange = parameters.powerChange;
             system.addEffect('drawPowerGain', powerChange * adjacent.length);
 
             // Decrease each adjacent system's power by powerChange.
@@ -294,8 +294,8 @@ export const cards = defineEngineCards(sharedCards, {
     },
     divertAllPower: {
         play: (_world, ship, system, parameters) => {
-            const lossPerSystem = parameters['lossPerSystem'] ?? 1;
-            const targetGain = parameters['targetGain'] ?? 5;
+            const lossPerSystem = parameters.lossPerSystem;
+            const targetGain = parameters.targetGain;
 
             // All other systems lose power.
             for (const otherSystem of ship.engineerState.systems) {
@@ -315,7 +315,7 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
             const helmTile = ship.engineerState.getTile('helm');
-            const maxAmount = parameters['maxAmount'] ?? 3;
+            const maxAmount = parameters.maxAmount;
             const amount = Math.min(maxAmount, helmTile.power);
             if (amount <= 0) {
                 return false;
@@ -331,7 +331,7 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
             const scienceTile = ship.engineerState.getTile('science');
-            const maxAmount = parameters['maxAmount'] ?? 3;
+            const maxAmount = parameters.maxAmount;
             const amount = Math.min(maxAmount, scienceTile.power);
             if (amount <= 0) {
                 return false;
@@ -347,7 +347,7 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
             const tacticalTile = ship.engineerState.getTile('tactical');
-            const maxAmount = parameters['maxAmount'] ?? 3;
+            const maxAmount = parameters.maxAmount;
             const amount = Math.min(maxAmount, tacticalTile.power);
             if (amount <= 0) {
                 return false;
@@ -386,18 +386,18 @@ export const cards = defineEngineCards(sharedCards, {
     reroute: {
         synergy: { provides: ['feed'] },
         play: (_world, ship, system, parameters) => {
-            return feedNextReactorCards(ship, 'rerouted', system.system, parameters['cards'] ?? 4);
+            return feedNextReactorCards(ship, 'rerouted', system.system, parameters.cards);
         },
     },
     splitFeed: {
         synergy: { provides: ['feed'] },
         play: (_world, ship, system, parameters) => {
-            if (!feedNextReactorCards(ship, 'split', system.system, parameters['cards'] ?? 4)) {
+            if (!feedNextReactorCards(ship, 'split', system.system, parameters.cards)) {
                 return false;
             }
 
             // The engineer pays for it, whichever system it was for.
-            gainFeedback(ship.engineerState.getTile('engineer'), parameters['feedback'] ?? 1);
+            gainFeedback(ship.engineerState.getTile('engineer'), parameters.feedback);
             return true;
         },
     },
@@ -418,7 +418,7 @@ export const cards = defineEngineCards(sharedCards, {
             }
 
             // Only once it has drawn, so that flooding the engineer itself isn't also what sets it off.
-            gainFeedback(ship.engineerState.getTile('engineer'), parameters['feedback'] ?? 1);
+            gainFeedback(ship.engineerState.getTile('engineer'), parameters.feedback);
             return true;
         },
     },
@@ -453,7 +453,7 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            system.adjustEffectLevel('charge', parameters['charge'] ?? 1);
+            system.adjustEffectLevel('charge', parameters.charge);
             return true;
         },
     },
@@ -490,7 +490,7 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            drawCards(system, level * (parameters['cardsPerLevel'] ?? 1));
+            drawCards(system, level * parameters.cardsPerLevel);
             return true;
         },
     },
@@ -636,7 +636,7 @@ export const cards = defineEngineCards(sharedCards, {
     juryRig: {
         play: (_world, _ship, system, parameters) => {
             const health = system.systemState.health;
-            system.adjustSystemHealth(parameters['cards'] ?? 1);
+            system.adjustSystemHealth(parameters.cards);
 
             // Stabilises a damaged card, if there is one: critically damaged cards can't be.
             return system.systemState.health > health;
@@ -668,7 +668,7 @@ export const cards = defineEngineCards(sharedCards, {
     priorityFeed: {
         synergy: { provides: ['feed'] },
         play: (_world, _ship, system, parameters) => {
-            drawCards(system, parameters['cards'] ?? 1);
+            drawCards(system, parameters.cards);
             return true;
         },
     },
@@ -685,8 +685,8 @@ export const cards = defineEngineCards(sharedCards, {
     hotStart: {
         synergy: { provides: ['flux'] },
         play: (_world, _ship, system, parameters) => {
-            drawCards(system, parameters['cards'] ?? 2);
-            system.adjustEffectLevel('flux', parameters['flux'] ?? 1);
+            drawCards(system, parameters.cards);
+            system.adjustEffectLevel('flux', parameters.flux);
             return true;
         },
     },

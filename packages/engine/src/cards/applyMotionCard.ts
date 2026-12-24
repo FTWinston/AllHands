@@ -1,5 +1,4 @@
 import { LocationTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
-import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { calculateMotionPath, MotionPathOptions } from 'common-data/features/cards/utils/calculateMotionPath';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { CardState } from 'src/state/CardState';
@@ -14,14 +13,14 @@ export function applyMotionCard(
     cardInstance: CardState,
     cardDefinition: LocationTargetCardDefinition,
     location: Vector2D,
-    parameters: CardParameters,
+    parameters: { cost: number },
     pathOptions?: MotionPathOptions
 ): boolean {
     const startTime = world.currentTime;
     // Anything speeding the helm's maneuvers up or slowing them down (e.g. Momentum, or helm power) changes how long the move takes.
     const path = calculateMotionPath(ship.getPosition(startTime), cardDefinition, location, {
-        speedMultiplier: ship.helmState.getManeuverSpeedMultiplier(parameters['cost'] ?? 0),
-        turnMultiplier: ship.helmState.getManeuverTurnMultiplier(parameters['cost'] ?? 0),
+        speedMultiplier: ship.helmState.getManeuverSpeedMultiplier(parameters.cost),
+        turnMultiplier: ship.helmState.getManeuverTurnMultiplier(parameters.cost),
         ...pathOptions,
     });
 
@@ -38,7 +37,7 @@ export function applyMotionCard(
         cardInstance,
         startTime,
         keyframes[keyframes.length - 1].time,
-        parameters['cost']
+        parameters.cost
     ));
 
     return true;

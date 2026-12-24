@@ -1,5 +1,5 @@
 import { ChoiceCardDefinition, ScanTargetCardDefinition, EnemyTargetCardDefinition, LocationTargetCardDefinition, NoTargetCardDefinition, ShipTargetCardDefinition, SystemTargetCardDefinition, WeaponSlotTargetCardDefinition, WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
-import { CardParameters } from 'common-data/features/cards/types/CardParameters';
+import { CardParameters, CardParametersBase } from 'common-data/features/cards/types/CardParameters';
 import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
@@ -27,15 +27,21 @@ export type SharedEngineCardDefinition = {
     repaired?: (world: World, ship: Ship, card: CardState) => void;
 };
 
-export type NoTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (world: World, ship: Ship, parameters: CardParameters, card: CardState) => boolean;
+/**
+ * The only parameter that every card has. A function that several cards share is given just this, unless the type of functionality it's for
+ * says what else it needs of them, e.g. `NoTargetCardFunctionality<{ cost: number; duration: number }>`: each of its cards then has to have those.
+ */
+type CostOnly = { cost: number };
+
+export type NoTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
+    play: (world: World, ship: Ship, parameters: TParameters, card: CardState) => boolean;
 };
 
 export type ChoiceTargetCardFunctionality = SharedEngineCardDefinition;
 
-export type WeaponSlotTargetCardFunctionality = SharedEngineCardDefinition & {
-    load: (world: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => boolean;
-    fire: (world: World, ship: Ship, target: GameObject, parameters: CardParameters, accuracy: number, weaponTraits: WeaponTrait[], targetSystem: ShipSystem | null) => boolean;
+export type WeaponSlotTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
+    load: (world: World, ship: Ship, slot: WeaponSlotState, parameters: TParameters) => boolean;
+    fire: (world: World, ship: Ship, target: GameObject, parameters: TParameters, accuracy: number, weaponTraits: WeaponTrait[], targetSystem: ShipSystem | null) => boolean;
     /**
      * For a weapon that stays active once fired (one with a `drainPerSecond` parameter): checked on each tactical update while it's active on a target.
      * Returning false ends it, as if it had run out of charge.
@@ -45,36 +51,36 @@ export type WeaponSlotTargetCardFunctionality = SharedEngineCardDefinition & {
     release?: (world: World, ship: Ship, target: GameObject | null) => void;
 };
 
-export type WeaponTargetCardFunctionality = SharedEngineCardDefinition & {
+export type WeaponTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
     /** Play the card on a weapon, as its modifier. */
-    prime: (world: World, ship: Ship, slot: WeaponSlotState, parameters: CardParameters) => boolean;
+    prime: (world: World, ship: Ship, slot: WeaponSlotState, parameters: TParameters) => boolean;
 };
 
-export type EnemyTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (world: World, ship: Ship, target: GameObject | null, targetSystem: ShipSystem | null, parameters: CardParameters) => boolean;
+export type EnemyTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
+    play: (world: World, ship: Ship, target: GameObject | null, targetSystem: ShipSystem | null, parameters: TParameters) => boolean;
 };
 
-export type ScanTargetCardFunctionality = SharedEngineCardDefinition & {
-    load: (world: World, ship: Ship, slotId: string, parameters: CardParameters) => boolean;
-    revealSystem: (world: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: CardParameters) => boolean;
-    findVulnerability: (world: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: CardParameters) => boolean;
+export type ScanTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
+    load: (world: World, ship: Ship, slotId: string, parameters: TParameters) => boolean;
+    revealSystem: (world: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: TParameters) => boolean;
+    findVulnerability: (world: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: TParameters) => boolean;
 };
 
-export type SystemTargetCardFunctionality = SharedEngineCardDefinition & {
+export type SystemTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
     /** The chosen card is always given, and in the system's hand or deck, for a card that `choosesCard`, and never otherwise. It may no longer be one that can be chosen. */
-    play: (world: World, ship: Ship, system: EngineerSystemTile, parameters: CardParameters, chosenCard?: CardState) => boolean;
+    play: (world: World, ship: Ship, system: EngineerSystemTile, parameters: TParameters, chosenCard?: CardState) => boolean;
 };
 
-export type LocationTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (world: World, ship: Ship, cardInstance: CardState, cardDefinition: LocationTargetCardDefinition, location: Vector2D, parameters: CardParameters) => boolean;
+export type LocationTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
+    play: (world: World, ship: Ship, cardInstance: CardState, cardDefinition: LocationTargetCardDefinition, location: Vector2D, parameters: TParameters) => boolean;
 };
 
 /**
  * Played on another ship, which has already been checked to be one the card's `targetRelationship` allows (see `SystemState.playShipCard`).
  * That can be a sensor ghost, which looks like a ship to those it fools, so all the card can rely on is where the target is.
  */
-export type ShipTargetCardFunctionality = SharedEngineCardDefinition & {
-    play: (world: World, ship: Ship, target: GameObject, parameters: CardParameters, card: CardState) => boolean;
+export type ShipTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
+    play: (world: World, ship: Ship, target: GameObject, parameters: TParameters, card: CardState) => boolean;
 };
 
 export type EngineCardFunctionality = NoTargetCardFunctionality
@@ -87,23 +93,24 @@ export type EngineCardFunctionality = NoTargetCardFunctionality
     | LocationTargetCardFunctionality
     | ShipTargetCardFunctionality;
 
-export type EngineNoTargetCardDefinition = NoTargetCardFunctionality & NoTargetCardDefinition;
+// Once it has been looked up by its type, a card could be any of its kind, so its parameters are whatever that card has.
+export type EngineNoTargetCardDefinition = NoTargetCardFunctionality<CardParameters> & NoTargetCardDefinition;
 
 export type EngineChoiceTargetCardDefinition = ChoiceTargetCardFunctionality & ChoiceCardDefinition;
 
-export type EngineWeaponSlotCardDefinition = WeaponSlotTargetCardFunctionality & WeaponSlotTargetCardDefinition;
+export type EngineWeaponSlotCardDefinition = WeaponSlotTargetCardFunctionality<CardParameters> & WeaponSlotTargetCardDefinition;
 
-export type EngineWeaponTargetCardDefinition = WeaponTargetCardFunctionality & WeaponTargetCardDefinition;
+export type EngineWeaponTargetCardDefinition = WeaponTargetCardFunctionality<CardParameters> & WeaponTargetCardDefinition;
 
-export type EngineEnemyTargetCardDefinition = EnemyTargetCardFunctionality & EnemyTargetCardDefinition;
+export type EngineEnemyTargetCardDefinition = EnemyTargetCardFunctionality<CardParameters> & EnemyTargetCardDefinition;
 
-export type EngineScanTargetCardDefinition = ScanTargetCardFunctionality & ScanTargetCardDefinition;
+export type EngineScanTargetCardDefinition = ScanTargetCardFunctionality<CardParameters> & ScanTargetCardDefinition;
 
-export type EngineSystemTargetCardDefinition = SystemTargetCardFunctionality & SystemTargetCardDefinition;
+export type EngineSystemTargetCardDefinition = SystemTargetCardFunctionality<CardParameters> & SystemTargetCardDefinition;
 
-export type EngineLocationTargetCardDefinition = LocationTargetCardFunctionality & LocationTargetCardDefinition;
+export type EngineLocationTargetCardDefinition = LocationTargetCardFunctionality<CardParameters> & LocationTargetCardDefinition;
 
-export type EngineShipTargetCardDefinition = ShipTargetCardFunctionality & ShipTargetCardDefinition;
+export type EngineShipTargetCardDefinition = ShipTargetCardFunctionality<CardParameters> & ShipTargetCardDefinition;
 
 export type EngineCardDefinition = EngineNoTargetCardDefinition
     | EngineChoiceTargetCardDefinition
