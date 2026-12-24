@@ -99,7 +99,7 @@ One file, one class, and its definition exported beside it:
 - `populate()` only places things. Hails, timers, kept cards and questions start in `start()`, after `super.start()`. There's no constructor: the objective comes from the definition.
 - `tick()` returns early once `this.isComplete`, as the campaign keeps ticking after the outcome so that last words get said.
 - Removal arrives synchronously: `depart()` and `destroy()` call `onObjectRemoved` before they return. Set any "this was meant to happen" flag first.
-- Ending has an order: tell the ships what to do, `complete()`, then speak. `complete()` cancels every timer and drops any question, so anything that happens after the outcome has its own due time and is done in `tick`, above the `isComplete` return. A failure calls `silence()` first.
+- Ending has an order: tell the ships what to do, `complete()`, then speak. `complete()` cancels every timer and drops any question, so anything that happens after the outcome has its own due time and is done in `tick`, above the `isComplete` return. A failure also silences whatever was being said, so its closing line goes up at once. After a success, what was being said finishes first, unless you call `silence()` before the closing lines.
 - The elite form is `this.node.elite` in the same class. It twists the question, and never just adds ships.
 - Everything is in game time, through `after` and `every`. Loop over `getPlayerShips(this.state)`: there can be more than one.
 

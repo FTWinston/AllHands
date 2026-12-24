@@ -193,7 +193,6 @@ export class SlowBoatEncounter extends Encounter {
             // There's nothing left to take, and nothing to say.
             this.sendHarriersAway();
             this.complete('failure');
-            this.silence();
         }
     }
 

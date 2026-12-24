@@ -123,7 +123,7 @@ Built after all three encounters, from what each of them had written for itself 
 - `urgent` lines go ahead of everything waiting (behind other urgent ones), and cut short an ordinary line once it has been up for 3 real seconds (`minHailDuration`). Urgent lines never cut each other short. Slow Boat's turn warnings and the platform's answers to a signal are urgent, and so is *Marrow*'s line at the jump point.
 - `maxDelayMs` drops a line that hasn't been said within that much game time. A turn warning that can't be said within 3 seconds isn't said.
 - Chatter that's only worth saying straight away checks `isHailing` and waits for a gap instead of queueing. That's how "We have Harrier Two" works.
-- `silence()` cuts off the current line and drops the queue. Failure uses it, and Standing Orders' success uses it before its two closing lines.
+- `silence()` cuts off the current line and drops the queue. `complete('failure')` calls it, so an encounter never has to. A success lets what's being said finish, except where the encounter calls it itself: Standing Orders and Fever Ship do, before their two closing lines.
 - Hails carry on while a question is waiting for an answer: the viewscreen shows them above it.
 
 **Questions** (`ask(speaker, text, answers, { timeoutMs, defaultAnswer })`): each answer carries its own `onChosen`, so an encounter that asks two things never has to work out which one was answered. Running out of time gives the default answer. The time limit is in game time, but never less than the reading time of the question in real time, so a fast clock can't make it unanswerable. Asking again replaces the question that's waiting, which then never gets an answer. Completing the encounter drops it.

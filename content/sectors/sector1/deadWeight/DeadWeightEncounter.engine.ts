@@ -249,7 +249,6 @@ export class DeadWeightEncounter extends Encounter {
         tug.depart();
         this.module?.depart();
         this.complete('failure');
-        this.silence();
         this.hail(tugName, 'Asset recovered. Good day.');
     }
 
@@ -259,7 +258,6 @@ export class DeadWeightEncounter extends Encounter {
         this.tug?.ai.commander.withdraw();
         this.sendBailiffsAway();
         this.complete('failure');
-        this.silence();
         this.hail(halden, '...That was the water.');
     }
 

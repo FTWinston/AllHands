@@ -1,10 +1,10 @@
 import { hostileToPlayer } from 'src/campaign/factions';
-import { seededRandom, setupGameRoom, startCampaign } from 'src/testUtils';
+import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
 import { Encounter } from './Encounter';
 import { getDefaultNode } from './EncounterRegistry';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import type { ObjectiveInfo } from 'common-data/features/sectors/types/ObjectiveInfo';
+import type { EncounterOutcome, ObjectiveInfo } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { AiShip } from 'src/state/AiShip';
 import type { CardState } from 'src/state/CardState';
@@ -42,8 +42,12 @@ class HelpfulEncounter extends Encounter {
         this.stopKeeping(cards);
     }
 
-    finish() {
-        this.complete();
+    say(text: string) {
+        this.hail('Someone', text);
+    }
+
+    finish(outcome?: EncounterOutcome) {
+        this.complete(outcome);
     }
 
     changeObjective(objective: ObjectiveInfo) {
@@ -134,6 +138,33 @@ describe('Encounter timers', () => {
         wait(1000);
 
         expect(encounter.happened).toEqual([]);
+    });
+});
+
+describe('Encounter hails', () => {
+    it('are cut off by a failure, along with any still waiting to be said, and what is said after it goes up straight away', () => {
+        const { state, encounter } = createEncounter();
+        encounter.say('We can hold.');
+        encounter.say('We\'re still holding.');
+
+        encounter.finish('failure');
+        expect(state.hail).toBeNull();
+
+        encounter.say('We couldn\'t hold.');
+        expect(state.hail).toMatchObject({ text: 'We couldn\'t hold.' });
+        expect(listenToHails(state, 30_000)).toEqual([]);
+    });
+
+    it('carry on after a success, and are all said before what is said after it', () => {
+        const { state, encounter } = createEncounter();
+        encounter.say('We can hold.');
+        encounter.say('We\'re still holding.');
+
+        encounter.finish('success');
+        encounter.say('We held.');
+
+        expect(state.hail).toMatchObject({ text: 'We can hold.' });
+        expect(listenToHails(state, 30_000).map(({ text }) => text)).toEqual(['We\'re still holding.', 'We held.']);
     });
 });
 

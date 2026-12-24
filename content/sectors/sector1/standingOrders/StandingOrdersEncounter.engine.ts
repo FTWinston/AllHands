@@ -150,7 +150,6 @@ export class StandingOrdersEncounter extends Encounter {
         if (object === this.platform && reason === 'destroyed' && !this.isComplete) {
             this.standDownDrones();
             this.complete('failure');
-            this.silence();
             this.hail(clerk, '...That was the dock. That was the only dock.');
         }
     }

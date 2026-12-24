@@ -398,7 +398,6 @@ export class QuietRunningEncounter extends Encounter {
 
     private doorCloses(): void {
         this.complete('failure');
-        this.silence();
         this.hail(keeper, 'That\'s my window. Going dark. Don\'t lead them here.');
     }
 }

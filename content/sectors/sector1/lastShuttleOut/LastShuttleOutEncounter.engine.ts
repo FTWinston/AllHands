@@ -371,7 +371,6 @@ export class LastShuttleOutEncounter extends Encounter {
 
         if (saved === 0) {
             this.complete('failure');
-            this.silence();
         } else if (saved === shuttleCount) {
             this.complete('success');
             this.hail(station, 'All six. Every one of them. Now go, before she blows.');

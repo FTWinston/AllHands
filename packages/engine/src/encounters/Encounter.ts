@@ -146,7 +146,8 @@ export abstract class Encounter {
 
     /**
      * Marks the encounter complete and fires `onComplete`; does nothing if already complete. Only encounters that grade their outcome pass a score.
-     * Every timer is cancelled, and whatever was being asked goes unanswered.
+     * Every timer is cancelled, and whatever was being asked goes unanswered. A failure also cuts off whatever was being said, and drops what was waiting to be,
+     * so nothing plays on over the loss. A success leaves it be: call `silence` if its closing lines shouldn't wait.
      */
     protected complete(outcome: EncounterOutcome = 'success', score = 1): void {
         if (this._outcome !== null) {
@@ -160,6 +161,10 @@ export abstract class Encounter {
         this.clearPrompt();
         for (const timer of this.timers) {
             timer.cancel();
+        }
+
+        if (outcome === 'failure') {
+            this.silence();
         }
 
         this.onComplete.triggerListeners();
