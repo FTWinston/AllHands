@@ -106,6 +106,16 @@ export abstract class SystemState extends Schema implements SystemInfo {
     }
 
     /**
+     * Put one of this system's own cards back into the hand, such as from a slot. It hasn't been drawn, so nothing that happens on drawing a card does,
+     * but anything that affects the cards added to the hand affects this one.
+     */
+    protected returnCardToHand(card: CardState) {
+        this.hand.push(card);
+        this.cardAddedToHand.triggerListeners(card);
+        this.handChanged();
+    }
+
+    /**
      * Have this system be told when the card's traits or modifiers change, wherever it goes among the system's cards.
      * A card that's new to this system also takes on any cost adjustment the system's cards have at the moment, so it's put right along with them when that ends.
      */
@@ -1062,8 +1072,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
             }
         } else if (cardIndex === -1) {
             // Don't remove it from the hand ... but it's not already there. Probably it's in a slot. Add it back into the hand!
-            this.hand.push(card);
-            this.handChanged();
+            this.returnCardToHand(card);
         }
 
         if (addToDeck) {

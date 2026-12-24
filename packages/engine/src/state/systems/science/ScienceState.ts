@@ -645,8 +645,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
         if (previousCard) {
             this.markCardUnslotted(previousCard);
-            this.hand.push(previousCard);
-            this.handChanged();
+            this.returnCardToHand(previousCard);
         }
         this.updateDeflectorCard();
         return true;
