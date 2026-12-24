@@ -156,9 +156,9 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
-            target.getSystem(targetSystem).adjustEffectLevel('tetryonSaturation', 30);
+            target.getSystem(targetSystem).adjustEffectLevel('tetryonSaturation', parameters.accuracyIncrease);
             return true;
         },
         findVulnerability: (_world, ship, target, targetSystem, _parameters) => {

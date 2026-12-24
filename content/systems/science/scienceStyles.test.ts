@@ -185,6 +185,17 @@ describe('Deep Scan', () => {
     });
 });
 
+describe('Coherent Tetryon Scan', () => {
+    it('makes shots aimed at the system it reveals as much more accurate as its card says', () => {
+        const { target, reveal } = createWorld();
+
+        expect(reveal('helm', 'coherentTetryonScan')).toBe(true);
+
+        expect(cards.coherentTetryonScan.parameters.accuracyIncrease).toBe(30);
+        expect(target.helmState.chanceToHitPercentageModifier).toBe(30);
+    });
+});
+
 describe('Eureka', () => {
     it('spends 3 Insight to find a vulnerability on the system being scanned, gaining none for it', () => {
         const { science, reveal, play } = createWorld();
