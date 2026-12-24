@@ -550,6 +550,10 @@ const getSlides = (row: HTMLElement) => row.getAnimations({ subtree: true })
     .filter(animation => !('transitionProperty' in animation))
     .map(animation => (animation.effect as KeyframeEffect).getKeyframes().map(({ transform }) => transform === 'none' ? 0 : parseFloat((transform as string).replace('translateX(', ''))));
 
+/** The properties of CSS transitions in the reactor's row of upcoming draws that change a little each frame, rather than in one step. */
+const getFadingProperties = (row: HTMLElement) => row.getAnimations({ subtree: true })
+    .flatMap(animation => 'transitionProperty' in animation && animation.effect!.getTiming().duration !== 0 ? [animation.transitionProperty] : []);
+
 /** The reactor draws a card every second, so the rest move up its queue. */
 export const UpcomingDrawsMoving: Story = {
     ...UI,
@@ -575,6 +579,9 @@ export const UpcomingDrawsMoving: Story = {
         const [[place]] = slides;
         await expect(place).toBeGreaterThan(0);
         await expect(slides).toEqual([[place, 0], [place, 0], [place, 0], [place, 0], [0, -place]]);
+
+        // Their colours change too, but fading those would mean styling and painting every frame, unlike the slide.
+        await expect(getFadingProperties(row)).toEqual([]);
 
         // It's gone once it's out.
         await waitFor(() => expect(getSlides(row)).toEqual([]), { timeout: 900, interval: 20 });
