@@ -5,7 +5,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemSetupInfo, EngineerSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { EngineCardDefinition, EngineSystemTargetCardDefinition } from 'src/cards/EngineCardDefinition';
-import { getSystemsFedBy } from 'src/cards/reactorFeed';
+import { getSystemsDueToDraw } from 'src/cards/reactorFeed';
 import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { CrewSystemState } from '../CrewSystemState';
 import { EngineerSystemTile } from './EngineerSystemTile';
@@ -53,7 +53,7 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
         super.updateCardGeneration();
 
         const topCard = this.getShip().reactorState.deck[0];
-        const nextSystems = topCard ? getSystemsFedBy(topCard) : [];
+        const nextSystems = topCard ? getSystemsDueToDraw(topCard) : [];
         for (const tile of this.systems) {
             tile.generating = nextSystems.includes(tile.system);
         }

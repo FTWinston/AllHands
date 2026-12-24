@@ -127,6 +127,9 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
     scrambling: (targetSystem) => {
         // The deck no longer comes round in the order the crew knew it.
         targetSystem.getWorld().random.shuffle(targetSystem.deck);
+
+        // If it's the reactor's, that also changes when each system next draws.
+        targetSystem.getShip().updateCardGeneration();
     },
     corrupting: (targetSystem) => {
         // The next cards it would draw shuffle back into the deck once played, rather than going on the end of it.

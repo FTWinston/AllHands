@@ -2,6 +2,7 @@ import { ClockTimer } from '@colyseus/timer';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { getSystemsFedBy } from 'src/cards/reactorFeed';
 import { CardState } from 'src/state/CardState';
 import { GameState } from 'src/state/GameState';
 import { PlayerShip } from 'src/state/PlayerShip';
@@ -100,6 +101,44 @@ describe('EngineerState generation priority', () => {
 
             advanceTime(gameState, clock, ship, slotDuration);
             expect(generated).toEqual(['hull', 'helm', 'tactical', 'engineer', 'science', 'reactor']);
+        });
+    });
+
+    describe('with damaged reactor cards', () => {
+        const generatingSystems = () => ship.engineerState.systems.filter(tile => tile.generating).map(tile => tile.system);
+
+        it('says nothing is next when the next card is damaged, and expects its system to draw from a later one, until it\'s repaired', () => {
+            ship.reactorState.adjustHealth(-1);
+            const damaged = ship.reactorState.deck.find(card => card.isDamaged)!;
+            const [system] = getSystemsFedBy(damaged);
+            ship.reactorState.moveToTopOfDeck(damaged.id);
+            ship.updateCardGeneration();
+
+            const laterIndex = ship.reactorState.deck.findIndex(card => card !== damaged && getSystemsFedBy(card).includes(system));
+            const drawDuration = generationDurationByReactorPower[ship.reactorState.powerLevel];
+            expect(generatingSystems()).toEqual([]);
+            expect(ship.reactorState.getDrawTimeForSystemCard(system)).toBe(drawDuration * (laterIndex + 1));
+
+            ship.reactorState.adjustHealth(1);
+            expect(generatingSystems()).toEqual([system]);
+            expect(ship.reactorState.getDrawTimeForSystemCard(system)).toBe(generationDurationByReactorPower[ship.reactorState.powerLevel]);
+        });
+
+        it('updates each crew member\'s countdown as cards are damaged and repaired, and has none while no working card feeds them', () => {
+            const crewSystems = [ship.helmState, ship.scienceState, ship.tacticalState, ship.engineerState];
+            const countdownEnds = () => crewSystems.map(system => system.cardGeneration?.endTime ?? null);
+            const drawTimes = () => crewSystems.map(system => ship.reactorState.getDrawTimeForSystemCard(system.system));
+
+            ship.reactorState.adjustHealth(-9);
+            expect(countdownEnds()).toEqual(drawTimes());
+
+            ship.reactorState.adjustHealth(-ship.reactorState.health);
+            expect(countdownEnds()).toEqual([null, null, null, null]);
+            expect(generatingSystems()).toEqual([]);
+
+            ship.reactorState.adjustHealth(ship.reactorState.maxHealth);
+            expect(countdownEnds()).toEqual(drawTimes());
+            expect(countdownEnds()).not.toContain(null);
         });
     });
 });

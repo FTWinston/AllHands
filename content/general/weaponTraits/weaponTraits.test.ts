@@ -8,6 +8,7 @@ import { Damage } from 'common-data/features/space/types/Damage';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
 import { createShipSetup } from 'engine/campaign/shipDesigns';
+import { getSystemsFedBy } from 'engine/cards/reactorFeed';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
@@ -295,6 +296,16 @@ describe('the scrambling weapon trait', () => {
         hit('tactical', 'scrambling');
 
         expect(shuffle).toHaveBeenCalledWith(target.tacticalState.deck);
+    });
+
+    it('updates which system draws next, if it\'s the reactor\'s deck', () => {
+        const { state, target, tile, hit } = createWorld();
+        vi.spyOn(state.random, 'shuffle').mockImplementation(deck => void (deck as unknown[]).reverse());
+        const last = getSystemsFedBy(target.reactorState.deck.at(-1)!)[0];
+
+        hit('reactor', 'scrambling');
+
+        expect(target.engineerState.systems.filter(candidate => candidate.generating)).toEqual([tile(last)]);
     });
 });
 

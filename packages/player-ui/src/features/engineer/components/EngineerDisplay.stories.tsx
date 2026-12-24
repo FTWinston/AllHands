@@ -6,7 +6,7 @@ import { Cooldown } from 'common-data/types/Cooldown';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { ComponentProps, useCallback, useEffect, useRef, useState } from 'react';
 import { setViewport } from 'src/utils/setViewport';
-import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 import { EngineerDisplay as Component } from './EngineerDisplay';
 import healthBarStyles from './HealthBar.module.css';
 import systemStyles from './System.module.css';
@@ -33,6 +33,19 @@ const hullCards = {
         .map((type, index) => index === 4 || index === 6
             ? { id: 201 + index, type, extraTraits: { damaged: ExtraTraitType.Normal } }
             : { id: 201 + index, type }),
+} satisfies SystemCards;
+
+/** Rerouted, split and damaged cards among the next 4, which its tile shows, and ones beyond that, which it doesn't. */
+const reactorCards = {
+    hand: [],
+    deck: [
+        { id: 301, type: 'reactorPowerHull' },
+        { id: 302, type: 'reactorPowerHelm', extraTraits: { reroutedTactical: ExtraTraitType.RemoveOnPlay } },
+        { id: 303, type: 'reactorPowerScience', extraTraits: { splitTactical: ExtraTraitType.RemoveOnPlay } },
+        { id: 304, type: 'reactorPowerEngineer', extraTraits: { damaged: ExtraTraitType.Normal } },
+        { id: 305, type: 'reactorPowerReactor' },
+        { id: 306, type: 'reactorPowerTactical' },
+    ],
 } satisfies SystemCards;
 
 const meta: Meta<typeof Component> = {
@@ -220,7 +233,7 @@ export const UI: Story = {
             },
             {
                 system: 'reactor',
-                ...(noCards),
+                ...(reactorCards),
                 // Lots of cards, with a single damaged and a single critically damaged one, so their counts are wider than their sections.
                 health: 16,
                 maxHealth: 18,
@@ -518,6 +531,88 @@ export const FourEffects: typeof EffectCounts = {
 export const FiveEffects: typeof EffectCounts = {
     ...EffectCounts,
     args: { ...EffectCounts.args, effectCount: 5 },
+};
+
+/** The reactor's tile says which systems its next 4 cards are for, including any that have been rerouted, split or damaged. */
+export const UpcomingDraws: Story = {
+    ...UI,
+    play: async ({ canvasElement }) => {
+        const tile = canvasElement.querySelector('button[aria-label="View reactor cards"]')!.closest('li')!;
+        await expect(within(tile).getByRole('img', { name: /^Next to draw/ }))
+            .toHaveAccessibleName('Next to draw: hull; tactical (rerouted); science and tactical; none, as a card for engineer is damaged');
+        await expect(within(canvasElement).getAllByRole('img', { name: /^Next to draw/ })).toHaveLength(1);
+    },
+};
+
+/** How far, in pixels, everything sliding in the reactor's row of upcoming draws starts and ends from its own place. */
+const getSlides = (row: HTMLElement) => row.getAnimations({ subtree: true })
+    // Their colours change too, which are CSS transitions.
+    .filter(animation => !('transitionProperty' in animation))
+    .map(animation => (animation.effect as KeyframeEffect).getKeyframes().map(({ transform }) => transform === 'none' ? 0 : parseFloat((transform as string).replace('translateX(', ''))));
+
+/** The reactor draws a card every second, so the rest move up its queue. */
+export const UpcomingDrawsMoving: Story = {
+    ...UI,
+    render: function Render(args) {
+        const [deck, setDeck] = useState<SystemCards['deck']>(reactorCards.deck);
+
+        useEffect(() => {
+            const interval = setInterval(() => setDeck(([drawn, ...rest]) => [...rest, { id: drawn.id, type: drawn.type }]), 1000);
+            return () => clearInterval(interval);
+        }, []);
+
+        return <Component {...args} deckSize={18} systems={args.systems.map(system => system.system === 'reactor' ? { ...system, deck } : system)} />;
+    },
+    play: async ({ canvasElement }) => {
+        const row = within(canvasElement).getByRole('img', { name: /^Next to draw/ });
+
+        // All four, including the one that's new, move up a place, as the one that's been drawn moves out.
+        let slides: number[][] = [];
+        await waitFor(() => {
+            slides = getSlides(row);
+            return expect(slides).toHaveLength(5);
+        }, { timeout: 3000, interval: 20 });
+        const [[place]] = slides;
+        await expect(place).toBeGreaterThan(0);
+        await expect(slides).toEqual([[place, 0], [place, 0], [place, 0], [place, 0], [0, -place]]);
+
+        // It's gone once it's out.
+        await waitFor(() => expect(getSlides(row)).toEqual([]), { timeout: 900, interval: 20 });
+        await expect(row.querySelector('[aria-hidden="true"]:not(svg)')!.children).toHaveLength(4);
+    },
+};
+
+/** With reduced motion preferred, they're in their new places straight away. */
+export const UpcomingDrawsReducedMotion: Story = {
+    ...UpcomingDrawsMoving,
+    beforeEach: () => {
+        const { matchMedia } = window;
+        window.matchMedia = query => query === '(prefers-reduced-motion: reduce)' ? { ...matchMedia.call(window, query), matches: true } : matchMedia.call(window, query);
+        return () => {
+            window.matchMedia = matchMedia;
+        };
+    },
+    play: async ({ canvasElement }) => {
+        const row = within(canvasElement).getByRole('img', { name: /^Next to draw: hull/ });
+        await waitFor(() => expect(row).toHaveAccessibleName(/^Next to draw: tactical/), { timeout: 3000, interval: 20 });
+        await expect(getSlides(row)).toEqual([]);
+    },
+};
+
+/** One card has been split to every system, so its icons are as small as they get. */
+export const UpcomingDrawsSplitToAll: Story = {
+    ...UI,
+    args: {
+        ...UI.args,
+        systems: UI.args!.systems!.map(system => system.system !== 'reactor' ? system : {
+            ...system,
+            deck: [
+                { id: 301, type: 'reactorPowerHull', extraTraits: { splitReactor: ExtraTraitType.RemoveOnPlay, splitHelm: ExtraTraitType.RemoveOnPlay, splitScience: ExtraTraitType.RemoveOnPlay, splitTactical: ExtraTraitType.RemoveOnPlay, splitEngineer: ExtraTraitType.RemoveOnPlay } },
+                ...reactorCards.deck.slice(1),
+            ],
+        }),
+    },
+    play: ({ canvasElement }) => expectTilesFitAndOpenCards(canvasElement, 320, 568),
 };
 
 /** Repair capacity that's been picked up can be put back, and focus stays on it. It can't be spent on itself. */

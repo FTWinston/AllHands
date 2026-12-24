@@ -42,6 +42,7 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         mirrorCards(this.systemState.deck, this.deck);
     }
 
+    /** Whether the next card the reactor draws will make this system draw one. */
     @type('boolean') generating = false;
 
     /** Emitted when health, power or effects change. */

@@ -6,6 +6,7 @@ import { ComponentProps, FC, useState } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo } from 'src/features/cardui/components/DragCardProvider';
 import { canSpendCard } from 'src/features/cardui/utils/cardTraits';
+import { getUpcomingDraws } from '../utils/getUpcomingDraws';
 import { RepairIndicator } from './RepairIndicator';
 import { ShieldInfo } from './ShieldBar';
 import { HullSystemInfo, System, SystemInfo } from './System';
@@ -77,6 +78,7 @@ export const SystemList = (props: Props) => {
                         <System
                             {...system}
                             shield={getShieldInfo(system)}
+                            upcomingDraws={system.system === 'reactor' ? getUpcomingDraws(system.deck) : undefined}
                             onViewCards={() => {
                                 setCardsSystem(system.system);
                                 setViewingCards(true);

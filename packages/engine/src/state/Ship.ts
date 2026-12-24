@@ -410,8 +410,6 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     }
 
     cleanupAfterEncounter() {
-        this.clearCrewCardGeneration();
-
         // Every effect is cleared, undoing whatever it did, before any system is tidied up: repairing a reactor card changes the effects on the system it powers.
         for (const tile of this.engineerState.systems) {
             tile.clearEffects();
@@ -420,6 +418,9 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         for (const system of this.systems.values()) {
             system.cleanupAfterEncounter();
         }
+
+        // Last, as repairing the reactor's cards or changing its power updates these.
+        this.clearCrewCardGeneration();
     }
 
     fullyRepair() {

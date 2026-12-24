@@ -12,6 +12,8 @@ import { EffectList } from './EffectList';
 import { describeHealth, HealthBar, HealthBreakdown } from './HealthBar';
 import { getShieldPercent, ShieldBar, ShieldInfo } from './ShieldBar';
 import styles from './System.module.css';
+import { describeUpcomingDraws, UpcomingDraws } from './UpcomingDraws';
+import type { UpcomingDraw } from '../utils/getUpcomingDraws';
 
 export type SystemInfo = HealthBreakdown & {
     system: ShipSystem;
@@ -26,17 +28,19 @@ export type HullSystemInfo = SystemInfo & Pick<HullSystemTileInfo, 'system' | 's
 type Props = SystemInfo & {
     /** The hull's shields, shown above its health, as they apply first. */
     shield?: ShieldInfo;
+    /** What the next few reactor cards will do, shown above the reactor's health. */
+    upcomingDraws?: UpcomingDraw[];
     /** Opens a view of all of this system's cards. */
     onViewCards: () => void;
 };
 
 /**
- * A system's tile on the engineer's screen, with its power (as a badge on its corner), health and effects, and for the hull, its shields.
+ * A system's tile on the engineer's screen, with its power (as a badge on its corner), health and effects, and for the hull, its shields, or for the reactor, which systems draw next.
  * Beneath the health bar, it shows the damage that can be repaired, with the same icon as the repair meter.
  * The whole tile is a button that opens the system's cards (where the health and shields are explained), apart from the effects, which open their own descriptions.
  */
 export const System = (props: Props) => {
-    const { shield, effects } = props;
+    const { shield, upcomingDraws, effects } = props;
     const healthId = useId();
 
     const hasShield = !!shield && shield.max > 0;
@@ -74,6 +78,13 @@ export const System = (props: Props) => {
                             {getShieldPercent(shield)}
                             <span className={styles.max}>%</span>
                         </span>
+                    </div>
+                )}
+
+                {upcomingDraws && upcomingDraws.length > 0 && (
+                    <div className={styles.stat} role="img" aria-label={describeUpcomingDraws(upcomingDraws)}>
+                        <CardDrawIcon className={styles.icon} />
+                        <UpcomingDraws className={styles.upcomingDraws} draws={upcomingDraws} />
                     </div>
                 )}
 
