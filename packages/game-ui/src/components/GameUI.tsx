@@ -33,7 +33,7 @@ export const GameUI = () => {
         setConnectionState
     );
 
-    const [room, crewId, shipId, serverState, timeProvider, devEncounters] = useRoomConnection(serverAddress, setConnectionState);
+    const [room, crewId, shipId, serverState, timeProvider, devEncounters, failedJoin] = useRoomConnection(serverAddress, setConnectionState);
 
     const disconnect = useCallback(() => {
         setServerType(undefined);
@@ -201,6 +201,7 @@ export const GameUI = () => {
                     <MenuSelector
                         isConnectedToGame={connectionState === 'connected'}
                         hostingFailed={hostingFailed}
+                        failedJoin={serverType === 'remote' ? failedJoin : null}
                         hostSingleCrewServer={() => {
                             setAllowMultipleCrews(false);
                             setServerType('local');

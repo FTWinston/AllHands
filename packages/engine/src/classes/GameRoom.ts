@@ -220,40 +220,55 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         });
 
         for (const [type, command] of Object.entries(crewCommands)) {
-            this.onMessage(type, (client, message: unknown) => this.runCrewCommand(type, command, client, message));
+            this.onMessage(type, (client, message: unknown) => this.receiveCrewCommand(type, command, client, message));
         }
     }
 
-    /** Carries out a crew command, if the game is running, it's from a crew member on a ship who may send it, and its message is as it should be. */
-    private runCrewCommand(type: string, command: CrewCommand<unknown>, client: Client<{ userData: ClientData }>, message: unknown) {
+    /** Carries out a crew command if it can be, or else tells the client that sent it, if it needs to know. */
+    private receiveCrewCommand(type: string, command: CrewCommand<unknown>, client: Client<{ userData: ClientData }>, message: unknown) {
+        let accepted = false;
+        try {
+            accepted = this.runCrewCommand(type, command, client, message);
+        } finally {
+            // Something going wrong with it counts too.
+            if (!accepted) {
+                command.onRefused?.(client, message);
+            }
+        }
+    }
+
+    /** Carries out a crew command, if the game is running, it's from a crew member on a ship who may send it, and its message is as it should be. Returns whether it was accepted. */
+    private runCrewCommand(type: string, command: CrewCommand<unknown>, client: Client<{ userData: ClientData }>, message: unknown): boolean {
         const { gameStatus } = this.state;
         if (gameStatus !== 'active' && !(command.whilePausedForDevTools && DEV_TOOLS_ENABLED && gameStatus === 'paused')) {
-            return;
+            return false;
         }
 
         const sender = this.getCrewMember(client);
         if (!sender) {
             console.error(`${type} from ${client.sessionId}, who has no ship`);
-            return;
+            return false;
         }
 
         const { ship, role } = sender;
         if (command.role && command.role !== role) {
             console.error(`${type} from ${role} of ship ${ship.id}: only ${command.role} can send it`);
-            return;
+            return false;
         }
 
         const description = `${type} ${JSON.stringify(message ?? {})} from ${role} of ship ${ship.id}`;
         if (!command.accepts(message)) {
             console.warn(`Rejected malformed ${description}`);
-            return;
+            return false;
         }
 
         const context: CrewCommandContext = { state: this.state, campaign: this.campaign, client, ship, role, system: ship.getCrewSystem(role) };
         if (command.run(context, message)) {
             console.log(description);
+            return true;
         } else {
             console.warn(`Rejected ${description}`);
+            return false;
         }
     }
 

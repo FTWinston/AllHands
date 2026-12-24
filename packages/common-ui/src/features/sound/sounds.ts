@@ -14,11 +14,14 @@ export const sounds = {
         playTone({ frequency: 920, endFrequency: 690, duration: 0.06, volume: 0.1 });
     },
 
-    /** You play a card: a burble of console chatter, then a two-tone acknowledgement. */
+    /** You play a card: a burble of console chatter, then a two-tone acknowledgement. Returns how to cut it short, as the server can still refuse the card. */
     cardPlayed() {
-        playChatter({ count: 3, step: 0.05, volume: 0.1 });
-        playTone({ frequency: 1280, delay: 0.17, duration: 0.07, volume: 0.12 });
-        playTone({ frequency: 915, delay: 0.25, duration: 0.1, volume: 0.12 });
+        const stops = [
+            playChatter({ count: 3, step: 0.05, volume: 0.1 }),
+            playTone({ frequency: 1280, delay: 0.17, duration: 0.07, volume: 0.12 }),
+            playTone({ frequency: 915, delay: 0.25, duration: 0.1, volume: 0.12 }),
+        ];
+        return () => stops.forEach(stop => stop());
     },
 
     /** You return a card to your deck: a falling bloop that sinks to a low bonk. Glum, but not an error. */

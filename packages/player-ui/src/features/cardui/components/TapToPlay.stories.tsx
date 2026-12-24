@@ -1,6 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
+import { sounds } from 'common-ui/features/sound/sounds';
 import { ComponentProps, useState } from 'react';
 import { PausedBar } from 'src/components/PausedBar';
 import { EngineerDisplay } from 'src/features/engineer/components/EngineerDisplay';
@@ -12,9 +13,10 @@ import { ScienceDisplay } from 'src/features/science/components/ScienceDisplay';
 import { UI as ScienceUI } from 'src/features/science/components/ScienceDisplay.stories';
 import { TacticalDisplay } from 'src/features/tactical/components/TacticalDisplay';
 import { UI as TacticalUI } from 'src/features/tactical/components/TacticalDisplay.stories';
+import { CardRefusalContext } from 'src/hooks/useCardRefused';
 import { PauseContext } from 'src/hooks/usePaused';
 import { setViewport } from 'src/utils/setViewport';
-import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CardInstance } from 'common-data/features/cards/types/CardInstance';
@@ -365,6 +367,121 @@ export const UnaffordableCard: Story = {
         await userEvent.click(getCard(canvasElement, 'strafe'));
         await expect(canvas.getByText('Not enough power')).toBeInTheDocument();
         await expect(canvas.getByRole('button', { name: 'Play Strafe, not enough power' })).toBeInTheDocument();
+    },
+};
+
+/** Stands in for the server refusing a card. */
+let refuse: (cardId: number) => void;
+const listenForRefusals = (listener: (cardId: number) => void) => {
+    refuse = listener;
+    return () => {};
+};
+
+/** An engineer whose cards the server can refuse, with a button to take the first of them away. */
+const RefusableEngineer = ({ power }: { power: number }) => {
+    const [cards, setCards] = useState<Snapshot<CardInstance[]>>([{ id: 1, type: 'fabricate' }, { id: 2, type: 'runQuiet' }]);
+
+    return (
+        <CardRefusalContext.Provider value={listenForRefusals}>
+            <EngineerDisplay
+                {...EngineerUI.args as ComponentProps<typeof EngineerDisplay>}
+                cards={cards}
+                power={power}
+                playCard={playCard}
+            />
+            <button style={{ position: 'absolute', top: 0 }} onClick={() => setCards(cards.slice(1))}>Lose a card</button>
+        </CardRefusalContext.Provider>
+    );
+};
+
+async function playOnHelm(canvasElement: HTMLElement, type: CardType) {
+    await tapCard(canvasElement, type);
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'helm' }));
+}
+
+/** How many of a card are on screen: one in the hand, and another where it was played for as long as that shows. */
+const countCards = (canvasElement: HTMLElement, type: CardType) => within(canvasElement).queryAllByText(getCardDefinition(type).name).length;
+
+/** Whether a card is kept out of sight in the hand, as it was just played. */
+const isHidden = (canvasElement: HTMLElement, type: CardType) => getCard(canvasElement, type).hasAttribute('data-just-played');
+
+/** What screen readers have been told, politely. */
+const getAnnouncement = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole('status').map(status => status.textContent).join('');
+
+/** A card is shown being played without waiting for the server. If the server then refuses it, it's back in the hand at once, and can be played again. */
+export const RefusedByTheServer: Story = {
+    render: () => <RefusableEngineer power={5} />,
+    play: async ({ canvasElement }) => {
+        const refused = spyOn(sounds, 'refused');
+        const stopPlayedSound = fn();
+        spyOn(sounds, 'cardPlayed').mockReturnValue(stopPlayedSound);
+
+        await playOnHelm(canvasElement, 'fabricate');
+        await expect(isHidden(canvasElement, 'fabricate')).toBe(true);
+        await expect(countCards(canvasElement, 'fabricate')).toBe(2);
+        await expect(getAnnouncement(canvasElement)).toBe('');
+
+        refuse(1);
+        await waitFor(() => expect(isHidden(canvasElement, 'fabricate')).toBe(false));
+        await expect(countCards(canvasElement, 'fabricate')).toBe(1);
+        await expect(stopPlayedSound).toHaveBeenCalledTimes(1);
+        await expect(refused).toHaveBeenCalledTimes(1);
+        await expect(getAnnouncement(canvasElement)).toBe('Couldn\'t use Fabricate');
+
+        // Played again straight away, it's shown being played afresh, and what was said is cleared, so that it's announced again if it's refused again.
+        await playOnHelm(canvasElement, 'fabricate');
+        await expect(isHidden(canvasElement, 'fabricate')).toBe(true);
+        await expect(countCards(canvasElement, 'fabricate')).toBe(2);
+        await expect(getAnnouncement(canvasElement)).toBe('');
+
+        refuse(1);
+        await waitFor(() => expect(getAnnouncement(canvasElement)).toBe('Couldn\'t use Fabricate'));
+        await expect(isHidden(canvasElement, 'fabricate')).toBe(false);
+        await expect(refused).toHaveBeenCalledTimes(2);
+
+        // Being refused has no effect on a card played since.
+        await playOnHelm(canvasElement, 'fabricate');
+        await playOnHelm(canvasElement, 'runQuiet');
+        refuse(1);
+        await waitFor(() => expect(getAnnouncement(canvasElement)).toBe('Couldn\'t use Fabricate'));
+        await expect(isHidden(canvasElement, 'runQuiet')).toBe(true);
+        await expect(countCards(canvasElement, 'runQuiet')).toBe(2);
+    },
+};
+
+/** The card can have left the hand before the server refuses it, such as by being damaged or discarded. Then there's nothing to put back, but it still wasn't played. */
+export const RefusedAfterLeavingTheHand: Story = {
+    render: () => <RefusableEngineer power={5} />,
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const refused = spyOn(sounds, 'refused');
+
+        await playOnHelm(canvasElement, 'fabricate');
+        await fireEvent.click(canvas.getByRole('button', { name: 'Lose a card' }));
+        await waitFor(() => expect(getCard(canvasElement, 'fabricate')).toBeNull());
+
+        refuse(1);
+        await waitFor(() => expect(getAnnouncement(canvasElement)).toBe('Couldn\'t use Fabricate'));
+        await expect(refused).toHaveBeenCalledTimes(1);
+        await expect(countCards(canvasElement, 'fabricate')).toBe(0);
+        await expect(getCard(canvasElement, 'runQuiet')).toBeInTheDocument();
+    },
+};
+
+/** A card that the phone can tell will be refused is said to be as it's played, so it isn't said again once the server agrees. */
+export const RefusedAsExpected: Story = {
+    render: () => <RefusableEngineer power={0} />,
+    play: async ({ canvasElement }) => {
+        const refused = spyOn(sounds, 'refused');
+
+        await playOnHelm(canvasElement, 'fabricate');
+        await expect(playCard).toHaveBeenCalledTimes(1);
+        await expect(refused).toHaveBeenCalledTimes(1);
+
+        refuse(1);
+        await expect(refused).toHaveBeenCalledTimes(1);
+        await expect(getAnnouncement(canvasElement)).toBe('');
+        await expect(isHidden(canvasElement, 'fabricate')).toBe(false);
     },
 };
 
