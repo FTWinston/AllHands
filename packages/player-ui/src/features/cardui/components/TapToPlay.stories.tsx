@@ -19,6 +19,7 @@ import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import type { SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
 
 const playCard = fn();
 const repair = fn();
@@ -89,6 +90,33 @@ export const FiringAWeapon: Story = {
         await expect(canvas.queryByRole('button', { name: 'Discard' })).toBeNull();
         await userEvent.click(canvas.getByRole('button', { name: /, on Enemy Ship 4/ }));
         await expect(playCard).toHaveBeenLastCalledWith(5, 'laserArray', 'enemy', expect.stringMatching(/^target4:/));
+    },
+};
+
+/** Something on the ship that can no longer be aimed at shrinks away, and can't be tapped while it does. */
+export const LosingATarget: Story = {
+    render: function Render() {
+        const [subTargets, setSubTargets] = useState<SubTargetInfo[]>([{ id: 'helm', system: 'helm', aspect: null }, { id: 'tactical', system: 'tactical', aspect: null }]);
+
+        return (
+            <>
+                {tactical({ targets: TacticalUI.args!.targets!.slice(3, 4), subTargetsByTarget: { target4: { subTargets } } })}
+                <button style={{ position: 'absolute', top: 0 }} onClick={() => setSubTargets([subTargets[1]])}>Lose the engines</button>
+            </>
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await tapCard(canvasElement, 'laserArray', 'Fire');
+        const [engines] = canvas.getAllByRole('button', { name: /, on Enemy Ship 4/ });
+
+        await fireEvent.click(canvas.getByRole('button', { name: 'Lose the engines' }));
+        await waitFor(() => expect(engines).not.toHaveAttribute('role', 'button'), { interval: 10 });
+        await expect(engines).toBeInTheDocument();
+        await expect(engines.getAnimations()).not.toHaveLength(0);
+
+        await waitFor(() => expect(engines).not.toBeInTheDocument());
+        await expect(canvas.getAllByRole('button', { name: /, on Enemy Ship 4/ })).toHaveLength(1);
     },
 };
 
