@@ -1,13 +1,6 @@
-import { Room } from '@colyseus/sdk';
 import { ITimeProvider } from 'common-data/features/space/types/ITimeProvider';
-
-type PongMessage = {
-    clientSendTime: number;
-    serverTime: number;
-    timeScale: number;
-    /** Set while the server has frozen the game, so its clock isn't advancing whatever the time scale says. */
-    paused?: boolean;
-};
+import type { ClientRoom } from '../types/ClientRoom';
+import type { Pong } from 'common-data/types/ServerMessages';
 
 /** How far out the server's time can seem, in milliseconds, beyond what a reply's journey accounts for. Its clock only moves on when it ticks. */
 const serverTimeTolerance = 250;
@@ -16,7 +9,7 @@ const serverTimeTolerance = 250;
  * Provide access to a predicted server clock, from on the client, in a Colyseus multiplayer environment.
  */
 export class TimeSynchronizer implements ITimeProvider {
-    private room: Room;
+    private room: ClientRoom;
     private stopped = false;
     private readonly localEpoch: number = Date.now();
 
@@ -39,11 +32,11 @@ export class TimeSynchronizer implements ITimeProvider {
     private smoothingTimerId: number | null = null;
     private pingHistory: { offset: number; roundTripTime: number }[] = [];
 
-    constructor(room: Room) {
+    constructor(room: ClientRoom) {
         this.room = room;
 
         // Listen for pongs, which are the server's response to the pings this class sends.
-        this.room.onMessage<PongMessage>('pong', (message) => {
+        this.room.onMessage('pong', (message) => {
             this.processPong(message);
         });
 
@@ -123,7 +116,7 @@ export class TimeSynchronizer implements ITimeProvider {
         this.room.send('ping', { clientSendTime: Date.now() });
     }
 
-    private processPong(message: PongMessage) {
+    private processPong(message: Pong) {
         const now = Date.now();
         const sentTime = message.clientSendTime;
         const serverTime = message.serverTime;

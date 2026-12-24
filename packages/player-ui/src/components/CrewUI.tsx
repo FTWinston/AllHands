@@ -1,5 +1,4 @@
 import { Snapshot, useRoomState } from '@colyseus/react';
-import { Room } from '@colyseus/sdk';
 import { CrewRole, CrewRoleName, ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { GameObjectInfo, ShipInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { ScreenFade } from 'common-ui/components/ScreenFade';
@@ -12,13 +11,12 @@ import { useCrewSoundEffects } from '../features/sound/useCrewSoundEffects';
 import { Tactical } from '../features/tactical/Tactical';
 import { CardRefusalContext } from '../hooks/useCardRefused';
 import type { StationProps } from '../hooks/useStation';
-import type { CardRefusal } from 'common-data/features/cards/types/CardRefusal';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = {
     shipId: string;
     role: CrewRole;
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
 };
 
 const stations: Record<CrewRole, { system: CrewRoleName; Station: FC<StationProps> }> = {
@@ -40,7 +38,7 @@ export const CrewUI: FC<Props> = (props) => {
     const sceneChange = useRoomState(props.room, state => state.sceneChange);
 
     const listenForRefusals = useCallback(
-        (listener: (cardId: number) => void) => props.room.onMessage<CardRefusal>('cardRefused', ({ cardId }) => listener(cardId)),
+        (listener: (cardId: number) => void) => props.room.onMessage('cardRefused', ({ cardId }) => listener(cardId)),
         [props.room]
     );
 

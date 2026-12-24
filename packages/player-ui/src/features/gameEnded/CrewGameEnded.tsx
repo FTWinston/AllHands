@@ -2,12 +2,11 @@ import { useRoomState } from '@colyseus/react';
 import { GameEndedDisplay } from 'common-ui/components/GameEndedDisplay';
 import { Screen } from 'common-ui/components/Screen';
 import { FC } from 'react';
-import type { Room } from '@colyseus/sdk';
 import type { GameOutcome } from 'common-data/features/sectors/types/GamePhase';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = {
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
 };
 
 /**

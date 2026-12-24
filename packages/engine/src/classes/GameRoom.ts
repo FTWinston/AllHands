@@ -1,4 +1,4 @@
-import { Room, Client, ServerError } from '@colyseus/core';
+import { Room, ServerError } from '@colyseus/core';
 import { StateView } from '@colyseus/schema';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
@@ -13,11 +13,13 @@ import { playerFactionId } from '../campaign/factions';
 import { getPlayerShipSetup } from '../campaign/playerShipSetup';
 import { crewCommands, type CrewCommand, type CrewCommandContext } from '../commands/crewCommands';
 import { DevTools, type DevCommand, type DevToolsHost } from '../commands/DevTools';
+import { anyMessage, shape } from '../commands/messageShape';
 import { DEV_TOOLS_ENABLED } from '../devTools';
 import { CrewState } from '../state/CrewState';
 import { GameState } from '../state/GameState';
 import { PlayerShip } from '../state/PlayerShip';
 import { IdPool } from './IdPool';
+import type { ClientData, GameClient } from '../types/GameClient';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 
 interface JoinOptions {
@@ -29,10 +31,23 @@ interface JoinOptions {
     knownCardTypes?: unknown;
 }
 
-interface ClientData extends Required<Pick<JoinOptions, 'type' | 'crewId'>> {
-    /** The token it rejoined with, until it's known to have heard that it did, and so to have its new one. */
-    rejoinToken?: string;
+/** Something a client asks of the room itself, rather than of their ship. Any client can send it, though it may only be carried out for some. */
+interface RoomCommand<TMessage> {
+    /** Whether the message, which comes from the client and so could hold anything, is what it should be (see `shape`). */
+    accepts(message: unknown): message is TMessage;
+    run(client: GameClient, message: TMessage): void;
 }
+
+/**
+ * Makes a command from what it accepts, and the rest of it.
+ * They're separate so that TypeScript knows what the message is by the time it gets to `run`. Together, it'd take the message to be anything.
+ */
+function roomCommand<TMessage>(accepts: RoomCommand<TMessage>['accepts'], command: Omit<RoomCommand<TMessage>, 'accepts'>): RoomCommand<TMessage> {
+    return { accepts, ...command };
+}
+
+/** Whether something a client sent could be the role it wants, or an empty string to give up the one it has. */
+const isRoleChoice = (role: unknown): role is CrewRole | '' => role === '' || crewRoleNames.some(name => getRole(name) === role);
 
 const crewIdCharacters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const crewIdLength = 3;
@@ -48,12 +63,12 @@ const maxTickDuration = 250;
 
 /**
  * Looks after the clients: who's on which crew in which role, what each of them is sent, and the lobby until the game starts.
- * What they ask for is carried out by the commands (see `crewCommands` and `DevTools`), and the game itself by the campaign.
+ * What they ask for is carried out by the commands (see `crewCommands` and `DevTools`, and `commands` for the lobby and pausing), and the game itself by the campaign.
  *
  * The game carries on without anyone who leaves once it has started, though it's paused if nobody at all is left. They come back by joining afresh, however long they were away:
  * their `rejoinToken` gets a crew member their old station back, unless someone else has taken it over. Anyone without a station can claim an empty one.
  */
-export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> implements DevToolsHost {
+export class GameRoom extends Room<{ state: GameState; metadata: ClientData; client: GameClient }> implements DevToolsHost {
     private idGenerator = customAlphabet(crewIdCharacters, crewIdLength);
     private allowMultipleCrews = false;
     /** Milliseconds left until the game starts, or null when not counting down. */
@@ -110,122 +125,154 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         }
     }
 
+    /** What any client can ask of the room itself, by the type of message that sends it. What clients can send is type-checked against these: see `RoomMessages`. */
+    readonly commands = {
+        ping: roomCommand(shape({ clientSendTime: 'number' }), {
+            run: (client, { clientSendTime }) => {
+                // Clients ping as soon as they've joined.
+                if (client.userData) {
+                    client.userData.rejoinToken = undefined;
+                }
+
+                // Echo the client's timestamp back, and add the server's timestamp.
+                client.send('pong', {
+                    clientSendTime,
+                    serverTime: this.state.currentTime,
+                    timeScale: this.state.timeScale,
+                    paused: this.isPaused,
+                    devAutoWin: this.state.devAutoWin,
+                });
+            },
+        }),
+
+        role: roomCommand(isRoleChoice, {
+            run: (client, role) => {
+                console.log(`Role message from ${client.sessionId}: ${role}`);
+
+                const crewId = client.userData?.crewId;
+                if (!crewId) {
+                    console.error('Client has no crew ID assigned');
+                    return;
+                }
+
+                // Once the game has started, the only change allowed is someone without a role taking over an empty one.
+                const inGame = this.state.gameStatus !== 'setup';
+                if (inGame && (client.userData?.type !== 'crew' || role === '' || this.getCrewMember(client))) {
+                    console.warn('Cannot change roles once the game has started');
+                    return;
+                }
+
+                const crew = this.state.crews.get(crewId);
+
+                if (!crew) {
+                    console.error(`Crew ${crewId} not found`);
+                    return;
+                }
+
+                // Update crew's state to account for client's role (change).
+                if (role === '') {
+                    crew.unassignRole(client.sessionId);
+                } else if (!crew.tryAssignRole(client.sessionId, role)) {
+                    console.warn(`Role ${role} is already taken on crew ${crew.crewId}`);
+                    return;
+                }
+
+                if (inGame) {
+                    crew.assignToShip(this.state);
+                } else {
+                    this.updateStartCountdown();
+                }
+            },
+        }),
+
+        /** Chosen on a viewscreen, for every crew, as they share a clock. Once the game has started, it has to be paused first. */
+        difficulty: roomCommand(isGameDifficulty, {
+            run: (client, difficulty) => {
+                if (client.userData?.type !== 'ship' || !(this.state.gameStatus === 'setup' || this.state.gameStatus === 'paused')) {
+                    console.warn(`Rejected difficulty ${difficulty} from ${client.sessionId}`);
+                    return;
+                }
+
+                this.state.difficulty = difficulty;
+                this.state.timeScale = difficultySpeeds[difficulty];
+                if (this.state.gameStatus === 'setup') {
+                    this.state.runDifficulty = difficulty;
+                }
+                this.broadcastTimeScale();
+            },
+        }),
+
+        /** Chosen on a viewscreen, for its own crew, before the game starts. */
+        shipType: roomCommand(isPlayerShipType, {
+            run: (client, shipType) => {
+                const crew = this.state.crews.get(client.userData?.crewId ?? '');
+                if (client.userData?.type !== 'ship' || !crew || this.state.gameStatus !== 'setup') {
+                    console.warn(`Rejected ship type ${shipType} from ${client.sessionId}`);
+                    return;
+                }
+
+                crew.shipType = shipType;
+            },
+        }),
+
+        pause: roomCommand(anyMessage, {
+            run: () => {
+                if (this.state.gameStatus === 'active') {
+                    this.pause();
+                } else {
+                    console.warn('Cannot pause: game is not active');
+                }
+            },
+        }),
+
+        resume: roomCommand(anyMessage, {
+            run: () => {
+                if (this.state.gameStatus === 'paused') {
+                    this.startOrResume();
+                } else {
+                    console.warn('Cannot resume: game is not paused');
+                }
+            },
+        }),
+
+        /**
+         * Chosen on the viewscreen once a single-crew game is over. Closing the room has everyone rejoin by themselves,
+         * which makes a new one, in its lobby. With several crews, one of them shouldn't get to move the others on.
+         */
+        newGame: roomCommand(anyMessage, {
+            run: (client) => {
+                if (client.userData?.type !== 'ship' || this.allowMultipleCrews || this.state.gameStatus !== 'ended') {
+                    console.warn(`Rejected new game from ${client.sessionId}`);
+                    return;
+                }
+
+                console.log('Closing the finished game, for a new one');
+                void this.disconnect();
+            },
+        }),
+    };
+
     private registerCommandHandlers() {
-        this.onMessage('ping', (client: Client<{ userData: ClientData }>, message) => {
-            // Clients ping as soon as they've joined.
-            if (client.userData) {
-                client.userData.rejoinToken = undefined;
-            }
-
-            // Echo the client's timestamp back, and add the server's timestamp.
-            client.send('pong', {
-                clientSendTime: message.clientSendTime,
-                serverTime: this.state.currentTime,
-                timeScale: this.state.timeScale,
-                paused: this.isPaused,
-                devAutoWin: this.state.devAutoWin,
-            });
-        });
-
-        this.onMessage('role', (client, role: CrewRole | '') => {
-            console.log(`Role message from ${client.sessionId}: ${role}`);
-
-            const crewId = client.userData?.crewId;
-            if (!crewId) {
-                console.error('Client has no crew ID assigned');
-                return;
-            }
-
-            // Once the game has started, the only change allowed is someone without a role taking over an empty one.
-            const inGame = this.state.gameStatus !== 'setup';
-            if (inGame && (client.userData?.type !== 'crew' || role === '' || this.getCrewMember(client))) {
-                console.warn('Cannot change roles once the game has started');
-                return;
-            }
-
-            const crew = this.state.crews.get(crewId);
-
-            if (!crew) {
-                console.error(`Crew ${crewId} not found`);
-                return;
-            }
-
-            // Update crew's state to account for client's role (change).
-            if (role === '') {
-                crew.unassignRole(client.sessionId);
-            } else if (!crew.tryAssignRole(client.sessionId, role)) {
-                console.warn(`Role ${role} is already taken on crew ${crew.crewId}`);
-                return;
-            }
-
-            if (inGame) {
-                crew.assignToShip(this.state);
-            } else {
-                this.updateStartCountdown();
-            }
-        });
-
-        // Chosen on a viewscreen, for every crew, as they share a clock. Once the game has started, it has to be paused first.
-        this.onMessage('difficulty', (client, difficulty: unknown) => {
-            if (client.userData?.type !== 'ship' || !(this.state.gameStatus === 'setup' || this.state.gameStatus === 'paused') || !isGameDifficulty(difficulty)) {
-                console.warn(`Rejected difficulty ${JSON.stringify(difficulty)} from ${client.sessionId}`);
-                return;
-            }
-
-            this.state.difficulty = difficulty;
-            this.state.timeScale = difficultySpeeds[difficulty];
-            if (this.state.gameStatus === 'setup') {
-                this.state.runDifficulty = difficulty;
-            }
-            this.broadcastTimeScale();
-        });
-
-        // Chosen on a viewscreen, for its own crew, before the game starts.
-        this.onMessage('shipType', (client, shipType: unknown) => {
-            const crew = this.state.crews.get(client.userData?.crewId ?? '');
-            if (client.userData?.type !== 'ship' || !crew || this.state.gameStatus !== 'setup' || !isPlayerShipType(shipType)) {
-                console.warn(`Rejected ship type ${JSON.stringify(shipType)} from ${client.sessionId}`);
-                return;
-            }
-
-            crew.shipType = shipType;
-        });
-
-        this.onMessage('pause', () => {
-            if (this.state.gameStatus === 'active') {
-                this.pause();
-            } else {
-                console.warn('Cannot pause: game is not active');
-            }
-        });
-
-        this.onMessage('resume', () => {
-            if (this.state.gameStatus === 'paused') {
-                this.startOrResume();
-            } else {
-                console.warn('Cannot resume: game is not paused');
-            }
-        });
-
-        // Chosen on the viewscreen once a single-crew game is over. Closing the room has everyone rejoin by themselves,
-        // which makes a new one, in its lobby. With several crews, one of them shouldn't get to move the others on.
-        this.onMessage('newGame', (client) => {
-            if (client.userData?.type !== 'ship' || this.allowMultipleCrews || this.state.gameStatus !== 'ended') {
-                console.warn(`Rejected new game from ${client.sessionId}`);
-                return;
-            }
-
-            console.log('Closing the finished game, for a new one');
-            void this.disconnect();
-        });
+        for (const [type, command] of Object.entries(this.commands)) {
+            this.onMessage(type, (client, message: unknown) => this.receiveRoomCommand(type, command, client, message));
+        }
 
         for (const [type, command] of Object.entries(crewCommands)) {
             this.onMessage(type, (client, message: unknown) => this.receiveCrewCommand(type, command, client, message));
         }
     }
 
+    /** Carries out something that's asked of the room, if its message is as it should be. */
+    private receiveRoomCommand(type: string, command: RoomCommand<unknown>, client: GameClient, message: unknown) {
+        if (command.accepts(message)) {
+            command.run(client, message);
+        } else {
+            console.warn(`Rejected malformed ${type} ${JSON.stringify(message)} from ${client.sessionId}`);
+        }
+    }
+
     /** Carries out a crew command if it can be, or else tells the client that sent it, if it needs to know. */
-    private receiveCrewCommand(type: string, command: CrewCommand<unknown>, client: Client<{ userData: ClientData }>, message: unknown) {
+    private receiveCrewCommand(type: string, command: CrewCommand<unknown>, client: GameClient, message: unknown) {
         let accepted = false;
         try {
             accepted = this.runCrewCommand(type, command, client, message);
@@ -238,7 +285,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     }
 
     /** Carries out a crew command, if the game is running, it's from a crew member on a ship who may send it, and its message is as it should be. Returns whether it was accepted. */
-    private runCrewCommand(type: string, command: CrewCommand<unknown>, client: Client<{ userData: ClientData }>, message: unknown): boolean {
+    private runCrewCommand(type: string, command: CrewCommand<unknown>, client: GameClient, message: unknown): boolean {
         const { gameStatus } = this.state;
         if (gameStatus !== 'active' && !(command.whilePausedForDevTools && DEV_TOOLS_ENABLED && gameStatus === 'paused')) {
             return false;
@@ -283,7 +330,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     }
 
     /** Carries out a dev command, if it's from a client that can send it, and its message is as it should be. */
-    private runDevCommand(type: string, command: DevCommand<unknown>, client: Client<{ userData: ClientData }>, message: unknown) {
+    private runDevCommand(type: string, command: DevCommand<unknown>, client: GameClient, message: unknown) {
         if (client.userData?.type !== 'ship' && !command.fromAnyClient) {
             console.error(`[dev] ${type} from ${client.sessionId}: only ship clients can send it`);
             return;
@@ -302,7 +349,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     }
 
     /** The ship and crew member a client plays, or null if it isn't a crew member with a role on a crew that has a ship. */
-    private getCrewMember(client: Client<{ userData: ClientData }>): { ship: PlayerShip; role: CrewRoleName } | null {
+    private getCrewMember(client: GameClient): { ship: PlayerShip; role: CrewRoleName } | null {
         const crew = this.state.crews.get(client.userData?.crewId ?? '');
         if (!crew?.ship) {
             return null;
@@ -312,7 +359,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         return role ? { ship: crew.ship, role } : null;
     }
 
-    onAuth(_client: Client<{ userData: ClientData }>, options: JoinOptions) {
+    onAuth(_client: GameClient, options: JoinOptions) {
         // Require a type for every join.
         if (options.type === 'ship') {
             return true;
@@ -325,7 +372,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         return false;
     }
 
-    onJoin(client: Client<{ userData: ClientData }>, options: JoinOptions) {
+    onJoin(client: GameClient, options: JoinOptions) {
         this.endPreviousConnection(options.rejoinToken);
 
         if (options.type === 'ship') {
@@ -338,7 +385,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
     }
 
     /** The tokens that a client could rejoin with: its own (as it sees it) or, if it may not have that yet, the one it last used. */
-    private getRejoinTokens(client: Client<{ userData: ClientData }>): string[] {
+    private getRejoinTokens(client: GameClient): string[] {
         const own = `${this.roomId}:${client.reconnectionToken}`;
         const last = client.userData?.rejoinToken;
         return last ? [own, last] : [own];
@@ -350,7 +397,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
             return;
         }
 
-        const previous = this.clients.find((client: Client<{ userData: ClientData }>) => client.userData && this.getRejoinTokens(client).includes(rejoinToken));
+        const previous = this.clients.find(client => client.userData && this.getRejoinTokens(client).includes(rejoinToken));
         if (previous) {
             this.onLeave(previous);
             previous.userData = undefined;
@@ -358,7 +405,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         }
     }
 
-    private onShipJoin(client: Client<{ userData: ClientData }>, { crewId: existingCrewId, knownCardTypes, rejoinToken }: JoinOptions) {
+    private onShipJoin(client: GameClient, { crewId: existingCrewId, knownCardTypes, rejoinToken }: JoinOptions) {
         console.log(`${client.sessionId} ship joined`);
 
         // Allow reclaiming an existing crew, if present and un-owned. A single-crew game only has the one to claim.
@@ -417,7 +464,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         this.devTools?.onShipClientJoined(client);
     }
 
-    private onCrewJoin(client: Client<{ userData: ClientData }>, crewId: string, rejoinToken?: string) {
+    private onCrewJoin(client: GameClient, crewId: string, rejoinToken?: string) {
         console.log(`${client.sessionId} player joined for crew ${crewId}`);
 
         const crew = this.state.crews.get(crewId);
@@ -455,7 +502,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
      * (e.g. a client that joins/rejoins after `populateScenario` has run, such as a reconnect mid-game).
      * Clients that join beforehand get it via the catch-up loop in `populateScenario` once factions exist.
      */
-    private addFactionToViews(clients: Iterable<Client<{ userData: ClientData }>>) {
+    private addFactionToViews(clients: Iterable<GameClient>) {
         const { playerFaction } = this.state;
         if (!playerFaction) {
             return;
@@ -471,7 +518,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         }
     }
 
-    onLeave(client: Client<{ userData: ClientData }>) {
+    onLeave(client: GameClient) {
         // An empty bridge would soon lose the ship, and with it the game they're all trying to get back to.
         if (this.clients.length === 0 && this.state.gameStatus === 'active') {
             this.pause();
@@ -494,7 +541,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         }
     }
 
-    onShipLeave(client: Client<{ userData: ClientData }>, crew: CrewState | undefined) {
+    onShipLeave(client: GameClient, crew: CrewState | undefined) {
         console.log(client.sessionId, 'ship left!');
 
         // Mark the crew as unowned, so that its client can reclaim it if they rejoin.
@@ -505,7 +552,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         }
     }
 
-    onCrewLeave(client: Client<{ userData: ClientData }>, crew: CrewState | undefined) {
+    onCrewLeave(client: GameClient, crew: CrewState | undefined) {
         console.log(client.sessionId, 'crew member left');
 
         // Remove crew member from their crew.

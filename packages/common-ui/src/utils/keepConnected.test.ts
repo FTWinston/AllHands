@@ -1,6 +1,7 @@
-import { Client, type Room } from '@colyseus/sdk';
+import { Client } from '@colyseus/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { heartbeatInterval, joinTimeout, keepConnected, maxRetryDelay, maxSilentWakeChecks, maxUnansweredPings, rejoinTokenKey, wakeCheckInterval } from './keepConnected';
+import type { ClientRoom } from '../types/ClientRoom';
 
 function fakeRoom(reconnectionToken = '') {
     const messages = new Map<string, (() => void)[]>();
@@ -55,7 +56,7 @@ describe('keepConnected', () => {
         rooms = [];
         join.mockReset().mockImplementation(async () => {
             rooms.push(fakeRoom(`token ${rooms.length}`));
-            return rooms.at(-1)!.room as unknown as Room;
+            return rooms.at(-1)!.room as unknown as ClientRoom;
         });
         onRoom.mockReset();
         onLost.mockReset();
@@ -148,7 +149,7 @@ describe('keepConnected', () => {
     });
 
     it('tries again if the server never welcomes it, and leaves a join that completes too late', async () => {
-        let resolveLate: (room: Room) => void = () => {};
+        let resolveLate: (room: ClientRoom) => void = () => {};
         join.mockImplementationOnce(() => new Promise(resolve => resolveLate = resolve));
         start();
 
@@ -156,7 +157,7 @@ describe('keepConnected', () => {
         expect(rooms).toHaveLength(1);
 
         const late = fakeRoom();
-        resolveLate(late.room as unknown as Room);
+        resolveLate(late.room as unknown as ClientRoom);
         await wait();
 
         expect(late.room.leave).toHaveBeenCalled();
@@ -296,7 +297,7 @@ describe('keepConnected', () => {
             let finishJoining: () => void = () => {};
             join.mockImplementationOnce(() => new Promise((resolve) => {
                 rooms.push(fakeRoom());
-                finishJoining = () => resolve(rooms[1].room as unknown as Room);
+                finishJoining = () => resolve(rooms[1].room as unknown as ClientRoom);
             }));
 
             setVisible(false);

@@ -1,15 +1,14 @@
 import { useRoomState } from '@colyseus/react';
-import { Room } from '@colyseus/sdk';
 import { CrewRole, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ScreenFade } from 'common-ui/components/ScreenFade';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { useEffect, useRef, FC } from 'react';
 import { enterFullscreen, exitFullscreen } from '../../utils/fullscreen';
 import { GameLobbyDisplay } from './GameLobbyDisplay';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = {
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
     crewId: string;
     role: CrewRole | null;
 };

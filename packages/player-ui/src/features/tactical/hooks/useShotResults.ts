@@ -1,13 +1,12 @@
-import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { useEffect, useRef, useState } from 'react';
 import { addShotResult, getShotOutcome, pruneShotResults, ShotResult, shotResultLifetime } from '../utils/shotResults';
-import type { Room } from '@colyseus/sdk';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 /**
  * Listen for the weapon effects of the given ship's own shots, and keep the results (hit, absorbed or missed) that are recent enough to show.
  * Each result goes by itself once its time is up.
  */
-export function useShotResults(room: Room | null, shipId: string): ShotResult[] {
+export function useShotResults(room: ClientRoom | null, shipId: string): ShotResult[] {
     const [results, setResults] = useState<ShotResult[]>([]);
     const nextId = useRef(0);
 
@@ -18,7 +17,7 @@ export function useShotResults(room: Room | null, shipId: string): ShotResult[] 
 
         const timeouts = new Set<ReturnType<typeof setTimeout>>();
 
-        const stopListening = room.onMessage<WeaponEffect>('weaponEffect', (effect) => {
+        const stopListening = room.onMessage('weaponEffect', (effect) => {
             const outcome = getShotOutcome(effect, shipId);
             if (!outcome) {
                 return;

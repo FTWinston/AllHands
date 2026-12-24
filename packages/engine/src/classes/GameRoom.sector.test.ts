@@ -159,6 +159,32 @@ describe('GameRoom difficulty', () => {
     });
 });
 
+describe('GameRoom malformed messages', () => {
+    it('ignores a ping, or a choice of role, that isn\'t as it should be', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const room = rooms.getRoom();
+        await connect(room, { type: 'ship' });
+        const [crew] = [...room.state.crews.values()];
+        const crewClient = await connect(room, { type: 'crew', crewId: crew.crewId });
+        const pongs: unknown[] = [];
+        crewClient.onMessage('pong', message => pongs.push(message));
+
+        for (const invalid of [undefined, null, 'now', {}, { clientSendTime: '1' }]) {
+            await send(room, crewClient, 'ping', invalid);
+        }
+        for (const invalid of [undefined, null, 'helm', 3, [roleIds.helm]]) {
+            await send(room, crewClient, 'role', invalid);
+        }
+        expect(crew.helmClientId).toBe('');
+
+        // It's still listening.
+        await send(room, crewClient, 'role', roleIds.helm);
+        expect(crew.helmClientId).toBe(crewClient.sessionId);
+        await send(room, crewClient, 'ping', { clientSendTime: 1 });
+        await vi.waitFor(() => expect(pongs).toEqual([expect.objectContaining({ clientSendTime: 1 })]));
+    });
+});
+
 describe('GameRoom ship choice', () => {
     // There's only one real ship to choose, so far.
     const designs = playerShips as Record<string, PlayerShipDesign>;
