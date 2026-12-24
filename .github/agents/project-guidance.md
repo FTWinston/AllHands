@@ -255,7 +255,9 @@ Within each group, imports are alphabetized (case-insensitive).
 - Stories for components: `*.stories.tsx`
 
 ### Configuration Files
-- **Server Config:** `packages/game-app/config/server.json`
+- **Server Config:** `packages/game-app/config/server.json`, or `resources/app.asar.unpacked/config/server.json` beside an installed game's `All Hands.exe`
+  - `httpPort`: the port that the game is served on
+  - `ipAddress`: this computer's address, for the join link and QR code, such as `"ipAddress": "192.168.1.20"`. The game chooses one if this isn't set, avoiding the adapters of virtual machines and VPNs, so it's only needed if it chooses one that phones can't reach
 - **Client Config:** `packages/game-app/config/client.json`
 - **Scenario Data:** `packages/engine/scenarios/default.json`
 
@@ -303,6 +305,7 @@ The crew's screens aim for WCAG 2.2 AA wherever the game allows.
 2. **Build Errors:** Run `npm run build` in root to rebuild all packages
 3. **Workspace Dependencies:** After changing common packages, rebuild dependent packages
 4. **Type Errors:** Ensure all workspace packages are built (TypeScript needs compiled output)
+5. **Phones Can't Join:** If the address in the lobby isn't this computer's address on the phones' network, set `ipAddress` in the server config
 
 ### Future Architecture Considerations
 - The architecture is designed to support multiple player ships in future updates
