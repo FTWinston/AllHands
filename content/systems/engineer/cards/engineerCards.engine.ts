@@ -162,25 +162,20 @@ export const cards = defineEngineCards(sharedCards, {
     },
     extendShields: {
         play: (_world, ship) => {
-            const hull = ship.engineerState.systems.find(tile => tile.system === 'hull');
-            if (!hull) {
-                return false;
-            }
-
             // Playing it again while it's running starts its time over, as adding an effect that's already there does.
-            hull.addEffect('shieldsExtended');
+            ship.engineerState.getTile('hull').addEffect('shieldsExtended');
             return true;
         },
     },
     transferPower: {
         play: (_world, ship) => {
-            const hull = ship.nearestFriendlyShip(transferPowerRange)?.engineerState.systems.find(tile => tile.system === 'hull');
-            if (!hull) {
+            const receiver = ship.nearestFriendlyShip(transferPowerRange);
+            if (!receiver) {
                 return false;
             }
 
             // Playing it again while it's running starts its time over, as adding an effect that's already there does.
-            hull.addEffect('powerReceived');
+            receiver.engineerState.getTile('hull').addEffect('powerReceived');
             return true;
         },
     },
@@ -311,7 +306,7 @@ export const cards = defineEngineCards(sharedCards, {
             if (system.system === 'helm') {
                 return false;
             }
-            const helmTile = ship.engineerState.systems.find(s => s.system === 'helm')!;
+            const helmTile = ship.engineerState.getTile('helm');
             const maxAmount = parameters['maxAmount'] ?? 3;
             const amount = Math.min(maxAmount, helmTile.power);
             if (amount <= 0) {
@@ -327,7 +322,7 @@ export const cards = defineEngineCards(sharedCards, {
             if (system.system === 'science') {
                 return false;
             }
-            const scienceTile = ship.engineerState.systems.find(s => s.system === 'science')!;
+            const scienceTile = ship.engineerState.getTile('science');
             const maxAmount = parameters['maxAmount'] ?? 3;
             const amount = Math.min(maxAmount, scienceTile.power);
             if (amount <= 0) {
@@ -343,7 +338,7 @@ export const cards = defineEngineCards(sharedCards, {
             if (system.system === 'tactical') {
                 return false;
             }
-            const tacticalTile = ship.engineerState.systems.find(s => s.system === 'tactical')!;
+            const tacticalTile = ship.engineerState.getTile('tactical');
             const maxAmount = parameters['maxAmount'] ?? 3;
             const amount = Math.min(maxAmount, tacticalTile.power);
             if (amount <= 0) {
@@ -388,23 +383,21 @@ export const cards = defineEngineCards(sharedCards, {
     splitFeed: {
         synergy: { provides: ['feed'] },
         play: (_world, ship, system, parameters) => {
-            const engineer = ship.engineerState.systems.find(tile => tile.system === 'engineer');
-            if (!engineer || !feedNextReactorCards(ship, 'split', system.system, parameters['cards'] ?? 4)) {
+            if (!feedNextReactorCards(ship, 'split', system.system, parameters['cards'] ?? 4)) {
                 return false;
             }
 
             // The engineer pays for it, whichever system it was for.
-            gainFeedback(engineer, parameters['feedback'] ?? 1);
+            gainFeedback(ship.engineerState.getTile('engineer'), parameters['feedback'] ?? 1);
             return true;
         },
     },
     flood: {
         synergy: { provides: ['feed'] },
         play: (_world, ship, system, parameters) => {
-            const engineer = ship.engineerState.systems.find(tile => tile.system === 'engineer');
             const crew = system.systemState;
             // Hull and reactor cards are played as they're drawn, so their hands never fill.
-            if (!engineer || !(crew instanceof CrewSystemState)) {
+            if (!(crew instanceof CrewSystemState)) {
                 return false;
             }
 
@@ -416,17 +409,14 @@ export const cards = defineEngineCards(sharedCards, {
             }
 
             // Only once it has drawn, so that flooding the engineer itself isn't also what sets it off.
-            gainFeedback(engineer, parameters['feedback'] ?? 1);
+            gainFeedback(ship.engineerState.getTile('engineer'), parameters['feedback'] ?? 1);
             return true;
         },
     },
     manualOverride: {
         synergy: { wants: ['feed'] },
         play: (_world, ship) => {
-            const reactor = ship.engineerState.systems.find(tile => tile.system === 'reactor');
-            if (!reactor) {
-                return false;
-            }
+            const reactor = ship.engineerState.getTile('reactor');
 
             // The same card goes back to Aux Power.
             return reactor.hasEffect('manualOverride')
@@ -507,11 +497,10 @@ export const cards = defineEngineCards(sharedCards, {
     vent: {
         synergy: { wants: ['flux'] },
         play: (_world, ship) => {
-            const hull = ship.engineerState.systems.find(tile => tile.system === 'hull');
             const fluxedSystems = ship.engineerState.systems.filter(tile => tile.hasEffect('flux'));
 
             // With no Flux anywhere, there's nothing to vent.
-            if (!hull || fluxedSystems.length === 0) {
+            if (fluxedSystems.length === 0) {
                 return false;
             }
 
@@ -519,16 +508,13 @@ export const cards = defineEngineCards(sharedCards, {
                 system.removeEffect('flux', 'early');
             }
 
-            hull.addEffect('shieldsVented');
+            ship.engineerState.getTile('hull').addEffect('shieldsVented');
             return true;
         },
     },
     braceForImpact: {
         play: (_world, ship) => {
-            const hull = ship.engineerState.systems.find(tile => tile.system === 'hull');
-            if (!hull) {
-                return false;
-            }
+            const hull = ship.engineerState.getTile('hull');
 
             // Bracing again starts the time over.
             hull.removeEffect('braced', 'expired');
@@ -551,11 +537,11 @@ export const cards = defineEngineCards(sharedCards, {
     coolantFlush: {
         synergy: { wants: ['flux'] },
         play: (_world, ship, system) => {
-            const hull = ship.engineerState.systems.find(tile => tile.system === 'hull');
+            const hull = ship.engineerState.getTile('hull');
             const level = system.getEffectLevel('flux');
 
             // The hull is a system like any other, so Flux on it overloads it at the same limit, damaging one of its cards.
-            if (!hull || system === hull || level <= 0) {
+            if (system === hull || level <= 0) {
                 return false;
             }
 
@@ -619,8 +605,8 @@ export const cards = defineEngineCards(sharedCards, {
     },
     groundOut: {
         play: (_world, ship, system) => {
-            const hull = ship.engineerState.systems.find(tile => tile.system === 'hull');
-            if (!hull || system === hull) {
+            const hull = ship.engineerState.getTile('hull');
+            if (system === hull) {
                 return false;
             }
 
@@ -700,9 +686,9 @@ export const cards = defineEngineCards(sharedCards, {
     },
     autoDestruct: {
         play: (_world, ship) => {
-            const engineer = ship.engineerState.systems.find(tile => tile.system === 'engineer');
+            const engineer = ship.engineerState.getTile('engineer');
             // Only one request or countdown at a time.
-            if (!engineer || engineer.hasEffect('autoDestructRequested') || engineer.hasEffect('autoDestructing')) {
+            if (engineer.hasEffect('autoDestructRequested') || engineer.hasEffect('autoDestructing')) {
                 return false;
             }
 
@@ -717,9 +703,9 @@ export const cards = defineEngineCards(sharedCards, {
     },
     confirmAutoDestruct: {
         play: (_world, ship) => {
-            const engineer = ship.engineerState.systems.find(tile => tile.system === 'engineer');
-            const needed = engineer?.getEffectLevel('autoDestructRequested') ?? 0;
-            if (!engineer || needed <= 0) {
+            const engineer = ship.engineerState.getTile('engineer');
+            const needed = engineer.getEffectLevel('autoDestructRequested');
+            if (needed <= 0) {
                 return false;
             }
 
@@ -739,8 +725,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     abortAutoDestruct: {
         play: (_world, ship) => {
-            const engineer = ship.engineerState.systems.find(tile => tile.system === 'engineer');
-            return engineer?.removeEffect('autoDestructing', 'early') === true;
+            return ship.engineerState.getTile('engineer').removeEffect('autoDestructing', 'early');
         },
     },
     cannibalise: {

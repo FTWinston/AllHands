@@ -249,7 +249,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         const state = this.getShip().scannedHull;
         if (state.targetId) {
             if (this.scannedShip) {
-                getHullTile(this.scannedShip).scienceScanDataChanged.removeListener(this.hullListenerId);
+                this.scannedShip.engineerState.getTile('hull').scienceScanDataChanged.removeListener(this.hullListenerId);
             }
 
             state.targetId = '';
@@ -263,7 +263,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     private subscribeToHull(targetShip: Ship): void {
         this.unsubscribeFromHull();
-        const source = getHullTile(targetShip);
+        const source = targetShip.engineerState.getTile('hull');
         const state = this.getShip().scannedHull;
         state.targetId = targetShip.id;
         this.copyHullData(state, source);
@@ -670,14 +670,4 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.updateDeflectorCard();
         super.cleanupAfterEncounter();
     }
-}
-
-/** The engineer's tile for a ship's hull, which carries its health and its shield effect. */
-function getHullTile(ship: Ship): HullSystemTile {
-    const tile = ship.engineerState.systems.find(system => system.system === 'hull');
-    if (!tile) {
-        throw new Error(`Ship ${ship.id} has no hull tile`);
-    }
-    // EngineerState always creates the hull's tile as a HullSystemTile.
-    return tile as HullSystemTile;
 }

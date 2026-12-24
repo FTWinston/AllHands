@@ -153,13 +153,8 @@ function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'hairTrigger' | 'r
 export const cards = defineEngineCards(sharedCards, {
     flare: {
         play: (_world, ship) => {
-            const tactical = ship.engineerState.systems.find(tile => tile.system === 'tactical');
-            if (!tactical) {
-                return false;
-            }
-
             // Launching another while one is burning starts its time over, as adding an effect that's already there does.
-            tactical.addEffect('flareBurning');
+            ship.engineerState.getTile('tactical').addEffect('flareBurning');
             return true;
         },
     },

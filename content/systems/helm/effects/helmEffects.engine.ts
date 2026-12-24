@@ -12,16 +12,13 @@ const overdriveListenerId = 'overdrive';
 /** The ship that's interposing for each screened ship, keyed by that ship's helm tile. It's engine-only: clients only need to know the ship is screened. */
 const interposers = new WeakMap<EngineerSystemTile, Ship>();
 
-function getHelmTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'helm') ?? null;
-}
-
-/** Have an interposing ship screen another, until that's undone (see `unscreenShip`). Another ship that was screening it is replaced. Returns false if the screened ship has no helm. */
+/** Have an interposing ship screen another, until that's undone (see `unscreenShip`). Another ship that was screening it is replaced. Returns false if they're the same ship. */
 export function screenShip(interposer: Ship, screened: Ship): boolean {
-    const helm = getHelmTile(screened);
-    if (!helm || interposer === screened) {
+    if (interposer === screened) {
         return false;
     }
+
+    const helm = screened.engineerState.getTile('helm');
 
     // Set first, as the effect's apply looks it up. Adding an effect that's already there leaves it as it was.
     interposers.set(helm, interposer);
@@ -30,8 +27,8 @@ export function screenShip(interposer: Ship, screened: Ship): boolean {
 
 /** Stop an interposing ship screening another. Does nothing if a different ship has taken over screening it since. */
 export function unscreenShip(interposer: Ship, screened: Ship) {
-    const helm = getHelmTile(screened);
-    if (helm && interposers.get(helm) === interposer) {
+    const helm = screened.engineerState.getTile('helm');
+    if (interposers.get(helm) === interposer) {
         helm.removeEffect('screened', 'expired');
     }
 }
@@ -41,8 +38,8 @@ export function unscreenShip(interposer: Ship, screened: Ship) {
  * and between the shooter and the target. That's within the block radius of the line from one to the other, and not past either end.
  */
 export function getInterceptingShip(shooter: Ship, target: Ship, time: number): Ship | null {
-    const helm = getHelmTile(target);
-    const interposer = helm && helm.hasEffect('screened') ? interposers.get(helm) : undefined;
+    const helm = target.engineerState.getTile('helm');
+    const interposer = helm.hasEffect('screened') ? interposers.get(helm) : undefined;
     if (!interposer || interposer === shooter || interposer === target || interposer.helmState.getWorld().objects.get(interposer.id) !== interposer) {
         return null;
     }

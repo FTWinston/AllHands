@@ -998,8 +998,7 @@ function countNegativeEffects(target: GameObject, system: ShipSystem | null): nu
         return 0;
     }
 
-    const tile = target.engineerState.systems.find(candidate => candidate.system === system);
-    return tile?.effects.filter(effect => getSystemEffectDefinition(effect.type).category === SystemEffectCategory.Negative).length ?? 0;
+    return target.engineerState.getTile(system).effects.filter(effect => getSystemEffectDefinition(effect.type).category === SystemEffectCategory.Negative).length;
 }
 
 /** The cards that firing a weapon with a `damagedByFiring` parameter damages: its own, and its modifier's. None for any other weapon. */

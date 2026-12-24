@@ -30,6 +30,17 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
 
     @type([EngineerSystemTile]) systems = new ArraySchema<EngineerSystemTile>();
 
+    /** The tile of one of the ship's systems, wherever that is in the grid. */
+    getTile(system: 'hull'): HullSystemTile;
+    getTile(system: ShipSystem): EngineerSystemTile;
+    getTile(system: ShipSystem): EngineerSystemTile {
+        const tile = this.systems.find(candidate => candidate.system === system);
+        if (!tile) {
+            throw new Error(`Ship ${this.getShip().id} has no ${system} tile`);
+        }
+        return tile;
+    }
+
     /** Sized against systems' max health (8 for a crew station, 12 for the hull, 18 for the reactor), so a full meter is a lot of repair, but not all of it. */
     @type('uint8') maxRepairCapacity = 12;
 
