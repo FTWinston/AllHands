@@ -2,6 +2,7 @@ import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTact
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { roomIdentifier } from 'common-data/utils/constants';
 import { AiShip } from 'src/state/AiShip';
+import { CardState } from 'src/state/CardState';
 import { PromptState } from 'src/state/PromptState';
 import { settle, setupGameRoom, shipSetup } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
@@ -325,6 +326,64 @@ describe('GameRoom rejoining mid-game', () => {
         await rejoin(room, crewId, clients.helm);
 
         expect(room.state.gameStatus).toBe('active');
+    });
+});
+
+describe('GameRoom rejoining around a maneuver', () => {
+    /** Starts a game with a card in helm's hand that comes back to it after each time it's flown. */
+    async function setupManeuver() {
+        const game = await setup();
+        const ship = game.crew.ship!;
+        const { helmState } = ship;
+        const card = new CardState(ship.getCardId(), 'slowAndSteady');
+        helmState.adjustPowerLevel(5);
+        helmState.addCardToHand(card);
+        await game.room.waitForNextPatch();
+
+        return {
+            ...game,
+            fly() {
+                helmState.playCard(card.id, card.type, 'location', '3,0,0');
+                expect(helmState.activeManeuver?.card).toBe(card);
+            },
+            stop() {
+                helmState.cancelActiveManeuver();
+                helmState.update(game.room.state.currentTime);
+                expect([...helmState.hand]).toContain(card);
+            },
+        };
+    }
+
+    it("doesn't send helm's card to a viewscreen that joins after helm dropped while flying it", async () => {
+        const { room, crewId, shipClient, clients, fly, stop } = await setupManeuver();
+        const logged = vi.spyOn(console, 'error');
+        fly();
+        await room.waitForNextPatch();
+
+        // What a client could see is only forgotten once its view is garbage collected, which is when the next to join can be given the same ID for theirs.
+        const { view } = room.clients.getById(clients.helm.sessionId)!;
+        await leave(clients.helm);
+        view!.dispose();
+        const viewscreen = await connect(room, { type: 'ship', crewId, rejoinToken: shipClient.reconnectionToken });
+
+        stop();
+        await stateSeenBy(room, viewscreen);
+
+        // The client logs being sent something it hasn't been told of.
+        expect(logged).not.toHaveBeenCalled();
+    });
+
+    it('carries on if helm rejoins just as a maneuver ends and its card is played again', async () => {
+        const { room, crewId, clients, fly, stop } = await setupManeuver();
+
+        // All before the next patch is sent.
+        room.setPatchRate(null);
+        fly();
+        stop();
+        fly();
+        await rejoin(room, crewId, clients.helm);
+
+        expect(() => room.broadcastPatch()).not.toThrow();
     });
 });
 
