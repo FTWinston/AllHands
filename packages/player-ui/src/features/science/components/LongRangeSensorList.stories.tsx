@@ -25,7 +25,7 @@ export const Destinations: Story = {
             { id: 'n1a', kind: 'combat', name: 'Ember Belt', environment: 'asteroidField', objective: { type: 'clear' } },
             { id: 'n1b', kind: 'combat', name: 'Hold the Line', environment: 'nebula', objective: { type: 'survive', durationMs: 90000 } },
             { id: 'n1c', kind: 'repair', name: 'Repair station' },
-            { id: 'n1d', kind: 'salvageYard', name: 'Salvage yard E1' },
+            { id: 'n1d', kind: 'machineShop', name: 'Machine shop E1' },
             { id: 'boss', kind: 'boss', name: 'Placeholder Boss A', environment: 'gasGiant', objective: { type: 'boss' } },
         ],
     },

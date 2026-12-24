@@ -58,7 +58,7 @@ export const stationEncounterIds: Readonly<Record<StationKind, EncounterId>> = {
     outfitting: 'outfittingStation',
     navigationBeacon: 'navigationBeacon',
     armsDealer: 'armsDealer',
-    salvageYard: 'salvageYard',
+    machineShop: 'machineShop',
     researchOutpost: 'researchOutpost',
 };
 
@@ -67,7 +67,7 @@ const stationNames: Readonly<Record<StationKind, string>> = {
     outfitting: 'Outfitting station',
     navigationBeacon: 'Navigation beacon',
     armsDealer: 'Arms dealer',
-    salvageYard: 'Salvage yard',
+    machineShop: 'Machine shop',
     researchOutpost: 'Research outpost',
 };
 

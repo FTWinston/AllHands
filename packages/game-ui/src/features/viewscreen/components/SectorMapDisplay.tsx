@@ -146,7 +146,7 @@ const LegendGlyph: FC<{ kind: SectorNodeKind; elite?: boolean; status: MapNodeSt
 );
 
 /** One shop of each crew member's, so the legend's single shop entry shows all their colours. */
-const shopLegendKinds: StationKind[] = ['navigationBeacon', 'armsDealer', 'researchOutpost', 'salvageYard'];
+const shopLegendKinds: StationKind[] = ['navigationBeacon', 'armsDealer', 'researchOutpost', 'machineShop'];
 
 function describeNode(node: SectorMapNodeInfo, status: MapNodeStatus): string {
     return `${node.name}: ${getNodeKindLabel(node.kind, node.elite)} (${statusLabels[status]})`;

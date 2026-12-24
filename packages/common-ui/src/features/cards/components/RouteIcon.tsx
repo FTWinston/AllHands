@@ -52,7 +52,7 @@ export const StationIconShapes: FC<{ kind: StationKind }> = ({ kind }) => {
             return <path d="M21 21h9v9h-9zM34 21h9v9h-9zM21 34h9v9h-9zM34 34h9v9h-9z" fill="none" />;
         case 'navigationBeacon':
         case 'armsDealer':
-        case 'salvageYard':
+        case 'machineShop':
         case 'researchOutpost':
             return <ShopIcon role={shopStationRoles[kind]} />;
         default:

@@ -5,7 +5,7 @@ import type { SectorNodeKind, ShopStationKind, StationKind } from '../types/Sect
 export const shopStationRoles: Readonly<Record<ShopStationKind, CrewRoleName>> = {
     navigationBeacon: 'helm',
     armsDealer: 'tactical',
-    salvageYard: 'engineer',
+    machineShop: 'engineer',
     researchOutpost: 'science',
 };
 

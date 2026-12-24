@@ -738,7 +738,7 @@ describe('Campaign shop stations', () => {
 });
 
 describe('Campaign station departure', () => {
-    function createAtShop(encounterId: 'navigationBeacon' | 'armsDealer' | 'salvageYard' | 'researchOutpost', shipCount = 1) {
+    function createAtShop(encounterId: 'navigationBeacon' | 'armsDealer' | 'machineShop' | 'researchOutpost', shipCount = 1) {
         const created = createCampaign(shipCount);
         created.campaign.dismissMessage();
         expect(created.campaign.devLoadEncounter(encounterId)).toBe(true);

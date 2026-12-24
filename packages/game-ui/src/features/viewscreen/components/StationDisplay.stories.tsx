@@ -46,8 +46,8 @@ export const ArmsDealer: Story = {
     },
 };
 
-export const SalvageYard: Story = {
-    args: { kind: 'salvageYard', name: 'Salvage yard E1' },
+export const MachineShop: Story = {
+    args: { kind: 'machineShop', name: 'Machine shop E1' },
 };
 
 export const ResearchOutpost: Story = {
