@@ -384,7 +384,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /** Put a card that has left a weapon slot back at the end of the deck. */
     private discardSlotCard(card: CardState) {
-        this.markCardUnslotted(card);
+        this.cardPool.markUnslotted(card);
         this.putCardAway(card, -1, false);
     }
 
@@ -421,7 +421,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         slot.insertCard(card, this.getWorld().currentTime);
         slot.setSteadyAccuracy(this.steadyAccuracy);
-        this.markCardSlotted(card);
+        this.cardPool.markSlotted(card);
         this.scienceScanDataChanged.invoke();
 
         return true;
