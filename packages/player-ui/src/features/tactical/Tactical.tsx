@@ -73,7 +73,7 @@ export const Tactical = (props: Props) => {
     }, [props.room]);
 
     if (!localShip?.tacticalState?.hand) {
-        return <div>unable to load</div>;
+        return <div>Unable to load</div>;
     }
 
     const tacticalState = localShip.tacticalState as unknown as Snapshot<TacticalSystemInfo>;

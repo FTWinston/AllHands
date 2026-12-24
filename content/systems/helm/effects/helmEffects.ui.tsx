@@ -8,7 +8,7 @@ export const effects = defineUiEffects(sharedEffects, {
     momentum: {
         name: 'Momentum',
         description: <>
-            {`Built by Momentum cards: starting one within ${momentumWindow / 1000}s of finishing a maneuver adds a level, and some add more. Each level makes every maneuver ${momentumSpeedPerLevel}% faster, and the ship ${momentumEvasionPerLevel}% harder to hit. A hit on the ship takes one away, and sitting still loses one every ${momentumDecayInterval / 1000}s. Cards that spend it draw a card. Currently at level `}
+            {`Built by Momentum cards: starting one within ${momentumWindow / 1000} seconds of finishing a maneuver adds a level, and some add more. Each level makes every maneuver ${momentumSpeedPerLevel}% faster, and gives the ship ${momentumEvasionPerLevel}% more evasion. A hit on the ship takes one away, and sitting still loses one every ${momentumDecayInterval / 1000} seconds. Cards that spend it draw a card. Currently at level `}
             <EffectLevel />
             .
         </>,

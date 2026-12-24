@@ -10,7 +10,7 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             <Trait trait="expendable" />
             {' '}
-            Increase a system's power level by
+            Increase a system's power by
             {' '}
             <Parameter name="powerGain" />
             , removing this effect from all other systems.
@@ -19,7 +19,7 @@ export const cards = defineUiCards(sharedCards, {
     },
     swapSystems: {
         name: 'Swap Systems',
-        description: 'Swap the position of a system with its neighbor.',
+        description: 'Swap the position of a system with its neighbour.',
         image: <ExampleIcon />,
     },
     swapHorizontal: {
@@ -85,7 +85,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, the nearest friendly ship within
+            seconds, the closest friendly ship within
             {' '}
             <Parameter name="range" />
             {' '}
@@ -128,7 +128,7 @@ export const cards = defineUiCards(sharedCards, {
     },
     sustain: {
         name: 'Sustain',
-        description: 'Restart the cooldown on every status effect on a system.',
+        description: 'Restart the timer of every status effect on a system.',
         image: <ExampleIcon />,
     },
     distributePower: {
@@ -137,7 +137,7 @@ export const cards = defineUiCards(sharedCards, {
             Reduce a system's power by
             <Parameter name="powerChange" />
             {' '}
-            per adjacent system, increasing the power of each adjacent system by
+            per neighbour, increasing each neighbour's power by
             <Parameter name="powerChange" />
             {' '}
             for
@@ -153,7 +153,7 @@ export const cards = defineUiCards(sharedCards, {
             Increase a system's power by
             <Parameter name="powerChange" />
             {' '}
-            per adjacent system, decreasing the power of each adjacent system by
+            per neighbour, decreasing each neighbour's power by
             <Parameter name="powerChange" />
             {' '}
             for
@@ -222,7 +222,7 @@ export const cards = defineUiCards(sharedCards, {
     },
     shunt: {
         name: 'Shunt',
-        description: 'Swap all status effects between a system and its horizontal neighbor, preserving cooldowns.',
+        description: 'Swap all status effects between a system and its horizontal neighbour, keeping their timers.',
         image: <ExampleIcon />,
     },
     reroute: {

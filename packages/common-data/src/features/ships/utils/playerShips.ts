@@ -14,7 +14,7 @@ const designs = {
     standard: {
         label: 'Standard',
         summary: 'Balanced',
-        description: 'A ship that gives equal priority to each of its crew stations, suitable for all play styles.',
+        description: 'A ship that gives equal priority to each of its crew roles, suitable for all play styles.',
         appearance: 'chevron',
         hull: {
             // 120 shield capacity, sometimes tuned against energy weapons or torpedoes.

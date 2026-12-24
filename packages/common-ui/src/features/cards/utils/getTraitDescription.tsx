@@ -26,7 +26,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'expendable':
             return 'Card is destroyed when played (not added to the deck).';
         case 'unstable':
-            return 'Card shuffles back into the deck when played, instead of going on the end.';
+            return 'Card shuffles back into the deck when played, instead of going to the bottom.';
         case 'rechargeable':
             return 'Weapon can go on being charged after being fully charged, any number of times, even while it\'s active.';
         case 'reloadable':
@@ -36,7 +36,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'hairTrigger':
             return 'Weapon can fire before it\'s fully charged, as soon as it has charge for a shot, and keep charging. Each shot fired early takes its charge off the weapon\'s total.';
         case 'energised':
-            return 'Weapon is fully charged as soon as it\'s loaded, so it can\'t be modified.';
+            return 'Weapon is fully charged as soon as it\'s slotted, so it can\'t be modified.';
         case 'priority':
             return 'Cannot be discarded or otherwise used, except by playing it.';
         case 'unplayable':

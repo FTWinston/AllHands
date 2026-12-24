@@ -23,7 +23,7 @@ export const WithSuggestion: Story = {
     args: {
         suggestion: (
             <>
-                <p>Reload to get back to your station.</p>
+                <p>Reload to get back to the game.</p>
                 <Button>Reload</Button>
             </>
         ),

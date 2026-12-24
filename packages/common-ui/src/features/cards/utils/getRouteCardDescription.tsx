@@ -6,7 +6,7 @@ import type { RouteCardInfo } from 'common-data/features/cards/types/RouteCardIn
 export function getRouteCardDescription(route: Readonly<RouteCardInfo>): CardDescription {
     return {
         name: route.title,
-        description: 'Travel to location',
+        description: 'Travel to this destination',
         image: <RouteIcon nodeKind={route.nodeKind} />,
     };
 }

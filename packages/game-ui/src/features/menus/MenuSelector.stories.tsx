@@ -74,7 +74,7 @@ export const Selector: Story = {
         // View the card compendium, then go back
         await user.click(canvas.getByText('Card compendium'));
         await expect(canvas.getByRole('heading', { name: 'Card compendium' })).toBeInTheDocument();
-        await user.click(canvas.getByRole('button', { name: 'Back' }));
+        await user.click(canvas.getByRole('button', { name: 'Go back' }));
 
         // View the settings, then go back
         await user.click(canvas.getByText('Settings'));

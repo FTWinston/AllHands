@@ -58,7 +58,7 @@ export const CrewHeader: FC<Props> = (props) => {
                                 {' '}
                                 <PowerIcon />
                                 {' '}
-                                is not consumed by playing cards, and is controlled by the Engineer.
+                                is not consumed by playing cards, and is controlled by the engineer.
                                 {props.crew === 'helm' && ` Each level above a maneuver's cost makes it ${helmSpeedPerSparePower}% faster.`}
                             </>
                         )}
@@ -77,7 +77,7 @@ export const CrewHeader: FC<Props> = (props) => {
                                 {' '}
                                 <AntimatterIcon />
                                 {' '}
-                                is shared by the whole crew. It is gained by winning battles and selling cards, and spent on cards at stations.
+                                is shared by the whole crew. It is gained by winning encounters and selling cards, and spent on cards at stations.
                             </>
                         )}
                     />
@@ -89,7 +89,7 @@ export const CrewHeader: FC<Props> = (props) => {
                             className={classNames(styles.deckButton, props.deckView.isOpen ? styles.deckButtonPressed : null)}
                             aria-pressed={props.deckView.isOpen}
                             title="My deck"
-                            aria-label={`My deck: ${props.deckSize} cards`}
+                            aria-label={`My deck: ${props.deckSize} ${props.deckSize === 1 ? 'card' : 'cards'}`}
                             onClick={() => props.deckView!.setOpen(!props.deckView!.isOpen)}
                         >
                             <DrawIcon className={styles.deckButtonIcon} />
@@ -109,6 +109,7 @@ export const CrewHeader: FC<Props> = (props) => {
                                     </>
                                 )}
                                 generation={props.cardGeneration}
+                                generationTitle="Time until next draw"
                             />
                         </CardDropTarget>
                     )}

@@ -33,7 +33,7 @@ export const ViewscreenPhaseDisplay: FC<Props> = ({ phase, isEnded, outcome, run
         content = (
             <GameEndedDisplay outcome={outcome} message={message} runDifficulty={runDifficulty}>
                 {newGame && <Button onClick={newGame}>New game</Button>}
-                <Button outlined onClick={showMenu}>Main menu</Button>
+                <Button outlined onClick={showMenu}>Quit to main menu</Button>
             </GameEndedDisplay>
         );
     } else if (phase === 'map' && map) {
@@ -41,7 +41,7 @@ export const ViewscreenPhaseDisplay: FC<Props> = ({ phase, isEnded, outcome, run
     } else if ((phase === 'sectorIntro' || phase === 'sectorOutro') && message) {
         content = <SectorMessageDisplay message={message} />;
     } else {
-        content = <p className={styles.placeholder} role="status">Preparing...</p>;
+        content = <p className={styles.placeholder} role="status">Preparing…</p>;
     }
 
     return (

@@ -92,7 +92,7 @@ export const GameUI = () => {
         return (
             <Screen centered>
                 <p>Reconnecting…</p>
-                <Button outlined onClick={disconnect}>Main menu</Button>
+                <Button outlined onClick={disconnect}>Quit to main menu</Button>
             </Screen>
         );
     }
@@ -183,5 +183,5 @@ export const GameUI = () => {
     }
 
     // Whether connectionState is "connecting" or one of the expected/required props is missing, show "connecting" screen.
-    return <Screen centered>connecting...</Screen>;
+    return <Screen centered>Connecting…</Screen>;
 };

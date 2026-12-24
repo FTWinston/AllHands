@@ -19,7 +19,7 @@ const meta: Meta<typeof Component> = {
         encounters: [
             { id: 'skirmish', name: 'Skirmish', kind: 'combat', environment: 'deepSpace', objective: { type: 'clear' }, hasElite: true },
             { id: 'survive', name: 'Hold the Line', kind: 'combat', environment: 'asteroidField', objective: { type: 'survive', durationMs: 90000 }, hasElite: true },
-            { id: 'repairStation', name: 'Repair Station', kind: 'repair', hasElite: false },
+            { id: 'repairStation', name: 'Repair station', kind: 'repair', hasElite: false },
             { id: 'bossA', name: 'Placeholder Boss A', kind: 'boss', environment: 'nebula', objective: { type: 'boss' }, hasElite: false },
         ],
     },

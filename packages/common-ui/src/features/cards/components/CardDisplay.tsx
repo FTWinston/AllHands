@@ -121,12 +121,15 @@ function useParameterValue(name: string): number | undefined {
  */
 const EvasionStat: FC = () => {
     const evasion = useParameterValue('evasion') ?? 0;
-    const label = `Evasion ${evasion}`;
+    const label = `Evasion ${evasion}%`;
 
     return (
         <div className={styles.evasion} role="img" aria-label={label} title={label}>
             <EvasionIcon className={styles.evasionIcon} aria-hidden="true" />
-            <Parameter name="evasion" />
+            <span>
+                <Parameter name="evasion" />
+                %
+            </span>
         </div>
     );
 };

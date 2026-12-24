@@ -69,10 +69,10 @@ export const OrderDialog: FC<Props> = (props) => {
                                 palette="good"
                                 disabled={!canAfford}
                                 onClick={() => props.placeOrder(spec.id)}
-                                aria-label={`Order for ${props.price} antimatter`}
+                                aria-label={`Place order for ${props.price} antimatter`}
                                 endIcon={<AntimatterIcon />}
                             >
-                                {`Order for ${props.price}`}
+                                {`Place order for ${props.price}`}
                             </Button>
                         </div>
 

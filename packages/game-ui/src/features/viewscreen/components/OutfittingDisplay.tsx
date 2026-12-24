@@ -23,7 +23,7 @@ const PickProgress: FC<{ pickers: readonly CrewRoleName[] }> = ({ pickers }) => 
     <section className={styles.root} aria-label="Outfitting choices">
         <p className={styles.instructions}>
             {pickers.length > 0
-                ? 'Each crew member chooses a new card for their station, on their console.'
+                ? 'Each crew member chooses a new card for their deck, on their phone.'
                 : 'Every crew member has chosen a new card.'}
         </p>
 
@@ -53,7 +53,7 @@ export const OutfittingDisplay: FC<Props> = ({ bundles, votes, pickers }) => {
 
     return (
         <section className={styles.root} aria-label="Outfitting bundles">
-            <p className={styles.instructions}>{`Each bundle has a card for every crew member. Vote on your console: once ${bundleVotesNeeded} of you agree, everyone gets their card from it.`}</p>
+            <p className={styles.instructions}>{`Each bundle has a card for every crew member. Vote on your phone: once ${bundleVotesNeeded} of you agree, everyone gets their card from it.`}</p>
 
             <ul className={styles.bundles}>
                 {bundles.map((bundle, index) => {

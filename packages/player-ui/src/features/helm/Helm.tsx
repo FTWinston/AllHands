@@ -60,7 +60,7 @@ export const Helm = (props: Props) => {
     }, [props.room]);
 
     if (!localShip?.helmState?.hand) {
-        return <div>unable to load</div>;
+        return <div>Unable to load</div>;
     }
 
     const helmState = localShip.helmState;

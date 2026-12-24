@@ -14,7 +14,7 @@ const meta: Meta<typeof GameLobbyDisplay> = {
         layout: 'fullscreen',
         docs: {
             description: {
-                component: 'Display component for the player lobby where crew members choose their roles. The game starts once every role is claimed.',
+                component: 'Display component for the player lobby where crew members choose their roles. The game starts once every role is taken.',
             },
         },
     },

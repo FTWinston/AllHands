@@ -344,9 +344,9 @@ const DeckEndSlot: FC<EndSlotProps> = ({ index, isMoveTarget, onChooseSlot }) =>
 
     return (
         <li ref={setNodeRef} className={classNames(cardGridStyles.item, styles.endSlot, isOver ? styles.dropTarget : null)}>
-            <div className={styles.endSlotLabel}>End of deck</div>
+            <div className={styles.endSlotLabel}>Bottom of deck</div>
             {onChooseSlot && isMoveTarget && (
-                <button type="button" className={styles.slotButton} aria-label="End of deck" onClick={() => onChooseSlot(index)} />
+                <button type="button" className={styles.slotButton} aria-label="Bottom of deck" onClick={() => onChooseSlot(index)} />
             )}
         </li>
     );

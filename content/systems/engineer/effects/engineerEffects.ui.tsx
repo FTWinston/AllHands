@@ -11,11 +11,11 @@ import { effects as sharedEffects } from './engineerEffects.shared';
 export const effects = defineUiEffects(sharedEffects, {
     auxPower: {
         name: 'Aux Power',
-        description: <>This system is currently receiving auxiliary power, increasing its power level by 1.</>,
+        description: <>This system is currently receiving auxiliary power, increasing its power by 1.</>,
         image: ExampleIcon,
     },
     shieldFocus: {
-        name: 'Shield Focus',
+        name: 'Shields Focused',
         description: <>Shields are focused on this system, increasing its protection by 50%.</>,
         image: ExampleIcon,
     },
@@ -35,7 +35,7 @@ export const effects = defineUiEffects(sharedEffects, {
         image: ExampleIcon,
     },
     shieldReduced: {
-        name: 'Shield Reduced',
+        name: 'Shields Reduced',
         description: <>Shields are focused on another system, decreasing this system's protection by 10%.</>,
         image: ExampleIcon,
     },
@@ -52,7 +52,7 @@ export const effects = defineUiEffects(sharedEffects, {
     distributePowerLoss: {
         name: 'Distributing Power',
         description: <>
-            This system is distributing power to its neighbors, reducing its power by
+            This system is distributing power to its neighbours, reducing its power by
             {' '}
             <EffectLevel />
             .
@@ -67,7 +67,7 @@ export const effects = defineUiEffects(sharedEffects, {
     drawPowerGain: {
         name: 'Drawing Power',
         description: <>
-            This system is drawing power from its neighbors, increasing its power by
+            This system is drawing power from its neighbours, increasing its power by
             {' '}
             <EffectLevel />
             .
@@ -172,8 +172,8 @@ export const effects = defineUiEffects(sharedEffects, {
             {' '}
             <EffectLevel />
             {' '}
-            plasma flux.
-            {` At ${fluxLimit}, one of its cards is damaged and its flux is removed.`}
+            Flux.
+            {` At ${fluxLimit}, one of its cards is damaged and its Flux is removed.`}
         </>,
         image: ExampleIcon,
     },
@@ -199,7 +199,7 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     shieldsVented: {
         name: 'Shields Vented',
-        description: <>Plasma flux is being vented through the hull, which is unpowered: the shields are down.</>,
+        description: <>Flux is being vented through the hull, which is unpowered: the shields are down.</>,
         image: ExampleIcon,
     },
     braced: {

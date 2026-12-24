@@ -373,7 +373,7 @@ export const CrowdedOnASmallPhone: Story = {
         const target = within(canvas.getAllByRole('heading', { level: 2 })[0].closest('li')!);
         const badges = within(target.getByRole('list', { name: /Helm/ })).getAllByRole('listitem');
         const weakPoints = target.getAllByRole('button', { name: /^Target / });
-        const readouts = ['Lock', 'Shield', 'Hull'].map(label => target.getByText(label).parentElement!);
+        const readouts = ['Lock', 'Shields', 'Hull'].map(label => target.getByText(label).parentElement!);
         await expect([badges.length, weakPoints.length]).toEqual([4, 5]);
 
         const overlaps = (a: Element, b: Element) => {

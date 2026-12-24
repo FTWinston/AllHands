@@ -178,7 +178,7 @@ export const WeaponSlot = (props: Props) => {
     switch (firingState) {
         case FiringState.NoWeapon:
             statusTitle = 'Empty';
-            statusHint = 'Equip a weapon card';
+            statusHint = 'Slot a weapon card';
             mainPallete = 'primary';
             statusClassName = styles.statusEmpty;
             break;
@@ -189,8 +189,8 @@ export const WeaponSlot = (props: Props) => {
                 statusHint = 'Modify or charge';
                 statusClassName = styles.statusUnmodified;
             } else {
-                statusTitle = canBeCharged ? 'Charging' : 'Spent';
-                statusHint = canBeCharged ? 'Needs charging' : 'Can\'t recharge';
+                statusTitle = canBeCharged ? 'Charging' : 'Used up';
+                statusHint = canBeCharged ? 'Needs charging' : 'Can\'t be charged';
                 statusClassName = styles.statusCharging;
             }
             break;

@@ -26,15 +26,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const RepairStation: Story = {
-    args: { kind: 'repair', name: 'Repair Station A4' },
+    args: { kind: 'repair', name: 'Repair station A4' },
 };
 
 export const NavigationBeacon: Story = {
-    args: { kind: 'navigationBeacon', name: 'Navigation Beacon C3' },
+    args: { kind: 'navigationBeacon', name: 'Navigation beacon C3' },
 };
 
 export const ArmsDealer: Story = {
-    args: { kind: 'armsDealer', name: 'Arms Dealer D6' },
+    args: { kind: 'armsDealer', name: 'Arms dealer D6' },
     play: async ({ canvas }) => {
         // Only the menu button opens the menu, not the rest of the bar it's in.
         const menu = canvas.getByRole('button', { name: 'Menu' });
@@ -47,9 +47,9 @@ export const ArmsDealer: Story = {
 };
 
 export const SalvageYard: Story = {
-    args: { kind: 'salvageYard', name: 'Salvage Yard E1' },
+    args: { kind: 'salvageYard', name: 'Salvage yard E1' },
 };
 
 export const ResearchOutpost: Story = {
-    args: { kind: 'researchOutpost', name: 'Research Outpost F4' },
+    args: { kind: 'researchOutpost', name: 'Research outpost F4' },
 };

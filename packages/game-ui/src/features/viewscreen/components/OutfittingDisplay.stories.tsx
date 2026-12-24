@@ -44,7 +44,7 @@ const meta: Meta<typeof Component> = {
     // Shown in the middle of the station, as on the viewscreen.
     render: args => (
         <Screen>
-            <StationDisplay kind="outfitting" name="Outfitting Station A1" antimatter={60} showMenu={() => {}} body={<Component {...args} />} />
+            <StationDisplay kind="outfitting" name="Outfitting station A1" antimatter={60} showMenu={() => {}} body={<Component {...args} />} />
         </Screen>
     ),
     args: {

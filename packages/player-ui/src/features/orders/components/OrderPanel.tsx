@@ -1,5 +1,4 @@
 import { Button } from 'common-ui/components/Button';
-import { default as AntimatterIcon } from 'common-ui/icons/antimatter.svg?react';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC, useState } from 'react';
 import { AntimatterAmount } from 'src/components/AntimatterAmount';
@@ -43,7 +42,10 @@ export const OrderPanel: FC<OrdersModel> = (props) => {
             <h2 className={shopStyles.title}>Order a card</h2>
 
             <p className={shopStyles.instructions}>
-                Place a work order for a choice of cards that work well with one of yours, delivered at the next station.
+                For
+                {' '}
+                <AntimatterAmount amount={props.price} />
+                , place a work order for a choice of cards that work well with one of yours, delivered at the next station.
                 {!canAfford && (
                     <strong className={shopStyles.blocked}>
                         You need
@@ -58,10 +60,8 @@ export const OrderPanel: FC<OrdersModel> = (props) => {
             <Button
                 className={shopStyles.buy}
                 onClick={() => setDialogOpen(true)}
-                aria-label={`Place order for ${props.price} antimatter`}
-                endIcon={<AntimatterIcon />}
             >
-                {`Place order for ${props.price}`}
+                Choose a card to order
             </Button>
 
             <OrderDialog {...props} isOpen={isDialogOpen} setOpen={setDialogOpen} />

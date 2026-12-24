@@ -51,7 +51,7 @@ export const Engineer = (props: Props) => {
     }, [props.room]);
 
     if (!localShip?.engineerState?.hand) {
-        return <div>unable to load</div>;
+        return <div>Unable to load</div>;
     }
 
     const engineerState = localShip.engineerState;

@@ -26,7 +26,7 @@ export const NoneKnown: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getByText(`0 / ${knowableCardTypes.size}`)).toBeInTheDocument();
 
-        await userEvent.click(canvas.getByRole('button', { name: 'Back' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Go back' }));
         await expect(args.back).toHaveBeenCalled();
     },
 };

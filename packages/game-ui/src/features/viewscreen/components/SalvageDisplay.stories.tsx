@@ -8,7 +8,7 @@ const map: SectorMapInfo = {
     sectorNumber: 1,
     sectorCount: 3,
     nodes: [
-        { id: 'start', kind: 'outfitting', name: 'Outfitting Station', gridReference: 'A1', x: 0, y: 0.5, elite: false, next: ['a', 'b'] },
+        { id: 'start', kind: 'outfitting', name: 'Outfitting station', gridReference: 'A1', x: 0, y: 0.5, elite: false, next: ['a', 'b'] },
         { id: 'a', kind: 'combat', name: 'Skirmish', gridReference: 'B1', x: 0.5, y: 0, elite: false, next: ['boss'] },
         { id: 'b', kind: 'combat', name: 'Ambush', gridReference: 'B2', x: 0.5, y: 1, elite: true, next: ['boss'] },
         { id: 'boss', kind: 'boss', name: 'Placeholder Boss A', gridReference: 'C1', x: 1, y: 0.5, elite: false, next: [] },

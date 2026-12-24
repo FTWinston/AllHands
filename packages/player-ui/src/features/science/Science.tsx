@@ -67,7 +67,7 @@ export const Science = (props: Props) => {
     }, [props.room]);
 
     if (!localShip?.scienceState?.hand) {
-        return <div>unable to load</div>;
+        return <div>Unable to load</div>;
     }
 
     const scienceState = localShip.scienceState;

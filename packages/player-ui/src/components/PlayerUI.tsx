@@ -45,7 +45,7 @@ export const PlayerUI = () => {
                 return (
                     <TimeProviderContext.Provider value={timeProvider}>
                         <PauseContext.Provider value={pause}>
-                            <Suspense fallback={<Screen centered>loading...</Screen>}>
+                            <Suspense fallback={<Screen centered>Loading…</Screen>}>
                                 <LazyCrewUI
                                     room={room}
                                     shipId={shipId}
