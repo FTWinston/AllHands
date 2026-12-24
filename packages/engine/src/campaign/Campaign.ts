@@ -455,6 +455,7 @@ export class Campaign implements Departures, EconomyContext {
         }
 
         this.state.clearFields();
+        this.state.clearDelayed();
 
         // Nothing relates to anything else from one encounter to the next.
         this.state.factionRegistry.setEncounterFactions([]);

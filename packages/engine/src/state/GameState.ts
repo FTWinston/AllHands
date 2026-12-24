@@ -194,6 +194,11 @@ export class GameState extends Schema implements World {
         this.delayed.push({ dueTime: this.currentTime + delay, callback });
     }
 
+    /** Forget everything that's waiting on `setTimeout`, e.g. at the end of an encounter, so a torpedo in flight doesn't land after it. */
+    public clearDelayed() {
+        this.delayed = [];
+    }
+
     private runDelayed() {
         const due = this.delayed.filter(({ dueTime }) => dueTime <= this.currentTime);
         if (due.length > 0) {
