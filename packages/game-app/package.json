@@ -4,7 +4,7 @@
   "private": true,
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc -b --clean && tsc -b",
+    "build": "tsc -b",
     "start": "electron .",
     "package": "electron-builder"
   },
@@ -22,6 +22,7 @@
     },
     "files": [
       "dist/**/*",
+      "!dist/tsconfig.tsbuildinfo",
       "config/**/*",
       "!node_modules/engine/src/**/*",
       "!node_modules/engine/{build.mjs,.env.devtools,tsconfig.json,tsconfig.tsbuildinfo}"

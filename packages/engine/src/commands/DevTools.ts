@@ -9,7 +9,7 @@ import { optional, shape } from './messageShape';
 import type { Campaign } from '../campaign/Campaign';
 import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
-import type { Client } from 'colyseus';
+import type { Client } from '@colyseus/core';
 
 /** What the dev tools need of the room. */
 export interface DevToolsHost {

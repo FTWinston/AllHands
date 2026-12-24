@@ -1,7 +1,7 @@
 import { createServer, type AddressInfo } from 'node:net';
 import { setImmediate } from 'node:timers';
+import { defineRoom } from '@colyseus/core';
 import { boot, type ColyseusTestServer } from '@colyseus/testing';
-import { defineRoom } from 'colyseus';
 import { Random } from 'common-data/classes/Random';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSetupInfo, NonCrewSystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';

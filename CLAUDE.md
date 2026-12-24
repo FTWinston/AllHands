@@ -20,9 +20,9 @@ Cards, status effects, ship designs, encounters and sectors live in `content/`, 
 ## Commands (run from repo root)
 - Build: `npm run build`; `npm run build:devtools` enables the dev tools (in-game encounter picker etc.), via `DEV_TOOLS=true` in `engine` and `game-ui`'s `.env.devtools`. The engine is bundled, with the `common-data` source it uses, into `engine/dist/index.js` by esbuild (`packages/engine/build.mjs`); `common-data` has no build of its own.
 - Typecheck: `npx tsc -b`. Apart from compiling `game-app`, it only emits declarations, so doesn't touch the engine bundle.
-- Unit tests: `npm run test:unit -- --run`; story tests: `npx vitest run --project storybook` (slow). Tests run with dev tools off unless `DEV_TOOLS=true` is set in the environment.
+- Unit tests: `npm run test:unit -- --run`, with a path after it for only some of them; story tests: `npx vitest run --project storybook` (slow). `vitest.config.ts` has every test project, and `vitest.unit.config.ts`, which the unit test, balance and data scripts use, all but Storybook's, which is slow to start. Logs are only shown for tests that fail. Tests run with dev tools off unless `DEV_TOOLS=true` is set in the environment.
 - Balance simulations (`*.balance.test.ts`, encounters played out with the real AI to check their tuning): `npm run test:balance -- --run`. Not part of the unit tests, as they're slow and fail whenever tuning changes.
-- Lint: `npx eslint <files>` (`npm run lint` runs with --fix over everything)
+- Lint: `npx eslint <files>` (`npm run lint` runs with --fix over everything, and CI runs `npm run lint:check`, which fails on any warning)
 - End-to-end: `npm run dev` serves the game at http://localhost:23552/ (dev mode). Pressing **Start single-crew game** in the main menu also opens 4 mobile-sized Playwright windows (`launch-players.ts`), one per crew role, which auto-join and start the game. Those windows aren't controllable via Claude in Chrome; open the URL there yourself to drive the main screen.
 
 ## Conventions

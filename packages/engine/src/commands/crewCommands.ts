@@ -4,7 +4,7 @@ import type { Campaign } from '../campaign/Campaign';
 import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
 import type { CrewSystemState } from '../state/systems/CrewSystemState';
-import type { Client } from 'colyseus';
+import type { Client } from '@colyseus/core';
 import type { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';

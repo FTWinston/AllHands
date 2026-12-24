@@ -14,7 +14,6 @@ export default defineConfig([
     globalIgnores([
         '**/node_modules/**',
         '**/dist/**',
-        'packages/am/src/features/api/types/endpoints.ts', // Do not lint auto-generated endpoint file.
         'packages/engine/src/generated/', // Generated at build time.
     ]),
     {
@@ -28,13 +27,6 @@ export default defineConfig([
                 ecmaFeatures: {
                     jsx: true,
                 },
-                project: [
-                    './tsconfig.json',
-                    './tsconfig.node.json',
-                    './packages/*/tsconfig.json',
-                    './packages/*/tsconfig.node.json',
-                ],
-                tsconfigRootDir: import.meta.dirname,
             },
         },
         plugins: {

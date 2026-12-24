@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc && vite build",
-    "build:devtools": "tsc && vite build --mode devtools"
+    "build": "tsc -b && vite build",
+    "build:devtools": "tsc -b && vite build --mode devtools"
   },
   "dependencies": {
     "common-data": "1.0.0",

@@ -32,7 +32,7 @@ const parts = {
         sourcemap: true,
         keepNames: true,
         define: { 'process.env.DEV_TOOLS': '"true"' },
-        external: ['electron', 'colyseus', '@colyseus/*', 'express'],
+        external: ['electron', '@colyseus/*', 'express'],
         logLevel: 'warning',
     }),
     'player-ui': () => buildApp('player-ui', 'production'),
