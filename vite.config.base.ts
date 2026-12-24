@@ -43,7 +43,11 @@ export const baseViteConfig = {
     },
 
     plugins: [
-        react(),
+        react({
+            // These two hold the connection to the game. If they were refreshed in place, as other components are when changed during `npm run dev:live`,
+            // they'd leave the game and join it again, and a viewscreen that was hosting it would end it for everyone. This has the page reload instead, and then rejoin.
+            exclude: [/\/node_modules\//, /\/(GameUI|PlayerUI)\.tsx$/],
+        }),
         svgr(),
         preventSVGEmit(),
         viteTsConfigPaths(),

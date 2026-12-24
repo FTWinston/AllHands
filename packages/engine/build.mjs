@@ -10,7 +10,7 @@ await build({
     outfile: 'dist/index.js',
     bundle: true,
     platform: 'node',
-    target: 'node22', // Electron 38's Node version.
+    target: 'node24', // Electron 45's Node version.
     format: 'cjs', // game-app's compiled main.js loads this with require().
     sourcemap: true,
     keepNames: true,

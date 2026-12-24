@@ -3,7 +3,7 @@ import { mkdtempSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-const GAME_URL = 'http://localhost:23552/';
+const GAME_URL = process.env.GAME_URL ?? 'http://localhost:23552/';
 const TOTAL_PLAYERS = 4;
 
 // Portrait mobile aspect ratio (same viewport size as Pixel 8a).

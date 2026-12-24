@@ -175,7 +175,8 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
     globalThis.document?.addEventListener('visibilitychange', onVisibilityChange);
     globalThis.window?.addEventListener('online', retryNow);
 
-    connect();
+    // Not at once, so that leaving straight away, as React has everything do when it's first mounted in development, doesn't leave two connections competing for the same station.
+    retryTimer = setTimeout(connect);
 
     return () => {
         globalThis.document?.removeEventListener('visibilitychange', onVisibilityChange);

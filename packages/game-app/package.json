@@ -23,9 +23,13 @@
     "files": [
       "dist/**/*",
       "!dist/tsconfig.tsbuildinfo",
+      "!dist/**/*.test.*",
       "config/**/*",
       "!node_modules/engine/src/**/*",
       "!node_modules/engine/{build.mjs,.env.devtools,tsconfig.json,tsconfig.tsbuildinfo}"
+    ],
+    "asarUnpack": [
+      "config/**/*"
     ],
     "extraResources": [
       {

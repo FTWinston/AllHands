@@ -27,7 +27,7 @@ const parts = {
         outfile: path.join(dist, 'engine.cjs'),
         bundle: true,
         platform: 'node',
-        target: 'node22',
+        target: 'node24',
         format: 'cjs',
         sourcemap: true,
         keepNames: true,

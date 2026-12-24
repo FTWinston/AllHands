@@ -15,6 +15,7 @@ import { GameMusicPlayer } from '../features/music/GameMusicPlayer';
 import { StationToasts } from '../features/stationToasts/StationToasts';
 import { useStationToasts } from '../features/stationToasts/useStationToasts';
 import { Viewscreen } from '../features/viewscreen/Viewscreen';
+import { useRejoinAfterLiveReload } from '../hooks/useRejoinAfterLiveReload';
 import { useServerConnection } from '../hooks/useServerConnection';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
@@ -39,6 +40,14 @@ export const GameUI = () => {
         setServerType(undefined);
         setServerAddress(undefined);
     }, [setServerType, setServerAddress]);
+
+    useRejoinAfterLiveReload(serverType, serverAddress, allowMultipleCrews, (game) => {
+        setAllowMultipleCrews(game.allowMultipleCrews);
+        setServerType(game.serverType);
+        if (game.serverType === 'remote') {
+            setServerAddress(game.serverAddress);
+        }
+    });
 
     // Dev tools are only enabled at build time.
     const devTools = !!import.meta.env.DEV_TOOLS;

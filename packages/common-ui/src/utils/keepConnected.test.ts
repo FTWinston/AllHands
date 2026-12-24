@@ -76,6 +76,16 @@ describe('keepConnected', () => {
         expect(rooms[0].room.reconnection.enabled).toBe(false);
     });
 
+    it("joins once if it's left and started again straight away, as React does with whatever it mounts in development", async () => {
+        start();
+        dispose();
+        start();
+        await wait();
+
+        expect(join).toHaveBeenCalledOnce();
+        expect(onRoom).toHaveBeenCalledExactlyOnceWith(rooms[0].room);
+    });
+
     it('joins again after the connection drops', async () => {
         start();
         await wait();
@@ -101,6 +111,7 @@ describe('keepConnected', () => {
 
         dispose();
         start();
+        await wait();
         expect(join).toHaveBeenLastCalledWith(expect.any(Client), 'token 1');
         expect(stored.has(rejoinTokenKey)).toBe(true);
     });
