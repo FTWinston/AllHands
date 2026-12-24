@@ -17,9 +17,7 @@ import type { GameState } from 'engine/state/GameState';
  * Nor does it open while they have a work order delivery to choose from.
  * Once a delivered card is taken, it opens to show the deck with that card added.
  */
-export function useDeckView(room: Room<unknown, GameState>, system: Snapshot<CrewSystemInfo> | undefined): DeckViewModel | null {
-    const phase = (useRoomState(room, state => state.phase) ?? null) as GamePhase | null;
-    const encounterKind = (useRoomState(room, state => state.encounterKind) ?? null) as SectorNodeKind | null;
+export function useDeckView(room: Room<unknown, GameState>, phase: GamePhase | null, encounterKind: SectorNodeKind | null, system: Snapshot<CrewSystemInfo> | undefined): DeckViewModel | null {
     const sectorNumber = useRoomState(room, state => state.map?.sectorNumber) ?? 1;
 
     const atStation = phase === 'encounter' && isStationKind(encounterKind);

@@ -10,17 +10,13 @@ import { Helm } from '../features/helm/Helm';
 import { Science } from '../features/science/Science';
 import { useCrewSoundEffects } from '../features/sound/useCrewSoundEffects';
 import { Tactical } from '../features/tactical/Tactical';
+import type { StationProps } from '../hooks/useStation';
 import type { GameState } from 'engine/state/GameState';
 
 type Props = {
     shipId: string;
     role: CrewRole;
     room: Room<unknown, GameState>;
-};
-
-type StationProps = {
-    room: Room<unknown, GameState>;
-    shipId: string;
 };
 
 const stations: Record<CrewRole, { system: CrewRoleName; Station: FC<StationProps> }> = {
