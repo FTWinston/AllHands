@@ -261,10 +261,16 @@ function useCardTraitDescriptions(
 
         updateSide();
 
-        // A card that's just been picked out may still be on its way to where it'll be shown. They've barely begun to fade in by the time it arrives.
-        const timeout = setTimeout(updateSide, 340);
+        // A card that's just been picked out may still be on its way to where it'll be shown, however long that takes. They've barely begun to fade in by the time it arrives.
+        const handleTransitionEnd = (event: TransitionEvent) => {
+            if ((event.target as Node).contains(node)) {
+                updateSide();
+            }
+        };
 
-        return () => clearTimeout(timeout);
+        document.addEventListener('transitionend', handleTransitionEnd);
+
+        return () => document.removeEventListener('transitionend', handleTransitionEnd);
     }, []);
 
     return showTraitDescriptions && (
