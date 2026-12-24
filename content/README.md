@@ -48,7 +48,7 @@ export const cards = defineEngineCards(sharedCards, {
 Other `*.engine.ts` files hold encounter classes and their helpers; `*.test.ts` files are type-checked with the engine, and `*.test.tsx` files with common-ui.
 
 Each part's content is listed in a manifest: `content.shared.ts`, `content.engine.ts` or `content.ui.ts`, which take in `general.<part>.ts` and each sector's `sector.<part>.ts` list.
-common-data builds `cardDefinitions`, `systemEffectDefinitions` and `shipAppearanceDefinitions` (in `ObjectAppearance.ts`) from the shared manifest. The engine (in `index.ts`) and each client (in `main.tsx`) register the other two when they start, as do Storybook and the test setup (`vitest.setup.ts`).
+common-data builds `cardDefinitions`, `systemEffectDefinitions` and `shipAppearanceDefinitions` (in `ObjectAppearance.ts`) from the shared manifest. The engine (in `index.ts`) and game-ui (in `main.tsx`) register the other two when they start, as do Storybook and the test setup (`vitest.setup.ts`). player-ui registers its content when it loads the in-game UI (in `LazyCrewUI.tsx`), as the lobby doesn't need it.
 After that, content is reached through the registries: `getCardDefinition`, `getSystemEffectDefinition`, `createShipSetup`, `getShipDrawing`, `getEncounterDefinition` and `sectorThemes`.
 
 ## How long a card's text can be
