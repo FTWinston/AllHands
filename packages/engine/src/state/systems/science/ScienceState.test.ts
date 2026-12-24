@@ -1,4 +1,5 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
@@ -496,12 +497,35 @@ describe('ScienceState reading a hand', () => {
 });
 
 describe('ScienceState deflector slots', () => {
-    function loadSubstance(scanner: AiShip, id: number, type: 'tetryonScan' | 'polaronScan') {
+    function load(scanner: AiShip, id: number, type: CardType, slot: 'modifier' | 'substance' | 'delivery') {
         const card = new CardState(id, type);
         scanner.scienceState.hand.push(card);
-        expect(scanner.scienceState.playCard(card.id, type, 'scan', 'deflector/substance')).not.toBeNull();
+        expect(scanner.scienceState.playCard(card.id, type, 'scan', `deflector/${slot}`)).not.toBeNull();
         return card;
     }
+
+    function loadSubstance(scanner: AiShip, id: number, type: 'tetryonScan' | 'polaronScan') {
+        return load(scanner, id, type, 'substance');
+    }
+
+    it('takes what a card gave the deflector away again as it\'s unmounted, leaving what the others gave it', () => {
+        const { scanner } = createWorld();
+        const science = scanner.scienceState;
+        science.adjustPowerLevel(5);
+        load(scanner, 9001, 'phasedBurstScan', 'modifier');
+        load(scanner, 9002, 'tetryonScan', 'substance');
+        load(scanner, 9003, 'phasedBurstScan', 'delivery');
+        expect(science.deflectorCard.type).toBe('deflectorPhasedTetryonBurst');
+
+        science.unmountModifierCard();
+        expect(science.deflectorCard.type).toBe('deflectorModulatedTetryonBurst');
+
+        science.unmountDeliveryCard();
+        expect(science.deflectorCard.type).toBe('deflectorModulatedTetryonField');
+
+        science.unmountSubstanceCard();
+        expect(science.deflectorCard.type).toBe('deflectorModulatedGravitonField');
+    });
 
     it('can still send state to clients after a card is unmounted from a slot into the deck', async () => {
         const { scanner } = createWorld();

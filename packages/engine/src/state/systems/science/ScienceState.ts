@@ -31,6 +31,8 @@ const insightForReveal = 1;
 const insightForReadingHand = 1;
 const insightForVulnerability = 2;
 
+type ScienceSlotField = 'modifierSlotCard' | 'substanceSlotCard' | 'deliverySlotCard';
+
 export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
     constructor(setup: SystemSetupInfo, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
         super(setup, 'science', world, ship, scannedSystemIndex, initialPowerLevel, getCardId);
@@ -438,13 +440,11 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         // The main deflector card has been played, and should be expended.
         this.handlePlayedCard(this.deflectorCard, -1, false);
 
-        // Cards in deflector slots should be discarded when the deflector is activated.
-        this.unmountModifierCard();
-        this.unmountSubstanceCard();
-        this.unmountDeliveryCard();
-
-        const cardType = this.determineDeflectorCardType(null, null, null);
-        this.deflectorCard = new CardState(this.deflectorCardId, cardType, this.deflectorCard.modifiers);
+        // Cards in deflector slots should be discarded when the deflector is activated, which leaves it with nothing loaded.
+        this.emptySlot('modifierSlotCard');
+        this.emptySlot('substanceSlotCard');
+        this.emptySlot('deliverySlotCard');
+        this.updateDeflectorCard();
 
         return cardDefinition;
     }
@@ -474,10 +474,17 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.unmountSlotCard('deliverySlotCard');
     }
 
-    private unmountSlotCard(slot: 'modifierSlotCard' | 'substanceSlotCard' | 'deliverySlotCard') {
+    private unmountSlotCard(slot: ScienceSlotField) {
+        if (this.emptySlot(slot)) {
+            this.updateDeflectorCard();
+        }
+    }
+
+    /** Take the card out of a slot, returning whether there was one. The deflector then has to be updated to match (see `updateDeflectorCard`). */
+    private emptySlot(slot: ScienceSlotField): boolean {
         const card = this[slot];
         if (card === null) {
-            return;
+            return false;
         }
 
         // Empty the slot before the card goes anywhere else, so it's never synced as being in two places at once.
@@ -485,6 +492,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this[slot] = null;
         this.markCardUnslotted(card);
         this.putCardAway(card, -1, false);
+        return true;
     }
 
     override playScanCardReveal(cardDefinition: EngineScanTargetCardDefinition, targetId: string, systemIndex: number, parameters: CardParameters): boolean {
@@ -608,7 +616,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return false;
         }
 
-        type ScienceSlotField = 'modifierSlotCard' | 'substanceSlotCard' | 'deliverySlotCard';
         let slot: ScienceSlotField;
 
         switch (slotId) {
