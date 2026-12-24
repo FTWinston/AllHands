@@ -6,16 +6,23 @@ import { type CardType } from 'common-data/features/cards/utils/cardDefinitions'
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { getCardDefinition as getEngineCardDefinition } from 'src/cards/getEngineCardDefinition';
+import { DEV_TOOLS_ENABLED } from 'src/devTools';
 import { AiShip } from 'src/state/AiShip';
 import { seededRandom, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips } from 'src/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
+import { registerEncounters } from '../EncounterRegistry';
 import { getCardRangeCardTypes, getCardRangeDefinition, getCardRangeExtras } from './cardRangeCards';
-import { CardRangeEncounter, respawnDelayMs } from './CardRangeEncounter';
+import { cardRangeDefinition, CardRangeEncounter, respawnDelayMs } from './CardRangeEncounter';
 import { createFileStore, createMemoryStore, type CardRangeProgress } from './cardRangeProgress';
 import { CardRangeSession } from './CardRangeSession';
 import type { Campaign } from 'src/campaign/Campaign';
 import type { GameState } from 'src/state/GameState';
+
+// It's only registered already if the dev tools are enabled, but these don't need them.
+if (!DEV_TOOLS_ENABLED) {
+    registerEncounters([cardRangeDefinition]);
+}
 
 const rooms = setupGameRoom();
 
