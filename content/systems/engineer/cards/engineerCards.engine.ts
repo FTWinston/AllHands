@@ -218,7 +218,7 @@ export const cards = defineEngineCards(sharedCards, {
             }
 
             system.addEffect('relocating');
-            ship.engineerState.addCard('relocateHere');
+            ship.engineerState.addFollowUpCard('relocateHere');
             return true;
         },
     },
@@ -754,7 +754,7 @@ export const cards = defineEngineCards(sharedCards, {
 
             system.adjustSystemHealth(-damaged);
             system.adjustEffectLevel('cannibalised', damaged);
-            ship.engineerState.addCard('graft');
+            ship.engineerState.addFollowUpCard('graft');
             return true;
         },
     },

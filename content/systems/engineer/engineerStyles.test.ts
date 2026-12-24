@@ -1452,6 +1452,28 @@ describe('Cannibalise', () => {
     });
 });
 
+describe('A card that puts another in the engineer\'s hand', () => {
+    it.each([
+        ['relocateSystem', 'relocateSystem', 'relocateHere'],
+        ['extremeMeasures', 'cannibalise', 'graft'],
+    ] as const)('does so in place of itself when the hand is full: %s, played as %s, gives %s', (cardType, playedAs, followUp) => {
+        const { ship } = createShip();
+        const engineer = ship.engineerState;
+        engineer.adjustPowerLevel(2);
+        const card = new CardState(ship.getCardId(), cardType);
+        engineer.addCardToHand(card);
+        while (engineer.hand.length < engineer.maxHandSize) {
+            engineer.addCard('juryRig');
+        }
+
+        expect(engineer.playCard(card.id, playedAs, 'system', 'tactical')).not.toBeNull();
+
+        expect(engineer.hand).not.toContain(card);
+        expect(engineer.hand.map(other => other.type)).toContain(followUp);
+        expect(engineer.hand).toHaveLength(engineer.maxHandSize);
+    });
+});
+
 describe('Emergency Power', () => {
     it('adds 3 power to every system for 12 seconds, then 2 Flux to each', () => {
         const { ship, tile, play, playChoice, wait } = createExtremeShip();
