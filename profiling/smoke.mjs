@@ -56,14 +56,6 @@ function toSource(text) {
     }).split('\n').filter(line => !/^\s+at .*node_modules\//.test(line)).join('\n');
 }
 
-/**
- * A fault in Colyseus that's left out, as it only happens now and then, whatever has changed: once someone has rejoined, another screen that then rejoins
- * can be sent changes to a card that it was never sent. It says so, and carries on without them.
- */
-const knownProblem = '"refId" not found';
-let hasRejoined = false;
-let knownProblems = 0;
-
 /** What has gone wrong, and how many times, as the same thing often goes wrong again and again. */
 const problems = new Map();
 let stop;
@@ -93,9 +85,7 @@ async function listen(client) {
         const text = toSource(message.text());
         client.log.push(`[${message.type()}] ${text}`);
         // React logs the errors it catches, as do our error boundaries, and the browser logs anything it couldn't load.
-        if (hasRejoined && text.startsWith(knownProblem)) {
-            knownProblems++;
-        } else if (message.type() === 'error') {
+        if (message.type() === 'error') {
             const { url } = message.location();
             addProblem(`${where} logged an error: ${text}${text.startsWith('Failed to load') ? ` ${url}` : ''}`);
         }
@@ -199,7 +189,6 @@ try {
 
     await step('Reload helm\'s phone, and see it get its station back', async () => {
         const [helm] = phones;
-        hasRejoined = true;
         await helm.page.reload();
         await showsHand(helm, { mustHaveCards: false });
     });
@@ -212,9 +201,6 @@ try {
 
     await step('See that nothing goes wrong afterwards', () => wait(1000));
 
-    if (knownProblems > 0) {
-        console.log(`Left out, as it's a known problem: ${knownProblem} (${knownProblems} times)`);
-    }
     console.log(`The smoke test passed. Cards played: ${countPlayed()}.`);
 } catch (error) {
     // One thing going wrong often leads to another, which can say more about it.
