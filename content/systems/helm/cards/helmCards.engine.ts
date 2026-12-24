@@ -1,4 +1,3 @@
-import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { calculateDriftPath } from 'common-data/features/cards/utils/calculateDriftPath';
 import { calculatePatternPath, evasivePatternDuration, type EvasivePatternType } from 'common-data/features/cards/utils/evasivePatterns';
 import { calculateJukePath, calculateSnapRollPath, getSideAwayFrom, jukeDuration, snapRollDuration } from 'common-data/features/cards/utils/momentumManeuvers';
@@ -114,12 +113,12 @@ function steadyAim(ship: Ship, accuracy: number) {
 }
 
 /** A maneuver that also adds as many levels of Momentum as its `momentum` parameter says. */
-const playMomentumBuilder: LocationTargetCardFunctionality['play'] = (world, ship, cardInstance, cardDefinition, location, parameters) => {
+const playMomentumBuilder: LocationTargetCardFunctionality<{ cost: number; momentum: number }>['play'] = (world, ship, cardInstance, cardDefinition, location, parameters) => {
     if (!applyMotionCard(world, ship, cardInstance, cardDefinition, location, parameters)) {
         return false;
     }
 
-    ship.helmState.adjustEffectLevel('momentum', parameters['momentum']);
+    ship.helmState.adjustEffectLevel('momentum', parameters.momentum);
     return true;
 };
 
@@ -134,17 +133,17 @@ const playSweep: LocationTargetCardFunctionality['play'] = (world, ship, cardIns
  * What playing one of the evasive maneuver patterns does: the ship flies the pattern's path from where it is and which way it faces, so it's the same each time.
  * The evasion comes from the card being flown, and the ship's own weapons are less accurate until the pattern ends, even if that's early.
  */
-function playEvasivePattern(pattern: EvasivePatternType): NoTargetCardFunctionality['play'] {
+function playEvasivePattern(pattern: EvasivePatternType): NoTargetCardFunctionality<{ cost: number; accuracyLoss: number }>['play'] {
     return (world, ship, parameters, card) => {
         const startTime = world.currentTime;
         const keyframes = calculatePatternPath(pattern, ship.getPosition(startTime));
 
         ship.setMotion(...keyframes.map(({ time, x, y, angle }) => new MotionKeyframe(startTime + time, x, y, angle)));
-        ship.helmState.setActiveManeuver(new CardCooldownState(card, startTime, startTime + evasivePatternDuration, parameters['cost']));
+        ship.helmState.setActiveManeuver(new CardCooldownState(card, startTime, startTime + evasivePatternDuration, parameters.cost));
 
         const helm = ship.helmState;
         helm.removeEffect('jinking', 'expired');
-        helm.adjustEffectLevel('jinking', parameters['accuracyLoss']);
+        helm.adjustEffectLevel('jinking', parameters.accuracyLoss);
         helm.whenActiveManeuverEnds(() => helm.removeEffect('jinking', 'expired'));
         return true;
     };
@@ -234,7 +233,7 @@ function startRelativeManeuver(
     world: World,
     ship: Ship,
     target: GameObject,
-    parameters: CardParameters,
+    parameters: { cost: number; duration: number },
     card: CardState,
     makePlan: (startTime: number) => StationPlan | null,
     /** Called on every update while the maneuver carries on, for cards that do something else as it goes. */
@@ -243,7 +242,7 @@ function startRelativeManeuver(
     limits: StationLimits = defaultStationLimits
 ): boolean {
     const startTime = world.currentTime;
-    const endTime = startTime + (parameters['duration'] ?? 0) * 1000;
+    const endTime = startTime + parameters.duration * 1000;
 
     const plan = makePlan(startTime);
     if (!plan) {
@@ -251,8 +250,8 @@ function startRelativeManeuver(
     }
 
     // The maneuver's end can be put back while it's flown (see `HelmState.extendActiveManeuver`), so it's always read from there.
-    const maneuver = new CardCooldownState(card, startTime, endTime, parameters['cost']);
-    steerToStation(world, ship, maneuver.endTime, plan, parameters['cost'] ?? 0, limits);
+    const maneuver = new CardCooldownState(card, startTime, endTime, parameters.cost);
+    steerToStation(world, ship, maneuver.endTime, plan, parameters.cost, limits);
     ship.helmState.setActiveManeuver(maneuver);
 
     // Keep planning the move a short way ahead until the maneuver ends.
@@ -263,7 +262,7 @@ function startRelativeManeuver(
         } else {
             if (currentTime - lastSteerTime >= lockOnStepDuration) {
                 lastSteerTime = currentTime;
-                steerToStation(world, ship, maneuver.endTime, plan, parameters['cost'] ?? 0, limits);
+                steerToStation(world, ship, maneuver.endTime, plan, parameters.cost, limits);
             }
             onStep?.(currentTime);
         }
@@ -276,13 +275,13 @@ function startRelativeManeuver(
  * over the first part of it, at that speed, then keeps going round at that range. The circle is centred on where the target is, as it moves.
  * The ship's heading is along the circle, keeping the target square to one side, unless it's to face the target all the way round.
  */
-function planCircle(ship: Ship, target: GameObject, startTime: number, parameters: CardParameters, faceTarget: boolean): StationPlan {
+function planCircle(ship: Ship, target: GameObject, startTime: number, parameters: { radius: number; speed: number }, faceTarget: boolean): StationPlan {
     const position = ship.getPosition(startTime);
     const targetPosition = target.getPosition(startTime);
-    const radius = parameters['radius'] ?? 0;
+    const radius = parameters.radius;
 
     // The speed round the circle, and also how fast the ship closes in (or backs off) to it, in units per millisecond.
-    const speed = (parameters['speed'] ?? 0) / 1000;
+    const speed = parameters.speed / 1000;
     const startRange = Math.hypot(position.x - targetPosition.x, position.y - targetPosition.y);
     // The range eases in and out, so on average it closes at two thirds of the speed round, so as not to go much faster than that while doing both.
     const rampTime = Math.max(500, Math.abs(startRange - radius) / speed * 1.5);
@@ -324,9 +323,9 @@ function planCircle(ship: Ship, target: GameObject, startTime: number, parameter
  * What playing one of the Work the Angle options does: keep off the given side of the target ship, at the card's range, facing it, whichever way it turns.
  * While the ship is within the card's arc of straight out from that side, its weapons are more accurate against the systems on that side, until the maneuver ends however it ends.
  */
-function playWorkTheAngle(side: SystemSide): ShipTargetCardFunctionality['play'] {
+function playWorkTheAngle(side: SystemSide): ShipTargetCardFunctionality<{ cost: number; duration: number; range: number; accuracy: number; arc: number }>['play'] {
     return (world, ship, target, parameters, card) => {
-        const range = parameters['range'] ?? 0;
+        const range = parameters.range;
         if (!startRelativeManeuver(world, ship, target, parameters, card, () => (time, from) => {
             // A ship's angle goes the opposite way round to Math.atan2's, so a direction points along (cos, -sin).
             const targetAt = target.getPosition(time);
@@ -343,8 +342,8 @@ function playWorkTheAngle(side: SystemSide): ShipTargetCardFunctionality['play']
         const helm = ship.helmState;
         helm.angleTargetId = target.id;
         helm.angleSide = side;
-        helm.angleArc = (parameters['arc'] ?? 0) * Math.PI / 180;
-        helm.angleAccuracy = parameters['accuracy'] ?? 0;
+        helm.angleArc = parameters.arc * Math.PI / 180;
+        helm.angleAccuracy = parameters.accuracy;
         helm.addEffect('workingTheAngle');
         helm.whenActiveManeuverEnds(() => helm.removeEffect('workingTheAngle', 'expired'));
         return true;
@@ -416,14 +415,14 @@ export const cards = defineEngineCards(sharedCards, {
         play: (world, ship, cardInstance, cardDefinition, location, parameters) => {
             // The Momentum held before this maneuver starts is what speeds it up: starting it can add a level, which only counts towards later ones.
             const momentum = getMomentum(ship);
-            const speedMultiplier = 1 + momentum * (parameters['speedPerMomentum'] ?? 0) / 100;
+            const speedMultiplier = 1 + momentum * parameters.speedPerMomentum / 100;
 
             if (!applyMotionCard(world, ship, cardInstance, { ...cardDefinition, baseSpeed: cardDefinition.baseSpeed * speedMultiplier }, location, parameters)) {
                 return false;
             }
 
             // The card itself is harder to hit with for as long as it's being flown, as that's where a maneuver's evasion is read from.
-            const extraEvasion = momentum * (parameters['evasionPerMomentum'] ?? 0);
+            const extraEvasion = momentum * parameters.evasionPerMomentum;
             if (extraEvasion !== 0) {
                 cardInstance.modifyParameter('evasion', extraEvasion);
                 ship.helmState.whenActiveManeuverEnds(() => cardInstance.modifyParameter('evasion', -extraEvasion));
@@ -448,16 +447,16 @@ export const cards = defineEngineCards(sharedCards, {
             const soon = ship.getPosition(now + driftSampleTime);
             const velocity = { x: (soon.x - start.x) / driftSampleTime * 1000, y: (soon.y - start.y) / driftSampleTime * 1000 };
 
-            const path = calculateDriftPath(start, velocity, momentum * (parameters['distancePerMomentum'] ?? 0), location);
+            const path = calculateDriftPath(start, velocity, momentum * parameters.distancePerMomentum, location);
             if (!path) {
                 return false;
             }
 
             ship.setMotion(...path.map(keyframe => new MotionKeyframe(now + keyframe.time, keyframe.x, keyframe.y, keyframe.angle)));
-            ship.helmState.setActiveManeuver(new CardCooldownState(cardInstance, now, now + path[path.length - 1].time, parameters['cost']));
+            ship.helmState.setActiveManeuver(new CardCooldownState(cardInstance, now, now + path[path.length - 1].time, parameters.cost));
 
             // The card itself is harder to hit with for as long as it's being flown, as that's where a maneuver's evasion is read from.
-            const extraEvasion = momentum * (parameters['evasionPerMomentum'] ?? 0);
+            const extraEvasion = momentum * parameters.evasionPerMomentum;
             if (extraEvasion !== 0) {
                 cardInstance.modifyParameter('evasion', extraEvasion);
                 ship.helmState.whenActiveManeuverEnds(() => cardInstance.modifyParameter('evasion', -extraEvasion));
@@ -480,7 +479,7 @@ export const cards = defineEngineCards(sharedCards, {
     juke: {
         synergy: { wants: ['momentum'] },
         play: (world, ship, parameters, card) => {
-            const momentumCost = parameters['momentumCost'] ?? 0;
+            const momentumCost = parameters.momentumCost;
             if (getMomentum(ship) < momentumCost) {
                 return false;
             }
@@ -489,10 +488,10 @@ export const cards = defineEngineCards(sharedCards, {
             const now = world.currentTime;
             const start = ship.getPosition(now);
             const side = getSideAwayFrom(start, findClosestHostile(world, ship, start, now)?.getPosition(now));
-            const path = calculateJukePath(start, side, parameters['distance'] ?? 0);
+            const path = calculateJukePath(start, side, parameters.distance);
 
             ship.setMotion(...path.map(keyframe => new MotionKeyframe(now + keyframe.time, keyframe.x, keyframe.y, keyframe.angle)));
-            ship.helmState.setActiveManeuver(new CardCooldownState(card, now, now + jukeDuration, parameters['cost']));
+            ship.helmState.setActiveManeuver(new CardCooldownState(card, now, now + jukeDuration, parameters.cost));
             spendMomentum(ship, momentumCost);
 
             // Every ship aiming at this one loses its aim on it. (A sensor ghost has no weapons.)
@@ -517,12 +516,12 @@ export const cards = defineEngineCards(sharedCards, {
             const start = ship.getPosition(now);
             const soon = ship.getPosition(now + driftSampleTime);
             const velocity = { x: (soon.x - start.x) / driftSampleTime * 1000, y: (soon.y - start.y) / driftSampleTime * 1000 };
-            const path = calculateSnapRollPath(start, velocity, findClosestHostile(world, ship, start, now)?.getPosition(now), parameters['distance'] ?? 0);
+            const path = calculateSnapRollPath(start, velocity, findClosestHostile(world, ship, start, now)?.getPosition(now), parameters.distance);
 
             ship.setMotion(...path.map(keyframe => new MotionKeyframe(now + keyframe.time, keyframe.x, keyframe.y, keyframe.angle)));
 
             // It counts as the maneuver it interrupts ending, so gains a level of Momentum as following on from it would.
-            ship.helmState.setActiveManeuver(new CardCooldownState(card, now, now + snapRollDuration, parameters['cost']), { cutsShort: true });
+            ship.helmState.setActiveManeuver(new CardCooldownState(card, now, now + snapRollDuration, parameters.cost), { cutsShort: true });
 
             return true;
         },
@@ -552,7 +551,7 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            ship.helmState.adjustEffectLevel('momentum', parameters['momentum']);
+            ship.helmState.adjustEffectLevel('momentum', parameters.momentum);
             return true;
         },
     },
@@ -570,7 +569,7 @@ export const cards = defineEngineCards(sharedCards, {
             // The ship's own weapons are more accurate until the lock ends, even if that's early.
             const helm = ship.helmState;
             helm.removeEffect('holdingSteady', 'expired');
-            helm.adjustEffectLevel('holdingSteady', parameters['accuracy']);
+            helm.adjustEffectLevel('holdingSteady', parameters.accuracy);
             helm.whenActiveManeuverEnds(() => helm.removeEffect('holdingSteady', 'expired'));
             return true;
         },
@@ -580,7 +579,7 @@ export const cards = defineEngineCards(sharedCards, {
         play: (world, ship, target, parameters, card) => {
             // Keep the range the ship starts at, or the card's range if that's further, by backing straight away from the target when it comes closer. It never closes in.
             const startTime = world.currentTime;
-            const range = Math.max(parameters['range'] ?? 0, Math.sqrt(distanceSq(ship.getPosition(startTime), target.getPosition(startTime))));
+            const range = Math.max(parameters.range, Math.sqrt(distanceSq(ship.getPosition(startTime), target.getPosition(startTime))));
 
             return startRelativeManeuver(world, ship, target, parameters, card, () => (time, from) => {
                 const targetAt = target.getPosition(time);
@@ -600,11 +599,11 @@ export const cards = defineEngineCards(sharedCards, {
         play: (_world, ship, parameters) => {
             // Not a maneuver, so the one being flown carries on: it just lasts longer. One that was flying to a point ends with the ship holding still there.
             const helm = ship.helmState;
-            if (!helm.flyingSteadyPlatform || !helm.extendActiveManeuver((parameters['duration'] ?? 0) * 1000)) {
+            if (!helm.flyingSteadyPlatform || !helm.extendActiveManeuver(parameters.duration * 1000)) {
                 return false;
             }
 
-            steadyAim(ship, parameters['accuracy'] ?? 0);
+            steadyAim(ship, parameters.accuracy);
             return true;
         },
     },
@@ -612,7 +611,7 @@ export const cards = defineEngineCards(sharedCards, {
         synergy: { provides: ['steadyPlatform'], wants: ['momentum'] },
         play: (world, ship, target, parameters, card) => {
             const momentum = getMomentum(ship);
-            if (momentum <= 0 || momentum < (parameters['minMomentum'] ?? 0)) {
+            if (momentum <= 0 || momentum < parameters.minMomentum) {
                 return false;
             }
 
@@ -620,7 +619,7 @@ export const cards = defineEngineCards(sharedCards, {
             const startTime = world.currentTime;
             const position = ship.getPosition(startTime);
             const turnTime = Math.abs(clampAngle(determineAngle(position, target.getPosition(startTime)) - position.angle)) / whipRoundTurnRate;
-            const holdTime = ((parameters['baseDuration'] ?? 0) + momentum * (parameters['durationPerMomentum'] ?? 0)) * 1000;
+            const holdTime = (parameters.baseDuration + momentum * parameters.durationPerMomentum) * 1000;
             const limits = { speed: stationMaxSpeed, turnRate: whipRoundTurnRate };
 
             const played = startRelativeManeuver(world, ship, target, { ...parameters, duration: (turnTime + holdTime) / 1000 }, card, () => (time, from) => ({
@@ -631,7 +630,7 @@ export const cards = defineEngineCards(sharedCards, {
             }
 
             // The ship's own weapons are more accurate for each level spent, until the maneuver ends. All the Momentum is spent, including any level that starting it just added.
-            steadyAim(ship, momentum * (parameters['accuracyPerMomentum'] ?? 0));
+            steadyAim(ship, momentum * parameters.accuracyPerMomentum);
             spendMomentum(ship, getMomentum(ship));
             return true;
         },
@@ -640,13 +639,13 @@ export const cards = defineEngineCards(sharedCards, {
         synergy: { provides: ['momentum'] },
         play: (world, ship, target, parameters, card) => {
             // Circling builds Momentum: a level for every interval spent at it.
-            const interval = (parameters['momentumInterval'] ?? 0) * 1000;
+            const interval = parameters.momentumInterval * 1000;
             let lastMomentumTime = world.currentTime;
 
             return startRelativeManeuver(world, ship, target, parameters, card, startTime => planCircle(ship, target, startTime, parameters, false), (currentTime) => {
                 while (interval > 0 && currentTime - lastMomentumTime >= interval) {
                     lastMomentumTime += interval;
-                    ship.helmState.adjustEffectLevel('momentum', parameters['momentum']);
+                    ship.helmState.adjustEffectLevel('momentum', parameters.momentum);
                 }
             }, circleLimits);
         },
@@ -703,7 +702,7 @@ export const cards = defineEngineCards(sharedCards, {
             // Starting this maneuver has already ended any earlier shadow, and the effect with it.
             const helm = ship.helmState;
             helm.shadowTargetId = target.id;
-            helm.shadowRearArc = (parameters['rearArc'] ?? 0) * Math.PI / 180;
+            helm.shadowRearArc = parameters.rearArc * Math.PI / 180;
             helm.addEffect('shadowing');
             helm.whenActiveManeuverEnds(() => helm.removeEffect('shadowing', 'expired'));
             return true;
@@ -716,7 +715,7 @@ export const cards = defineEngineCards(sharedCards, {
     pirouette: {
         synergy: { wants: ['momentum'] },
         play: (world, ship, target, parameters, card) => {
-            const momentumCost = parameters['momentumCost'] ?? 0;
+            const momentumCost = parameters.momentumCost;
             if (getMomentum(ship) < momentumCost) {
                 return false;
             }
@@ -724,11 +723,11 @@ export const cards = defineEngineCards(sharedCards, {
             // Straight in to the circle round the target, then half way round it, facing it all the way, then still on the side of it opposite where it came in until the maneuver ends.
             // Which way round has nothing to do with which way the target faces: it's whichever way the ship is already going round it, so as not to throw it back the other way.
             // The circle is worked out from where the target is as it moves.
-            const radius = parameters['radius'] ?? 0;
+            const radius = parameters.radius;
             const startTime = world.currentTime;
             const start = ship.getPosition(startTime);
             const targetStart = target.getPosition(startTime);
-            const speed = pirouetteSpeed * ship.helmState.getManeuverSpeedMultiplier(parameters['cost'] ?? 0);
+            const speed = pirouetteSpeed * ship.helmState.getManeuverSpeedMultiplier(parameters.cost);
             const gap = Math.hypot(start.x - targetStart.x, start.y - targetStart.y);
             const duration = (Math.abs(gap - radius) + Math.PI * radius) / speed + pirouetteHoldTime / 1000;
             const direction = getPirouetteDirection(ship, target, startTime);
@@ -769,7 +768,7 @@ export const cards = defineEngineCards(sharedCards, {
         play: (world, ship, target, parameters, card) => {
             // A pass at the target, facing it all the way: in alongside it, on whichever side of it the ship is on, then round behind it, where it stays.
             // A ship that starts behind the target goes straight there. The stations are worked out from where the target is, and faces, as it moves.
-            const passDistance = parameters['passDistance'] ?? 0;
+            const passDistance = parameters.passDistance;
             const startTime = world.currentTime;
             const start = ship.getPosition(startTime);
             const targetStart = target.getPosition(startTime);
@@ -804,7 +803,7 @@ export const cards = defineEngineCards(sharedCards, {
             // Tactical has more power for as long as this maneuver is flown, even if it's called off early.
             // Starting this maneuver has already ended any earlier attack run, and the power with it.
             const tactical = ship.tacticalState;
-            tactical.adjustEffectLevel('attackRun', parameters['power']);
+            tactical.adjustEffectLevel('attackRun', parameters.power);
             ship.helmState.whenActiveManeuverEnds(() => tactical.removeEffect('attackRun', 'expired'));
             return true;
         },
