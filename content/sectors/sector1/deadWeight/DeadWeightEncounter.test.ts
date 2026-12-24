@@ -187,6 +187,24 @@ describe('DeadWeightEncounter', () => {
             expect(state.encounter!.outcome).toBe('success');
         });
 
+        it('has nothing jump away if the tug is destroyed after it has let go', () => {
+            const { state, campaign, tug, module } = createDeadWeight();
+            const removed: string[] = [];
+            state.objectRemoved.addListener('test', ({ object, reason }) => removed.push(`${object.name}: ${reason}`));
+
+            putEnginesOut(tug);
+            campaign.tick(0);
+            state.currentTime += lineCutDelayMs;
+            campaign.tick(0);
+            tug.destroy();
+
+            state.currentTime += tugJumpDelayMs;
+            campaign.tick(0);
+            expect(removed).toEqual([`${tugName}: destroyed`]);
+            expect(state.objects.has(module.id)).toBe(true);
+            expect(state.encounter!.outcome).toBe('success');
+        });
+
         it('is still a failure if the tug is destroyed before it has let go', () => {
             const { state, campaign, tug, module } = createDeadWeight();
 

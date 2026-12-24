@@ -148,10 +148,12 @@ export class DeadWeightEncounter extends Encounter {
     protected override tick(): void {
         const tug = this.tug;
 
-        // The tug only jumps away once it has let go, so this happens after the outcome.
+        // The tug only jumps away once it has let go, so this happens after the outcome. The crew may have destroyed it in the meantime.
         if (tug && this.tugLeavesAt !== null && this.state.currentTime >= this.tugLeavesAt) {
             this.tugLeavesAt = null;
-            tug.depart();
+            if (this.state.objects.has(tug.id)) {
+                tug.depart();
+            }
         }
 
         const line = this.line;
