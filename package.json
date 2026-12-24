@@ -20,10 +20,10 @@
     "lint": "eslint . --fix",
     "storybook": "storybook dev -p 6006",
     "test": "vitest",
-    "test:unit": "vitest --project unit",
-    "test:data": "vitest --project data",
-    "test:balance": "vitest --project balance",
-    "generate:shield-outlines": "vitest run packages/player-ui/src/features/shields/utils/shieldOutlines.test.ts --project unit --update",
+    "test:unit": "vitest --config vitest.unit.config.ts --project unit",
+    "test:data": "vitest --config vitest.unit.config.ts --project data",
+    "test:balance": "vitest --config vitest.unit.config.ts --project balance",
+    "generate:shield-outlines": "vitest run --config vitest.unit.config.ts packages/player-ui/src/features/shields/utils/shieldOutlines.test.ts --project unit --update",
     "test:stories": "vitest --project storybook"
   },
   "devDependencies": {
