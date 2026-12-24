@@ -166,8 +166,18 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     update(currentTime: number) {
         this.updateManeuver(currentTime);
         this.updateFollowOn(currentTime);
-        this.currentEvasion = Math.round(this.evasion);
+        this.updateEvasion();
         this.loseMomentumIfStill(currentTime);
+    }
+
+    private updateEvasion() {
+        const evasion = Math.round(this.evasion);
+        if (evasion !== this.currentEvasion) {
+            this.currentEvasion = evasion;
+
+            // Scans show it, and the effects that add to it don't announce that.
+            this.scienceScanDataChanged.invoke();
+        }
     }
 
     private updateManeuver(currentTime: number) {
@@ -327,6 +337,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         }
 
         this.activeManeuver.endTime += duration;
+        this.scienceScanDataChanged.invoke();
         return true;
     }
 
@@ -338,8 +349,12 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     }
 
     /** A card that has just become the active maneuver stays out of the deck until that ends, however it was played. */
-    protected override handlePlayedCard(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
-        super.handlePlayedCard(card, cardIndex, playedIntoSlot || this.activeManeuver?.card === card);
+    protected override putCardAway(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
+        super.putCardAway(card, cardIndex, playedIntoSlot || this.activeManeuver?.card === card);
+    }
+
+    protected override getSlotCards(): CardState[] {
+        return this.activeManeuver ? [this.activeManeuver.card] : [];
     }
 
     cancelActiveManeuver() {
@@ -357,7 +372,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
             this.lastManeuverEndTime = null;
             this.followOn = null;
             this.markCardUnslotted(maneuver.card);
-            this.handlePlayedCard(maneuver.card, -1, false);
+            this.putCardAway(maneuver.card, -1, false);
 
             this.finishManeuverEnded();
             this.scienceScanDataChanged.invoke();

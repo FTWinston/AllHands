@@ -3,6 +3,7 @@ import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { playerShipSetup } from 'src/campaign/playerShipSetup';
 import { setupGameRoom } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
+import { CardCooldownState } from '../CardCooldownState';
 import { CardState } from '../CardState';
 import { PlayerShip } from '../PlayerShip';
 
@@ -140,6 +141,26 @@ describe('SystemState power', () => {
 
         science.adjustCostOfEveryCard(1);
         expect(card.getParameter('cost')).toBe(cost);
+    });
+
+    it('changes the cost of cards in slots along with the rest, so they\'re back to their own cost when they come out', () => {
+        const { ship } = createShip();
+        const maneuver = new CardState(ship.getCardId(), 'zigZag');
+        ship.helmState.setActiveManeuver(new CardCooldownState(maneuver, 0, 1000, 1));
+        const weapon = new CardState(ship.getCardId(), 'laserCannon');
+        ship.tacticalState.slots[0].insertCard(weapon, 0);
+        const scan = new CardState(ship.getCardId(), 'passiveScan');
+        ship.scienceState.modifierSlotCard = scan;
+
+        for (const [system, card] of [[ship.helmState, maneuver], [ship.tacticalState, weapon], [ship.scienceState, scan]] as const) {
+            const cost = card.getParameter('cost');
+
+            system.adjustCostOfEveryCard(-1);
+            expect(card.getParameter('cost')).toBe(cost - 1);
+
+            system.adjustCostOfEveryCard(1);
+            expect(card.getParameter('cost')).toBe(cost);
+        }
     });
 
     it('never brings a card\'s cost below nothing, however far it\'s reduced', () => {

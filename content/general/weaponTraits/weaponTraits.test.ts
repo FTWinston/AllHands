@@ -122,6 +122,26 @@ describe('the hacking weapon trait', () => {
         expect(helm.hand.some(card => card.hasTrait('unplayable'))).toBe(false);
     });
 
+    it('makes a card that comes back to the hand while it lasts unplayable too, as a primary maneuver does once it has been flown', () => {
+        const { state, target, hit, wait } = createWorld();
+        const helm = target.helmState;
+        const card = new CardState(target.getCardId(), 'slowAndSteady');
+        helm.discard(helm.hand.length);
+        helm.addCardToHand(card);
+        expect(helm.playCard(card.id, card.type, 'location', '5,0')).not.toBeNull();
+        expect(helm.hand).not.toContain(card);
+
+        hit('helm', 'hacking');
+        helm.activeManeuver!.endTime = state.currentTime;
+        helm.update(state.currentTime);
+
+        expect(helm.hand).toContain(card);
+        expect(card.hasTrait('unplayable')).toBe(true);
+
+        wait(hackedDuration);
+        expect(card.hasTrait('unplayable')).toBe(false);
+    });
+
     it('lasts longer for a hit that says so, which another doesn\'t cut short', () => {
         const { target, tile, hit, wait } = createWorld();
         target.damage({ amount: 0, traits: ['hacking'], targetSystem: 'helm', hackDuration: hackedDuration * 2 });

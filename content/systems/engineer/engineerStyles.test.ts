@@ -1,5 +1,6 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
+import { type ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { systemEffectDefinitions } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
@@ -16,7 +17,6 @@ import {
     emergencyPowerDuration, emergencyPowerFlux, emergencyPowerGain, fluxLimit, railFeedDuration, redlineFluxInterval, redlinePowerGain, runQuietChargeInterval,
     ventShieldsDownDuration,
 } from './engineer.shared';
-import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 
 const rooms = setupGameRoom();
 
@@ -132,6 +132,52 @@ describe('Bank Power', () => {
         tile('science').removeEffect('bankingPower', 'early');
         expect(ship.scienceState.powerLevel).toBe(3);
         expect(tile('science').getEffectLevel('charge')).toBe(0);
+    });
+});
+
+describe('A power transfer', () => {
+    const transferCards = ['distributePower', 'drawPower', 'divertAllPower', 'divertHelm', 'divertScience', 'divertTactical'] as const;
+
+    it.each(transferCards)('leaves every system with its own power once either end of a %s is reset', (type) => {
+        for (const resetSystem of shipSystems) {
+            const { ship, tile, play, wait } = createShip();
+            const powers = () => shipSystems.map(system => ship.getSystem(system).powerLevel);
+            const before = powers();
+
+            // The engineer has the power for any of these only while playing it, so that being at the most it can have doesn't hide any it shouldn't.
+            ship.engineerState.adjustPowerLevel(2);
+            expect(play(type, 'reactor')).toBe(true);
+            ship.engineerState.adjustPowerLevel(-2);
+            expect(powers()).not.toEqual(before);
+
+            tile(resetSystem).addEffect('resetting');
+            wait(60_000);
+
+            expect(powers()).toEqual(before);
+
+            // Nor does the next encounter start with any different.
+            ship.cleanupAfterEncounter();
+            ship.startEncounter();
+            expect(powers()).toEqual(before);
+        }
+    });
+});
+
+describe('Reset', () => {
+    it.each([0, 1])('moves power lost to reactor damage on to another system, whether that has lost %i already', (alreadyLost) => {
+        const { ship, tile, wait } = createShip();
+        const totalPower = () => shipSystems.reduce((total, system) => total + ship.getSystem(system).powerLevel, 0);
+        for (const system of shipSystems.filter(system => system !== 'helm')) {
+            tile(system).adjustEffectLevel('reducedPower', alreadyLost);
+        }
+        tile('helm').adjustEffectLevel('reducedPower', 2);
+        const before = totalPower();
+
+        tile('helm').addEffect('resetting');
+        wait(3_000);
+
+        expect(ship.helmState.powerLevel).toBe(3);
+        expect(totalPower()).toBe(before);
     });
 });
 
@@ -1421,6 +1467,28 @@ describe('Cannibalise', () => {
         const [graft] = graftCards(ship);
         expect(ship.engineerState.playCard(graft.id, 'graft', 'system', 'helm')).toBeNull();
         expect(graftCards(ship).length).toBe(1);
+    });
+});
+
+describe('A card that puts another in the engineer\'s hand', () => {
+    it.each([
+        ['relocateSystem', 'relocateSystem', 'relocateHere'],
+        ['extremeMeasures', 'cannibalise', 'graft'],
+    ] as const)('does so in place of itself when the hand is full: %s, played as %s, gives %s', (cardType, playedAs, followUp) => {
+        const { ship } = createShip();
+        const engineer = ship.engineerState;
+        engineer.adjustPowerLevel(2);
+        const card = new CardState(ship.getCardId(), cardType);
+        engineer.addCardToHand(card);
+        while (engineer.hand.length < engineer.maxHandSize) {
+            engineer.addCard('juryRig');
+        }
+
+        expect(engineer.playCard(card.id, playedAs, 'system', 'tactical')).not.toBeNull();
+
+        expect(engineer.hand).not.toContain(card);
+        expect(engineer.hand.map(other => other.type)).toContain(followUp);
+        expect(engineer.hand).toHaveLength(engineer.maxHandSize);
     });
 });
 

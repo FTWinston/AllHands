@@ -60,10 +60,6 @@ function unmarkCaught(helm: EngineerSystemTile) {
     caughtCards.delete(helm);
 }
 
-function getHelmTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'helm') ?? null;
-}
-
 /** Whether a beam's ships are both still there, and close enough together for it to hold. */
 function beamHolds(beam: TractorBeam) {
     const { objects, currentTime } = beam.world;
@@ -75,15 +71,15 @@ function beamHolds(beam: TractorBeam) {
 /**
  * Have one ship hold another in its tractor beam: the target's current maneuver is cut short, and both ships' maneuvers are slowed by the given percentages,
  * until the beam is released (see `releaseTractorBeam`), or breaks as the ships get too far apart.
- * Any beam the ship was already holding on another ship is released first. Returns false if the target isn't within range, or either ship has no helm.
+ * Any beam the ship was already holding on another ship is released first. Returns false if the target isn't within range, or is the ship itself.
  */
 export function engageTractorBeam(source: Ship, target: Ship, range: number, targetSlowdown: number, ownSlowdown: number): boolean {
-    const sourceHelm = getHelmTile(source);
-    const targetHelm = getHelmTile(target);
-    if (!sourceHelm || !targetHelm || source === target) {
+    if (source === target) {
         return false;
     }
 
+    const sourceHelm = source.engineerState.getTile('helm');
+    const targetHelm = target.engineerState.getTile('helm');
     const beam: TractorBeam = { world: sourceHelm.systemState.getWorld(), source, target, range };
     if (!beamHolds(beam)) {
         return false;
@@ -114,14 +110,14 @@ export function engageTractorBeam(source: Ship, target: Ship, range: number, tar
 
 /** Whether a ship is still holding a target in its tractor beam. */
 export function isHoldingInTractorBeam(source: Ship, target: Ship): boolean {
-    const sourceHelm = getHelmTile(source);
-    return !!sourceHelm && beamsBySourceHelm.get(sourceHelm)?.target === target && sourceHelm.hasEffect('tractorBeamEngaged');
+    const sourceHelm = source.engineerState.getTile('helm');
+    return beamsBySourceHelm.get(sourceHelm)?.target === target && sourceHelm.hasEffect('tractorBeamEngaged');
 }
 
 /** Have a ship let go of a target held in its tractor beam, removing the effects from both ships. Does nothing if its beam is on another ship, or none. */
 export function releaseTractorBeam(source: Ship, target: Ship) {
-    const sourceHelm = getHelmTile(source);
-    if (sourceHelm && beamsBySourceHelm.get(sourceHelm)?.target === target) {
+    const sourceHelm = source.engineerState.getTile('helm');
+    if (beamsBySourceHelm.get(sourceHelm)?.target === target) {
         sourceHelm.removeEffect('tractorBeamEngaged', 'early');
     }
 }
@@ -142,9 +138,9 @@ function releaseBeam(helm: EngineerSystemTile, level: number, removal: EffectRem
     }
 
     const holdingSource = ownBeams === beamsBySourceHelm;
-    const otherHelm = getHelmTile(holdingSource ? beam.target : beam.source);
+    const otherHelm = (holdingSource ? beam.target : beam.source).engineerState.getTile('helm');
     const otherBeams = holdingSource ? beamsByTargetHelm : beamsBySourceHelm;
-    if (otherHelm && otherBeams.get(otherHelm) === beam) {
+    if (otherBeams.get(otherHelm) === beam) {
         otherHelm.removeEffect(holdingSource ? 'heldByTractorBeam' : 'tractorBeamEngaged', removal);
     }
 }

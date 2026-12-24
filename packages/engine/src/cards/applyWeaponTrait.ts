@@ -5,7 +5,6 @@ import {
     annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, markingAccuracyIncrease, resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
 import { CrewRoleName, isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { weaponTraitTunings } from 'common-data/features/ships/utils/shieldStats';
 import { LeveledSystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { Damage } from 'common-data/features/space/types/Damage';
@@ -24,14 +23,13 @@ const glitchCardTypes: Record<CrewRoleName, CardType> = {
 
 /** Put an effect on the system at the given level, or start its time over if it's already there, at the level it has. */
 function addOrRenewEffect(targetSystem: SystemState, effect: LeveledSystemEffectType, level: number) {
-    const tile = targetSystem.getShip().engineerState.systems.find(candidate => candidate.system === targetSystem.system);
-    tile?.addEffect(effect, level);
+    getTile(targetSystem).addEffect(effect, level);
 }
 
 /** Put an effect on the system, or start its time over if it's already there, raising its level to the given one if it's below that. */
 function addOrTopUpEffect(targetSystem: SystemState, effect: LeveledSystemEffectType, level: number) {
-    const tile = getTile(targetSystem.getShip(), targetSystem.system);
-    if (!tile?.addEffect(effect, level)) {
+    const tile = getTile(targetSystem);
+    if (!tile.addEffect(effect, level)) {
         return;
     }
 
@@ -90,10 +88,7 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
         addOrRenewEffect(targetSystem, 'irradiated', irradiationDamagePerTick);
     },
     hacking: (targetSystem, damage) => {
-        const tile = getTile(targetSystem.getShip(), targetSystem.system);
-        if (!tile) {
-            return;
-        }
+        const tile = getTile(targetSystem);
 
         // Some hits hack for longer than others, and one never cuts short a longer hack that's already there.
         const hackedUntil = tile.effects.find(effect => effect.type === 'hacked')?.progress?.endTime ?? 0;
@@ -107,7 +102,7 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
     },
     jolting: (targetSystem) => {
         // Wherever the hit landed, it's the ship's weapons that are put off their aim.
-        getTile(targetSystem.getShip(), 'tactical')?.addEffect('jolted');
+        targetSystem.getShip().engineerState.getTile('tactical').addEffect('jolted');
     },
     telemetry: (targetSystem, damage) => {
         // The firing ship's science sees the system hit, as scanning it would. Only systems with a crew can be scanned.
@@ -172,9 +167,9 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
     },
 };
 
-/** The engineer's tile for the given system of a ship, which is where effects on that system go. */
-function getTile(ship: Ship, system: ShipSystem) {
-    return ship.engineerState.systems.find(candidate => candidate.system === system);
+/** The engineer's tile for a system, which is where effects on that system go. */
+function getTile(targetSystem: SystemState) {
+    return targetSystem.getShip().engineerState.getTile(targetSystem.system);
 }
 
 export function isWeaponTrait(trait: CardTrait): trait is WeaponTrait {

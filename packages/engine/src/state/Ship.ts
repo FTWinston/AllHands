@@ -275,7 +275,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     /** Whether this ship's shields are extended over nearby friendly ships just now (see the Extend Shields card). */
     get hasExtendedShields(): boolean {
-        return this.engineerState.systems.some(tile => tile.system === 'hull' && tile.hasEffect('shieldsExtended'));
+        return this.engineerState.getTile('hull').hasEffect('shieldsExtended');
     }
 
     /** The nearest friendly ship that is close enough, and has its shields extended, to take a hit meant for this one. */

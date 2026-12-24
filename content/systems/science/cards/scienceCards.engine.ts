@@ -127,7 +127,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
         revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
-            ship.scienceState.addEffect('reducedCardCost');
+            ship.scienceState.reduceCostOfNextCard();
             return true;
         },
         findVulnerability: (_world, ship, target, targetSystem, _parameters) => {

@@ -558,6 +558,9 @@ describe('Tractor Beam', () => {
         waitAll(250);
 
         expect(helm.activeManeuver).toBeNull();
+        // Its card goes back to the hand, marked as caught like the others there.
+        expect(helm.hand).toContain(card);
+        expect(card.hasTrait('caught')).toBe(true);
     });
 
     describe('breaking free', () => {

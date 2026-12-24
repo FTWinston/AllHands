@@ -1,4 +1,5 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
@@ -8,6 +9,7 @@ import { CardCooldownState } from 'src/state/CardCooldownState';
 import { CardState } from 'src/state/CardState';
 import { shipSetup, setupGameRoom } from 'src/testUtils';
 import { describe, it, expect } from 'vitest';
+import { chargeDecayInterval } from '../tactical/WeaponSlotState';
 import type { HullSystemTile } from '../engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
@@ -210,6 +212,73 @@ describe('ScienceState scanned systems', () => {
         target.helmState.setActiveManeuver(new CardCooldownState(new CardState(998, 'slowAndSteady'), 100, 600, 1));
 
         expect(scanner.scienceState.scannedHelm!.maneuverProgress).toMatchObject({ startTime: 100, endTime: 600 });
+
+        target.helmState.extendActiveManeuver(300);
+
+        expect(scanner.scienceState.scannedHelm!.maneuverProgress).toMatchObject({ startTime: 100, endTime: 900 });
+    });
+
+    it('shows a scanned helm\'s evasion as effects change it', () => {
+        const { state, scanner, target } = createWorld();
+        scan(scanner, target, target.helmState.scannedSystemIndex);
+        const scanned = scanner.scienceState.scannedHelm!;
+        expect(scanned.evasionChance).toBe(0);
+
+        target.helmState.adjustEffectLevel('momentum', 2);
+        target.helmState.update(state.currentTime);
+
+        expect(target.helmState.evasion).toBeGreaterThan(0);
+        expect(scanned.evasionChance).toBe(target.helmState.evasion);
+    });
+
+    it('shows a scanned weapon losing its charge, until it runs out and leaves its slot', () => {
+        const { state, scanner, target } = createWorld();
+        scan(scanner, target, target.tacticalState.scannedSystemIndex);
+        const [slot] = target.tacticalState.slots;
+        const [scanned] = scanner.scienceState.scannedTactical!.weaponSlots;
+        slot.card = new CardState(999, 'laserCannon');
+        slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
+        target.tacticalState.scienceScanDataChanged.invoke();
+        expect(scanned.card?.type).toBe('laserCannon');
+        expect(scanned.charge).toBe(slot.getParameter('totalCharge'));
+
+        while (slot.card) {
+            const { charge } = slot;
+            state.currentTime += chargeDecayInterval;
+            target.tacticalState.update(state.currentTime);
+
+            expect(slot.charge).toBeLessThan(charge);
+            expect(scanned.charge).toBe(slot.charge);
+        }
+
+        expect(scanned.card).toBeNull();
+    });
+
+    it('shows a scanned deflector as what it is once it has been used', () => {
+        const { scanner, target } = createWorld();
+        scan(scanner, target, target.scienceState.scannedSystemIndex);
+        const scanned = scanner.scienceState.scannedScience!;
+        target.updateKnownObjects(0);
+        target.scienceState.adjustPowerLevel(5);
+        target.scienceState.presetDeflector('Phased', null, null);
+        expect(scanned.deflectorCard?.type).toBe('deflectorPhasedGravitonField');
+
+        const { deflectorCard } = target.scienceState;
+        expect(target.scienceState.playCard(deflectorCard.id, deflectorCard.type, 'enemy', scanner.id)).not.toBeNull();
+
+        expect(scanned.deflectorCard?.type).toBe('deflectorModulatedGravitonField');
+    });
+
+    it('shows what a scanned deflector costs as that changes, even with no cards in the hand to change with it', () => {
+        const { scanner, target } = createWorld();
+        scan(scanner, target, target.scienceState.scannedSystemIndex);
+        const scanned = scanner.scienceState.scannedScience!;
+        target.scienceState.discard(target.scienceState.hand.length);
+        const cost = scanned.deflectorCard!.getParameter('cost');
+
+        target.scienceState.addEffect('reducedCardCost');
+
+        expect(scanned.deflectorCard!.getParameter('cost')).toBe(cost - 1);
     });
 });
 
@@ -496,12 +565,35 @@ describe('ScienceState reading a hand', () => {
 });
 
 describe('ScienceState deflector slots', () => {
-    function loadSubstance(scanner: AiShip, id: number, type: 'tetryonScan' | 'polaronScan') {
+    function load(scanner: AiShip, id: number, type: CardType, slot: 'modifier' | 'substance' | 'delivery') {
         const card = new CardState(id, type);
         scanner.scienceState.hand.push(card);
-        expect(scanner.scienceState.playCard(card.id, type, 'scan', 'deflector/substance')).not.toBeNull();
+        expect(scanner.scienceState.playCard(card.id, type, 'scan', `deflector/${slot}`)).not.toBeNull();
         return card;
     }
+
+    function loadSubstance(scanner: AiShip, id: number, type: 'tetryonScan' | 'polaronScan') {
+        return load(scanner, id, type, 'substance');
+    }
+
+    it('takes what a card gave the deflector away again as it\'s unmounted, leaving what the others gave it', () => {
+        const { scanner } = createWorld();
+        const science = scanner.scienceState;
+        science.adjustPowerLevel(5);
+        load(scanner, 9001, 'phasedBurstScan', 'modifier');
+        load(scanner, 9002, 'tetryonScan', 'substance');
+        load(scanner, 9003, 'phasedBurstScan', 'delivery');
+        expect(science.deflectorCard.type).toBe('deflectorPhasedTetryonBurst');
+
+        science.unmountModifierCard();
+        expect(science.deflectorCard.type).toBe('deflectorModulatedTetryonBurst');
+
+        science.unmountDeliveryCard();
+        expect(science.deflectorCard.type).toBe('deflectorModulatedTetryonField');
+
+        science.unmountSubstanceCard();
+        expect(science.deflectorCard.type).toBe('deflectorModulatedGravitonField');
+    });
 
     it('can still send state to clients after a card is unmounted from a slot into the deck', async () => {
         const { scanner } = createWorld();
