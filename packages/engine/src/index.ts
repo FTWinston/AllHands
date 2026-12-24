@@ -34,6 +34,8 @@ export async function startServer(config: ServerConfig) {
         express: (app) => {
             app.use(express.json());
             app.use(compression());
+            // Everything Vite puts in here has a hash of its contents in its name, so a phone that has it already needn't ask again.
+            app.use('/assets', express.static(path.join(playerUiAppPath, 'assets'), { maxAge: '1y', immutable: true }));
             app.use(express.static(playerUiAppPath));
         },
     });
