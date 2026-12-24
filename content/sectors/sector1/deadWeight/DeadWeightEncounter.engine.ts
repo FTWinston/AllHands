@@ -295,15 +295,11 @@ export class DeadWeightEncounter extends Encounter {
     /** Elite: the module loses some of its hull to its failing coolant, unless something is powering it. */
     private coolantFails(): void {
         const module = this.module;
-        if (!module || !this.state.objects.has(module.id) || this.isModulePowered(module)) {
+        if (!module || !this.state.objects.has(module.id) || module.hullState.hasEffect('powerReceived')) {
             return;
         }
 
         module.hullState.adjustHealth(-1);
-    }
-
-    private isModulePowered(module: AiShip): boolean {
-        return module.engineerState.systems.some(tile => tile.system === 'hull' && tile.hasEffect('powerReceived'));
     }
 }
 

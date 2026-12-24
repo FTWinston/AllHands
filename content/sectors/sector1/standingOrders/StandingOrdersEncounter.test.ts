@@ -14,8 +14,6 @@ import type { Campaign } from 'engine/campaign/Campaign';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
 import type { PlayerShip } from 'engine/state/PlayerShip';
-import type { Ship } from 'engine/state/Ship';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
@@ -31,14 +29,6 @@ function createStandingOrders({ seed = 3, elite = false } = {}) {
     const platform = state.getObjectByScenarioId(platformScenarioId) as AiShip;
 
     return { state, campaign, encounter, ship: ships[0], platform };
-}
-
-function getHullTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile;
-}
-
-function dropShields(ship: Ship) {
-    getHullTile(ship).setShield(0);
 }
 
 /** Uses a deflector on the platform, loaded as given. */
@@ -159,7 +149,7 @@ describe('StandingOrdersEncounter', () => {
 
         it('stands the platform down if it is the right one, with its shields down', () => {
             const { state, campaign, encounter, ship, platform } = createStandingOrders();
-            dropShields(platform);
+            platform.hullState.setShield(0);
             send(platform, ship, 'deflectorModulatedGravitonField');
             expect(getHostileShips(state)).toHaveLength(1 + dronesPerWrongSignal);
 
@@ -185,7 +175,7 @@ describe('StandingOrdersEncounter', () => {
         it('launches drones if it is the wrong one, up to a limit, and the right one is still right', () => {
             const { state, encounter, ship, platform } = createStandingOrders();
             const signal = encounter.inspectionSignal;
-            dropShields(platform);
+            platform.hullState.setShield(0);
 
             send(platform, ship, 'deflectorModulatedGravitonField');
             expect(hearPlatform(state)).toEqual(['Inspection signal invalid. Enforcement dispatched.']);
@@ -204,7 +194,7 @@ describe('StandingOrdersEncounter', () => {
         it('reaches the platform when science uses the deflector on it', () => {
             const { state, encounter, ship, platform } = createStandingOrders();
             const { modifier, substance, delivery } = encounter.inspectionSignal;
-            dropShields(platform);
+            platform.hullState.setShield(0);
             ship.updateKnownObjects(state.currentTime);
 
             const science = ship.scienceState;
@@ -218,7 +208,7 @@ describe('StandingOrdersEncounter', () => {
 
     it('is a failure if the platform is destroyed, drones and all', () => {
         const { state, campaign, ship, platform } = createStandingOrders();
-        dropShields(platform);
+        platform.hullState.setShield(0);
         send(platform, ship, 'deflectorModulatedGravitonField');
 
         platform.destroy();
@@ -280,7 +270,7 @@ describe('StandingOrdersEncounter', () => {
             campaign.tick(0);
             expect(encounter.inspectionSignal).toEqual(before);
 
-            dropShields(platform);
+            platform.hullState.setShield(0);
             campaign.tick(0);
             state.currentTime += rekeyIntervalMs;
             campaign.tick(0);
@@ -296,7 +286,7 @@ describe('StandingOrdersEncounter', () => {
         it('makes the old signal wrong, and the new one right', () => {
             const { state, campaign, encounter, ship, platform } = createStandingOrders({ elite: true });
             const before = encounter.inspectionSignal;
-            dropShields(platform);
+            platform.hullState.setShield(0);
             campaign.tick(0);
             state.currentTime += rekeyIntervalMs;
             campaign.tick(0);
@@ -312,7 +302,7 @@ describe('StandingOrdersEncounter', () => {
             const { state, campaign, encounter, platform } = createStandingOrders();
             const before = encounter.inspectionSignal;
 
-            dropShields(platform);
+            platform.hullState.setShield(0);
             campaign.tick(0);
             state.currentTime += rekeyIntervalMs * 3;
             campaign.tick(0);

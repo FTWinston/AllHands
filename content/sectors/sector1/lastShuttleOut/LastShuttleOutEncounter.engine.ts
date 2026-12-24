@@ -7,7 +7,6 @@ import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { EncounterDefinition } from 'engine/encounters/EncounterDefinition';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameObject } from 'engine/state/GameObject';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 import type { RemovalReason } from 'engine/types/RemovalReason';
 
 const corrie = 'corrie';
@@ -290,7 +289,7 @@ export class LastShuttleOutEncounter extends Encounter {
         }]);
 
         if (this.launchingCold) {
-            (ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile).setShield(0);
+            ship.hullState.setShield(0);
         }
 
         shuttle.ship = ship;

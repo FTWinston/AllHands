@@ -5,8 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { marrowScenarioId } from './SlowBoatEncounter.engine';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
-import type { Ship } from 'engine/state/Ship';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
@@ -19,10 +17,6 @@ function createSlowBoat(seed = 3) {
     const marrow = state.getObjectByScenarioId(marrowScenarioId) as AiShip;
 
     return { state, ship: ships[0], marrow, harriers: getHostileShips(state) };
-}
-
-function getHullTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile;
 }
 
 type CrossingOptions = {
@@ -102,7 +96,7 @@ describe('SlowBoatEncounter balance', () => {
                 ship.setMotion(new MotionKeyframe(state.currentTime, position.x, position.y - 2, position.angle));
 
                 if (!ship.hasExtendedShields) {
-                    getHullTile(ship).addEffect('shieldsExtended');
+                    ship.hullState.addEffect('shieldsExtended');
                 }
             },
         });

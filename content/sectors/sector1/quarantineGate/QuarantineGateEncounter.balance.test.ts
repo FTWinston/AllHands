@@ -95,12 +95,12 @@ function shoot(target: (crew: Crew) => AiShip | null | undefined, { cannonEveryM
         }
 
         const range = Math.hypot(at(crew, crew.ship).x - at(crew, aimed).x, at(crew, crew.ship).y - at(crew, aimed).y);
-        const tuning = aimed.engineerState.systems.find(tile => tile.system === 'hull')!;
+        const hull = aimed.hullState;
 
-        if (elapsedMs >= nextCannon && range <= 10 && !(chooseType && tuning.hasEffect('shieldTunedEnergy'))) {
+        if (elapsedMs >= nextCannon && range <= 10 && !(chooseType && hull.hasEffect('shieldTunedEnergy'))) {
             aimed.damage({ amount: 20, traits: ['energyWeapon'], sourceId: crew.ship.id });
             nextCannon = elapsedMs + cannonEveryMs;
-        } else if (elapsedMs >= nextTorpedo && range <= 20 && !(chooseType && tuning.hasEffect('shieldTunedTorpedo'))) {
+        } else if (elapsedMs >= nextTorpedo && range <= 20 && !(chooseType && hull.hasEffect('shieldTunedTorpedo'))) {
             aimed.damage({ amount: 40, traits: ['torpedoWeapon'], sourceId: crew.ship.id });
             nextTorpedo = elapsedMs + torpedoEveryMs;
         }
@@ -129,7 +129,7 @@ function turnKeys(afterMs: number): Behaviour {
             // A crew whose reactor has been breached has too little power in each station for its key, even with Key Power, so it waits.
             const canAfford = crewRoleNames.every((role) => {
                 const system = ship.getCrewSystem(role);
-                const boost = ship.engineerState.systems.find(tile => tile.system === role)!.hasEffect('keyPower') ? 0 : keyPowerGain;
+                const boost = system.hasEffect('keyPower') ? 0 : keyPowerGain;
                 return system.powerLevel + boost >= keyCost;
             });
             if (!canAfford) {
@@ -154,7 +154,7 @@ function turnKeys(afterMs: number): Behaviour {
 /** The engineer keeps its shields extended, from the moment the boat's out. */
 const extendShields: Behaviour = (crew, elapsedMs) => {
     if (crew.encounter.phase === 'door' && elapsedMs % 10_000 === 0) {
-        crew.ship.engineerState.systems.find(tile => tile.system === 'hull')!.addEffect('shieldsExtended');
+        crew.ship.hullState.addEffect('shieldsExtended');
     }
 };
 

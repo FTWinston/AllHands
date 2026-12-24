@@ -9,7 +9,7 @@ Three kinds of test, then a run in the real game. Run npm scripts through Bash: 
 Only the campaign is ticked (`state.currentTime += n; campaign.tick(0)`), so nothing moves or shoots by itself. The test puts things where it needs them:
 
 - Move a ship by rewriting its motion.
-- Set shields through the hull tile.
+- Set shields with `hullState.setShield`. Status effects are each system's own too (`ship.hullState.hasEffect`, `addEffect`), so there's never a need to go looking for its engineer tile.
 - When the AI has to notice something, call `commander.update` thirty times, as a commander below skill 1 skips some. If the thing it's to notice has only just spawned, give it one `state.tick` first: that's what updates what each ship knows of.
 - `listenToHails` returns what was said over a stretch of time. It misses a line that goes up on the very tick that caused it: read `state.hail` for those. Lines queue behind the briefing, so let the opening lines be heard in the setup, or `state.hail` will still be showing one of them.
 - Timed effects only wear off in `state.tick`. In a test that only ticks the campaign, take them off by hand.

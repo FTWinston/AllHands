@@ -71,8 +71,6 @@ function putEnginesOut(tug: AiShip) {
     tug.helmState.adjustHealth(-tug.helmState.maxHealth);
 }
 
-const isPowered = (ship: AiShip) => ship.engineerState.systems.find(tile => tile.system === 'hull')!.hasEffect('powerReceived');
-
 describe('DeadWeightEncounter', () => {
     it('has a tug ahead of the player ship, heading away, towing the ring\'s water module, with a bailiff either side of it', () => {
         const { state, ship, tug, module, bailiffs } = createDeadWeight();
@@ -395,7 +393,7 @@ describe('DeadWeightEncounter', () => {
             ship.engineerState.adjustPowerLevel(1);
             const card = ship.engineerState.hand.find(held => held.type === 'transferPower')!;
             expect(ship.engineerState.playCard(card.id, 'transferPower', 'no-target', '')).not.toBeNull();
-            expect(isPowered(module)).toBe(true);
+            expect(module.hullState.hasEffect('powerReceived')).toBe(true);
 
             for (let i = 0; i < 2; i++) {
                 state.currentTime += coolantIntervalMs;

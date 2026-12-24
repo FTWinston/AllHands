@@ -248,9 +248,9 @@ export class QuarantineGateEncounter extends Encounter {
     private applyTunings(): void {
         for (const pylon of this.pylonShips) {
             const tuning = this.tuningOf(pylon);
-            const tile = pylon.engineerState.systems.find(candidate => candidate.system === 'hull');
-            if (tile && (!tile.hasEffect(tuning) || tile.hasEffect('shieldReinforced') || tunings.some(other => other !== tuning && tile.hasEffect(other)))) {
-                pylon.hullState.tuneShields(tuning);
+            const hull = pylon.hullState;
+            if (!hull.hasEffect(tuning) || hull.hasEffect('shieldReinforced') || tunings.some(other => other !== tuning && hull.hasEffect(other))) {
+                hull.tuneShields(tuning);
             }
         }
     }

@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { eliteReinforcementMs, tollCruiserScenarioId } from './TollCollectorsEncounter.engine';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
@@ -28,10 +27,6 @@ function findWardens(state: GameState) {
     const cruiser = state.getObjectByScenarioId(tollCruiserScenarioId) as AiShip;
     const escorts = getHostileShips(state).filter(ship => ship !== cruiser);
     return { cruiser, escorts };
-}
-
-function dropShields(ship: AiShip) {
-    (ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile).setShield(0);
 }
 
 /** Damages a ship's hull to a fifth of its health, then lets its commander react. Returns whether it ever chose to flee. */
@@ -100,7 +95,7 @@ describe('TollCollectorsEncounter', () => {
         campaign.tick(0);
         expect(cruiser.ai.commander.isWithdrawing).toBe(false);
 
-        dropShields(cruiser);
+        cruiser.hullState.setShield(0);
         campaign.tick(0);
 
         expect(cruiser.ai.commander.isWithdrawing).toBe(true);
@@ -115,7 +110,7 @@ describe('TollCollectorsEncounter', () => {
             return Object.getPrototypeOf(state).remove.call(state, object, reason);
         });
 
-        dropShields(cruiser);
+        cruiser.hullState.setShield(0);
 
         // The whole game runs here, AI and all, with a player ship that does nothing.
         const tick = 100;
@@ -147,7 +142,7 @@ describe('TollCollectorsEncounter', () => {
     it('escorts turn back and fight to the end if the cruiser is destroyed while it withdraws', () => {
         const { state, campaign, cruiser, escorts } = createTollCollectors();
 
-        dropShields(cruiser);
+        cruiser.hullState.setShield(0);
         campaign.tick(0);
         expect(escorts.map(escort => escort.ai.commander.isWithdrawing)).toEqual([true, true]);
         escorts[0].ai.commander.update(escorts[0].ai.blackboard, state.currentTime);
@@ -169,7 +164,7 @@ describe('TollCollectorsEncounter', () => {
     it('an escort that has already left stays gone when the cruiser is destroyed', () => {
         const { state, campaign, cruiser, escorts } = createTollCollectors();
 
-        dropShields(cruiser);
+        cruiser.hullState.setShield(0);
         campaign.tick(0);
         escorts[0].depart();
         cruiser.destroy();
@@ -190,7 +185,7 @@ describe('TollCollectorsEncounter', () => {
             const { state, campaign, cruiser } = createTollCollectors();
             hearOpening(state);
 
-            dropShields(cruiser);
+            cruiser.hullState.setShield(0);
             campaign.tick(0);
 
             expect(state.hail).toMatchObject({ speaker: 'Warden Cruiser Assize', text: 'Cost exceeds mandate. Withdrawing.' });
@@ -208,7 +203,7 @@ describe('TollCollectorsEncounter', () => {
         it('ends with thanks from whoever asked for help, once everything else has been said', () => {
             const { state, cruiser, escorts } = createTollCollectors();
 
-            dropShields(cruiser);
+            cruiser.hullState.setShield(0);
             listenToHails(state, 100);
             for (const ship of [...escorts, cruiser]) {
                 ship.depart();
@@ -265,7 +260,7 @@ describe('TollCollectorsEncounter', () => {
             wait(eliteReinforcementMs);
             const second = getHostileShips(state).find(ship => ship.name === 'Warden Cruiser Tithe')!;
 
-            dropShields(second);
+            second.hullState.setShield(0);
             wait(0);
 
             expect(second.ai.commander.isWithdrawing).toBe(true);
@@ -276,7 +271,7 @@ describe('TollCollectorsEncounter', () => {
         it('brings no second cruiser if the first has already withdrawn', () => {
             const { state, wait, cruiser } = createElite();
 
-            dropShields(cruiser);
+            cruiser.hullState.setShield(0);
             wait(0);
 
             wait(eliteReinforcementMs);

@@ -94,9 +94,8 @@ const follow = (speed: number): Behaviour => (crew, elapsedMs) => {
 
 /** The engineer keeps Extend Shields going the whole time. It only covers a shuttle within 4 units. */
 const cover: Behaviour = ({ ship }) => {
-    const hull = ship.engineerState.systems.find(tile => tile.system === 'hull')!;
-    if (!hull.hasEffect('shieldsExtended')) {
-        hull.addEffect('shieldsExtended');
+    if (!ship.hasExtendedShields) {
+        ship.hullState.addEffect('shieldsExtended');
     }
 };
 

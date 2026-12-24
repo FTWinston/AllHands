@@ -150,7 +150,7 @@ export class QuietRunningEncounter extends Encounter {
 
     /** Whether a flare from a player ship is burning, so no picket can see anything. */
     get isFlareBurning(): boolean {
-        return getPlayerShips(this.state).some(ship => ship.engineerState.systems.some(tile => tile.system === 'tactical' && tile.hasEffect('flareBurning')));
+        return getPlayerShips(this.state).some(ship => ship.tacticalState.hasEffect('flareBurning'));
     }
 
     /** How hard a picket's sensors are running just now: 1, 3 or 5, or 0 for a defector. Its science system reads this. */
@@ -300,7 +300,7 @@ export class QuietRunningEncounter extends Encounter {
     /** Counts each flare as it's launched, stops giving them out after the last, and has every picket's sensors flare up as each goes out. */
     private followFlares(): void {
         for (const ship of getPlayerShips(this.state)) {
-            const burning = ship.engineerState.systems.find(tile => tile.system === 'tactical')?.effects.find(effect => effect.type === 'flareBurning');
+            const burning = ship.tacticalState.getEffects().find(effect => effect.type === 'flareBurning');
             const launchedAt = burning?.progress?.startTime;
 
             if (launchedAt !== undefined && launchedAt !== this.flareLaunchedAt.get(ship)) {

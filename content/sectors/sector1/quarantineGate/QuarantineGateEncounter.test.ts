@@ -15,7 +15,6 @@ import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
 import type { PlayerShip } from 'engine/state/PlayerShip';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
@@ -40,7 +39,6 @@ function createRun({ seed = 3, shipCount = 1, briefed = true } = {}) {
 type Run = ReturnType<typeof createRun>;
 
 const at = (state: GameState, object: { getPosition(time: number): Position }) => object.getPosition(state.currentTime);
-const hullTile = (ship: AiShip | PlayerShip) => ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile;
 const copies = ({ encounter }: Run) => encounter.pylons.filter(pylon => pylon !== encounter.master);
 
 /** Puts a ship where it's wanted, holding still. */
@@ -72,7 +70,7 @@ function playOut({ state }: Run, ms: number, each?: () => void) {
 }
 
 function takeShieldsDown(pylon: AiShip) {
-    hullTile(pylon).setShield(0);
+    pylon.hullState.setShield(0);
 }
 
 /** The engineer plays Key Power on each of these stations' systems, and each then turns its key. Says whether every card was played. */
@@ -170,7 +168,7 @@ describe('QuarantineGateEncounter', () => {
             for (const [system] of pulsed()) {
                 expect(crewRoleNames).toContain(system);
             }
-            expect(hullTile(master).hasEffect(encounter.tuningOf(master))).toBe(true);
+            expect(master.hullState.hasEffect(encounter.tuningOf(master))).toBe(true);
             for (const copy of copies(run)) {
                 expect(encounter.tuningOf(copy)).toBe(before);
             }
@@ -180,7 +178,7 @@ describe('QuarantineGateEncounter', () => {
             wait(run, 200);
             for (const copy of copies(run)) {
                 expect(encounter.tuningOf(copy)).toBe(encounter.tuningOf(master));
-                expect(hullTile(copy).hasEffect(encounter.tuningOf(master))).toBe(true);
+                expect(copy.hullState.hasEffect(encounter.tuningOf(master))).toBe(true);
             }
         });
 
@@ -390,9 +388,9 @@ describe('QuarantineGateEncounter', () => {
             toDoor(run);
             const boat = run.encounter.keepersBoat!;
 
-            hullTile(boat).setShield(boat.hullState.maxShield * 0.45);
+            boat.hullState.setShield(boat.hullState.maxShield * 0.45);
             const half = listenToHails(run.state, 30_000).filter(({ speaker }) => speaker === 'Keeper Boat Tally');
-            hullTile(boat).setShield(1);
+            boat.hullState.setShield(1);
             const nearly = listenToHails(run.state, 15_000).filter(({ speaker }) => speaker === 'Keeper Boat Tally');
 
             expect(half).toEqual([{ speaker: 'Keeper Boat Tally', text: 'Shields at half.' }]);

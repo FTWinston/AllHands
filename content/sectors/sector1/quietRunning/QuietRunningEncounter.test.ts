@@ -65,12 +65,10 @@ function gapMiddle({ state, relay }: Run, a: AiShip, b: AiShip): Vector2D {
     return { x: centre.x + mid.x / length * ringRadius, y: centre.y + mid.y / length * ringRadius };
 }
 
-const tile = (ship: Ship, system: ShipSystem) => ship.engineerState.systems.find(candidate => candidate.system === system)!;
-
 /** Runs these of the ship's systems quiet, as Run Quiet does. */
 function runQuiet(ship: Ship, ...systems: ShipSystem[]) {
     for (const system of systems) {
-        tile(ship, system).addEffect('runningQuiet');
+        ship.getSystem(system).addEffect('runningQuiet');
     }
 }
 
@@ -150,7 +148,7 @@ describe('QuietRunningEncounter', () => {
             runQuiet(ship, 'hull', 'reactor', 'tactical', 'engineer');
             expect(signatureOf(ship)).toBe(allowance(3));
 
-            tile(ship, 'tactical').removeEffect('runningQuiet', 'early');
+            ship.tacticalState.removeEffect('runningQuiet', 'early');
             expect(signatureOf(ship)).toBeGreaterThan(allowance(3));
             expect(signatureOf(ship)).toBeLessThanOrEqual(allowance(1));
         });
@@ -378,20 +376,20 @@ describe('QuietRunningEncounter', () => {
             expect(picket.scienceState.powerLevel).toBe(3);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
-            tile(picket, 'science').addEffect('auxPower');
-            tile(picket, 'science').addEffect('divertAllPowerGain', 3);
+            picket.scienceState.addEffect('auxPower');
+            picket.scienceState.adjustEffectLevel('divertAllPowerGain', 3);
             wait(run, 100);
             expect(picket.scienceState.powerLevel).toBe(3);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
             // Pushed down below nothing, it still reads true, and comes back right when what pushed it goes.
-            tile(picket, 'science').removeEffect('divertAllPowerGain', 'expired');
-            tile(picket, 'science').removeEffect('auxPower', 'expired');
-            tile(picket, 'science').addEffect('reducedPower', 5);
+            picket.scienceState.removeEffect('divertAllPowerGain', 'expired');
+            picket.scienceState.removeEffect('auxPower', 'expired');
+            picket.scienceState.adjustEffectLevel('reducedPower', 5);
             wait(run, 100);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 
-            tile(picket, 'science').removeEffect('reducedPower', 'expired');
+            picket.scienceState.removeEffect('reducedPower', 'expired');
             wait(run, 100);
             expect(ship.scienceState.scannedScience!.power).toBe(3);
 

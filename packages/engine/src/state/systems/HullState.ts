@@ -89,6 +89,11 @@ export class HullState extends SystemState {
         }
     }
 
+    /** Set the shields' level, within their capacity, e.g. for a ship that arrives with them down. Unlike draining them, this never damages the volatile hull cards. */
+    setShield(shield: number) {
+        this.hullTile.setShield(shield);
+    }
+
     /** Raise (or, if negative, lower) the shields' level by an amount, within their capacity. Draining them to nothing damages the volatile hull cards, as a hit that does so would. */
     adjustShield(amount: number) {
         this.hullTile.setShield(this.shield + amount);

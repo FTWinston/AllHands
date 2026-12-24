@@ -12,7 +12,6 @@ import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
 import type { PlayerShip } from 'engine/state/PlayerShip';
 import type { Ship } from 'engine/state/Ship';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
@@ -28,13 +27,9 @@ function createSlowBoat(seed = 3, elite = false) {
     return { state, campaign, ship: ships[0], marrow, waypoints, harriers: getHostileShips(state) };
 }
 
-function getHullTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile;
-}
-
 /** Leaves the ship's shields at the given fraction of their capacity. */
 function setShields(ship: Ship, fraction: number) {
-    getHullTile(ship).setShield(ship.hullState.maxShield * fraction);
+    ship.hullState.setShield(ship.hullState.maxShield * fraction);
 }
 
 /** Puts the clinic ship at the given point, without its commander noticing yet. */

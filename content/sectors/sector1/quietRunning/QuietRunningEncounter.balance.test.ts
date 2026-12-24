@@ -173,7 +173,7 @@ type HeldGap = ReturnType<typeof gapsOf>[number];
 
 /** How long the crossing takes from the holding point, at the speed helm has now. */
 const crossingMs = (crew: Crew, gap: HeldGap) => {
-    const helmQuiet = crew.ship.engineerState.systems.find(tile => tile.system === 'helm')!.hasEffect('runningQuiet');
+    const helmQuiet = crew.ship.helmState.hasEffect('runningQuiet');
     return (gap.outer + 1 - gap.inner) / (helmQuiet ? dark : lit) * 1000;
 };
 /** How long both pickets of a gap are off high together in each cycle. A gap beside the defector has only the one. */
@@ -215,10 +215,9 @@ function steer(crew: Crew, target: Vector2D, speed: number, elapsedMs: number) {
 }
 
 const quiet = (crew: Crew, systems: readonly ShipSystem[]) => {
-    for (const system of systems) {
-        const tile = crew.ship.engineerState.systems.find(candidate => candidate.system === system)!;
-        if (!tile.hasEffect('runningQuiet')) {
-            tile.addEffect('runningQuiet');
+    for (const system of systems.map(name => crew.ship.getSystem(name))) {
+        if (!system.hasEffect('runningQuiet')) {
+            system.addEffect('runningQuiet');
         }
     }
 };
@@ -253,7 +252,7 @@ function cross(choose: ChooseGap, systems: readonly ShipSystem[], go: (crew: Cre
         const radius = Math.hypot(position.x - at(crew, crew.relay).x, position.y - at(crew, crew.relay).y);
 
         if (committed) {
-            const helm = crew.ship.engineerState.systems.find(tile => tile.system === 'helm')!;
+            const helm = crew.ship.helmState;
             if (gap && radius < gap.inner - 0.5 && helm.hasEffect('runningQuiet')) {
                 helm.removeEffect('runningQuiet', 'early');
             }
