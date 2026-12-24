@@ -227,6 +227,8 @@ function drawWithBloom(ctx: CanvasRenderingContext2D, energy: HTMLCanvasElement)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = bloomStrength;
+    // It's already blurred, so scaling it up more carefully than this looks no different, and is several times slower.
+    ctx.imageSmoothingQuality = 'low';
     ctx.drawImage(bloom, 0, 0, width, height);
     ctx.globalAlpha = 1;
     ctx.drawImage(energy, 0, 0);
