@@ -1,9 +1,9 @@
 import { useRoomState } from '@colyseus/react';
-import { getStateCallbacks, Room } from '@colyseus/sdk';
-import { CrewRole } from 'common-data/features/ships/types/CrewRole';
+import { Room } from '@colyseus/sdk';
+import { CrewRole, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ScreenFade } from 'common-ui/components/ScreenFade';
 import { sounds } from 'common-ui/features/sound/sounds';
-import { useState, useEffect, useRef, FC } from 'react';
+import { useEffect, useRef, FC } from 'react';
 import { enterFullscreen, exitFullscreen } from '../../utils/fullscreen';
 import { GameLobbyDisplay } from './GameLobbyDisplay';
 import type { GameState } from 'engine/state/GameState';
@@ -17,43 +17,12 @@ type Props = {
 export const GameLobby: FC<Props> = (props) => {
     const { room, crewId, role } = props;
 
-    const [helmOccupied, setHelmOccupied] = useState(false);
-    const [tacticalOccupied, setTacticalOccupied] = useState(false);
-    const [scienceOccupied, setScienceOccupied] = useState(false);
-    const [engineerOccupied, setEngineerOccupied] = useState(false);
+    const occupiedRoles = useRoomState(room, (state) => {
+        const crew = state.crews?.get(crewId);
+        return crewRoleNames.filter(name => crew?.[`${name}ClientId`]);
+    }) ?? [];
 
-    useEffect(() => {
-        if (!room || !crewId) {
-            return;
-        }
-
-        const crew = room.state.crews.get(crewId);
-        if (!crew) {
-            console.log(`crew ${crewId} not found in room state`);
-            return;
-        }
-
-        setHelmOccupied(crew.helmClientId !== '');
-        setTacticalOccupied(crew.tacticalClientId !== '');
-        setScienceOccupied(crew.scienceClientId !== '');
-        setEngineerOccupied(crew.engineerClientId !== '');
-
-        const callbacks = getStateCallbacks(room);
-
-        const unbindHelmCallback = callbacks(crew).listen('helmClientId', clientId => setHelmOccupied(clientId !== ''));
-        const unbindTacticalCallback = callbacks(crew).listen('tacticalClientId', clientId => setTacticalOccupied(clientId !== ''));
-        const unbindScienceCallback = callbacks(crew).listen('scienceClientId', clientId => setScienceOccupied(clientId !== ''));
-        const unbindEngineerCallback = callbacks(crew).listen('engineerClientId', clientId => setEngineerOccupied(clientId !== ''));
-
-        return () => {
-            unbindHelmCallback();
-            unbindTacticalCallback();
-            unbindScienceCallback();
-            unbindEngineerCallback();
-        };
-    }, [room, crewId]);
-
-    useRoleCountSounds([helmOccupied, tacticalOccupied, scienceOccupied, engineerOccupied].filter(Boolean).length);
+    useRoleCountSounds(occupiedRoles.length);
 
     const sceneChange = useRoomState(room, state => state.sceneChange);
 
@@ -62,10 +31,10 @@ export const GameLobby: FC<Props> = (props) => {
             <GameLobbyDisplay
                 crewId={crewId}
                 role={role}
-                helmOccupied={helmOccupied}
-                tacticalOccupied={tacticalOccupied}
-                scienceOccupied={scienceOccupied}
-                engineerOccupied={engineerOccupied}
+                helmOccupied={occupiedRoles.includes('helm')}
+                tacticalOccupied={occupiedRoles.includes('tactical')}
+                scienceOccupied={occupiedRoles.includes('science')}
+                engineerOccupied={occupiedRoles.includes('engineer')}
                 onRoleChange={(newRole) => {
                     room.send('role', newRole);
                     if (newRole !== '') {
