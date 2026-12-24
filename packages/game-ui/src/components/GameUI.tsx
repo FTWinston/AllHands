@@ -2,10 +2,11 @@ import { useRoomState } from '@colyseus/react';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ServerAddress } from 'common-data/types/ServerAddress';
 import { Button } from 'common-ui/components/Button';
+import { ErrorBoundary } from 'common-ui/components/ErrorBoundary';
 import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
-import { useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { DevTools } from 'src/features/devtools/DevTools';
 import { useRoomConnection } from 'src/hooks/useRoomConnection';
 import { GameLobby } from '../features/lobby/GameLobby';
@@ -88,6 +89,30 @@ export const GameUI = () => {
 
     const showPausedGame = devTools && serverState === 'paused' && !menuOpen;
 
+    // An error that got past this component would unmount it, which stops the server, ending the game for everyone. So each screen's errors go no further than the screen.
+    const containErrors = (screen: 'game' | 'lobby' | 'menu', content: ReactNode) => (
+        <ErrorBoundary
+            key={screen}
+            suggestion={tryAgain => (
+                <p>
+                    <Button onClick={tryAgain}>Try again</Button>
+                    {' '}
+                    <Button
+                        outlined
+                        onClick={() => {
+                            disconnect();
+                            tryAgain();
+                        }}
+                    >
+                        Quit to main menu
+                    </Button>
+                </p>
+            )}
+        >
+            {content}
+        </ErrorBoundary>
+    );
+
     if (connectionState === 'reconnecting') {
         return (
             <Screen centered>
@@ -105,7 +130,7 @@ export const GameUI = () => {
                     <DevTools room={room} encounters={devEncounters} paused={serverState === 'paused'} />
                 );
 
-                return (
+                return containErrors('game', (
                     <TimeProviderContext.Provider value={timeProvider}>
                         <Viewscreen
                             room={room}
@@ -119,7 +144,7 @@ export const GameUI = () => {
                             {stationToasts}
                         </Viewscreen>
                     </TimeProviderContext.Provider>
-                );
+                ));
             } else {
                 console.warn(
                     'expected room, shipId & timeProvider to be set when serverState is active', {
@@ -129,7 +154,7 @@ export const GameUI = () => {
             }
         } else if (serverState === 'setup') {
             if (serverAddress && room && crewId && serverType) {
-                return (
+                return containErrors('lobby', (
                     <>
                         <GameLobby
                             serverAddress={serverAddress}
@@ -142,7 +167,7 @@ export const GameUI = () => {
                             <DevTools room={room} encounters={devEncounters} inLobby />
                         )}
                     </>
-                );
+                ));
             } else {
                 console.warn(
                     'expected serverAddress, room, crewId & serverType to be set when connectionState is setup', {
@@ -154,7 +179,7 @@ export const GameUI = () => {
             console.warn('unexpected serverState', serverState);
         }
     } else if (connectionState === 'disconnected' || serverState === 'paused') {
-        return (
+        return containErrors('menu', (
             <>
                 <MenuSelector
                     isConnectedToGame={connectionState === 'connected'}
@@ -179,7 +204,7 @@ export const GameUI = () => {
                 />
                 {connectionState === 'connected' && stationToasts}
             </>
-        );
+        ));
     }
 
     // Whether connectionState is "connecting" or one of the expected/required props is missing, show "connecting" screen.

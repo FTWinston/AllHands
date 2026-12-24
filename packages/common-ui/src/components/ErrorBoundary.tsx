@@ -2,8 +2,8 @@ import { Component, ErrorInfo, ReactNode } from 'react';
 
 interface Props {
     children: ReactNode;
-    /** What to do about an error, shown beneath the message saying there's been one. */
-    suggestion?: ReactNode;
+    /** What to do about an error, shown beneath the message saying there's been one. Given as a function, it's passed one to call to show the children again. */
+    suggestion?: ReactNode | ((tryAgain: () => void) => ReactNode);
 }
 
 interface State {
@@ -24,13 +24,19 @@ export class ErrorBoundary extends Component<Props, State> {
         console.error('Uncaught error:', error, errorInfo);
     }
 
+    private readonly tryAgain = () => {
+        this.setState({ hasError: false, error: undefined });
+    };
+
     public render() {
         if (this.state.hasError) {
+            const { suggestion } = this.props;
+
             return (
                 <div style={{ padding: '1em' }}>
                     <h1>Sorry... there was an error</h1>
                     <p>Something went wrong while rendering the application.</p>
-                    {this.props.suggestion}
+                    {typeof suggestion === 'function' ? suggestion(this.tryAgain) : suggestion}
                     <details style={{ whiteSpace: 'pre-wrap' }}>
                         {this.state.error && this.state.error.toString()}
                         <br />
