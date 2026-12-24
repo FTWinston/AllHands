@@ -286,9 +286,13 @@ export abstract class Encounter {
      * Has someone ask the crew something over comms. The viewscreen shows it to the whole bridge, and tactical answers by picking one of the answers.
      * If nobody has by the time it runs out, it gets the default answer. Either way, that answer's `onChosen` is then called, once.
      * Only one thing can be asked at a time: this replaces anything that's still waiting for its answer, which then never gets one.
-     * Hails carry on while it waits, and the viewscreen shows them above it.
+     * Hails carry on while it waits, and the viewscreen shows them above it. Once the encounter is decided, nothing more is asked.
      */
     protected ask(speaker: string, text: string, answers: readonly PromptAnswer[], { timeoutMs, defaultAnswer }: AskOptions): void {
+        if (this.isComplete) {
+            return;
+        }
+
         const now = this.state.currentTime;
         // Reading takes real time, so a faster clock needs more game time for it.
         const duration = Math.max(timeoutMs, getHailDuration(text) * this.state.timeScale);
