@@ -30,6 +30,9 @@ export const testServerConfig: ServerConfig = {
     timeScale: 1,
 };
 
+/** How long the server can take to start, in milliseconds. It's normally a second or two, but much longer if several worktrees are running their tests at once. */
+const startUpTimeout = 60_000;
+
 /** A port that nothing is using, so that tests running at the same time don't collide, whether in this run or another one (in a second worktree, say). */
 export const getFreePort = () => new Promise<number>((resolve, reject) => {
     const probe = createServer();
@@ -62,7 +65,7 @@ export function setupGameRoom() {
         colyseus = await boot({
             rooms: { [roomIdentifier]: defineRoom(GameRoom, testServerConfig) },
         } as unknown as Parameters<typeof boot>[0], await getFreePort());
-    });
+    }, startUpTimeout);
 
     afterAll(async () => {
         await colyseus.shutdown();

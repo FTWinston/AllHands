@@ -68,9 +68,18 @@ export function hearFromNow(state: GameState, durationMs?: number): string[] {
     return [...current, ...hear(state, durationMs)];
 }
 
+/** Far longer than any opening goes on for, so that one which never ends fails its test, rather than hanging it. */
+const maxOpeningMs = 120_000;
+
 /** Lets the opening lines be read, however many there are, so whatever's said next is said straight away. */
 export function hearOpening(state: GameState) {
+    const startTime = state.currentTime;
+
     while (state.hail) {
+        if (state.currentTime - startTime > maxOpeningMs) {
+            throw new Error(`The opening lines are still going after ${maxOpeningMs / 1000} seconds`);
+        }
+
         listenToHails(state, stepMs);
     }
 }
