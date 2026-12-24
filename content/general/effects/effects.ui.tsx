@@ -46,7 +46,7 @@ export const effectsUi = defineUiContent({
         },
         reactorBreach: {
             name: 'Reactor Breach',
-            description: <>The reactor has breached. The ship will be destroyed.</>,
+            description: <>The reactor has breached, and the ship will be destroyed. This can't be removed.</>,
             image: ExampleIcon,
         },
     },

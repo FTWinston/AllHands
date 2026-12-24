@@ -5,8 +5,8 @@ export const effectsEngine = defineEngineContent({
     shared: effectsShared,
     effects: {
         shieldScrambled: {
-            apply: (system) => {
-                return system.system === 'hull';
+            apply: () => {
+                return true;
             },
             remove: () => { },
         },

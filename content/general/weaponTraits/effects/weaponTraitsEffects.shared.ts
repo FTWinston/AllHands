@@ -1,4 +1,5 @@
 import { defineEffects } from 'common-data/content/SharedContent';
+import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 
 /** How long a hit from an irradiating weapon keeps damaging the system it landed on. */
@@ -31,15 +32,17 @@ export const effects = defineEffects({
         usesLevels: true,
         duration: drainedDuration,
     },
-    /** Left by a hacking weapon: every card in the system's hand is unplayable while it lasts. */
+    /** Left by a hacking weapon: every card in the system's hand is unplayable while it lasts. Only crew systems' cards are played by choice, so only they can be hacked. */
     hacked: {
         category: SystemEffectCategory.Negative,
+        systems: crewRoleNames,
         usesLevels: false,
         duration: hackedDuration,
     },
     /** Left on the tactical system of a ship hit by a jolting weapon, wherever the hit landed: its weapons are less accurate while it lasts. */
     jolted: {
         category: SystemEffectCategory.Negative,
+        systems: ['tactical'],
         usesLevels: false,
         duration: joltedDuration,
     },

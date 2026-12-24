@@ -1925,6 +1925,15 @@ describe('Interpose blocking shots', () => {
         expect(otherDamage).toHaveBeenCalledOnce();
     });
 
+    it('stops blocking once the interposing ship has warped away', () => {
+        const { ship, other, raider, shipDamage, otherDamage, fire } = createScreen();
+
+        ship.hasWarpedAway = true;
+        fire(raider, other);
+        expect(shipDamage).not.toHaveBeenCalled();
+        expect(otherDamage).toHaveBeenCalledOnce();
+    });
+
     it('does nothing for a ship that is not the one being protected', () => {
         const { state, ship, other, raider, place, shipDamage, fire } = createScreen();
 

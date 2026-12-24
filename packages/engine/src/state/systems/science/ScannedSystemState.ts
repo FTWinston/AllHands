@@ -10,8 +10,8 @@ import type { CrewSystemState } from '../CrewSystemState';
  * Each crew system's scan adds what's particular to that system. A scan keeps itself up to date with its system while it's listening.
  */
 export abstract class ScannedSystemState<TSource extends CrewSystemState = CrewSystemState> extends Schema implements ScannedBaseInfo {
-    /** `listenerId` identifies the scanning ship's listeners on the scanned system, so they can be removed again. */
-    constructor(protected readonly source: TSource, private readonly listenerId: string) {
+    /** `scanningShipId` also identifies the scanning ship's listeners on the scanned system, so they can be removed again. */
+    constructor(protected readonly source: TSource, protected readonly scanningShipId: string) {
         super();
         this.targetId = source.getShip().id;
     }
@@ -36,13 +36,13 @@ export abstract class ScannedSystemState<TSource extends CrewSystemState = CrewS
         this.update();
 
         for (const event of this.changeEvents) {
-            event.addListener(this.listenerId, () => this.update());
+            event.addListener(this.scanningShipId, () => this.update());
         }
     }
 
     stopListening() {
         for (const event of this.changeEvents) {
-            event.removeListener(this.listenerId);
+            event.removeListener(this.scanningShipId);
         }
     }
 

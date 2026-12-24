@@ -26,6 +26,7 @@ export const effects = defineEffects({
      */
     momentum: {
         category: SystemEffectCategory.Positive,
+        systems: ['helm'],
         usesLevels: true,
         maxLevel: maxMomentum,
     },
@@ -35,12 +36,14 @@ export const effects = defineEffects({
      */
     holdingSteady: {
         category: SystemEffectCategory.Positive,
+        systems: ['helm'],
         usesLevels: true,
         maxLevel: 100,
     },
     /** On the helm: the ship is jinking (see the Evasive Maneuvers card), so its own weapons hit less often. Its level is the accuracy it takes away, in percentage points. */
     jinking: {
         category: SystemEffectCategory.Negative,
+        systems: ['helm'],
         usesLevels: true,
         maxLevel: 100,
         duration: evasivePatternDuration,
@@ -51,6 +54,7 @@ export const effects = defineEffects({
      */
     shadowing: {
         category: SystemEffectCategory.Positive,
+        systems: ['helm'],
         usesLevels: false,
     },
     /**
@@ -59,6 +63,7 @@ export const effects = defineEffects({
      */
     workingTheAngle: {
         category: SystemEffectCategory.Positive,
+        systems: ['helm'],
         usesLevels: false,
     },
     /**
@@ -67,6 +72,7 @@ export const effects = defineEffects({
      */
     attackRun: {
         category: SystemEffectCategory.Positive,
+        systems: ['tactical'],
         usesLevels: true,
         maxLevel: 3,
     },
@@ -76,11 +82,13 @@ export const effects = defineEffects({
      */
     screened: {
         category: SystemEffectCategory.Positive,
+        systems: ['helm'],
         usesLevels: false,
     },
     /** On the helm: the engines are pushed past their limit (see the Overdrive card), so each maneuver started adds Momentum, and Flux on the helm. */
     overdrive: {
         category: SystemEffectCategory.Positive,
+        systems: ['helm'],
         usesLevels: false,
         duration: overdriveDuration,
     },

@@ -134,6 +134,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
             this.scannedShip = null;
             this.scannedShipId = null;
+            this.scienceScanDataChanged.invoke();
         }
     }
 
@@ -191,6 +192,9 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
                 console.warn('Cannot scan system: ' + system);
                 return;
         }
+
+        // Whoever is scanning this ship's science can see if it's them that it's scanning.
+        this.scienceScanDataChanged.invoke();
 
         this.notifyTacticalSystemKnowledge(targetShip);
 
@@ -353,6 +357,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.unsubscribeFromTactical();
         this.unsubscribeFromScience();
         this.unsubscribeFromEngineer();
+        this.scienceScanDataChanged.invoke();
     }
 
     override playCard(cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string): EngineCardDefinition | null {

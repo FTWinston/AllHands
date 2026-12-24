@@ -2,13 +2,17 @@ import { ClockTimer } from '@colyseus/timer';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { SystemEffectDefinition } from 'common-data/features/ships/types/SystemEffectDefinition';
+import { systemEffectDefinitions, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { getSystemsFedBy } from 'src/cards/reactorFeed';
+import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { CardState } from 'src/state/CardState';
 import { GameState } from 'src/state/GameState';
 import { PlayerShip } from 'src/state/PlayerShip';
 import { Ship } from 'src/state/Ship';
 import { shipSetup, setupGameRoom } from 'src/testUtils';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { generationDurationByReactorPower } from '../ReactorState';
 
 const rooms = setupGameRoom();
@@ -140,6 +144,86 @@ describe('EngineerState generation priority', () => {
             expect(countdownEnds()).toEqual(drawTimes());
             expect(countdownEnds()).not.toContain(null);
         });
+    });
+});
+
+describe('EngineerState effects that act every so often', () => {
+    /** Puts an effect on a system, and says when it has acted since, in ms. */
+    function addTickingEffect(type: SystemEffectType, system: ShipSystem) {
+        const { ship, gameState, clock } = createTestShip();
+        const tile = ship.engineerState.getTile(system);
+        const times: number[] = [];
+        vi.spyOn(getSystemEffectDefinition(type), 'tick').mockImplementation(() => {
+            times.push(gameState.currentTime);
+        });
+        tile.addEffect(type);
+        return { ship, tile, times, wait: (ms: number, step?: number) => advanceTime(gameState, clock, ship, ms, step) };
+    }
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    /** Lengths of a game tick, in ms: the usual one, some that don't go evenly into any effect's interval, and some so long that an effect acts more than once in one, or ends partway through one. */
+    const tickLengths = [50, 53, 1000 / 60, 100, 2_300, 5_000, 20_000];
+
+    const timedEffects = [
+        ['irradiated', 'tactical', 4],
+        ['paintingTarget', 'tactical', 4],
+        ['halfLife', 'tactical', 60],
+    ] as const;
+
+    it('covers every such effect that ends by itself', () => {
+        const types = Object.entries(systemEffectDefinitions as Record<string, SystemEffectDefinition>)
+            .filter(([, { duration, tickInterval }]) => duration && tickInterval)
+            .map(([type]) => type);
+        expect(types.sort()).toEqual(timedEffects.map(([type]) => type).sort());
+    });
+
+    it.each(timedEffects.flatMap(effect => tickLengths.map(tickLength => [...effect, tickLength] as const)))('%s on %s acts %i times before it ends, with ticks of %fms', (type, system, count, tickLength) => {
+        const { tile, times, wait } = addTickingEffect(type, system);
+
+        wait(60_000, tickLength);
+
+        expect(times).toHaveLength(count);
+        expect(tile.hasEffect(type)).toBe(false);
+    });
+
+    it.each([50, 53, 1000 / 60, 7_000])('keeps to its interval, however late each tick of %fms is', (tickLength) => {
+        const { times, wait } = addTickingEffect('runningQuiet', 'tactical');
+        const interval = systemEffectDefinitions.runningQuiet.tickInterval;
+
+        wait(interval * 20, tickLength);
+
+        expect(times).toHaveLength(20);
+        times.forEach((time, index) => {
+            const lateness = time - interval * (index + 1);
+            expect(lateness).toBeGreaterThanOrEqual(0);
+            expect(lateness).toBeLessThan(tickLength);
+        });
+    });
+
+    it('doesn\'t act once more when it\'s removed early', () => {
+        const { tile, times, wait } = addTickingEffect('irradiated', 'tactical');
+
+        wait(7_950, 50);
+        tile.removeEffect('irradiated', 'early');
+        wait(5_000, 50);
+
+        expect(times).toEqual([2_000, 4_000, 6_000]);
+    });
+
+    it('stops acting as soon as one of its ticks ends it', () => {
+        const { tile, times, wait } = addTickingEffect('redlining', 'tactical');
+        vi.spyOn(getSystemEffectDefinition('redlining'), 'tick').mockImplementation((system) => {
+            times.push(0);
+            system.removeEffect('redlining', 'early');
+        });
+
+        wait(60_000, 60_000);
+
+        expect(times).toHaveLength(1);
+        expect(tile.hasEffect('redlining')).toBe(false);
     });
 });
 

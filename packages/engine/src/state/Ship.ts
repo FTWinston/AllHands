@@ -221,7 +221,16 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         // Only player ships label the contacts they know of.
     }
 
+    /** Whether nothing can hurt this ship just now, though it's still in the game. */
+    get isBeyondReach(): boolean {
+        return false;
+    }
+
     override damage(damage: Damage): number {
+        if (this.isBeyondReach) {
+            return 0;
+        }
+
         // An unaimed hit lands on a system picked at random. The pick is made for an aimed hit too, and not used,
         // so that every hit uses up the same random numbers, and aiming doesn't change what comes out of the game's random after it.
         const randomSystem = this.random.pick(shipSystems);
@@ -340,7 +349,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     override destroy() {
         // More damage can still reach a ship that has gone, such as the rest of the hit that destroyed it.
-        if (!this.isInGame) {
+        if (!this.isInGame || this.isBeyondReach) {
             return;
         }
 
