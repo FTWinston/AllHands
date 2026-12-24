@@ -10,6 +10,8 @@ import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 type Props = {
     isConnectedToGame: boolean;
+    /** Set after trying to host a game that couldn't be started, for the main menu to say so. */
+    hostingFailed?: boolean;
     hostSingleCrewServer: () => void;
     hostMultiCrewServer: () => void;
     joinServer: (address: ServerAddress) => void;
@@ -71,6 +73,7 @@ export const MenuSelector: FC<Props> = (props) => {
 
     return (
         <MainMenu
+            hostingFailed={props.hostingFailed}
             hostSingleCrewServer={props.hostSingleCrewServer}
             hostMultiCrewServer={props.hostMultiCrewServer}
             joinMultiCrewServer={() => setJoining(true)}

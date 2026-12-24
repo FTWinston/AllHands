@@ -18,16 +18,19 @@ function getPlayerUiAppPath(): string {
 
 registerEngineContent(engineContent);
 
+/** Starts serving the game, and returns what stops it again. Rejects if it can't be served, such as when something else is using the port. */
 export async function startServer(config: ServerConfig) {
     const playerUiAppPath = getPlayerUiAppPath();
     console.log(`Serving content from ${playerUiAppPath}`);
 
+    const transport = new WebSocketTransport({
+        pingInterval: config.pingInterval,
+    });
+
     const gameServer = new Server({
         // Colyseus would otherwise listen for errors that nothing caught, such as one while sending a patch, and close the whole app over them.
         gracefullyShutdown: false,
-        transport: new WebSocketTransport({
-            pingInterval: config.pingInterval,
-        }),
+        transport,
         express: (app) => {
             app.use(express.json());
             app.use(compression());
@@ -44,7 +47,17 @@ export async function startServer(config: ServerConfig) {
         gameServer.simulateLatency(config.simulateLatencyMs);
     }
 
-    await gameServer.listen(config.httpPort);
+    try {
+        await new Promise<void>((resolve, reject) => {
+            // Colyseus only looks out for errors once it's listening, so if it never can, it would leave us waiting forever.
+            transport.server!.once('error', reject);
+            gameServer.listen(config.httpPort).then(resolve, reject);
+        });
+    } catch (error) {
+        await gameServer.gracefullyShutdown(false);
+        throw error;
+    }
+
     console.log(`Listening on http://${config.ipAddress}:${config.httpPort}`);
 
     return async () => {

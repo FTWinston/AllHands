@@ -1,3 +1,4 @@
+import { createServer } from 'node:net';
 import { getFreePort, testServerConfig } from 'src/testUtils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startServer } from './index';
@@ -29,5 +30,17 @@ describe('startServer', () => {
         await stop!();
         expect(exit).not.toHaveBeenCalled();
         exit.mockRestore();
+    });
+
+    it("fails if something else is using its port, and works once that's gone", async () => {
+        const port = await getFreePort();
+        const other = createServer();
+        await new Promise<void>(resolve => other.listen(port, resolve));
+
+        await expect(start(port)).rejects.toMatchObject({ code: 'EADDRINUSE' });
+
+        await new Promise(resolve => other.close(resolve));
+        await start(port);
+        await expect(fetch(`http://localhost:${port}`)).resolves.toBeDefined();
     });
 });

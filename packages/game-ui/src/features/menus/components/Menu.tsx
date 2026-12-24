@@ -8,6 +8,8 @@ import { MenuBackdrop } from './MenuBackdrop';
 type Props = {
     /** What this menu is for, shown above its items. The game's name is always shown above that. */
     heading?: string;
+    /** What went wrong with what was last chosen, if anything did, shown above the items. */
+    problem?: string;
     /** A note at the foot of the screen. */
     footer?: string;
 };
@@ -22,6 +24,8 @@ export const Menu: FC<PropsWithChildren<Props>> = props => (
 
             <div className={styles.menuArea}>
                 {props.heading && <h2 className={styles.heading}>{props.heading}</h2>}
+
+                {props.problem && <p className={styles.problem} role="alert">{props.problem}</p>}
 
                 <nav className={styles.menuRoot} aria-label={props.heading ?? 'Main menu'}>
                     <ul className={styles.menuList}>
