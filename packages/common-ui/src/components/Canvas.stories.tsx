@@ -42,7 +42,7 @@ let changePixelRatio: (pixelRatio: number) => void;
 export const AtDisplayResolution: Story = {
     args: {
         ...Canvas.args,
-        maxPixels: 800 * 400,
+        resolution: { maxPixels: 800 * 400, minPixelRatio: 1 },
         style: { width: '400px', height: '200px' },
     },
     render: Canvas.render,

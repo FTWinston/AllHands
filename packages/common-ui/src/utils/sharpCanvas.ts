@@ -1,11 +1,19 @@
+/** Limits how many pixels a canvas is drawn with, for one that would otherwise have as many as the display does. */
+export type CanvasResolution = {
+    /** The most that it has altogether. */
+    maxPixels: number;
+    /** It has at least this many for each CSS pixel, along each side, even if that's more than `maxPixels` altogether. */
+    minPixelRatio: number;
+};
+
 /**
  * The size for a canvas to be, in its own pixels, for it to look sharp when displayed at the given size in CSS pixels.
- * That's as many as the display has there, unless that's more than `maxPixels` altogether. It's then as many as that allows, in the same proportions.
- * It never has less than one for each CSS pixel. `pixelRatio` is how many that is, along each side.
+ * That's as many as the display has there, unless that's more than its resolution allows. It's then as many as that does, in the same proportions.
+ * `pixelRatio` is how many that is for each CSS pixel, along each side.
  */
-export function getSharpCanvasSize(cssWidth: number, cssHeight: number, displayPixelRatio: number, maxPixels: number) {
+export function getSharpCanvasSize(cssWidth: number, cssHeight: number, displayPixelRatio: number, { maxPixels, minPixelRatio }: CanvasResolution) {
     const maxPixelRatio = Math.sqrt(maxPixels / (cssWidth * cssHeight));
-    const pixelRatio = Math.max(1, Math.min(displayPixelRatio, maxPixelRatio));
+    const pixelRatio = Math.max(minPixelRatio, Math.min(displayPixelRatio, maxPixelRatio));
 
     return {
         width: Math.round(cssWidth * pixelRatio),
