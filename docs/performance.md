@@ -55,6 +55,22 @@ An update is React changing the page, which the browser then has to style, lay o
 - **Helm re-rendered its whole map every frame.** It now only does that while a card is being aimed, and otherwise just draws it, as the viewscreen does. Don't use a value in `HelmSpaceMap`'s render that changes from frame to frame without a card being aimed, as nothing will keep it up to date: work it out as the map is drawn instead.
 - **Dragging still re-rendered everything a card can be dropped on**, as dnd-kit gives out a new context of its own whenever the options it's given are new objects. They're now constants, which nearly halved how often helm's hexagons render while playing.
 
+### All of the later changes together
+
+What was on the `card-styles` branch on 24 December, against the same with everything from the architecture review. Both were played as in the first table, taking turns, and these are the middle of three runs:
+
+| | Busy, per second | | Updates a second | |
+|---|---|---|---|---|
+| | before | after | before | after |
+| Helm | 566ms | 472ms | 76 | 22 |
+| Engineer | 526ms | 459ms | 59 | 16 |
+| Tactical | 299ms | 263ms | 32 | 14 |
+| Science | 282ms | 221ms | 28 | 9 |
+| Viewscreen | 78ms | 55ms | 12 | 12 |
+| Graphics process, for all five | 772ms | 655ms | | |
+
+Every "after" run was better than every "before" one, apart from one of tactical's. Frames a second (57 to 60) and pauses over 50ms didn't change: those that are left come from picking up and playing cards.
+
 ## What was fine
 
 - **The server**: a tick takes about 0.5ms, and rarely took over 2ms, of the 50ms it has.
