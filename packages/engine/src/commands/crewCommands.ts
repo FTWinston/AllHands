@@ -5,6 +5,7 @@ import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
 import type { CrewSystemState } from '../state/systems/CrewSystemState';
 import type { Client } from '@colyseus/core';
+import type { CardRefusal } from 'common-data/features/cards/types/CardRefusal';
 import type { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
@@ -33,6 +34,8 @@ export interface CrewCommand<TMessage> {
     accepts(message: unknown): message is TMessage;
     /** Carries it out, returning whether it was accepted. */
     run(context: CrewCommandContext, message: TMessage): boolean;
+    /** Tells the client that sent it that it wasn't carried out, whatever the reason, so the message could still hold anything. Left out if the client doesn't need to know. */
+    onRefused?(client: Client, message: unknown): void;
 }
 
 /** Infers a command's message from its `accepts`. */
@@ -41,6 +44,9 @@ function crewCommand<TMessage>(command: CrewCommand<TMessage>): CrewCommand<TMes
 }
 
 const deckCard = shape({ cardId: 'integer' });
+
+/** Enough of a message to say which card it was about. */
+const namesCard = shape({ cardId: 'integer' });
 
 const chargePrefix = 'charge:';
 
@@ -60,6 +66,11 @@ export const crewCommands: Readonly<Record<string, CrewCommand<unknown>>> = {
             }
 
             return targetId === 'discard' && system.discardCard(cardId);
+        },
+        onRefused: (client, message) => {
+            if (namesCard(message)) {
+                client.send('cardRefused', { cardId: message.cardId } satisfies CardRefusal);
+            }
         },
     }),
 

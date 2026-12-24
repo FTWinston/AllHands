@@ -3,14 +3,16 @@ import { Room } from '@colyseus/sdk';
 import { CrewRole, CrewRoleName, ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { GameObjectInfo, ShipInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { ScreenFade } from 'common-ui/components/ScreenFade';
-import { FC } from 'react';
+import { FC, useCallback } from 'react';
 import { SystemDamageOverlay } from '../features/damage/SystemDamageOverlay';
 import { Engineer } from '../features/engineer/Engineer';
 import { Helm } from '../features/helm/Helm';
 import { Science } from '../features/science/Science';
 import { useCrewSoundEffects } from '../features/sound/useCrewSoundEffects';
 import { Tactical } from '../features/tactical/Tactical';
+import { CardRefusalContext } from '../hooks/useCardRefused';
 import type { StationProps } from '../hooks/useStation';
+import type { CardRefusal } from 'common-data/features/cards/types/CardRefusal';
 import type { GameState } from 'engine/state/GameState';
 
 type Props = {
@@ -37,9 +39,16 @@ export const CrewUI: FC<Props> = (props) => {
 
     const sceneChange = useRoomState(props.room, state => state.sceneChange);
 
+    const listenForRefusals = useCallback(
+        (listener: (cardId: number) => void) => props.room.onMessage<CardRefusal>('cardRefused', ({ cardId }) => listener(cardId)),
+        [props.room]
+    );
+
     return (
         <>
-            <Station room={props.room} shipId={props.shipId} />
+            <CardRefusalContext.Provider value={listenForRefusals}>
+                <Station room={props.room} shipId={props.shipId} />
+            </CardRefusalContext.Provider>
             <SystemDamageOverlay damage={damage} damagedCards={systemState ? systemState.maxHealth - systemState.health : 0} />
             {/* The header is the same either side of travelling, so it stays visible. */}
             <ScreenFade covered={!!sceneChange} fadeInOnMount keepAbove="[data-crew-header]" />
