@@ -252,4 +252,26 @@ describe('SystemState damage', () => {
         expect(orders.size).toBeGreaterThan(1);
         expect(orders.has(cards.join())).toBe(false);
     });
+
+    it.each([0, 1, 2])('damages a loaded weapon only once every other card is damaged, with %i full repairs beforehand', (fullRepairs) => {
+        for (let seed = 1; seed <= 20; seed++) {
+            const { system } = createDeck(seededRandom(seed));
+            for (let i = 0; i < fullRepairs; i++) {
+                system.fullyRepair();
+            }
+
+            system.adjustPowerLevel(5);
+            system.drawFromTop();
+            const [weapon] = system.hand;
+            expect(system.playCard(weapon.id, weapon.type, 'weapon-slot', system.slots[0].id)).not.toBeNull();
+
+            // Cards that are damaged and repaired go back in line, but still ahead of the weapon.
+            system.adjustHealth(-3);
+            system.adjustHealth(3);
+            system.adjustHealth(1 - system.health);
+
+            expect(system.slots[0].card).toBe(weapon);
+            expect(weapon.isDamaged).toBe(false);
+        }
+    });
 });

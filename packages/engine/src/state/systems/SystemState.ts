@@ -721,6 +721,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         // Critically damaged cards live in neither queue — only in the pool —
         // so rebuilding from the pool is the only complete way to reach them.
         this.damageQueue.splice(0, this.damageQueue.length);
+        this.lastUnslottedIndex = 0;
         this.repairQueue.splice(0, this.repairQueue.length);
 
         for (const card of this.cardPool) {
