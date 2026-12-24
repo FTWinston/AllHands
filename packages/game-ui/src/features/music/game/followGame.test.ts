@@ -14,7 +14,7 @@ function recorder() {
     return { music, calls };
 }
 
-const disconnected: MusicGameState = { connected: false, gameStatus: null, phase: null, outcome: null, encounterId: null, encounterKind: null, encounterOutcome: null };
+const disconnected: MusicGameState = { connected: false, reconnecting: false, gameStatus: null, phase: null, outcome: null, encounterId: null, encounterKind: null, encounterOutcome: null };
 const lobby: MusicGameState = { ...disconnected, connected: true, gameStatus: 'setup' };
 const map: MusicGameState = { ...lobby, gameStatus: 'active', phase: 'map' };
 const encounter: MusicGameState = { ...map, phase: 'encounter', encounterId: 'slowBoat', encounterKind: 'combat' };
@@ -25,8 +25,7 @@ function follow(...states: MusicGameState[]) {
     let previous: MusicGameState | null = null;
     return states.map((state) => {
         calls.length = 0;
-        followGame(music, previous, state);
-        previous = state;
+        previous = followGame(music, previous, state);
         return [...calls];
     });
 }
@@ -101,5 +100,24 @@ describe('followGame', () => {
     it('starts the encounter\'s music again when its outcome clears, e.g. dev tools loading it again', () => {
         const [, , restarted] = follow(encounter, { ...encounter, encounterOutcome: 'success' }, encounter);
         expect(restarted).toEqual([['restartEncounter']]);
+    });
+
+    describe('while the game is being rejoined', () => {
+        const reconnecting: MusicGameState = { ...disconnected, reconnecting: true };
+        const joinedWithoutState: MusicGameState = { ...disconnected, connected: true };
+
+        it('carries on as it was, rather than going to the menu\'s song and back', () => {
+            expect(follow(encounter, reconnecting, joinedWithoutState, encounter).slice(1)).toEqual([[], [], []]);
+        });
+
+        it('catches up with what happened meanwhile', () => {
+            const [, , , rejoined] = follow(encounter, reconnecting, joinedWithoutState, { ...encounter, encounterOutcome: 'success' });
+            expect(rejoined).toEqual([['end', 'success']]);
+        });
+
+        it('plays the menu\'s song if the player gives up', () => {
+            const [, , quit] = follow(encounter, reconnecting, disconnected);
+            expect(quit).toEqual([['setCue', { kind: 'menu' }], ['setPaused', false]]);
+        });
     });
 });

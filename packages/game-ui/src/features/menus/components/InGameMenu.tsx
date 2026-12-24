@@ -1,9 +1,13 @@
+import { difficultyNames } from 'common-ui/utils/difficultyNames';
 import { FC } from 'react';
 import { Menu } from './Menu';
 import { MenuItem } from './MenuItem';
+import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 type Props = {
     resumeGame: () => void;
+    difficulty: GameDifficulty;
+    showDifficulty: () => void;
     showSettings: () => void;
     disconnect: () => void;
 };
@@ -18,14 +22,20 @@ export const InGameMenu: FC<Props> = props => (
         />
 
         <MenuItem
-            text="Settings"
+            text={`Difficulty: ${difficultyNames[props.difficulty]}`}
             number={2}
+            onClick={props.showDifficulty}
+        />
+
+        <MenuItem
+            text="Settings"
+            number={3}
             onClick={props.showSettings}
         />
 
         <MenuItem
             text="Quit to menu"
-            number={3}
+            number={4}
             emphasis="danger"
             onClick={props.disconnect}
             confirmPrompt="Are you sure you want to quit to the main menu?"

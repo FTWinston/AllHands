@@ -1,0 +1,16 @@
+.choice {
+    max-width: 62em;
+    margin: 1.5em 0;
+}
+
+.effect {
+    min-height: 1.45em;
+    margin-top: 1em;
+    font-size: 1.1875em;
+    line-height: 1.45;
+    color: var(--text);
+}
+
+.name {
+    font-weight: 700;
+}

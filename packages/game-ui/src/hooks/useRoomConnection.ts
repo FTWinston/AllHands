@@ -1,7 +1,8 @@
 import { useRoomState } from '@colyseus/react';
-import { Room, Client } from '@colyseus/sdk';
+import { Room } from '@colyseus/sdk';
 import { roomIdentifier } from 'common-data/utils/constants';
 import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
+import { keepConnected } from 'common-ui/utils/keepConnected';
 import { useEffect, useRef, useState } from 'react';
 import { getKnownCardTypes } from '../features/cardCompendium/utils/knownCardStorage';
 import type { DevEncounterInfo } from 'common-data/features/sectors/types/DevEncounterInfo';
@@ -33,24 +34,24 @@ export function useRoomConnection(
         const wsUrl = `ws://${serverAddress.ip}:${serverAddress.port}`;
         console.log(`connecting to game server at ${wsUrl}...`);
 
-        const client = new Client(wsUrl);
+        // Sent when rejoining, to get the same crew back.
+        let joinedCrewId: string | undefined;
 
-        let joinedRoom: Room<unknown, GameState> | undefined;
-
-        client
+        const leave = keepConnected<GameState>({
+            url: wsUrl,
             // Cards known from earlier games count as seen by the crew from the start.
-            .joinOrCreate<GameState>(roomIdentifier, { type: 'ship', knownCardTypes: [...getKnownCardTypes()] })
-            .then((joiningRoom) => {
-                joinedRoom = joiningRoom;
-                setConnectedRoom(joiningRoom);
-                console.log('connected to game server', joiningRoom);
+            join: (client, rejoinToken) => client.joinOrCreate<GameState>(roomIdentifier, { type: 'ship', crewId: joinedCrewId, rejoinToken, knownCardTypes: [...getKnownCardTypes()] }),
+            onRoom: (joinedRoom) => {
+                setConnectedRoom(joinedRoom);
+                console.log('connected to game server', joinedRoom);
 
-                timeSynchronizer.current = new TimeSynchronizer(joiningRoom);
+                timeSynchronizer.current = new TimeSynchronizer(joinedRoom);
 
                 timeSynchronizer.current.start();
 
                 joinedRoom.onMessage<{ crewId: string }>('joined', (message) => {
                     console.log(`joined as ship for crew ${message.crewId}`);
+                    joinedCrewId = message.crewId;
                     setCrewId(message.crewId);
                     setConnectionState('connected');
                 });
@@ -65,20 +66,25 @@ export function useRoomConnection(
                         setDevEncounters(encounters);
                     });
                 }
+            },
+            onLost: (hadJoined) => {
+                timeSynchronizer.current?.stop();
+                setConnectedRoom(null);
+                setShipId(null);
 
-                joinedRoom.onLeave((code) => {
-                    console.log('disconnected from server', code);
+                if (hadJoined) {
+                    setConnectionState('reconnecting');
+                } else {
+                    // There may be no game there, so go back to the menu.
+                    leave();
                     setConnectionState('disconnected');
-                });
-            })
-            .catch((e) => {
-                console.error('join error', e);
-                setConnectionState('disconnected');
-            });
+                }
+            },
+        });
 
         return () => {
             timeSynchronizer.current?.stop();
-            joinedRoom?.leave();
+            leave();
 
             // This game's ship has nothing to do with whichever game is joined next.
             setShipId(null);

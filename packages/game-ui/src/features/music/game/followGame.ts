@@ -9,6 +9,8 @@ import type { GameStatus } from 'engine/types/GameStatus';
 export interface MusicGameState {
     /** False while not connected to a game. */
     readonly connected: boolean;
+    /** The connection to a game was lost, and it's being rejoined. */
+    readonly reconnecting: boolean;
     readonly gameStatus: GameStatus | null;
     readonly phase: GamePhase | null;
     readonly outcome: GameOutcome | null;
@@ -20,6 +22,11 @@ export interface MusicGameState {
 /** The game is over because the crew's ship was destroyed. */
 export function shipDestroyed(state: MusicGameState) {
     return state.gameStatus === 'ended' && state.outcome === 'defeat';
+}
+
+/** Nothing can be told of the game while it's being rejoined, nor for a moment after that, until its state arrives. */
+export function isOutOfTouch(state: MusicGameState) {
+    return state.reconnecting || (state.connected && state.gameStatus === null);
 }
 
 /** What should be playing: the menu's song until the game starts (also in the lobby), then each encounter's or station's song, and silence elsewhere. */
@@ -39,8 +46,13 @@ export type FollowingMusic = Pick<GameMusic, 'setCue' | 'cut' | 'end' | 'setPaus
 /**
  * Tell the music what's changed in the game, from one snapshot of its state to the next (or from nothing, the first time).
  * Only what changed is passed on, in this order, as each step can depend on the one before.
+ * Returns the state to compare the next one with. While out of touch with the game, that's still the previous one, so the music carries on as it was.
  */
-export function followGame(music: FollowingMusic, previous: MusicGameState | null, next: MusicGameState) {
+export function followGame(music: FollowingMusic, previous: MusicGameState | null, next: MusicGameState): MusicGameState | null {
+    if (previous && isOutOfTouch(next)) {
+        return previous;
+    }
+
     // The lobby's music plays its outro when the countdown ends and the game starts, which it then finishes over the sector intro.
     if (previous?.gameStatus === 'setup' && next.gameStatus === 'active') {
         music.end('success');
@@ -70,4 +82,6 @@ export function followGame(music: FollowingMusic, previous: MusicGameState | nul
     if (previous?.encounterOutcome && !next.encounterOutcome) {
         music.restartEncounter();
     }
+
+    return next;
 }

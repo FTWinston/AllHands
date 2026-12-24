@@ -1,8 +1,10 @@
 import { useRoomState } from '@colyseus/react';
-import { Room, Client, getStateCallbacks } from '@colyseus/sdk';
-import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole, type CrewRole } from 'common-data/features/ships/types/CrewRole';
+import { Room, getStateCallbacks } from '@colyseus/sdk';
+import { crewRoleNames, getRole, type CrewRole } from 'common-data/features/ships/types/CrewRole';
+import { getJoinRefusal, type JoinRefusal } from 'common-data/types/JoinRefusal';
 import { roomIdentifier, soloCrewIdentifier } from 'common-data/utils/constants';
 import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
+import { keepConnected } from 'common-ui/utils/keepConnected';
 import { useEffect, useRef, useState } from 'react';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
 import type { GameState } from 'engine/state/GameState';
@@ -19,6 +21,8 @@ export function useRoomConnection(
     const [role, setRole] = useState<CrewRole | null>(null);
     // Whether the server has dev tools on, which it says when we join. There's no build-time flag for this, as the server decides.
     const [devTools, setDevTools] = useState(false);
+    // Why the server won't have us, if it last turned us away.
+    const [refusal, setRefusal] = useState<JoinRefusal | null>(null);
 
     const gameStatus = useRoomState(connectedRoom ?? emptyRoom, state => state.gameStatus) ?? 'setup';
 
@@ -34,20 +38,15 @@ export function useRoomConnection(
         const wsUrl = `ws://${window.location.hostname}:${window.location.port}`;
         console.log(`connecting to game server at ${wsUrl}..., using crew ID ${crewId}`);
 
-        const client = new Client(wsUrl);
+        const leave = keepConnected<GameState>({
+            url: wsUrl,
+            // Only the viewscreen can create the game.
+            join: (client, rejoinToken) => client.join<GameState>(roomIdentifier, { type: 'crew', crewId, rejoinToken }),
+            onRoom: (joinedRoom) => {
+                setConnectedRoom(joinedRoom);
+                console.log('connected to game server', joinedRoom);
 
-        let joinedRoom: Room<unknown, GameState> | undefined;
-
-        console.log('sending join options', { type: 'crew', crewId });
-
-        client
-            .joinOrCreate<GameState>(roomIdentifier, { type: 'crew', crewId })
-            .then((joiningRoom) => {
-                joinedRoom = joiningRoom;
-                setConnectedRoom(joiningRoom);
-                console.log('connected to game server', joiningRoom);
-
-                timeSynchronizer.current = new TimeSynchronizer(joiningRoom);
+                timeSynchronizer.current = new TimeSynchronizer(joinedRoom);
 
                 timeSynchronizer.current.start();
 
@@ -55,37 +54,18 @@ export function useRoomConnection(
                     console.log(`joined crew ${message.crewId}`);
                     setDevTools(message.devTools === true);
 
-                    if (!joinedRoom) {
-                        console.error('joinedRoom is undefined in joined message handler');
-                        setConnectionState('disconnected');
-                        return;
-                    }
-
                     const crew = joinedRoom.state.crews.get(crewId);
                     if (!crew) {
                         console.error(`crew ${crewId} not found in room state`);
-                        setConnectionState('disconnected');
-                        joinedRoom.leave();
+                        // Closing the connection has us try again.
+                        joinedRoom.connection.close();
                         return;
                     }
 
                     // Update role based on server state.
                     const updateRole = () => {
-                        if (!joinedRoom) {
-                            return;
-                        }
-
-                        if (crew.helmClientId === joinedRoom.sessionId) {
-                            setRole(ownHelmClientRole);
-                        } else if (crew.tacticalClientId === joinedRoom.sessionId) {
-                            setRole(ownTacticalClientRole);
-                        } else if (crew.scienceClientId === joinedRoom.sessionId) {
-                            setRole(ownScienceClientRole);
-                        } else if (crew.engineerClientId === joinedRoom.sessionId) {
-                            setRole(ownEngineerClientRole);
-                        } else {
-                            setRole(null);
-                        }
+                        const roleName = crewRoleNames.find(name => crew[`${name}ClientId`] === joinedRoom.sessionId);
+                        setRole(roleName ? getRole(roleName) : null);
                     };
                     updateRole();
 
@@ -93,28 +73,28 @@ export function useRoomConnection(
                     const callbacks = getStateCallbacks(joinedRoom);
                     callbacks(crew).onChange(updateRole);
 
+                    setRefusal(null);
                     setConnectionState('connected');
                 });
 
                 joinedRoom.onMessage<{ shipId: string | null }>('ship', (message) => {
                     console.log(`ship assigned: ${message.shipId}`);
                 });
-
-                joinedRoom.onLeave((code) => {
-                    console.log('disconnected from server', code);
-                    setConnectionState('disconnected');
-                });
-            })
-            .catch((e) => {
-                console.error('join error', e);
-                setConnectionState('disconnected');
-            });
+            },
+            onLost: (hadJoined, error) => {
+                setRefusal(getJoinRefusal(error));
+                timeSynchronizer.current?.stop();
+                setConnectedRoom(null);
+                setRole(null);
+                setConnectionState(hadJoined ? 'reconnecting' : 'connecting');
+            },
+        });
 
         return () => {
             timeSynchronizer.current?.stop();
-            joinedRoom?.leave();
+            leave();
         };
     }, [setConnectionState, crewId]);
 
-    return [connectedRoom, crewId, shipId, role, gameStatus, timeSynchronizer.current, devTools] as const;
+    return [connectedRoom, crewId, shipId, role, gameStatus, timeSynchronizer.current, devTools, refusal] as const;
 }

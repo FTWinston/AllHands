@@ -68,6 +68,7 @@ const ViewscreenScene: FC<Props> = (props) => {
     const phase = (useRoomState(props.room, state => state.phase) ?? null) as GamePhase | null;
     const isEnded = useRoomState(props.room, state => state.gameStatus) === 'ended';
     const outcome = (useRoomState(props.room, state => state.outcome) ?? null) as GameOutcome | null;
+    const runDifficulty = useRoomState(props.room, state => state.runDifficulty);
     // Snapshots are plain objects, so the shared info interfaces describe them.
     const map = (useRoomState(props.room, state => state.map) ?? null) as unknown as SectorMapInfo | null;
     const message = (useRoomState(props.room, state => state.message) ?? null) as unknown as SectorMessageInfo | null;
@@ -109,6 +110,7 @@ const ViewscreenScene: FC<Props> = (props) => {
                 phase={phase}
                 isEnded={isEnded}
                 outcome={outcome}
+                runDifficulty={runDifficulty}
                 map={map}
                 message={message}
                 antimatter={antimatter}

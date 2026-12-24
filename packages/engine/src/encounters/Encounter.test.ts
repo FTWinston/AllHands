@@ -440,24 +440,26 @@ describe('StationEncounter', () => {
         expect(encounter.node.objective).toBeUndefined();
     });
 
-    it('is reached through the campaign, after damage that persisted from the previous fight', () => {
+    it('is reached through the campaign, after critical damage from the previous fight, and repairs the stabilised cards it leaves', () => {
         const { state, campaign, ships } = createCampaign();
         campaign.devLoadEncounter('skirmish');
 
-        // Damage to stabilised cards is critical, so lasts beyond the fight.
+        // Damage to stabilised cards is critical: it can't be repaired during the fight, and leaves them stabilised once it's over.
         for (const card of ships[0].hullState.deck) {
             card.addTrait('stabilised', ExtraTraitType.Normal);
         }
         ships[0].hullState.adjustHealth(-3);
+        expect(totalHealth(ships[0])).toBeLessThan(totalMaxHealth(ships[0]));
         for (const hostile of getHostileShips(state)) {
             hostile.destroy();
         }
 
         campaign.warpAway(ships[0]);
-        expect(totalHealth(ships[0])).toBeLessThan(totalMaxHealth(ships[0]));
+        expect(totalHealth(ships[0])).toBe(totalMaxHealth(ships[0]));
+        expect([...ships[0].hullState.deck].some(card => card.hasTrait('critical'))).toBe(false);
 
         campaign.devLoadEncounter('repairStation');
-        expect(totalHealth(ships[0])).toBe(totalMaxHealth(ships[0]));
+        expect([...ships[0].hullState.deck].some(card => card.hasTrait('stabilised'))).toBe(false);
     });
 });
 

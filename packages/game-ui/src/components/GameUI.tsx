@@ -1,4 +1,7 @@
+import { useRoomState } from '@colyseus/react';
+import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ServerAddress } from 'common-data/types/ServerAddress';
+import { Button } from 'common-ui/components/Button';
 import { Screen } from 'common-ui/components/Screen';
 import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
 import { useDevTimeHotkeys } from 'common-ui/hooks/useDevTimeHotkeys';
@@ -8,9 +11,12 @@ import { useRoomConnection } from 'src/hooks/useRoomConnection';
 import { GameLobby } from '../features/lobby/GameLobby';
 import { MenuSelector } from '../features/menus/MenuSelector';
 import { GameMusicPlayer } from '../features/music/GameMusicPlayer';
+import { StationToasts } from '../features/stationToasts/StationToasts';
+import { useStationToasts } from '../features/stationToasts/useStationToasts';
 import { Viewscreen } from '../features/viewscreen/Viewscreen';
 import { useServerConnection } from '../hooks/useServerConnection';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
+import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 export const GameUI = () => {
     const [connectionState, setConnectionState]
@@ -62,9 +68,29 @@ export const GameUI = () => {
         room?.send('resume');
     }, [room]);
 
+    const difficulty = useRoomState(room, state => state.difficulty) ?? 'normal';
+    const runDifficulty = useRoomState(room, state => state.runDifficulty) ?? 'normal';
+    const setDifficulty = useCallback((chosen: GameDifficulty) => {
+        room?.send('difficulty', chosen);
+    }, [room]);
+
+    // Shown over the menu as well as the game, as the crew may have paused to wait for someone.
+    const heldStations = useRoomState(room, ({ crews, gameStatus }) => {
+        // There are no crews for a moment after joining, until the state arrives.
+        const crew = crewId ? (crews as typeof crews | undefined)?.get(crewId) : undefined;
+        return crew && (gameStatus === 'active' || gameStatus === 'paused') ? crewRoleNames.filter(role => crew[`${role}ClientId`]).join() : null;
+    });
+    const stationToasts = <StationToasts toasts={useStationToasts(heldStations ?? null)} paused={serverState === 'paused'} />;
+
     const showPausedGame = devTools && serverState === 'paused' && !menuOpen;
 
-    const music = <GameMusicPlayer room={connectionState === 'connected' ? room : null} shipId={shipId} />;
+    const music = (
+        <GameMusicPlayer
+            room={connectionState === 'connected' ? room : null}
+            isReconnecting={connectionState === 'reconnecting'}
+            shipId={shipId}
+        />
+    );
 
     return (
         <>
@@ -74,6 +100,15 @@ export const GameUI = () => {
     );
 
     function renderScreen() {
+        if (connectionState === 'reconnecting') {
+            return (
+                <Screen centered>
+                    <p>Reconnecting…</p>
+                    <Button outlined onClick={disconnect}>Main menu</Button>
+                </Screen>
+            );
+        }
+
         if (connectionState === 'connected' && (serverState !== 'paused' || showPausedGame)) {
             // The viewscreen also covers 'ended', where it shows the outcome.
             if (serverState === 'active' || serverState === 'ended' || showPausedGame) {
@@ -91,6 +126,7 @@ export const GameUI = () => {
                                 showMenu={serverState === 'ended' ? disconnect : devTools ? openMenu : pause}
                             >
                                 {children}
+                                {stationToasts}
                             </Viewscreen>
                         </TimeProviderContext.Provider>
                     );
@@ -129,24 +165,30 @@ export const GameUI = () => {
             }
         } else if (connectionState === 'disconnected' || serverState === 'paused') {
             return (
-                <MenuSelector
-                    isConnectedToGame={connectionState === 'connected'}
-                    hostSingleCrewServer={() => {
-                        setAllowMultipleCrews(false);
-                        setServerType('local');
-                    }}
-                    hostMultiCrewServer={() => {
-                        setAllowMultipleCrews(true);
-                        setServerType('local');
-                    }}
-                    joinServer={(address) => {
-                        setServerType('remote');
-                        setServerAddress(address);
-                    }}
-                    resumeGame={resume}
-                    disconnect={disconnect}
-                    quit={window.electronAPI.quit}
-                />
+                <>
+                    <MenuSelector
+                        isConnectedToGame={connectionState === 'connected'}
+                        hostSingleCrewServer={() => {
+                            setAllowMultipleCrews(false);
+                            setServerType('local');
+                        }}
+                        hostMultiCrewServer={() => {
+                            setAllowMultipleCrews(true);
+                            setServerType('local');
+                        }}
+                        joinServer={(address) => {
+                            setServerType('remote');
+                            setServerAddress(address);
+                        }}
+                        difficulty={difficulty}
+                        runDifficulty={runDifficulty}
+                        setDifficulty={setDifficulty}
+                        resumeGame={resume}
+                        disconnect={disconnect}
+                        quit={window.electronAPI.quit}
+                    />
+                    {connectionState === 'connected' && stationToasts}
+                </>
             );
         }
 

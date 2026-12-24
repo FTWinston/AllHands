@@ -3,8 +3,9 @@ import { getStateCallbacks, Room } from '@colyseus/sdk';
 import { type ServerAddress } from 'common-data/types/ServerAddress';
 import { ScreenFade } from 'common-ui/components/ScreenFade';
 import { sounds } from 'common-ui/features/sound/sounds';
-import { FC, useEffect, useRef, useState } from 'react';
+import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { GameLobbyDisplay, type SystemState } from './components/GameLobbyDisplay';
+import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 import type { GameState } from 'engine/state/GameState';
 
 type Props = {
@@ -102,6 +103,11 @@ export const GameLobby: FC<Props> = (props) => {
 
     const sceneChange = useRoomState(room, state => state.sceneChange);
 
+    const difficulty = useRoomState(room, state => state.difficulty) ?? 'normal';
+    const setDifficulty = useCallback((chosen: GameDifficulty) => {
+        room.send('difficulty', chosen);
+    }, [room]);
+
     return (
         <>
             <GameLobbyDisplay
@@ -115,6 +121,8 @@ export const GameLobby: FC<Props> = (props) => {
                 engineerState={engineerState}
                 numUnassigned={numUnassigned}
                 isFull={isFull}
+                difficulty={difficulty}
+                setDifficulty={setDifficulty}
                 startCountdown={startCountdown}
                 launching={sceneChange === 'start'}
             />

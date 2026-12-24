@@ -367,6 +367,8 @@ It has two limits:
 - **Hands don't scale.** Dragging a card or aiming a manoeuvre takes the same real time at any speed. Past some point the game stops testing communication and starts testing thumbs. Where that is needs playtesting; a guess is somewhere around 1.4×. `maxTimeScale` is 2 today, which is probably beyond it.
 - **So it runs out of rungs.** At steps of 0.1 that's four or five levels, not twenty.
 
+The lobby's difficulty choice is this clock and nothing else, and says so: from 20% to 140% speed, in steps of 20% (`GameDifficulty.ts`). It can be changed from the viewscreen's menu while the game is paused, and the run then counts as the easiest it was played at (`GameState.runDifficulty`). The slowest is as much for accessibility as for difficulty. The rungs below aren't built.
+
 One detail: anything the crew has to read (hails, prompts) needs a minimum time on screen in real seconds, or a fast clock makes text unreadable instead of making decisions harder. The `Encounter` base class does this for every encounter: hails are timed in real seconds, and a prompt never closes before its question could be read.
 
 ### Other rungs that don't need encounters written per level

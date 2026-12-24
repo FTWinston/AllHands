@@ -54,3 +54,43 @@ describe('GameState scenarioId lookup', () => {
         expect(state.getObjectByScenarioId('boss')).toBe(second);
     });
 });
+
+describe('GameState setTimeout', () => {
+    it('waits for a delay in game time, however fast that is running', () => {
+        const state = createGameState();
+        const done: string[] = [];
+        state.setTimeout(() => done.push('later'), 1000);
+        state.setTimeout(() => done.push('sooner'), 500);
+
+        state.tick(400);
+        expect(done).toEqual([]);
+
+        // Slowing down partway through slows what's left of the wait.
+        state.timeScale = 0.2;
+        state.tick(400);
+        expect(done).toEqual([]);
+        state.tick(100);
+        expect(done).toEqual(['sooner']);
+
+        state.timeScale = 2;
+        state.tick(250);
+        expect(done).toEqual(['sooner', 'later']);
+        state.tick(1000);
+        expect(done).toEqual(['sooner', 'later']);
+    });
+
+    it('can schedule more from what it calls, in the order they were due', () => {
+        const state = createGameState();
+        const done: string[] = [];
+        state.setTimeout(() => done.push('second'), 20);
+        state.setTimeout(() => {
+            done.push('first');
+            state.setTimeout(() => done.push('third'), 10);
+        }, 10);
+
+        state.tick(50);
+        expect(done).toEqual(['first', 'second']);
+        state.tick(10);
+        expect(done).toEqual(['first', 'second', 'third']);
+    });
+});

@@ -1,5 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
-import { expect, within } from 'storybook/test';
+import { useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { getCardDefinition } from '../utils/getUiCardDefinition';
 import { Card as Component } from './Card';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -60,6 +62,38 @@ export const CriticalTactical: Story = {
         extraTraits: {
             critical: ExtraTraitType.Normal,
         },
+    },
+};
+
+/** A card on screen can turn into another, whose name is fitted to its width just as it is on a new card, even with a trait that's too long to wrap. */
+export const TurningIntoAnother: Story = {
+    args: {
+        // Its description is short enough to be full size, which the next card's then starts at.
+        type: 'strafe',
+    },
+    render: function Render(args) {
+        const [type, setType] = useState(args.type);
+        return (
+            <>
+                <div style={{ display: 'flex', gap: '1em' }}>
+                    <Component type={type} />
+                    <Component type="antiprotonScan" />
+                </div>
+                <button onClick={() => setType('antiprotonScan')}>Change</button>
+            </>
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await document.fonts.ready;
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Change' }));
+
+        const getSizes = () => canvas.getAllByText(getCardDefinition('antiprotonScan').name).map(name => name.getBoundingClientRect().height);
+        await waitFor(() => expect(getSizes()).toHaveLength(2));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const [changed, fresh] = getSizes();
+        await expect(changed).toBeCloseTo(fresh, 0);
     },
 };
 

@@ -1,6 +1,6 @@
 import { useRoomState } from '@colyseus/react';
 import { useEffect, useMemo, useRef } from 'react';
-import { followGame, type MusicGameState } from './game/followGame';
+import { followGame, isOutOfTouch, type MusicGameState } from './game/followGame';
 import { GameMusic, hitStrength } from './game/GameMusic';
 import { MusicPlayer } from './MusicPlayer';
 import { useMusicVolume } from './musicSettings';
@@ -41,8 +41,9 @@ function getGameMusic() {
  * Play the game's music on the viewscreen: the main menu's song (also in the lobby), each encounter's song, following the ship,
  * the stations' song, and silence everywhere else. It's used above every screen, so it keeps playing through the pause menu.
  * @param room null while not connected to a game.
+ * @param reconnecting whether the connection to a game was lost, and it's being rejoined.
  */
-export function useGameMusic(room: Room<unknown, GameState> | null, shipId: string | null) {
+export function useGameMusic(room: Room<unknown, GameState> | null, shipId: string | null, reconnecting: boolean) {
     const music = getGameMusic();
     const volume = useMusicVolume();
     const roomOrEmpty = room ?? emptyRoom;
@@ -57,8 +58,8 @@ export function useGameMusic(room: Room<unknown, GameState> | null, shipId: stri
     // Snapshots are plain objects, so the shared info interfaces describe them.
     const systems = useRoomState(roomOrEmpty, state => (shipId ? (state.objects as unknown as Record<string, PlayerShipInfo | undefined> | undefined)?.[shipId]?.systemSummaries : undefined)) as SystemSummariesInfo | undefined;
 
-    const state = useMemo((): MusicGameState => ({ connected: room !== null, gameStatus, phase, outcome, encounterId, encounterKind, encounterOutcome }),
-        [room, gameStatus, phase, outcome, encounterId, encounterKind, encounterOutcome]);
+    const state = useMemo((): MusicGameState => ({ connected: room !== null, reconnecting, gameStatus, phase, outcome, encounterId, encounterKind, encounterOutcome }),
+        [room, reconnecting, gameStatus, phase, outcome, encounterId, encounterKind, encounterOutcome]);
 
     useEffect(() => {
         music.setVolume(volume);
@@ -67,13 +68,15 @@ export function useGameMusic(room: Room<unknown, GameState> | null, shipId: stri
     // Passes on what changed since the last time, in order: see followGame.
     const previousState = useRef<MusicGameState | null>(null);
     useEffect(() => {
-        followGame(music, previousState.current, state);
-        previousState.current = state;
+        previousState.current = followGame(music, previousState.current, state);
     }, [music, state]);
 
+    const outOfTouch = isOutOfTouch(state);
     useEffect(() => {
-        music.setProgress(progress);
-    }, [music, progress]);
+        if (!outOfTouch) {
+            music.setProgress(progress);
+        }
+    }, [music, progress, outOfTouch]);
 
     // The latest systems, for how hard each hit is.
     const latestSystems = useRef(systems);
