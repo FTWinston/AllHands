@@ -178,12 +178,6 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     helmWorkedSideAccuracy?: number;
 }
 
-export interface ScannedManeuverInfo {
-    startTime: number;
-    endTime: number;
-    power: number;
-}
-
 export interface ScannedEngineerTileInfo {
     /** The ship system this tile represents. */
     system: ShipSystem;
