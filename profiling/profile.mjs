@@ -6,25 +6,18 @@
 // Without --gpu, everything is drawn in software by one process that all five screens share, so a phone that gets faster can slow the viewscreen down.
 // With it, they're drawn by this computer's graphics card, as the viewscreen usually is, but which phones don't have.
 // Timings are only worth comparing when nothing else is running. Render counts and message sizes hold up regardless.
-import { fork } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { chromium } from 'playwright';
+import { claimRoles, getOptions, openPhones, openViewscreen, playCard, startEncounter, startServer, wait } from './game.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const options = Object.fromEntries(process.argv.slice(2).map((argument) => {
-    const [name, value = 'true'] = argument.replace(/^--/, '').split('=');
-    return [name, value];
-}));
+const options = getOptions();
 const port = Number(options.port ?? 23700);
 const seconds = Number(options.seconds ?? 20);
 const throttle = Number(options.throttle ?? 4);
 const soak = options.soak?.split(',');
 const encounter = soak?.[0] ?? options.encounter ?? 'quarantineGate';
-const roles = ['helm', 'tactical', 'science', 'engineer'];
 
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const round = (value, digits = 2) => Number(value.toFixed(digits));
 
 function summarise(values) {
@@ -74,78 +67,25 @@ function instrument() {
     };
     requestAnimationFrame(frame);
     new PerformanceObserver(list => stats.longTasks.push(...list.getEntries().map(entry => entry.duration))).observe({ entryTypes: ['longtask'] });
-
-    HTMLElement.prototype.requestFullscreen = () => Promise.resolve();
-    document.exitFullscreen = () => Promise.resolve();
 }
 
-const server = fork(path.join(here, 'server.cjs'), [String(port), options.build ?? 'current'], { execArgv: ['--expose-gc'], silent: true });
-const serverLog = [];
-server.stdout.on('data', data => serverLog.push(String(data)));
-server.stderr.on('data', data => serverLog.push(String(data)));
+const server = startServer(port, options.build ?? 'current', { execArgv: ['--expose-gc'] });
+const { ask } = server;
 
-let nextId = 0;
-const pending = new Map();
-let serverError = null;
-/** Nothing asked of the server will be answered now. */
-const serverFailed = (error) => {
-    serverError = error;
-    for (const { reject } of pending.values()) {
-        reject(error);
-    }
-    pending.clear();
-};
-const ready = new Promise((resolve, reject) => {
-    server.on('exit', (code) => {
-        const error = new Error(`Server exited (${code}): ${serverLog.join('').slice(-2000)}`);
-        reject(error);
-        serverFailed(error);
-    });
-    server.on('message', (message) => {
-        if (message.ready) {
-            resolve();
-        } else if (pending.has(message.id)) { // Colyseus sends a message of its own.
-            const { resolve: done, reject: fail } = pending.get(message.id);
-            pending.delete(message.id);
-            if (message.error) {
-                fail(new Error(message.error));
-            } else {
-                done(message.result);
-            }
-        }
-    });
-});
-const ask = (command, argument) => new Promise((resolve, reject) => {
-    if (serverError) {
-        reject(serverError);
-        return;
-    }
-    const id = nextId++;
-    pending.set(id, { resolve, reject });
-    server.send({ id, command, argument });
-});
-
-/** A client's page, along with the connection to its browser that throttles and measures it. */
-async function openClient(browser, name, url, contextOptions, setUp) {
-    const context = await browser.newContext(contextOptions);
-    const page = await context.newPage();
-    const errors = [];
-    page.on('pageerror', error => errors.push(String(error)));
+/** Adds what measures and throttles a client's page to it: our own script, and a connection to its browser. */
+async function measure(client) {
+    const { page } = client;
+    client.errors = [];
+    page.on('pageerror', error => client.errors.push(String(error)));
     await page.addInitScript(instrument);
-    if (setUp) {
-        await page.addInitScript(setUp, port);
-    }
 
-    const session = await context.newCDPSession(page);
-    await session.send('Network.enable');
-    await session.send('Performance.enable');
-    const received = [];
-    session.on('Network.webSocketFrameReceived', ({ response }) => {
-        received.push(response.opcode === 2 ? Buffer.byteLength(response.payloadData, 'base64') : response.payloadData.length);
+    client.session = await page.context().newCDPSession(page);
+    await client.session.send('Network.enable');
+    await client.session.send('Performance.enable');
+    client.received = [];
+    client.session.on('Network.webSocketFrameReceived', ({ response }) => {
+        client.received.push(response.opcode === 2 ? Buffer.byteLength(response.payloadData, 'base64') : response.payloadData.length);
     });
-
-    await page.goto(url);
-    return { name, page, session, errors, received };
 }
 
 async function getMetrics({ session }) {
@@ -159,34 +99,11 @@ async function getGraphicsTime(browserSession) {
     return processInfo.filter(({ type }) => type === 'GPU').reduce((sum, { cpuTime }) => sum + cpuTime, 0);
 }
 
-/** Drags a random card out of the player's hand, onto a random one of the places that will take it. */
-async function playCard({ page }) {
-    const cards = page.locator('[data-card-hand] [data-card]');
-    const count = await cards.count();
-    const box = count > 0 ? await cards.nth(Math.floor(Math.random() * count)).boundingBox({ timeout: 1000 }).catch(() => null) : null;
-    if (!box) {
-        return;
-    }
-    const x = box.x + box.width * 0.25;
-    await page.mouse.move(x, Math.min(box.y + box.height / 3, 840));
-    await page.mouse.down();
-    await page.mouse.move(x, box.y - 80, { steps: 4 });
-    await wait(100);
-    const targets = await page.evaluate(() => [...document.querySelectorAll('[class*="couldDrop"], [class*="_dropping"]')]
-        .map(element => element.getBoundingClientRect())
-        .filter(({ left, top, width, height }) => left + width / 2 > 0 && left + width / 2 < innerWidth && top + height / 2 > 0 && top + height / 2 < innerHeight)
-        .map(({ left, top, width, height }) => [left + width / 2, top + height / 2]));
-    const [targetX, targetY] = targets[Math.floor(Math.random() * targets.length)] ?? [x, 300];
-    await page.mouse.move(targetX, targetY, { steps: 6 });
-    await wait(50);
-    await page.mouse.up();
-}
-
 let browser;
 const result = { build: options.build ?? 'current', encounter, seconds, throttle, gpu: !!options.gpu };
 
 try {
-    await ready;
+    await server.ready;
     browser = await chromium.launch({
         ...options.gpu && { channel: 'chromium' }, // Only the full browser, not the cut-down one that's usual without a window, can use it.
         args: [
@@ -195,44 +112,12 @@ try {
         ],
     });
 
-    // The viewscreen hosts the game, so has to be there first.
-    const viewscreen = await openClient(browser, 'viewscreen', `http://127.0.0.1:${port + 1}/`, { viewport: { width: 1920, height: 1080 } }, (serverPort) => {
-        window.electronAPI = {
-            getClientConfig: async () => ({}),
-            startServer: async () => ({ ip: '127.0.0.1', port: serverPort }),
-            stopServer: async () => {},
-            quit: () => {},
-        };
-    });
-    await viewscreen.page.getByText('Start single-crew game').click();
-    for (let tries = 0; !serverLog.join('').includes('ship joined'); tries++) {
-        if (tries > 100) {
-            throw new Error('The viewscreen never joined');
-        }
-        await wait(100);
-    }
-
-    const phones = await Promise.all(roles.map(role => openClient(browser, role, `http://127.0.0.1:${port}/`, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625 })));
+    const viewscreen = await openViewscreen(browser, port, server, { viewport: { width: 1920, height: 1080 } }, measure);
+    const phones = await openPhones(browser, port, { deviceScaleFactor: 2.625 }, measure);
     const clients = [viewscreen, ...phones];
 
-    for (const [index, { page }] of phones.entries()) {
-        const cards = page.locator('[data-card-hand] [data-card]');
-        await cards.nth(3).waitFor({ timeout: 15_000 });
-        const box = await cards.nth(index).boundingBox();
-        const x = box.x + box.width * 0.25;
-        await page.mouse.move(x, box.y + box.height / 2);
-        await page.mouse.down();
-        await page.mouse.move(x, 100, { steps: 10 });
-        await page.mouse.up();
-    }
-
-    // The game starts by itself once every role is claimed, after a countdown.
-    for (let tries = 0; !await ask('load', encounter); tries++) {
-        if (tries > 150) {
-            throw new Error(`Couldn't start encounter ${encounter}`);
-        }
-        await wait(100);
-    }
+    await claimRoles(phones);
+    await startEncounter(server, encounter);
 
     // Wait for the station screens, whose code is loaded once the game starts, then for the fight to get going.
     await Promise.all(phones.map(({ page }) => page.locator('[data-card-hand] [data-card]').first().waitFor({ timeout: 20_000 })));
@@ -328,8 +213,7 @@ try {
     }
 } finally {
     await browser?.close();
-    server.removeAllListeners('exit');
-    server.kill();
+    server.stop();
 }
 
 /** The functions that took the most time themselves, as a percentage of the time that wasn't idle. */
