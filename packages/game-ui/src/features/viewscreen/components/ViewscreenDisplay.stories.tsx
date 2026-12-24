@@ -4,6 +4,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { WeaponEffect, projectileFlightTime } from 'common-data/features/space/types/WeaponEffect';
 import { interpolatePosition } from 'common-data/features/space/utils/interpolate';
+import { getWeaponVisual } from 'common-ui/features/spacemap/utils/weaponVisuals';
 import { useLoopingKeyframes } from 'common-ui/hooks/useLoopingKeyframes';
 import { useWeaponEffects } from 'common-ui/hooks/useWeaponEffects';
 import { ComponentProps, RefObject, useEffect, useMemo, useState } from 'react';
@@ -145,6 +146,9 @@ const combatScript: Shot[] = [
     ['laserArray', 'raider', 'player', 0],
     ['fusionTorpedo', 'player', 'cruiser', 0],
     ['quantumTorpedo', 'cruiser', 'player', 6],
+    ['plasmaTorpedo', 'fighter', 'player', 0],
+    ['viralTorpedo', 'cruiser', 'player', 4],
+    ['logicBomb', 'raider', 'player', 4],
     ['laserArray', 'player', 'fighter', 'miss'],
     ['photonicCannon', 'player', 'raider', 5],
     ['fusionTorpedo', 'player', 'raider', 'miss'],
@@ -178,7 +182,7 @@ function useScriptedCombat(effects: RefObject<WeaponEffect[]>) {
             effects.current.push({ type: 'shot', weapon, sourceId, targetId, missed: damage === 'miss' || undefined, startTime: now });
 
             if (typeof damage === 'number') {
-                const flightTime = weapon.endsWith('Torpedo') ? projectileFlightTime : 0;
+                const flightTime = getWeaponVisual(weapon).kind === 'projectile' ? projectileFlightTime : 0;
                 effects.current.push({ type: 'impact', sourceId, targetId, damage, startTime: now + flightTime });
             }
         }, 1800);
