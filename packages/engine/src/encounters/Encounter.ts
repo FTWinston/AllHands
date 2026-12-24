@@ -33,16 +33,21 @@ export interface AskOptions {
     defaultAnswer: string;
 }
 
-/** Something that an encounter has set to happen later (see `Encounter.after` and `Encounter.every`). */
+/** Something that an encounter has set to happen later (see `Encounter.after`, `Encounter.every` and `Encounter.afterOutcome`). */
 export interface EncounterTimer {
     /** Stops it from happening, or from happening again. */
     cancel(): void;
 }
 
 interface ScheduledTimer extends EncounterTimer {
+    /** How long before it first happens. */
+    delayMs: number;
+    /** Infinite for one that's still waiting for the outcome, as it only starts counting then (see `Encounter.afterOutcome`). */
     dueTime: number;
     /** How long after each time it happens it happens again, or null if it only happens once. */
     intervalMs: number | null;
+    /** Whether it's for after the outcome, rather than only running until then. */
+    isAfterOutcome: boolean;
     callback: () => void;
     cancelled: boolean;
 }
@@ -53,7 +58,7 @@ interface ScheduledTimer extends EncounterTimer {
  * and the environment is purely informational (it is carried to clients through the encounter summary).
  *
  * Subclasses override `populate`, and usually `tick` and `onObjectRemoved`. Everything an encounter is likely to need beyond that is here:
- * timers (`after`, `every`), groups of objects that keep themselves up to date (`track`), speech (`hail`), questions (`ask`)
+ * timers (`after`, `every`, `afterOutcome`), groups of objects that keep themselves up to date (`track`), speech (`hail`), questions (`ask`)
  * and cards kept in the crew's hands (`keepInHand`).
  */
 export abstract class Encounter {
@@ -123,7 +128,7 @@ export abstract class Encounter {
 
     /**
      * Called by the campaign on every tick of the encounter: answers what's being asked if time has run out, runs any timers that are due,
-     * then `tick`, then moves on what's being said. It carries on once the encounter is complete, until the crew has left, so last words still get said.
+     * then `tick`, then moves on what's being said. All but `tick` carries on once the encounter is complete, until the crew has left, so last words still get said.
      */
     update(deltaTime: number): void {
         const prompt = this.state.prompt;
@@ -132,7 +137,9 @@ export abstract class Encounter {
         }
 
         this.runTimers();
-        this.tick(deltaTime);
+        if (!this.isComplete) {
+            this.tick(deltaTime);
+        }
         this.hails.update();
         this.updateMusicProgress();
     }
@@ -170,19 +177,30 @@ export abstract class Encounter {
         this.state.musicProgress = toHundredths(Math.max(0, Math.min(1, progress)));
     }
 
-    /** Called by the campaign whenever an object leaves the game: it's dropped from every group made by `track`, then `onObjectRemoved` is called. */
+    /**
+     * Called by the campaign whenever an object leaves the game: it's dropped from every group made by `track`,
+     * then `onObjectRemoved` is called, if the encounter is still undecided.
+     */
     objectRemoved(object: GameObject, reason: RemovalReason): void {
         for (const group of this.trackedGroups) {
             group.remove(object);
         }
 
-        this.onObjectRemoved(object, reason);
+        if (!this.isComplete) {
+            this.onObjectRemoved(object, reason);
+        }
     }
 
-    /** Called on every tick, including after the encounter is complete. Timers set with `after` and `every` have already run. */
+    /**
+     * Called on every tick until the encounter is decided, so it only has to check `isComplete` after doing something that may have decided it.
+     * Timers that were due have already run. Anything that's left to do after the outcome is for `afterOutcome`.
+     */
     protected tick(_deltaTime: number): void {}
 
-    /** Called whenever an object leaves the game, after it's been dropped from every group made by `track`. */
+    /**
+     * Called whenever an object leaves the game, until the encounter is decided. It's already been dropped from every group made by `track`,
+     * and those are kept up to date after the outcome too.
+     */
     protected onObjectRemoved(_object: GameObject, _reason: RemovalReason): void {}
 
     /** Creates the encounter's initial objects. */
@@ -190,7 +208,8 @@ export abstract class Encounter {
 
     /**
      * Marks the encounter complete and fires `onComplete`; does nothing if already complete. Only encounters that grade their outcome pass a score.
-     * Every timer is cancelled, and whatever was being asked goes unanswered. A failure also cuts off whatever was being said, and drops what was waiting to be,
+     * From now on `tick` and `onObjectRemoved` aren't called, every timer is cancelled apart from those set with `afterOutcome`,
+     * and whatever was being asked goes unanswered. A failure also cuts off whatever was being said, and drops what was waiting to be,
      * so nothing plays on over the loss. A success leaves it be: call `silence` if its closing lines shouldn't wait.
      */
     protected complete(outcome: EncounterOutcome = 'success', score = 1): void {
@@ -201,10 +220,14 @@ export abstract class Encounter {
         this._outcome = outcome;
         this._score = Math.max(0, Math.min(1, score));
 
-        // There's nothing left to decide, so nothing left to ask, and nothing left to happen.
+        // There's nothing left to decide, so nothing left to ask, and nothing left to happen but what was waiting for this.
         this.clearPrompt();
         for (const timer of this.timers) {
-            timer.cancel();
+            if (timer.isAfterOutcome) {
+                timer.dueTime = this.state.currentTime + timer.delayMs;
+            } else {
+                timer.cancel();
+            }
         }
 
         if (outcome === 'failure') {
@@ -239,12 +262,23 @@ export abstract class Encounter {
         return this.addTimer(firstAfterMs, intervalMs, callback);
     }
 
-    private addTimer(delayMs: number, intervalMs: number | null, callback: () => void): EncounterTimer {
+    /**
+     * Has the callback called once, after this much game time, once the encounter is decided: for the odd thing that's left to do then, like a ship that leaves
+     * a little later. It never runs if the crew has left by the time it's due.
+     * If the encounter is still undecided, it only starts counting when there's an outcome, whichever that is, so it can never run before there's been one.
+     */
+    protected afterOutcome(delayMs: number, callback: () => void): EncounterTimer {
+        return this.addTimer(delayMs, null, callback, true);
+    }
+
+    private addTimer(delayMs: number, intervalMs: number | null, callback: () => void, isAfterOutcome = false): EncounterTimer {
         const timer: ScheduledTimer = {
-            dueTime: this.state.currentTime + delayMs,
+            delayMs,
+            dueTime: isAfterOutcome && !this.isComplete ? Infinity : this.state.currentTime + delayMs,
             intervalMs,
+            isAfterOutcome,
             callback,
-            cancelled: this.isComplete,
+            cancelled: this.isComplete && !isAfterOutcome,
             cancel() {
                 this.cancelled = true;
             },
