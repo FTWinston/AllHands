@@ -323,7 +323,7 @@ function samePosition(a: Vector2D, b: Vector2D) {
 }
 
 /**
- * The helm map re-renders on every animation frame, and hands these cells new position objects each time even when the ship hasn't moved.
+ * While a card is being aimed, the helm map re-renders on every animation frame, and hands these cells new position objects each time even when the ship hasn't moved.
  * They're only worked out again when something they show has actually changed: which way the ship faces counts, as some cards can only be dropped ahead of it.
  */
 export const DropCells = memo(DropCellsInner, (previous, next) => previous.targetType === next.targetType

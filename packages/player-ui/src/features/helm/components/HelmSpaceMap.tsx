@@ -8,6 +8,7 @@ import { FieldInfo } from 'common-data/features/space/types/FieldInfo';
 import { GameObjectInfo, RelationshipViewer } from 'common-data/features/space/types/GameObjectInfo';
 import { ReadonlyKeyframes } from 'common-data/features/space/types/Keyframes';
 import { Position } from 'common-data/features/space/types/Position';
+import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { interpolatePosition } from 'common-data/features/space/utils/interpolate';
 import { parseVector } from 'common-data/features/space/utils/vectors';
@@ -27,7 +28,7 @@ import { classNames } from 'common-ui/utils/classNames';
 import { RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useActiveCard, useIsHeld, useOverTargetId } from 'src/features/cardui/components/DragCardProvider';
 import { useVisibilityAnimation } from 'src/hooks/useVisibilityAnimation';
-import { useFreezeVector } from '../hooks/useFreezeVector';
+import { createViewFreezer } from '../utils/createViewFreezer';
 import { drawMotionPath } from '../utils/drawMotionPath';
 import { drawShipTarget } from '../utils/drawShipTarget';
 import { findNearestEligibleShip, getShipTargetRelationship } from '../utils/findNearestEligibleShip';
@@ -121,7 +122,10 @@ export const HelmSpaceMap = (props: Props) => {
         return () => resizeObserver.disconnect();
     }, []);
 
-    useAnimationFrame();
+    // What a card that's being aimed would do is worked out as this renders, so it has to keep up with the ship as it moves.
+    // Otherwise, only the map itself changes from frame to frame, and that's drawn without this rendering.
+    const isAiming = activeCard !== null;
+    useAnimationFrame(isAiming);
 
     const timeProvider = useTimeProvider();
 
@@ -129,12 +133,17 @@ export const HelmSpaceMap = (props: Props) => {
 
     const shipPosition = interpolatePosition(props.center, currentTime);
 
-    // Freeze the center position while dropping cards, to make that easier.
-    // Lerp to catch back up again when that's done.
-    // A card that's been picked up by tapping can be held for as long as it takes to decide, so the ship is kept in view meanwhile.
-    const viewCenter = useFreezeVector(draggingMapCard, shipPosition, isHeld && mapWidth > 0 ? 0.3 * mapWidth / cellRadius : undefined);
-    // The middle of the whole map is further down than the middle of what isn't behind the hand.
-    const centerVector = { x: viewCenter.x, y: viewCenter.y + hiddenHeight / 2 / cellRadius };
+    const [freezeView] = useState(createViewFreezer);
+    const getCenter = (time: number): Vector2D => {
+        // Freeze the center position while dropping cards, to make that easier.
+        // Lerp to catch back up again when that's done.
+        // A card that's been picked up by tapping can be held for as long as it takes to decide, so the ship is kept in view meanwhile.
+        const viewCenter = freezeView(draggingMapCard, interpolatePosition(props.center, time), isHeld && mapWidth > 0 ? 0.3 * mapWidth / cellRadius : undefined);
+        // The middle of the whole map is further down than the middle of what isn't behind the hand.
+        return { x: viewCenter.x, y: viewCenter.y + hiddenHeight / 2 / cellRadius };
+    };
+    // The cells that a card is dropped on have to line up with the map, so while aiming, both use the same center.
+    const aimingCenter = isAiming ? getCenter(currentTime) : null;
 
     // Calculate the motion path preview when hovering over a valid target
     const motionPath = draggingLocationCard && overTargetId && activeCard
@@ -242,11 +251,11 @@ export const HelmSpaceMap = (props: Props) => {
     return (
         <div ref={container} className={styles.spaceMapContainer}>
             <div ref={map} className={classNames(styles.map, props.behindHand ? styles.behindHand : null)}>
-                {draggingMapCard && (
+                {draggingMapCard && aimingCenter && (
                     <DropCells
                         className={styles.dropCellsOverlay}
                         targetType={draggingShipCard ? 'ship' : 'location'}
-                        center={centerVector}
+                        center={aimingCenter}
                         shipPosition={shipPosition}
                         cellRadius={cellRadius}
                         disabled={draggingShipCard && !hasShipTarget}
@@ -255,7 +264,8 @@ export const HelmSpaceMap = (props: Props) => {
 
                 <SpaceMap
                     className={styles.spaceMap}
-                    center={centerVector}
+                    center={aimingCenter ?? getCenter}
+                    animate={!isAiming}
                     objects={props.objects}
                     viewer={props.viewer}
                     cellRadius={cellRadius}
