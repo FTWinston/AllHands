@@ -8,6 +8,8 @@ type Props = {
     text: string;
     /** Set this for an item that switches a setting on or off where it is, rather than going somewhere. It says which in place of a chevron. */
     toggledOn?: boolean;
+    /** Set this instead for an item that steps a setting through several values where it is, e.g. a volume. It shows the current one in place of a chevron. */
+    value?: { text: string; on: boolean };
     /** Its place in the menu, shown before the text like a console's numbered keys. */
     number?: number;
     /** A primary item is the one most people want. A danger item is a narrower button, set apart from the rest. */
@@ -33,9 +35,11 @@ export const MenuItem: FC<Props> = (props) => {
             >
                 {props.number !== undefined && <span className={styles.number} aria-hidden="true">{String(props.number).padStart(2, '0')}</span>}
                 <span className={styles.text}>{props.text}</span>
-                {props.toggledOn === undefined
-                    ? <ChevronForwardIcon className={styles.chevron} aria-hidden="true" />
-                    : <span className={classNames(styles.toggleState, props.toggledOn ? styles.on : null)} aria-hidden="true">{props.toggledOn ? 'On' : 'Off'}</span>}
+                {props.value
+                    ? <span className={classNames(styles.toggleState, props.value.on ? styles.on : null)}>{props.value.text}</span>
+                    : props.toggledOn === undefined
+                        ? <ChevronForwardIcon className={styles.chevron} aria-hidden="true" />
+                        : <span className={classNames(styles.toggleState, props.toggledOn ? styles.on : null)} aria-hidden="true">{props.toggledOn ? 'On' : 'Off'}</span>}
             </button>
             {props.confirmPrompt && props.onClick && (
                 <ConfirmDialog

@@ -528,6 +528,7 @@ describe('Campaign antimatter rewards', () => {
             campaign.warpAway(ship);
             settleRewards(campaign);
             expect(state.encounterKind).toBeNull();
+            expect(state.encounterId).toBeNull();
         }
 
         expect(elitesVisited).toBeGreaterThan(0);
@@ -747,6 +748,7 @@ describe('Campaign shop stations', () => {
 
         expect(campaign.devLoadEncounter('skirmish')).toBe(true);
         expect(state.encounterKind).toBe('combat');
+        expect(state.encounterId).toBe('skirmish');
         expect(ship.scienceState.shopCards.length).toBe(0);
         expect(campaign.economy.buyShopCard(ship, ship.scienceState, 1)).toBe(false);
     });

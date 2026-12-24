@@ -25,6 +25,7 @@
     "test:data": "vitest --config vitest.unit.config.ts --project data",
     "test:balance": "vitest --config vitest.unit.config.ts --project balance",
     "generate:shield-outlines": "vitest run --config vitest.unit.config.ts packages/player-ui/src/features/shields/utils/shieldOutlines.test.ts --project unit --update",
+    "test:music-balance": "vitest --project music-balance",
     "test:stories": "vitest --project storybook"
   },
   "devDependencies": {
