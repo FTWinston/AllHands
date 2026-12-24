@@ -1,10 +1,11 @@
 import { useRoomState } from '@colyseus/react';
-import { Room } from '@colyseus/sdk';
+import { ErrorCode, MatchMakeError, Room } from '@colyseus/sdk';
 import { roomIdentifier } from 'common-data/utils/constants';
 import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
 import { keepConnected } from 'common-ui/utils/keepConnected';
 import { useEffect, useRef, useState } from 'react';
 import { getKnownCardTypes } from '../features/cardCompendium/utils/knownCardStorage';
+import type { FailedJoin } from '../features/menus/types/FailedJoin';
 import type { DevEncounterInfo } from 'common-data/features/sectors/types/DevEncounterInfo';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
@@ -23,6 +24,8 @@ export function useRoomConnection(
     const [shipId, setShipId] = useState<string | null>(null);
     // Only ever populated by servers built with dev tools; the server sends the list once, right after joining.
     const [devEncounters, setDevEncounters] = useState<DevEncounterInfo[]>([]);
+    // Set if the game at the current address couldn't be joined in the first place.
+    const [failedJoin, setFailedJoin] = useState<FailedJoin | null>(null);
 
     const gameStatus = useRoomState(room ?? emptyRoom, state => state.gameStatus) ?? 'setup';
 
@@ -67,7 +70,7 @@ export function useRoomConnection(
                     });
                 }
             },
-            onLost: (hadJoined) => {
+            onLost: (hadJoined, error) => {
                 timeSynchronizer.current?.stop();
                 setConnectedRoom(null);
                 setShipId(null);
@@ -75,8 +78,9 @@ export function useRoomConnection(
                 if (hadJoined) {
                     setConnectionState('reconnecting');
                 } else {
-                    // There may be no game there, so go back to the menu.
+                    // There may be no game there, so go back to the menu, which says so.
                     leave();
+                    setFailedJoin({ address: serverAddress, wasRefused: error instanceof MatchMakeError && error.code === ErrorCode.APPLICATION_ERROR });
                     setConnectionState('disconnected');
                 }
             },
@@ -86,10 +90,11 @@ export function useRoomConnection(
             timeSynchronizer.current?.stop();
             leave();
 
-            // This game's ship has nothing to do with whichever game is joined next.
+            // This game has nothing to do with whichever game is joined next.
             setShipId(null);
+            setFailedJoin(null);
         };
     }, [serverAddress, setConnectionState]);
 
-    return [room, crewId, shipId, gameStatus, timeSynchronizer.current, devEncounters] as const;
+    return [room, crewId, shipId, gameStatus, timeSynchronizer.current, devEncounters, failedJoin] as const;
 }

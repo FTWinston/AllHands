@@ -114,6 +114,15 @@ describe('keepConnected', () => {
         expect(join).toHaveBeenCalledTimes(1);
     });
 
+    it('fails to join at an address that isn\'t one, rather than throwing', async () => {
+        onLost.mockImplementation(() => dispose());
+        dispose = keepConnected({ url: 'ws://192.168.1.300:23552', join, onRoom, onLost });
+        await wait();
+
+        expect(onLost).toHaveBeenCalledExactlyOnceWith(false, expect.any(TypeError));
+        expect(join).not.toHaveBeenCalled();
+    });
+
     it('keeps trying while it cannot join, waiting longer each time up to a limit', async () => {
         join.mockImplementation(() => Promise.reject(new Error('unreachable')));
         start();

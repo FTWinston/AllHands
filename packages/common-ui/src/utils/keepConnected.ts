@@ -29,10 +29,14 @@ interface Connection<TState> {
  * Returns a function that leaves for good.
  */
 export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<TState>): () => void {
-    const client = new Client(url, {
-        // An attempt that's been given up on mustn't get through later, alongside the one that replaced it.
-        fetchFn: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(joinTimeout) }),
-    });
+    /** Fails if the address isn't one, just as joining fails if there's nothing at the address. */
+    const joinRoom = async () => {
+        const client = new Client(url, {
+            // An attempt that's been given up on mustn't get through later, alongside the one that replaced it.
+            fetchFn: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(joinTimeout) }),
+        });
+        return join(client, sessionStorage.getItem(rejoinTokenKey) ?? undefined);
+    };
 
     let room: Room<unknown, TState> | null = null;
     /** Identifies the current attempt, so anything from an earlier one is ignored. */
@@ -74,7 +78,7 @@ export function keepConnected<TState>({ url, join, onRoom, onLost }: Connection<
         const thisAttempt = ++attempt;
         joinTimer = setTimeout(() => lose(), joinTimeout);
 
-        join(client, sessionStorage.getItem(rejoinTokenKey) ?? undefined).then((joinedRoom) => {
+        joinRoom().then((joinedRoom) => {
             // The server doesn't hold the old session for the SDK to resume, so coming back is done by joining again.
             joinedRoom.reconnection.enabled = false;
 
