@@ -1,6 +1,6 @@
 import { useRef, useEffect, forwardRef, useState, CSSProperties, useLayoutEffect, PropsWithChildren, RefObject } from 'react';
 import { classNames } from '../utils/classNames';
-import { getSharpCanvasSize, watchPixelRatio } from '../utils/sharpCanvas';
+import { getSharpCanvasSize, watchPixelRatio, type CanvasResolution } from '../utils/sharpCanvas';
 import styles from './Canvas.module.css';
 
 type Props = {
@@ -10,10 +10,10 @@ type Props = {
     style?: CSSProperties;
     animate?: boolean;
     /**
-     * Draw this at the display's own resolution, so that it's sharp on one that has several pixels for each CSS pixel, with up to this many pixels altogether.
-     * Otherwise, it has one for each CSS pixel, however many the display has.
+     * Draw this at the display's own resolution, within these limits, so that it's sharp on one that has several pixels for each CSS pixel.
+     * Otherwise, it has one for each CSS pixel, however many the display has. This should be a constant, as the canvas is sized again whenever it changes.
      */
-    maxPixels?: number;
+    resolution?: CanvasResolution;
     boundsChanged?: (bounds: DOMRect) => void;
     /** The context is in CSS pixels, as `bounds` is. `pixelRatio` is how many of the canvas's own pixels there are to each of those, for anything that has to work in them. */
     draw: (context: CanvasRenderingContext2D, bounds: DOMRect, pixelRatio: number) => void;
@@ -44,7 +44,7 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
         ariaLabel,
         style,
         animate,
-        maxPixels,
+        resolution,
         boundsChanged,
         draw,
     } = props;
@@ -132,9 +132,9 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
                 const displayWidth = outer.clientWidth;
                 const displayHeight = outer.clientHeight;
 
-                const { width, height, pixelRatio } = maxPixels === undefined
+                const { width, height, pixelRatio } = resolution === undefined
                     ? { width: displayWidth, height: displayHeight, pixelRatio: 1 }
-                    : getSharpCanvasSize(displayWidth, displayHeight, window.devicePixelRatio, maxPixels);
+                    : getSharpCanvasSize(displayWidth, displayHeight, window.devicePixelRatio, resolution);
 
                 // Zooming a window can leave it with just as many pixels, but a different ratio.
                 if (display.width !== width || display.height !== height || latestView.current.pixelRatio !== pixelRatio) {
@@ -165,14 +165,14 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
             const resizeObserver = new ResizeObserver(() => updateCanvasSize());
             resizeObserver.observe(outer);
 
-            const stopWatchingPixelRatio = maxPixels === undefined ? undefined : watchPixelRatio(updateCanvasSize);
+            const stopWatchingPixelRatio = resolution === undefined ? undefined : watchPixelRatio(updateCanvasSize);
 
             return () => {
                 resizeObserver.disconnect();
                 stopWatchingPixelRatio?.();
             };
         },
-        [boundsChanged, maxPixels]
+        [boundsChanged, resolution]
     );
 
     return (

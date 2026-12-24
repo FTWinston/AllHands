@@ -2,6 +2,7 @@ import { toggleSoundEnabled, useSoundEnabled } from 'common-ui/features/sound/so
 import { FC } from 'react';
 import { cycleMusicVolume, maxMusicVolume, useMusicVolume } from '../../music/musicSettings';
 import { toggleCombatLabels, toggleShakeAndFlashes, useCombatLabels, useShakeAndFlashes } from '../../viewscreen/utils/combatEffectSettings';
+import { cycleViewscreenDetail, useViewscreenDetail, type ViewscreenDetail } from '../../viewscreen/utils/viewscreenDetail';
 import { Menu } from './Menu';
 import { MenuItem } from './MenuItem';
 
@@ -9,11 +10,18 @@ type Props = {
     back: () => void;
 };
 
+const detailNames: Record<ViewscreenDetail, string> = {
+    low: 'Low',
+    medium: 'Medium',
+    high: 'High',
+};
+
 export const SettingsMenu: FC<Props> = (props) => {
     const soundEnabled = useSoundEnabled();
     const musicVolume = useMusicVolume();
     const combatLabels = useCombatLabels();
     const shakeAndFlashes = useShakeAndFlashes();
+    const viewscreenDetail = useViewscreenDetail();
 
     return (
         <Menu heading="Settings">
@@ -46,8 +54,15 @@ export const SettingsMenu: FC<Props> = (props) => {
             />
 
             <MenuItem
-                text="Go back"
+                text="Viewscreen detail"
+                value={{ text: detailNames[viewscreenDetail], on: true }}
                 number={5}
+                onClick={cycleViewscreenDetail}
+            />
+
+            <MenuItem
+                text="Go back"
+                number={6}
                 onClick={props.back}
             />
         </Menu>
