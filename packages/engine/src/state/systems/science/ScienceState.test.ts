@@ -678,6 +678,21 @@ describe('ScienceState deflector slots', () => {
         expect(science.deflectorCard.type).toBe('deflectorModulatedGravitonField');
     });
 
+    it('only takes a card that has the part the slot is for, whatever a phone says', () => {
+        const { scanner } = createWorld();
+        const science = scanner.scienceState;
+        science.adjustPowerLevel(5);
+        const card = new CardState(9001, 'tetryonScan');
+        science.hand.push(card);
+
+        for (const slot of ['modifier', 'delivery', 'anythingElse']) {
+            expect(science.playCard(card.id, 'tetryonScan', 'scan', `deflector/${slot}`)).toBeNull();
+        }
+
+        expect(science.hand).toContain(card);
+        expect([science.modifierSlotCard, science.substanceSlotCard, science.deliverySlotCard]).toEqual([null, null, null]);
+    });
+
     it('can still send state to clients after a card is unmounted from a slot into the deck', async () => {
         const { scanner } = createWorld();
         const room = await rooms.connectClient();

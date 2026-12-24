@@ -3,6 +3,7 @@ import { DeflectorEffectDelivery, DeflectorEffectModifier, DeflectorEffectSubsta
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType, EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { deflectorSlotParts, isDeflectorSlotName } from 'common-data/features/cards/utils/deflectorSlots';
 import { SectorDestinationInfo } from 'common-data/features/sectors/types/SectorDestinationInfo';
 import { CrewRoleName, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { engineerSystem, helmSystem, scienceSystem, shipSystems, ShipSystem, tacticalSystem } from 'common-data/features/ships/types/ShipSystem';
@@ -585,27 +586,17 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
     }
 
     override playCardIntoDeflectorSlot(card: CardState, cardDefinition: EngineScanTargetCardDefinition, slotId: string, parameters: CardParameters): boolean {
-        if (cardDefinition.parameters[slotId] === null) {
+        if (!isDeflectorSlotName(slotId)) {
+            console.warn('unknown science slot: ' + slotId);
+            return false;
+        }
+
+        if (!cardDefinition[deflectorSlotParts[slotId]]) {
             console.log(`card cannot be played into the ${slotId} slot`);
             return false;
         }
 
-        let slot: ScienceSlotField;
-
-        switch (slotId) {
-            case 'modifier':
-                slot = 'modifierSlotCard';
-                break;
-            case 'substance':
-                slot = 'substanceSlotCard';
-                break;
-            case 'delivery':
-                slot = 'deliverySlotCard';
-                break;
-            default:
-                console.warn('unknown science slot: ' + slotId);
-                return false;
-        }
+        const slot: ScienceSlotField = `${slotId}SlotCard`;
 
         if (!cardDefinition.load(this.getWorld(), this.getShip(), slotId, parameters)) {
             console.log('card refused to load');

@@ -560,6 +560,36 @@ export const Scanning: Story = {
     },
 };
 
+/** Each of the deflector's slots takes a card with that part of an effect. The server only knows them by these names, which its own tests (in ScienceState.test.ts) use too. */
+export const LoadingTheDeflector: Story = {
+    render: () => (
+        <ScienceDisplay
+            {...ScienceUI.args as ComponentProps<typeof ScienceDisplay>}
+            deliverySlot={null}
+            viewer={{ shipId: null, faction: 'player', relations: { raiders: RelationshipType.Hostile } }}
+            cards={[{ id: 1, type: 'phasedBurstScan' }, { id: 2, type: 'tetryonScan' }]}
+            playCard={playCard}
+        />
+    ),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        await tapCard(canvasElement, 'phasedBurstScan');
+        await expect(canvas.queryByRole('button', { name: 'Deflector substance' })).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: 'Deflector modifier' }));
+        await tapCard(canvasElement, 'phasedBurstScan');
+        await userEvent.click(canvas.getByRole('button', { name: 'Deflector delivery' }));
+        await tapCard(canvasElement, 'tetryonScan');
+        await userEvent.click(canvas.getByRole('button', { name: 'Deflector substance' }));
+
+        await expect(playCard.mock.calls).toEqual([
+            [1, 'phasedBurstScan', 'scan', 'deflector/modifier'],
+            [1, 'phasedBurstScan', 'scan', 'deflector/delivery'],
+            [2, 'tetryonScan', 'scan', 'deflector/substance'],
+        ]);
+    },
+};
+
 /** Roles are claimed the same way. */
 export const ClaimingARole: Story = {
     render: () => <GameLobbyDisplay {...SoloCrewNoRole.args as ComponentProps<typeof GameLobbyDisplay>} helmOccupied onRoleChange={onRoleChange} />,
