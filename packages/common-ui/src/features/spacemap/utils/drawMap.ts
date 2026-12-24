@@ -79,7 +79,7 @@ export function drawMap(
 
     ctx.globalAlpha = getGridAlpha(cellRadius);
 
-    drawHexGrid(ctx, worldBounds, 1, pixelSize, gridColor);
+    drawHexGrid(ctx, worldBounds, pixelSize, gridColor);
 
     ctx.globalAlpha = 1;
 

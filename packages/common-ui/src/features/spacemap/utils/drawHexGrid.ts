@@ -37,49 +37,49 @@ const cellOutline = [0, 1, 2, 3].map(point => ({
     y: Math.sin(Math.PI / 3 * point),
 }));
 
-export function drawHexGrid(
-    ctx: CanvasRenderingContext2D,
-    bounds: Rectangle,
-    cellRadius: number,
-    lineWidth: number,
-    strokeStyle: string
-) {
-    let currentCell = getClosestCellCenter(
-        bounds.x - cellRadius,
-        bounds.y - cellRadius,
-        cellRadius
-    );
+/** The last grid drawn, as building one with hundreds of cells every frame is slow. Moving the view doesn't change it, only the view's size or zoom. */
+let grid: { columns: number; rows: number; path: Path2D } | undefined;
 
-    const insetStartY = currentCell.y;
-    const outsetStartY = currentCell.y - cellRadius * verticalHexSpacing / 2;
+/** Get the outlines of a block of cells with a radius of 1, relative to the center of the first. */
+function getGridPath(columns: number, rows: number) {
+    if (grid?.columns !== columns || grid.rows !== rows) {
+        // The whole grid is a single path, as stroking each cell separately is slower still.
+        const path = new Path2D();
 
-    let outset = true;
+        for (let column = 0; column < columns; column++) {
+            const x = column * horizontalHexSpacing;
+            // Every other column is half a cell further up.
+            const startY = column % 2 === 0 ? 0 : -verticalHexSpacing / 2;
+
+            for (let row = 0; row < rows; row++) {
+                const y = startY + row * verticalHexSpacing;
+
+                path.moveTo(x + cellOutline[0].x, y + cellOutline[0].y);
+                for (let point = 1; point < cellOutline.length; point++) {
+                    path.lineTo(x + cellOutline[point].x, y + cellOutline[point].y);
+                }
+            }
+        }
+
+        grid = { columns, rows, path };
+    }
+
+    return grid.path;
+}
+
+/** Draw a grid of cells with a radius of 1 over the given bounds. */
+export function drawHexGrid(ctx: CanvasRenderingContext2D, bounds: Rectangle, lineWidth: number, strokeStyle: string) {
+    // The grid looks the same from any of its cells, so it can always be drawn from the one in the corner.
+    const firstCell = getClosestCellCenter(bounds.x - 1, bounds.y - 1);
+
+    // That's up to 2 cell radii outside the bounds, or up to 3 vertically for the columns that are further up. A cell to the right can reach 1 back into them.
+    const columns = Math.ceil((bounds.width + 3) / horizontalHexSpacing);
+    const rows = Math.ceil((bounds.height + 3) / verticalHexSpacing);
+
     ctx.lineWidth = lineWidth;
     ctx.strokeStyle = strokeStyle;
 
-    // The whole grid is a single path, as stroking hundreds of cells separately every frame is slow.
-    ctx.beginPath();
-
-    const maxX = bounds.x + bounds.width + cellRadius;
-    const maxY = bounds.y + bounds.height + cellRadius;
-
-    while (currentCell.x < maxX) {
-        while (currentCell.y < maxY) {
-            ctx.moveTo(currentCell.x + cellOutline[0].x * cellRadius, currentCell.y + cellOutline[0].y * cellRadius);
-            for (let point = 1; point < cellOutline.length; point++) {
-                ctx.lineTo(currentCell.x + cellOutline[point].x * cellRadius, currentCell.y + cellOutline[point].y * cellRadius);
-            }
-
-            currentCell.y += verticalHexSpacing * cellRadius;
-        }
-
-        currentCell.x += horizontalHexSpacing * cellRadius;
-        currentCell.y = outset
-            ? outsetStartY
-            : insetStartY;
-
-        outset = !outset;
-    }
-
-    ctx.stroke();
+    ctx.translate(firstCell.x, firstCell.y);
+    ctx.stroke(getGridPath(columns, rows));
+    ctx.translate(-firstCell.x, -firstCell.y);
 }
