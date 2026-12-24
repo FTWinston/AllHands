@@ -1,8 +1,9 @@
-import { DndContext, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent, useSensor, PointerSensor, useSensors, pointerWithin, CollisionDetection, getClientRect } from '@dnd-kit/core';
+import { DndContext, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent, Over, useSensor, PointerSensor, useSensors, pointerWithin, CollisionDetection, getClientRect } from '@dnd-kit/core';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
@@ -88,7 +89,15 @@ export const ActiveCardContext = createContext<DragContextValue>({ activeCard: n
 export type CardTarget = {
     targetType: CardTargetType | 'any';
     canAcceptCard?: (card: ActiveCardInfo) => boolean;
+    /** For something made up of smaller targets, finds the id of the one at a point in the window, or null if there isn't one there that takes the card. */
+    findTargetAt?: (point: Vector2D) => string | null;
 };
+
+/** The id of the target a card is over, which is one of its smaller targets if it's made up of them. */
+function getOverTargetId(over: Over, pointer: Vector2D): string | null {
+    const target = over.data.current as CardTarget | undefined;
+    return target?.findTargetAt ? target.findTargetAt(pointer) : String(over.id);
+}
 
 type TapToPlay = {
     /** Picks a card up, for a target to be pressed next. */
@@ -103,9 +112,11 @@ type TapToPlay = {
     registerTarget: (targetId: string, target: CardTarget) => () => void;
     /** Finds a target of a type that would take a card, or one in particular. */
     findTarget: (card: ActiveCardInfo, targetType: CardTarget['targetType'], targetId?: string) => [id: string, target: CardTarget] | undefined;
+    /** Looks again at which target the card being dragged is over, for when what's under the pointer has changed without it moving. */
+    recheckTarget: () => void;
 };
 
-/** For playing cards without dragging them. It never changes, so using it doesn't cause a render. */
+/** For playing cards without dragging them, and for targets to say when they change. It never changes, so using it doesn't cause a render. */
 const TapToPlayContext = createContext<TapToPlay>({
     hold: () => {},
     release: () => {},
@@ -113,6 +124,7 @@ const TapToPlayContext = createContext<TapToPlay>({
     chooseTarget: () => {},
     registerTarget: () => () => {},
     findTarget: () => undefined,
+    recheckTarget: () => {},
 });
 
 export const useTapToPlay = () => useContext(TapToPlayContext);
@@ -203,6 +215,15 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     const [droppedCardEffect, setDroppedCardEffect] = useState<DroppedCardEffect | null>(null);
     const [droppedCard, setDroppedCard] = useState<DroppedCard | null>(null);
 
+    // What the dragged card is over, and where the pointer is. dnd-kit only says where that is when detecting collisions:
+    // how far it says a card has been dragged isn't always how far the pointer has moved, as it allows for the card's place in the hand changing.
+    const overRef = useRef<Over | null>(null);
+    const pointerRef = useRef<Vector2D>({ x: 0, y: 0 });
+    const detectCollisions = useCallback<CollisionDetection>((args) => {
+        pointerRef.current = args.pointerCoordinates ?? pointerRef.current;
+        return clippedPointerWithin(args);
+    }, []);
+
     // Store the initial pointer position so we can compute current pointer = initialPointer + delta
     const initialPointerRef = useRef({ x: 0, y: 0 });
 
@@ -289,6 +310,11 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             findTarget: (card, targetType, targetId) => [...targets.current].find(([id, target]) => target.targetType === targetType
                 && (targetId === undefined || id === targetId)
                 && canPlayOn(card, target)),
+            recheckTarget: () => {
+                if (overRef.current) {
+                    setOverTargetId(getOverTargetId(overRef.current, pointerRef.current));
+                }
+            },
         };
     }, []);
 
@@ -349,12 +375,14 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             currentX,
             currentY,
         }));
-    }, []);
+        tapToPlay.recheckTarget();
+    }, [tapToPlay]);
 
     const handleDragOver = (event: DragOverEvent) => {
         // Check if we're over a valid (not disabled) drop target
         const isValid = !!event.over && !event.over.disabled;
-        setOverTargetId(isValid ? String(event.over!.id) : null);
+        overRef.current = isValid ? event.over : null;
+        setOverTargetId(isValid ? getOverTargetId(event.over!, pointerRef.current) : null);
         setIsOverDisabledTarget(!!event.over && event.over.disabled);
 
         if (isValid && event.over?.rect) {
@@ -368,8 +396,9 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
 
     const handleDragEnd = (event: DragEndEvent) => {
         const target = event.over?.data.current as CardTarget | undefined;
-        if (event.over?.id && target && draggedCard) {
-            play(draggedCard, String(event.over.id), target, dragPosition && { x: dragPosition.currentX, y: dragPosition.currentY });
+        const targetId = event.over && getOverTargetId(event.over, pointerRef.current);
+        if (targetId && target && draggedCard) {
+            play(draggedCard, targetId, target, dragPosition && { x: dragPosition.currentX, y: dragPosition.currentY });
         }
 
         // Blur the currently focused element (which is the dragged element)
@@ -377,6 +406,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             document.activeElement.blur();
         }
 
+        overRef.current = null;
         setOverTargetId(null);
         setIsOverDisabledTarget(false);
         setOverTargetCenter(null);
@@ -388,6 +418,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         // Blur the currently focused element.
         clearFocus();
 
+        overRef.current = null;
         setOverTargetId(null);
         setIsOverDisabledTarget(false);
         setOverTargetCenter(null);
@@ -406,7 +437,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     return (
         <DndContext
             sensors={sensors}
-            collisionDetection={clippedPointerWithin}
+            collisionDetection={detectCollisions}
             measuring={measuring}
             onDragStart={handleDragStart}
             onDragMove={handleDragMove}

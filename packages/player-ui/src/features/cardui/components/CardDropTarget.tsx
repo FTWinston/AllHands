@@ -3,7 +3,7 @@ import { CardTargetType } from 'common-data/features/cards/types/CardTargetType'
 import { classNames } from 'common-ui/utils/classNames';
 import { ComponentPropsWithRef, ElementType, KeyboardEvent, MouseEvent, PropsWithChildren, RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import styles from './CardDropTarget.module.css';
-import { ActiveCardInfo, canPlayOn, useActiveCard, useIsHeld, useOverTargetId, useTapToPlay } from './DragCardProvider';
+import { ActiveCardInfo, canPlayOn, CardTarget, useActiveCard, useIsHeld, useOverTargetId, useTapToPlay } from './DragCardProvider';
 
 type Props<C extends ElementType = 'div'> = PropsWithChildren<{
     id: string;
@@ -18,6 +18,12 @@ type Props<C extends ElementType = 'div'> = PropsWithChildren<{
     disabled?: boolean;
     droppingClassName?: string;
     couldDropClassName?: string;
+    /**
+     * For something made up of a lot of smaller targets, such as the hexagons of a map, which would be slow to each have one of these.
+     * Finds which of them is at a point in the window, or null if there isn't one there that takes the card, which is then played on that one's id instead of this one's.
+     * They have to show for themselves which one a card is over (see `useOverTargetId`), and which could take it.
+     */
+    findTargetAt?: CardTarget['findTargetAt'];
     /** The element the drag arrow points at while a card is over this target, if not the target itself, e.g. the part of it that a dropped card goes into. */
     arrowTargetRef?: RefObject<Element | null>;
 }> & ComponentPropsWithRef<C>;
@@ -27,9 +33,9 @@ export function CardDropTarget<C extends ElementType = 'div'>(props: Props<C>) {
 
     const isHeld = useIsHeld();
     const chosenTargetId = useOverTargetId();
-    const { playOn, registerTarget } = useTapToPlay();
+    const { playOn, registerTarget, recheckTarget } = useTapToPlay();
 
-    const { id, label, ignoreTaps, className, targetType, canAcceptCard, render, disabled, children, couldDropClassName, droppingClassName, arrowTargetRef, ref, ...otherProps } = props;
+    const { id, label, ignoreTaps, className, targetType, canAcceptCard, render, disabled, children, couldDropClassName, droppingClassName, findTargetAt, arrowTargetRef, ref, ...otherProps } = props;
 
     const matchesActiveCard = disabled !== true && activeCard !== null && canPlayOn(activeCard, { targetType, canAcceptCard });
 
@@ -44,8 +50,16 @@ export function CardDropTarget<C extends ElementType = 'div'>(props: Props<C>) {
         data: {
             targetType,
             canAcceptCard,
+            findTargetAt,
             arrowTargetRef,
         },
+    });
+
+    // Which of its smaller targets a card is over, if any, can change with the pointer staying still.
+    useEffect(() => {
+        if (findTargetAt && isDraggedOver) {
+            recheckTarget();
+        }
     });
 
     const nodeRef = useRef<Element | null>(null);
@@ -60,8 +74,8 @@ export function CardDropTarget<C extends ElementType = 'div'>(props: Props<C>) {
     }, [setNodeRef, ref]);
 
     const isOver = isDraggedOver || (isHeld && chosenTargetId === id);
-    const willDropHere = isOver && matchesActiveCard;
-    const couldDropHere = !isOver && matchesActiveCard;
+    const willDropHere = isOver && matchesActiveCard && !findTargetAt;
+    const couldDropHere = !isOver && matchesActiveCard && !findTargetAt;
 
     const Component = render ?? 'div';
 

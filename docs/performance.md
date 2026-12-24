@@ -54,6 +54,7 @@ An update is React changing the page, which the browser then has to style, lay o
 - **Every progress ring had a timer of its own**, which re-rendered it 20 times a second, all out of step with each other. They're now all moved at once, by one timer that writes to their elements (`useCooldownElement`).
 - **Helm re-rendered its whole map every frame.** It now only does that while a card is being aimed, and otherwise just draws it, as the viewscreen does. Don't use a value in `HelmSpaceMap`'s render that changes from frame to frame without a card being aimed, as nothing will keep it up to date: work it out as the map is drawn instead.
 - **Dragging still re-rendered everything a card can be dropped on**, as dnd-kit gives out a new context of its own whenever the options it's given are new objects. They're now constants, which nearly halved how often helm's hexagons render while playing.
+- **Each hexagon of helm's map was a drop target of its own** while a card that goes there was dragged, and dnd-kit is slow with hundreds of them. The map is now one target, which finds the hexagon under the pointer itself (`findTargetAt`). Picking one of those cards up now makes a phone pause for around 75ms, rather than 145ms.
 
 ### All of the later changes together
 
@@ -79,5 +80,5 @@ Every "after" run was better than every "before" one, apart from one of tactical
 ## What's left
 
 - **The engineer** is now the slowest station. Its time is spread over working out styles and layout for its many effects and timers, with no one cause. It's playable, but the first place to look if a real phone struggles.
-- **Helm** pauses for a moment as a card that goes on the map is picked up, as each of the map's hexagons is then a drop target of its own, and dnd-kit is slow with hundreds of them. They all re-render each time the card moves to another one, too.
+- **Helm** still pauses for a moment as a card that goes on the map is picked up, as hundreds of hexagons appear at once.
 - None of this has been tried on a real phone. Slowing down a computer's processor doesn't imitate a phone's graphics or heat.
