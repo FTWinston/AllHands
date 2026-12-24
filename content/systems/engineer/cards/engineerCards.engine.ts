@@ -597,16 +597,18 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
+            const below = ship.engineerState.systems[systemIndex + 2];
+
             // Charge would be made from nothing, and Aux Power moves from system to system rather than adding up.
             const copied = saveEffects(system, e => getSystemEffectDefinition(e.type).category === SystemEffectCategory.Positive
-                && isTransferable(e.type) && e.type !== 'charge' && e.type !== 'auxPower');
+                && isTransferable(e.type) && below.canHaveEffect(e.type) && e.type !== 'charge' && e.type !== 'auxPower');
             if (copied.length === 0) {
                 return false;
             }
 
             // The copies run out when the originals do, but any that tick start doing so now.
             applySwappedEffects(
-                ship.engineerState.systems[systemIndex + 2],
+                below,
                 copied.map(e => ({ ...e, progress: e.progress && new CooldownState(e.progress.startTime, e.progress.endTime), lastTickTime: world.currentTime }))
             );
             return true;
@@ -625,9 +627,9 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            // Any that the hull can't have are grounded out of existence.
+            // Any that the hull can't have are grounded out of existence. None of them has run out, so they don't do what they would then.
             for (const e of moved) {
-                system.removeEffect(e.type, 'expired');
+                system.removeEffect(e.type, 'cleared');
             }
             applySwappedEffects(hull, moved);
             return true;

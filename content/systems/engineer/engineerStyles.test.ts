@@ -684,6 +684,14 @@ describe('Bus Link', () => {
 });
 
 describe('Daisy Chain', () => {
+    it('can\'t be played when the system below can\'t have any of the effects', () => {
+        const { ship, play } = createShip();
+        const helm = ship.engineerState.getTile('helm');
+        helm.adjustEffectLevel('momentum', 2);
+
+        expect(play('daisyChain', 'helm')).toBe(false);
+    });
+
     it('copies a system\'s positive effects to the system below it, which end when the originals do', () => {
         const { ship, play, wait } = createShip();
         expect(cardDefinitions.daisyChain).toMatchObject({ rarity: 'uncommon', parameters: { cost: 3 } });
@@ -898,6 +906,19 @@ describe('Effects that only some systems can have', () => {
 });
 
 describe('Ground Out', () => {
+    it('moves an effect that does something when it runs out, without setting it off', () => {
+        const { tile, play, wait } = createShip();
+        tile('helm').addEffect('chronitonEcho');
+        tile('helm').addEffect('gravitonDrag');
+        const { startTime, endTime } = tile('helm').effects.find(effect => effect.type === 'gravitonDrag')!.progress!;
+        wait(4000);
+
+        expect(play('groundOut', 'helm')).toBe(true);
+
+        expect(tile('hull').hasEffect('chronitonEcho')).toBe(true);
+        expect(tile('hull').effects.find(effect => effect.type === 'gravitonDrag')?.progress).toMatchObject({ startTime, endTime });
+    });
+
     it('moves a system\'s negative effects to the hull, leaving the positive ones', () => {
         const { ship, tile, play } = createShip();
         expect(cardDefinitions.groundOut).toMatchObject({ targetType: 'system', system: 'engineer', parameters: { cost: 2 } });
