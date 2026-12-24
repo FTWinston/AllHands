@@ -9,6 +9,7 @@ import { CardCooldownState } from 'src/state/CardCooldownState';
 import { CardState } from 'src/state/CardState';
 import { shipSetup, setupGameRoom } from 'src/testUtils';
 import { describe, it, expect } from 'vitest';
+import { chargeDecayInterval } from '../tactical/WeaponSlotState';
 import type { HullSystemTile } from '../engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
@@ -211,6 +212,73 @@ describe('ScienceState scanned systems', () => {
         target.helmState.setActiveManeuver(new CardCooldownState(new CardState(998, 'slowAndSteady'), 100, 600, 1));
 
         expect(scanner.scienceState.scannedHelm!.maneuverProgress).toMatchObject({ startTime: 100, endTime: 600 });
+
+        target.helmState.extendActiveManeuver(300);
+
+        expect(scanner.scienceState.scannedHelm!.maneuverProgress).toMatchObject({ startTime: 100, endTime: 900 });
+    });
+
+    it('shows a scanned helm\'s evasion as effects change it', () => {
+        const { state, scanner, target } = createWorld();
+        scan(scanner, target, target.helmState.scannedSystemIndex);
+        const scanned = scanner.scienceState.scannedHelm!;
+        expect(scanned.evasionChance).toBe(0);
+
+        target.helmState.adjustEffectLevel('momentum', 2);
+        target.helmState.update(state.currentTime);
+
+        expect(target.helmState.evasion).toBeGreaterThan(0);
+        expect(scanned.evasionChance).toBe(target.helmState.evasion);
+    });
+
+    it('shows a scanned weapon losing its charge, until it runs out and leaves its slot', () => {
+        const { state, scanner, target } = createWorld();
+        scan(scanner, target, target.tacticalState.scannedSystemIndex);
+        const [slot] = target.tacticalState.slots;
+        const [scanned] = scanner.scienceState.scannedTactical!.weaponSlots;
+        slot.card = new CardState(999, 'laserCannon');
+        slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
+        target.tacticalState.scienceScanDataChanged.invoke();
+        expect(scanned.card?.type).toBe('laserCannon');
+        expect(scanned.charge).toBe(slot.getParameter('totalCharge'));
+
+        while (slot.card) {
+            const { charge } = slot;
+            state.currentTime += chargeDecayInterval;
+            target.tacticalState.update(state.currentTime);
+
+            expect(slot.charge).toBeLessThan(charge);
+            expect(scanned.charge).toBe(slot.charge);
+        }
+
+        expect(scanned.card).toBeNull();
+    });
+
+    it('shows a scanned deflector as what it is once it has been used', () => {
+        const { scanner, target } = createWorld();
+        scan(scanner, target, target.scienceState.scannedSystemIndex);
+        const scanned = scanner.scienceState.scannedScience!;
+        target.updateKnownObjects(0);
+        target.scienceState.adjustPowerLevel(5);
+        target.scienceState.presetDeflector('Phased', null, null);
+        expect(scanned.deflectorCard?.type).toBe('deflectorPhasedGravitonField');
+
+        const { deflectorCard } = target.scienceState;
+        expect(target.scienceState.playCard(deflectorCard.id, deflectorCard.type, 'enemy', scanner.id)).not.toBeNull();
+
+        expect(scanned.deflectorCard?.type).toBe('deflectorModulatedGravitonField');
+    });
+
+    it('shows what a scanned deflector costs as that changes, even with no cards in the hand to change with it', () => {
+        const { scanner, target } = createWorld();
+        scan(scanner, target, target.scienceState.scannedSystemIndex);
+        const scanned = scanner.scienceState.scannedScience!;
+        target.scienceState.discard(target.scienceState.hand.length);
+        const cost = scanned.deflectorCard!.getParameter('cost');
+
+        target.scienceState.addEffect('reducedCardCost');
+
+        expect(scanned.deflectorCard!.getParameter('cost')).toBe(cost - 1);
     });
 });
 

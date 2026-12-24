@@ -132,12 +132,16 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.updateAim(currentTime);
 
         for (const slot of this.slots) {
-            const slotCard = slot.card;
+            const { card: slotCard, charge } = slot;
             if (slot.update(currentTime) && slotCard) {
                 this.discardSlotCard(slotCard);
             } else if (slotCard && slot.isActive && !this.canStayActive(slot, slotCard)) {
                 slot.clear();
                 this.discardSlotCard(slotCard);
+            }
+
+            // Scans show each weapon, and its charge.
+            if (slot.card !== slotCard || slot.charge !== charge) {
                 this.scienceScanDataChanged.invoke();
             }
         }

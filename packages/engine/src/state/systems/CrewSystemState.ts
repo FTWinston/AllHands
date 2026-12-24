@@ -216,6 +216,13 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
         this.scienceScanDataChanged.invoke();
     }
 
+    override adjustCostOfEveryCard(amount: number) {
+        super.adjustCostOfEveryCard(amount);
+
+        // Scans show cards that aren't in the hand, such as the deflector, which don't announce that they've changed.
+        this.scienceScanDataChanged.invoke();
+    }
+
     protected override handChanged() {
         // A scan that has read this system's hand shows the cards in it.
         this.scienceScanDataChanged.invoke();

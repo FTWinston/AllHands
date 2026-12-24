@@ -177,8 +177,18 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     update(currentTime: number) {
         this.updateManeuver(currentTime);
         this.updateFollowOn(currentTime);
-        this.currentEvasion = Math.round(this.evasion);
+        this.updateEvasion();
         this.loseMomentumIfStill(currentTime);
+    }
+
+    private updateEvasion() {
+        const evasion = Math.round(this.evasion);
+        if (evasion !== this.currentEvasion) {
+            this.currentEvasion = evasion;
+
+            // Scans show it, and the effects that add to it don't announce that.
+            this.scienceScanDataChanged.invoke();
+        }
     }
 
     private updateManeuver(currentTime: number) {
@@ -338,6 +348,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         }
 
         this.activeManeuver.endTime += duration;
+        this.scienceScanDataChanged.invoke();
         return true;
     }
 
