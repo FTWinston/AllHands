@@ -95,6 +95,17 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData }> i
         }
     }
 
+    /**
+     * Told of anything thrown by the room's ticks, timers, messages or clients coming and going, such as by a fault in a card or an encounter.
+     * Only by having this does Colyseus catch those for us, so that the game carries on, rather than leaving them to end the process.
+     */
+    onUncaughtException(error: Error, methodName: string) {
+        // Refusing to let a client in isn't a fault, and it's told why.
+        if (!(error.cause instanceof ServerError)) {
+            console.error(`Error in ${methodName}:`, error.cause);
+        }
+    }
+
     private registerCommandHandlers() {
         this.onMessage('ping', (client: Client<{ userData: ClientData }>, message) => {
             // Clients ping as soon as they've joined.

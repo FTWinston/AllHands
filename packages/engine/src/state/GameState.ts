@@ -194,7 +194,16 @@ export class GameState extends Schema implements World {
         if (due.length > 0) {
             // Taken out first, as these can schedule more.
             this.delayed = this.delayed.filter(({ dueTime }) => dueTime > this.currentTime);
-            due.sort((a, b) => a.dueTime - b.dueTime).forEach(({ callback }) => callback());
+            due.sort((a, b) => a.dueTime - b.dueTime);
+
+            try {
+                while (due.length > 0) {
+                    due.shift()!.callback();
+                }
+            } finally {
+                // If one of them threw, those after it are still waiting.
+                this.delayed.push(...due);
+            }
         }
     }
 

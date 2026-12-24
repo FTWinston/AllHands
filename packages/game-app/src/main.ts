@@ -20,18 +20,6 @@ process.on('unhandledRejection', (reason, promise) => {
     // Don't exit the process
 });
 
-// Override process.exit to prevent Colyseus from exiting the process during shutdown.
-// (That's the last action of a call to its gracefullyShutdown method, but we want to control app exit ourselves.)
-// To exit, you must call quitApp.
-const originalExit = process.exit;
-let allowExit = true;
-
-process.exit = ((code?: number) => {
-    if (allowExit) {
-        originalExit(code);
-    }
-}) as typeof process.exit;
-
 const clientConfig = getClientConfig();
 
 let stopServer: undefined | (() => Promise<void>);
@@ -44,9 +32,7 @@ async function tryStopServer() {
     const performStop = stopServer;
     stopServer = undefined;
 
-    allowExit = false; // Don't allow process.exit to work during server stop.
     await performStop();
-    allowExit = true;
 }
 
 function createWindow() {

@@ -507,3 +507,50 @@ describe('GameRoom rejoining a multi-crew game', () => {
         expect(room.state.startCountdown).toBeGreaterThan(0);
     });
 });
+
+describe('GameRoom faults', () => {
+    /** Runs the room's clock and ticks as a real game does, as they're otherwise left to the tests. */
+    const runForReal = (room: GameRoom) => room.setTimestep(deltaTime => room.update(deltaTime), 5);
+
+    /** Waits until the game has moved on by a few ticks. */
+    async function expectToCarryOn(room: GameRoom) {
+        const time = room.state.currentTime;
+        await vi.waitFor(() => expect(room.state.currentTime).toBeGreaterThan(time + 20));
+    }
+
+    it.each<[string, (state: GameState, fault: () => never) => void]>([
+        ['something waiting on game time', (state, fault) => state.setTimeout(fault, 10)],
+        ['a scene change', (state, fault) => {
+            state.sceneChangeDelay = 10;
+            state.changeScene('travel', fault);
+        }],
+        ["an object's every tick", (state, fault) => {
+            [...state.objects.values()][0].tick = fault;
+        }],
+    ])('logs an error thrown by %s, and carries on', async (_description, arrange) => {
+        const { room, shipClient } = await setup();
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const fault = new Error('faulty card');
+        const thrower = vi.fn(() => {
+            throw fault;
+        });
+
+        arrange(room.state, thrower as () => never);
+        runForReal(room);
+
+        await vi.waitFor(() => expect(logged).toHaveBeenCalledWith(expect.any(String), fault));
+        await expectToCarryOn(room);
+        expect(room.clients.getById(shipClient.sessionId)).toBeDefined();
+        logged.mockRestore();
+    });
+
+    it("doesn't log refusing a client as an error", async () => {
+        const { room } = await setup(false);
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(connect(room, { type: 'crew', crewId: 'none' })).rejects.toMatchObject({ code: joinRefusalCodes.noSuchCrew });
+
+        expect(logged).not.toHaveBeenCalled();
+        logged.mockRestore();
+    });
+});

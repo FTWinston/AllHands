@@ -93,4 +93,18 @@ describe('GameState setTimeout', () => {
         state.tick(10);
         expect(done).toEqual(['first', 'second', 'third']);
     });
+
+    it('still calls the rest of what was due if something it calls throws', () => {
+        const state = createGameState();
+        const done: string[] = [];
+        state.setTimeout(() => done.push('before'), 10);
+        state.setTimeout(() => {
+            throw new Error('faulty card');
+        }, 20);
+        state.setTimeout(() => done.push('after'), 30);
+
+        expect(() => state.tick(50)).toThrow('faulty card');
+        state.tick(50);
+        expect(done).toEqual(['before', 'after']);
+    });
 });

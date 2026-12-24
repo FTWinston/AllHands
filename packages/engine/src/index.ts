@@ -23,6 +23,8 @@ export async function startServer(config: ServerConfig) {
     console.log(`Serving content from ${playerUiAppPath}`);
 
     const gameServer = new Server({
+        // Colyseus would otherwise listen for errors that nothing caught, such as one while sending a patch, and close the whole app over them.
+        gracefullyShutdown: false,
         transport: new WebSocketTransport({
             pingInterval: config.pingInterval,
         }),
@@ -47,6 +49,6 @@ export async function startServer(config: ServerConfig) {
 
     return async () => {
         console.log('Stopping server...');
-        await gameServer.gracefullyShutdown(true);
+        await gameServer.gracefullyShutdown(false);
     };
 }
