@@ -16,6 +16,7 @@ class HelpfulEncounter extends Encounter {
     protected override readonly factions = [hostileToPlayer('them')];
     readonly happened: string[] = [];
     readonly removed: string[] = [];
+    ticks = 0;
     readonly harriers = this.track<AiShip>();
 
     protected populate(): void {}
@@ -26,6 +27,10 @@ class HelpfulEncounter extends Encounter {
 
     happenEvery(intervalMs: number, what: string, firstAfterMs?: number) {
         return this.every(intervalMs, () => this.happened.push(what), firstAfterMs);
+    }
+
+    happenAfterOutcome(delayMs: number, what: string) {
+        return this.afterOutcome(delayMs, () => this.happened.push(what));
     }
 
     spawnHarriers(count: number) {
@@ -50,8 +55,16 @@ class HelpfulEncounter extends Encounter {
         this.complete(outcome);
     }
 
+    finishAfter(delayMs: number) {
+        this.after(delayMs, () => this.complete());
+    }
+
     changeObjective(objective: ObjectiveInfo) {
         this.setObjective(objective);
+    }
+
+    protected override tick(): void {
+        this.ticks++;
     }
 
     protected override onObjectRemoved(object: { id: string }): void {
@@ -138,6 +151,100 @@ describe('Encounter timers', () => {
         wait(1000);
 
         expect(encounter.happened).toEqual([]);
+    });
+});
+
+describe('Encounter timers for after the outcome', () => {
+    for (const outcome of ['success', 'failure'] as const) {
+        it(`run something once, a while after a ${outcome}, in game time`, () => {
+            const { encounter, wait } = createEncounter();
+            encounter.finish(outcome);
+            encounter.happenAfterOutcome(5000, 'departs');
+
+            wait(4999);
+            expect(encounter.happened).toEqual([]);
+
+            wait(1);
+            expect(encounter.happened).toEqual(['departs']);
+
+            wait(5000);
+            expect(encounter.happened).toEqual(['departs']);
+        });
+    }
+
+    it('don\'t start counting until there is an outcome, however long before it they were set', () => {
+        const { encounter, wait } = createEncounter();
+        encounter.happenAfterOutcome(1000, 'departs');
+
+        wait(60_000);
+        expect(encounter.happened).toEqual([]);
+
+        encounter.finish();
+        wait(999);
+        expect(encounter.happened).toEqual([]);
+
+        wait(1);
+        expect(encounter.happened).toEqual(['departs']);
+    });
+
+    it('can be cancelled, before or after the outcome', () => {
+        const { encounter, wait } = createEncounter();
+        encounter.happenAfterOutcome(1000, 'first').cancel();
+        const second = encounter.happenAfterOutcome(1000, 'second');
+
+        encounter.finish();
+        second.cancel();
+        wait(1000);
+
+        expect(encounter.happened).toEqual([]);
+    });
+
+    it('don\'t run once the crew has left', () => {
+        const { campaign, encounter, wait } = createEncounter();
+        encounter.finish();
+        encounter.happenAfterOutcome(1000, 'too late');
+
+        campaign.devLoadEncounter('skirmish');
+        wait(1000);
+
+        expect(encounter.happened).toEqual([]);
+    });
+});
+
+describe('Encounter once it is decided', () => {
+    it('is no longer ticked, though its last words still get said', () => {
+        const { state, encounter, wait } = createEncounter();
+        wait(100);
+        expect(encounter.ticks).toBe(1);
+
+        encounter.finish();
+        encounter.say('We held.');
+        encounter.say('Safe travels.');
+
+        expect(listenToHails(state, 30_000).map(({ text }) => text)).toEqual(['Safe travels.']);
+        expect(encounter.ticks).toBe(1);
+    });
+
+    it('isn\'t ticked again if it was a timer that decided it', () => {
+        const { encounter, wait } = createEncounter();
+        encounter.finishAfter(1000);
+
+        wait(1000);
+
+        expect(encounter.isComplete).toBe(true);
+        expect(encounter.ticks).toBe(0);
+    });
+
+    it('doesn\'t hear of objects leaving the game, though they still drop out of their groups', () => {
+        const { encounter } = createEncounter();
+        const [first, second, third] = encounter.spawnHarriers(3);
+        first.destroy();
+
+        encounter.finish();
+        second.destroy();
+
+        expect(encounter.harriers.all).toEqual([third]);
+        expect(encounter.removed).toEqual([`${first.id}:gone`]);
     });
 });
 

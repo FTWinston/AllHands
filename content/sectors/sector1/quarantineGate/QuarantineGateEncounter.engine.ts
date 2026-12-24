@@ -212,10 +212,6 @@ export class QuarantineGateEncounter extends Encounter {
     }
 
     protected override tick(): void {
-        if (this.isComplete) {
-            return;
-        }
-
         this.applyTunings();
         this.checkShields();
 
@@ -227,7 +223,7 @@ export class QuarantineGateEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        if (this.isComplete || reason !== 'destroyed') {
+        if (reason !== 'destroyed') {
             return;
         }
 

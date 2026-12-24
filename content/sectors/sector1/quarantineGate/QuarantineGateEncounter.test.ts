@@ -334,6 +334,30 @@ describe('QuarantineGateEncounter', () => {
             expect(run.ship.helmState.hand.some(card => card.type === 'warpAway')).toBe(true);
         });
 
+        it('once the quarantine is lifted it stays lifted, with nothing more said, whatever happens to the boat or the pylons', () => {
+            const run = createRun();
+            toDoor(run);
+            const boat = run.encounter.keepersBoat!;
+            place(run.state, boat, beyond(run.state, run.encounter.master!, 1));
+            wait(run, boardingMs + 200);
+            expect(run.encounter.outcome).toBe('success');
+            listenToHails(run.state, 30_000);
+
+            boat.hullState.setShield(1);
+            expect(listenToHails(run.state, 5000)).toEqual([]);
+            boat.destroy();
+            expect(listenToHails(run.state, 5000)).toEqual([]);
+            run.encounter.master!.destroy();
+            for (const pylon of [...run.encounter.pylons]) {
+                pylon.destroy();
+            }
+            expect(listenToHails(run.state, 5000)).toEqual([]);
+
+            expect(run.encounter.outcome).toBe('success');
+            expect(run.encounter.score).toBe(1);
+            expect({ type: run.state.objective?.type, subject: run.state.objective?.subject }).toEqual(boatObjective);
+        });
+
         it('the boat destroyed: another sets out after the delay, and the count starts again', () => {
             const run = createRun();
             toDoor(run);

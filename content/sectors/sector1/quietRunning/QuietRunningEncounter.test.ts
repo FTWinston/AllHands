@@ -487,6 +487,20 @@ describe('QuietRunningEncounter', () => {
             expect(campaign.warpAway(ship)).toBe(true);
             expect(state.phase).toBe('map');
         });
+
+        it('has nothing to say to a crew that gets there once it has closed', () => {
+            const run = createRun();
+            const { state, ship, relay } = run;
+            runQuiet(ship, 'hull', 'reactor', 'helm', 'science', 'tactical', 'engineer');
+            wait(run, windowMs);
+            expect(state.encounter!.outcome).toBe('failure');
+            listenToHails(state, 10_000);
+
+            place(state, ship, positionOf(state, relay));
+
+            expect(listenToHails(state, 10_000)).toEqual([]);
+            expect(state.encounter!.outcome).toBe('failure');
+        });
     });
 
     describe('elite', () => {
