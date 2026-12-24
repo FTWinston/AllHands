@@ -122,7 +122,7 @@ Done when each line in the spec's Hails table has a trigger that fires once.
 
 Unit tests: one per rule in the spec and one per line of its Tests list, and for a failure, no reward, Warp Away still offered, and the run carrying on. The behaviour tests and measurements from step 3 are finished here against the final class. Then run it in the real game and read the screenshots. TESTING.md has how.
 
-Done when the unit tests, `npm run test:balance`, `npm run typecheck` and `npx eslint` on the changed files pass, and the screenshots have been looked at.
+Done when the unit tests, `npm run test:balance`, `npx tsc -b` and `npx eslint` on the changed files pass, and the screenshots have been looked at.
 
 ### 8. Register it
 
