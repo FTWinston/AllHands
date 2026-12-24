@@ -137,10 +137,11 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         return true;
     }
 
-    /** Remove every effect from this system early, as a reset does. Each does what it would if removed early, so this isn't for clearing them away: see `clearEffects`. */
+    /** Remove every effect from this system early, as a reset does, other than any that can't be removed. Each does what it would if removed early, so this isn't for clearing them away: see `clearEffects`. */
     removeAllEffects() {
         // Removing one end of a power transfer removes the other, which looks for the first in turn. So each has to be gone before it's undone, or it would be undone twice.
-        for (const type of this.effects.map(effect => effect.type)) {
+        const removable = this.effects.map(effect => effect.type).filter(type => !getSystemEffectDefinition(type).unremovable);
+        for (const type of removable) {
             this.removeEffect(type, 'early');
         }
     }

@@ -182,6 +182,75 @@ describe('Reset', () => {
     });
 });
 
+describe('A reactor breach', () => {
+    /** A ship whose reactor has just run out of health, after anything done beforehand. */
+    function createBreachedShip(prepare?: (world: ReturnType<typeof createShip>) => void) {
+        const world = createShip();
+        const { state, ship, tile } = world;
+        // Enough to play any card, though the breach takes every system's power.
+        ship.engineerState.adjustPowerLevel(100);
+        prepare?.(world);
+        tile('reactor').adjustSystemHealth(-ship.reactorState.health);
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+
+        return { ...world, isDestroyed: () => !state.objects.has(ship.id) };
+    }
+
+    it('can\'t be purged, and goes on counting down', () => {
+        const { tile, play, wait, isDestroyed } = createBreachedShip();
+
+        wait(1_000);
+        expect(play('purge', 'reactor')).toBe(false);
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+
+        wait(1_999);
+        expect(isDestroyed()).toBe(false);
+        wait(1);
+        expect(isDestroyed()).toBe(true);
+    });
+
+    it('is passed over by Purge for a negative effect that can be removed', () => {
+        const { tile, play, isDestroyed } = createBreachedShip();
+        tile('reactor').addEffect('disruptGeneration');
+
+        expect(play('purge', 'reactor')).toBe(true);
+
+        expect(tile('reactor').hasEffect('disruptGeneration')).toBe(false);
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+        expect(isDestroyed()).toBe(false);
+    });
+
+    it('is left alone by a reset, which still removes everything else', () => {
+        // The reset has a second to go when the reactor breaches.
+        const { tile, wait, isDestroyed } = createBreachedShip(({ tile, play, wait }) => {
+            tile('reactor').adjustEffectLevel('charge', 1);
+            expect(play('reset', 'reactor')).toBe(true);
+            wait(2_000);
+        });
+
+        wait(1_000);
+        expect(tile('reactor').hasEffect('resetting')).toBe(false);
+        expect(tile('reactor').hasEffect('charge')).toBe(false);
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+
+        wait(1_999);
+        expect(isDestroyed()).toBe(false);
+        wait(1);
+        expect(isDestroyed()).toBe(true);
+    });
+
+    it('isn\'t moved by Shunt or Ground Out', () => {
+        const { tile, play, isDestroyed } = createBreachedShip();
+
+        expect(play('groundOut', 'reactor')).toBe(false);
+        play('shunt', 'reactor');
+
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+        expect(tile('hull').hasEffect('reactorBreach')).toBe(false);
+        expect(isDestroyed()).toBe(false);
+    });
+});
+
 describe('Discharge', () => {
     it('spends all of a system\'s Charge, for 1 power per Charge for 10 seconds', () => {
         const { ship, tile, play, wait } = createShip();

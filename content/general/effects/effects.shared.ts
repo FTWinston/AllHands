@@ -23,6 +23,7 @@ const effects = defineEffects({
     },
     reactorBreach: {
         category: SystemEffectCategory.Negative,
+        unremovable: true,
         usesLevels: false,
         duration: 3_000,
     },

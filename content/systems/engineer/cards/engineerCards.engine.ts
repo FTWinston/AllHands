@@ -12,18 +12,23 @@ import { autoDestructConfirmationsNeeded, chargeMaxLevel, transferPowerRange, ca
 type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownState | null; lastTickTime: number };
 
 /**
- * The effects that no card can move or copy to another system: banking power, emergency power and burning out do something when they're removed,
+ * The effects that no card can move or copy to another system, as well as any that can't be removed: banking power, emergency power and burning out do something when they're removed,
  * Ground Out would do away with an auto-destruct request or countdown, as the hull can't have one, and a cannibalised system is where its parts came from.
  */
 const untransferable: ReadonlySet<SystemEffectType> = new Set([
-    'resetting', 'reactorBreach', 'relocating', 'bankingPower', 'burningOut', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower',
+    'resetting', 'relocating', 'bankingPower', 'burningOut', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower',
 ]);
 
-/** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so the Shunt, Daisy Chain and Ground Out cards leave them alone. */
+/** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so they aren't moved or copied either. */
 const powerLinked: ReadonlySet<SystemEffectType> = new Set([
     'distributePowerLoss', 'distributePowerGain', 'drawPowerGain', 'drawPowerLoss', 'divertAllPowerGain', 'divertAllPowerLoss',
     'divertHelmGain', 'divertHelmLoss', 'divertScienceGain', 'divertScienceLoss', 'divertTacticalGain', 'divertTacticalLoss',
 ]);
+
+/** Whether the Shunt, Daisy Chain and Ground Out cards can move or copy an effect to another system, if that system can have it. */
+function isTransferable(type: SystemEffectType): boolean {
+    return !untransferable.has(type) && !powerLinked.has(type) && !getSystemEffectDefinition(type).unremovable;
+}
 
 /** Note the type, level, cooldown and last tick of each of a system's effects that the filter accepts. */
 function saveEffects(system: EngineerSystemTile, filter: (effect: EngineerSystemTile['effects'][number]) => boolean): SavedEffect[] {
@@ -143,9 +148,10 @@ export const cards = defineEngineCards(sharedCards, {
     purge: {
         synergy: { wants: ['flux'] },
         play: (_world, _ship, system) => {
-            const negativeEffect = system.effects.find(
-                e => getSystemEffectDefinition(e.type).category === SystemEffectCategory.Negative
-            );
+            const negativeEffect = system.effects.find((e) => {
+                const { category, unremovable } = getSystemEffectDefinition(e.type);
+                return category === SystemEffectCategory.Negative && !unremovable;
+            });
 
             if (!negativeEffect) {
                 return false;
@@ -358,7 +364,7 @@ export const cards = defineEngineCards(sharedCards, {
             const neighbor = ship.engineerState.systems[neighborIndex];
 
             // Save transferable effects from both systems. Any that the other one can't have stay where they are.
-            const canMove = (type: SystemEffectType) => !untransferable.has(type) && !powerLinked.has(type) && system.canHaveEffect(type) && neighbor.canHaveEffect(type);
+            const canMove = (type: SystemEffectType) => isTransferable(type) && system.canHaveEffect(type) && neighbor.canHaveEffect(type);
             const systemEffects = saveEffects(system, e => canMove(e.type));
             const neighborEffects = saveEffects(neighbor, e => canMove(e.type));
 
@@ -593,7 +599,7 @@ export const cards = defineEngineCards(sharedCards, {
 
             // Charge would be made from nothing, and Aux Power moves from system to system rather than adding up.
             const copied = saveEffects(system, e => getSystemEffectDefinition(e.type).category === SystemEffectCategory.Positive
-                && !untransferable.has(e.type) && !powerLinked.has(e.type) && e.type !== 'charge' && e.type !== 'auxPower');
+                && isTransferable(e.type) && e.type !== 'charge' && e.type !== 'auxPower');
             if (copied.length === 0) {
                 return false;
             }
@@ -614,7 +620,7 @@ export const cards = defineEngineCards(sharedCards, {
             }
 
             const moved = saveEffects(system, e => getSystemEffectDefinition(e.type).category === SystemEffectCategory.Negative
-                && !untransferable.has(e.type) && !powerLinked.has(e.type));
+                && isTransferable(e.type));
             if (moved.length === 0) {
                 return false;
             }
