@@ -9,7 +9,7 @@ const viewCenter = { x: 0, y: 0 };
 export const MenuBackdrop: FC = () => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
-    // The viewscreen's stars twinkle, but too faintly to notice here, so this is only drawn again when its size changes.
+    // The viewscreen's stars twinkle, but too faintly to notice here, so this is only drawn again when its size changes, or it's been blanked by the graphics card resetting.
     useEffect(() => {
         const canvas = canvasRef.current!;
         const ctx = canvas.getContext('2d')!;
@@ -22,7 +22,15 @@ export const MenuBackdrop: FC = () => {
 
         const resizeObserver = new ResizeObserver(draw);
         resizeObserver.observe(canvas);
-        return () => resizeObserver.disconnect();
+
+        // What it's drawn from was blanked too, so give that time to come back.
+        const drawNextFrame = () => requestAnimationFrame(draw);
+        canvas.addEventListener('contextrestored', drawNextFrame);
+
+        return () => {
+            resizeObserver.disconnect();
+            canvas.removeEventListener('contextrestored', drawNextFrame);
+        };
     }, []);
 
     return (

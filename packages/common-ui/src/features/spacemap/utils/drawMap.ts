@@ -10,12 +10,6 @@ import type { ShipMapStyle } from '../../../objects/mapSvg';
 
 export type drawFunction = (context: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number) => void;
 
-export const worldScaleCellRadius = 1;
-
-export function getWorldBounds(canvas: HTMLCanvasElement, cellRadius: number, worldCenter: Vector2D): Rectangle {
-    return getViewWorldBounds(canvas.getBoundingClientRect(), cellRadius, worldCenter);
-}
-
 function getViewWorldBounds(viewBounds: DOMRect, cellRadius: number, worldCenter: Vector2D): Rectangle {
     const width = viewBounds.width / cellRadius;
     const height = viewBounds.height / cellRadius;
@@ -26,24 +20,6 @@ function getViewWorldBounds(viewBounds: DOMRect, cellRadius: number, worldCenter
         width,
         height,
     };
-}
-
-export function screenToWorld(canvas: HTMLCanvasElement, cellRadius: number, worldCenter: Vector2D, screenPoint: Vector2D): Vector2D {
-    const viewBounds = canvas.getBoundingClientRect();
-
-    // Get offset from center of canvas to screenPoint.
-    const screenCenterOffset = {
-        x: screenPoint.x - viewBounds.width / 2 - viewBounds.x,
-        y: screenPoint.y - viewBounds.height / 2 - viewBounds.y,
-    };
-
-    // Scale that by cellRadius, add on worldCenter.
-    const result = {
-        x: worldCenter.x + screenCenterOffset.x / cellRadius,
-        y: worldCenter.y + screenCenterOffset.y / cellRadius,
-    };
-
-    return result;
 }
 
 function getGridAlpha(cellRadius: number): number {
@@ -79,7 +55,7 @@ export function drawMap(
 
     ctx.globalAlpha = getGridAlpha(cellRadius);
 
-    drawHexGrid(ctx, worldBounds, 1, pixelSize, gridColor);
+    drawHexGrid(ctx, worldBounds, pixelSize, gridColor);
 
     ctx.globalAlpha = 1;
 

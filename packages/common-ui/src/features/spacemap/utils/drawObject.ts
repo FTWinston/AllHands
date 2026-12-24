@@ -5,7 +5,6 @@ import { getSvgBitmap } from './svgBitmapCache';
 import type { ShipMapStyle } from '../../../objects/mapSvg';
 
 export { getColors } from './relationshipColors';
-export { preloadSvgBitmaps } from './svgBitmapCache';
 
 export function drawObject(
     ctx: CanvasRenderingContext2D,

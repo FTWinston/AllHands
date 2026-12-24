@@ -10,7 +10,7 @@ Multiplayer co-op starship bridge game. npm workspaces monorepo (TypeScript, Rea
   - Game objects, systems, AI and cards take a `World` (`state/World.ts`), the part of `GameState` they may use; encounters and the campaign take the whole `GameState`.
 - `common-ui` – shared React components, labels and card UI definitions (e.g. predefined sector/faction labels).
 - `player-ui` – per-crew-station client (helm, science, tactical, engineer); `features/<name>/`.
-- `game-ui` – main viewscreen client. `game-app` – app/packaging. `renderer` – rendering.
+- `game-ui` – main viewscreen client. `game-app` – app/packaging.
 
 Build order: common-data → engine/common-ui → player-ui/game-ui → game-app.
 
