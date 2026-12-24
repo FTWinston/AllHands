@@ -46,7 +46,7 @@
     "@vitest/browser-playwright": "^5.0.5",
     "@vitest/coverage-v8": "^5.0.5",
     "concurrently": "^9.2.1",
-    "electron": "38.0.0",
+    "electron": "45.8.2",
     "electron-builder": "^26.0.12",
     "eslint": "^9.35.0",
     "eslint-plugin-import": "^2.32.0",
@@ -66,7 +66,6 @@
     "wait-on": "^9.0.3"
   },
   "allowScripts": {
-    "electron@38.0.0": true,
     "esbuild": false,
     "msgpackr-extract": false,
     "electron-winstaller": false
