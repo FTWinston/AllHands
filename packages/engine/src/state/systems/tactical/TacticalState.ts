@@ -381,7 +381,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /** Put a card that has left a weapon slot back at the end of the deck. */
     private discardSlotCard(card: CardState) {
         this.markCardUnslotted(card);
-        this.handlePlayedCard(card, -1, false);
+        this.putCardAway(card, -1, false);
     }
 
     override playCard(cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string): EngineCardDefinition | null {
@@ -964,15 +964,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
     }
 
-    override adjustCostOfEveryCard(amount: number) {
-        super.adjustCostOfEveryCard(amount);
-
-        // Also adjust the cost of cards in the weapon slots.
-        for (const slot of this.slots) {
-            if (slot.card) {
-                slot.card.modifyParameter('cost', amount);
-            }
-        }
+    protected override getSlotCards(): CardState[] {
+        return this.slots.map(slot => slot.card).filter(card => card !== null);
     }
 
     cleanupAfterEncounter() {

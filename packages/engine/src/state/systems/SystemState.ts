@@ -995,16 +995,34 @@ export abstract class SystemState extends Schema implements SystemInfo {
         return isEligibleShipTarget(targetRelationship, relationship) ? target : null;
     }
 
-    /**
-     * Handle where a played card goes based on its traits.
-     * - expendable: Card is destroyed (not added anywhere)
-     * - unstable: Card shuffles back into the deck when played, instead of going on the end.
-     * - primary: Card returns to hand, unless the hand already holds another primary card of the same type (see `CardTrait`)
-     */
+    /** Whether the card being played makes the next one cheaper (see `reduceCostOfNextCard`). */
+    private reducesCostOfNextCard = false;
+
+    /** Called by a card as it's played, to have the next card this system plays cost 1 less. It only starts once the card is out of the way, so that it isn't what uses the reduction up. */
+    reduceCostOfNextCard() {
+        this.reducesCostOfNextCard = true;
+    }
+
+    /** Called once a card has been played, to use up anything that was only for that card, and put it where it goes. A card that's only leaving a slot isn't being played: see `putCardAway`. */
     protected handlePlayedCard(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
         // The "reduced cost of next card" effect should be removed after a card is played.
         this.removeEffect('reducedCardCost', 'early');
 
+        this.putCardAway(card, cardIndex, playedIntoSlot);
+
+        if (this.reducesCostOfNextCard) {
+            this.reducesCostOfNextCard = false;
+            this.addEffect('reducedCardCost');
+        }
+    }
+
+    /**
+     * Handle where a card goes once it has been played, or leaves the slot it was played into, based on its traits.
+     * - expendable: Card is destroyed (not added anywhere)
+     * - unstable: Card shuffles back into the deck when played, instead of going on the end.
+     * - primary: Card returns to hand, unless the hand already holds another primary card of the same type (see `CardTrait`)
+     */
+    protected putCardAway(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
         let removeFromHand = true;
         let addToDeck = true;
         let randomDeckPosition = false;
@@ -1144,12 +1162,14 @@ export abstract class SystemState extends Schema implements SystemInfo {
     adjustCostOfEveryCard(amount: number) {
         this.costAdjustment += amount;
 
-        for (const card of this.hand) {
+        // A card being played into a slot is in the hand too until it has been, but is only adjusted once.
+        for (const card of new Set([...this.getSlotCards(), ...this.deck, ...this.hand])) {
             card.modifyParameter('cost', amount);
         }
+    }
 
-        for (const card of this.deck) {
-            card.modifyParameter('cost', amount);
-        }
+    /** The cards this system has outside of its hand and deck, such as those in a slot. */
+    protected getSlotCards(): CardState[] {
+        return [];
     }
 }

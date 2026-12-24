@@ -349,8 +349,12 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     }
 
     /** A card that has just become the active maneuver stays out of the deck until that ends, however it was played. */
-    protected override handlePlayedCard(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
-        super.handlePlayedCard(card, cardIndex, playedIntoSlot || this.activeManeuver?.card === card);
+    protected override putCardAway(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
+        super.putCardAway(card, cardIndex, playedIntoSlot || this.activeManeuver?.card === card);
+    }
+
+    protected override getSlotCards(): CardState[] {
+        return this.activeManeuver ? [this.activeManeuver.card] : [];
     }
 
     cancelActiveManeuver() {
@@ -368,7 +372,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
             this.lastManeuverEndTime = null;
             this.followOn = null;
             this.markCardUnslotted(maneuver.card);
-            this.handlePlayedCard(maneuver.card, -1, false);
+            this.putCardAway(maneuver.card, -1, false);
 
             this.finishManeuverEnded();
             this.scienceScanDataChanged.invoke();

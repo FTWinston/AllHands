@@ -484,7 +484,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         // (That used to crash Colyseus's encoder: https://github.com/colyseus/schema/pull/259)
         this[slot] = null;
         this.markCardUnslotted(card);
-        this.handlePlayedCard(card, -1, false);
+        this.putCardAway(card, -1, false);
     }
 
     override playScanCardReveal(cardDefinition: EngineScanTargetCardDefinition, targetId: string, systemIndex: number, parameters: CardParameters): boolean {
@@ -683,11 +683,9 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return `deflector${modifier}${substance}${delivery}`;
     }
 
-    override adjustCostOfEveryCard(amount: number) {
-        super.adjustCostOfEveryCard(amount);
-
-        // Also adjust the cost of the card in the deflector slot.
-        this.deflectorCard.modifyParameter('cost', amount);
+    /** The deflector's own card, as well as those in its slots. */
+    protected override getSlotCards(): CardState[] {
+        return [this.deflectorCard, this.modifierSlotCard, this.substanceSlotCard, this.deliverySlotCard].filter(card => card !== null);
     }
 
     cleanupAfterEncounter() {
