@@ -102,7 +102,7 @@ The channels a clue can travel by. If a fact isn't in one of these, the seat can
 
 | Seat | Sees | Where |
 |---|---|---|
-| Science | One system of one ship at a time, after finding which of four shuffled scan slots it is: its power, and what it's doing now. Helm: the maneuver under way. Tactical: each weapon slot's card, charge and modifier. Science: the loaded deflector. **Engineer: every system's power and health at once** | `Scanned*Info` |
+| Science | One system of one ship at a time, after finding which of four shuffled scan slots it is: its power, and what it's doing now. Helm: the maneuver under way. Tactical: each weapon slot's card, charge and modifier. Science: the loaded deflector, and which of your own systems it's scanning, if any. **Engineer: every system's power and health at once** | `Scanned*Info` |
 | Science, for a second scan card | That system's hand, live, until they scan anything else. Or a vulnerability. One card buys one | `Scanned*Info.hand` (null until read) |
 | Science and tactical | The scanned ship's hull: health, shield, capacity, tuning. It follows whichever ship science scanned last | `Ship.scannedHull` |
 | Tactical | Every object but its own ship as a target, friendly ones included, in the order they were spawned. The systems science has identified, as sub-targets, which stay known | `TacticalState.subTargetsByTarget` |
