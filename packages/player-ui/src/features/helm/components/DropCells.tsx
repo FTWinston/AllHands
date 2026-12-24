@@ -120,7 +120,7 @@ const DropCellsInner: FC<Props> = (props) => {
     const activeCard = useActiveCard();
 
     // Get distance constraints from the active card's definition
-    const cardDef = activeCard ? cardDefinitions[activeCard.cardType] : null;
+    const cardDef = activeCard && !activeCard.isAlternateDrag ? cardDefinitions[activeCard.cardType] : null;
     const minDistance = cardDef?.targetType === 'location' ? (cardDef as LocationTargetCardDefinition).minDistance : undefined;
     const maxDistance = cardDef?.targetType === 'location' ? (cardDef as LocationTargetCardDefinition).maxDistance : undefined;
     const maxBearing = cardDef?.targetType === 'location' ? (cardDef as LocationTargetCardDefinition).maxBearing : undefined;

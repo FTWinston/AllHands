@@ -67,7 +67,7 @@ export const DraggableCard: FC<Props> = (props) => {
 
     const dragDisplayMode = useDragDisplayMode();
     const isAnyHeld = useIsHeld();
-    const isActive = activeCard?.id === props.id && activeCard.cardType === props.type;
+    const isActive = !activeCard?.isAlternateDrag && activeCard?.id === props.id && activeCard.cardType === props.type;
     const isBeingDragged = isActive && !isAnyHeld;
     const isHeld = isActive && isAnyHeld;
     const droppedCard = useDroppedCard();

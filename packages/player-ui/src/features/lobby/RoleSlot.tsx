@@ -21,7 +21,7 @@ export const RoleSlot: FC<Props> = ({ role, onRelease, isOccupied }) => {
     const system = lobbyCards.find(card => card.id === role)?.system;
 
     if (!system) {
-        const awaitingCard = activeCard !== null && !isOccupied(activeCard.id as CrewRole);
+        const awaitingCard = activeCard !== null && !activeCard.isAlternateDrag && !isOccupied(activeCard.id as CrewRole);
 
         return (
             <div className={styles.slot}>

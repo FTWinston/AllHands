@@ -71,7 +71,8 @@ const zoomFactor = 1.25;
 const maxZoomOutSteps = 5;
 
 export const HelmSpaceMap = (props: Props) => {
-    const activeCard = useActiveCard();
+    const active = useActiveCard();
+    const activeCard = active?.isAlternateDrag ? null : active;
     const isHeld = useIsHeld();
     const overTargetId = useOverTargetId();
 
@@ -297,7 +298,7 @@ export const HelmSpaceMap = (props: Props) => {
                     title={`Stop maneuver. Evasion ${evasion}%`}
                 >
                     <RadialProgress
-                        progress={props.activeManeuver!}
+                        progress={props.activeManeuver}
                         title="Maneuver progress"
                         className={styles.activeManeuverProgress}
                     />
