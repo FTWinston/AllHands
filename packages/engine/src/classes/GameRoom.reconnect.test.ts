@@ -2,7 +2,7 @@ import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTact
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { roomIdentifier } from 'common-data/utils/constants';
 import { PromptState } from 'src/state/PromptState';
-import { setupGameRoom } from 'src/testUtils';
+import { settle, setupGameRoom } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { startCountdownDuration, type GameRoom } from './GameRoom';
 import type { ColyseusTestServer } from '@colyseus/testing';
@@ -21,8 +21,6 @@ const roleIds: Record<RoleName, number> = {
 };
 
 const roles = Object.keys(roleIds) as RoleName[];
-
-const settle = () => new Promise(resolve => setTimeout(resolve, 30));
 
 async function connect(room: GameRoom, options: object): Promise<TestClient> {
     // The test server's typings only accept a plain Room, not a Room with a typed state.

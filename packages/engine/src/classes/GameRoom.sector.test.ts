@@ -13,7 +13,7 @@ import { DEV_TOOLS_ENABLED } from 'src/devTools';
 import { CardState } from 'src/state/CardState';
 import { CrewState } from 'src/state/CrewState';
 import { SensorGhost } from 'src/state/SensorGhost';
-import { settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
+import { settle, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips, getPlayerShips } from 'src/utils/shipQueries';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startCountdownDuration, type GameRoom } from './GameRoom';
@@ -45,7 +45,7 @@ async function send(room: GameRoom, client: TestClient, type: string, payload?: 
     client.send(type, payload);
     await delivered;
     // Let the server-side handler finish before the test inspects state.
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await settle();
 }
 
 const roles: RoleName[] = ['helm', 'tactical', 'science', 'engineer'];

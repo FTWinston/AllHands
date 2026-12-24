@@ -1,3 +1,5 @@
+import { createServer, type AddressInfo } from 'node:net';
+import { setImmediate } from 'node:timers';
 import { boot, type ColyseusTestServer } from '@colyseus/testing';
 import { defineRoom } from 'colyseus';
 import { Random } from 'common-data/classes/Random';
@@ -28,6 +30,23 @@ const testServerConfig: ServerConfig = {
     timeScale: 1,
 };
 
+/** A port that nothing is using, so that tests running at the same time don't collide, whether in this run or another one (in a second worktree, say). */
+const getFreePort = () => new Promise<number>((resolve, reject) => {
+    const probe = createServer();
+    probe.on('error', reject);
+    probe.listen(0, () => {
+        const { port } = probe.address() as AddressInfo;
+        probe.close(() => resolve(port));
+    });
+});
+
+/** Lets messages between the server and its clients, which are all in this process, arrive and be handled. That takes turns of the event loop, rather than time. */
+export async function settle() {
+    for (let i = 0; i < 12; i++) {
+        await new Promise(resolve => setImmediate(resolve));
+    }
+}
+
 /**
  * Registers hooks that boot a Colyseus test server and give each test a fresh `GameRoom`.
  * Call at module level; call the returned `createState` inside a test.
@@ -38,11 +57,11 @@ export function setupGameRoom() {
     let room: GameRoom;
 
     beforeAll(async () => {
-        // boot() ignores the port when given a Server instance, so use the config form and pick a
-        // per-worker port so test files running in parallel don't collide.
+        // boot() ignores the port when given a Server instance, so use the config form.
+        // It can't be given port 0 to choose one itself, as test clients connect to the port it was given.
         colyseus = await boot({
             rooms: { [roomIdentifier]: defineRoom(GameRoom, testServerConfig) },
-        } as unknown as Parameters<typeof boot>[0], 3100 + Number(process.env.VITEST_POOL_ID ?? 0));
+        } as unknown as Parameters<typeof boot>[0], await getFreePort());
     });
 
     afterAll(async () => {
