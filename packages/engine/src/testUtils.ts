@@ -1,4 +1,4 @@
-import { createServer, type AddressInfo } from 'node:net';
+import { createServer } from 'node:net';
 import { setImmediate } from 'node:timers';
 import { defineRoom } from '@colyseus/core';
 import { boot, type ColyseusTestServer } from '@colyseus/testing';
@@ -30,18 +30,24 @@ export const testServerConfig: ServerConfig = {
     timeScale: 1,
 };
 
-/** How long the server can take to start, in milliseconds. It's normally a second or two, but much longer if several worktrees are running their tests at once. */
-const startUpTimeout = 60_000;
-
-/** A port that nothing is using, so that tests running at the same time don't collide, whether in this run or another one (in a second worktree, say). */
-export const getFreePort = () => new Promise<number>((resolve, reject) => {
+const isPortFree = (port: number) => new Promise<boolean>((resolve) => {
     const probe = createServer();
-    probe.on('error', reject);
-    probe.listen(0, () => {
-        const { port } = probe.address() as AddressInfo;
-        probe.close(() => resolve(port));
-    });
+    probe.on('error', () => resolve(false));
+    probe.listen(port, () => probe.close(() => resolve(true)));
 });
+
+/**
+ * A port that nothing is using, so that tests running at the same time don't collide, whether in this run or another one (in a second worktree, say).
+ * It's below those that the operating system hands out, as one of those could go to another test's client before the server listens on it.
+ */
+export async function getFreePort() {
+    for (;;) {
+        const port = 10_000 + Math.floor(Math.random() * 20_000);
+        if (await isPortFree(port)) {
+            return port;
+        }
+    }
+}
 
 /** Lets messages between the server and its clients, which are all in this process, arrive and be handled. That takes turns of the event loop, rather than time. */
 export async function settle() {
@@ -65,7 +71,7 @@ export function setupGameRoom() {
         colyseus = await boot({
             rooms: { [roomIdentifier]: defineRoom(GameRoom, testServerConfig) },
         } as unknown as Parameters<typeof boot>[0], await getFreePort());
-    }, startUpTimeout);
+    });
 
     afterAll(async () => {
         await colyseus.shutdown();

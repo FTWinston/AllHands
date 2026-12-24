@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import viteConfig from './vite.config.storybook';
 
+/** Far longer than any of these should take, as they can be several times slower when the computer is busy, such as with another worktree's tests. */
+const timeouts = { testTimeout: 30_000, hookTimeout: 60_000 };
+
 /**
  * Every test project apart from Storybook's, which `vitest.config.ts` adds to these.
  * They have a config of their own because Vitest sets up every project in the one it's given, even with `--project`,
@@ -20,6 +23,7 @@ export default defineConfig({
                     exclude: ['**/*.data.test.ts', '**/*.balance.test.ts'],
                     setupFiles: ['vitest.setup.ts'],
                     environment: 'node',
+                    ...timeouts,
                     // Colyseus calls process.send(), which breaks vitest's child-process (forks) pool.
                     pool: 'threads',
                 },
@@ -32,6 +36,7 @@ export default defineConfig({
                     include: ['packages/*/src/**/*.balance.test.ts', 'content/**/*.balance.test.ts'],
                     setupFiles: ['vitest.setup.ts'],
                     environment: 'node',
+                    ...timeouts,
                     pool: 'threads',
                 },
             },
@@ -43,6 +48,7 @@ export default defineConfig({
                     include: ['packages/*/src/**/*.data.test.ts', 'content/**/*.data.test.ts'],
                     setupFiles: ['vitest.setup.ts'],
                     environment: 'node',
+                    ...timeouts,
                     pool: 'threads',
                 },
             },
