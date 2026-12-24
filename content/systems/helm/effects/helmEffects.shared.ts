@@ -11,12 +11,6 @@ export const momentumSpeedPerLevel = 10;
 /** How much harder to hit each level of Momentum makes the ship, in evasion percentage points. */
 export const momentumEvasionPerLevel = 3;
 
-/** How soon after one maneuver ends the next has to start, in milliseconds, to add a level of Momentum. */
-export const momentumWindow = 2000;
-
-/** How long a ship has to sit still before it loses a level of Momentum, and then for each further level, in milliseconds. */
-export const momentumDecayInterval = 3000;
-
 /** How long each posture is held for, in milliseconds. */
 export const lockOnDuration = 8_000;
 

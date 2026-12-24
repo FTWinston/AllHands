@@ -1,8 +1,5 @@
 import { defineCards } from 'common-data/content/SharedContent';
-import { calledShotDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval, steadyAimAccuracy, steadyAimDuration, steadyAimMaxLevel } from 'content/systems/tactical/effects/tacticalEffects.shared';
-
-/** How long a flare burns, once the Flare card is played. */
-export const flareDuration = 8000;
+import { calledShotDuration, flareDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval, steadyAimAccuracy, steadyAimDuration, steadyAimMaxLevel } from 'content/systems/tactical/effects/tacticalEffects.shared';
 
 // Every weapon loads with its totalCharge, and each shot uses its chargePerShot, so a full load fires as many shots as that fits, with any charge left over spare.
 // A weapon that only fires one shot has a point of charge to spare (the Siege Lance, which is slow to aim, has two), so it can wait for a shot a little longer before it loses enough charge to be used up.
