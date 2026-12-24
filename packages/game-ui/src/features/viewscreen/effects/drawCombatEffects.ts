@@ -9,7 +9,7 @@ import { drawHullHit, drawShieldHit, hullFireDuration } from './drawImpacts';
 import { drawBeam, drawDeflector, drawProjectile } from './drawShots';
 import { drawWarpAway, warpAwayDuration, warpAwayHideDuration } from './drawWarpAway';
 import { findHullPoint, getHullDistance, getPointOnShip } from './hullEdge';
-import { getLayer, glow } from './light';
+import { getLayer, getPaintedLayer, glow } from './light';
 import { ObjectTracker, TrackedObject, litShipColor } from './objectTracker';
 import { ShotAim, findBeamImpact, getEffectSeed, getShotAim } from './shotPaths';
 
@@ -189,25 +189,15 @@ function drawLitShip(ctx: CanvasRenderingContext2D, ship: TrackedObject, light: 
     }
 }
 
-let vignetteSize = '';
-
 /** A soft darkening towards the corners, to draw the eye inwards. This is only drawn once for each screen size. */
 function getVignette(width: number, height: number) {
-    const layer = getLayer('combatVignette', width, height);
-    const size = `${width}x${height}`;
-
-    if (size !== vignetteSize) {
-        vignetteSize = size;
-
-        const ctx = layer.getContext('2d')!;
+    return getPaintedLayer('combatVignette', width, height, (ctx) => {
         const vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.45, width / 2, height / 2, Math.max(width, height) * 0.75);
         vignette.addColorStop(0, 'rgba(0,0,0,0)');
         vignette.addColorStop(1, 'rgba(0,0,0,0.55)');
         ctx.fillStyle = vignette;
         ctx.fillRect(0, 0, width, height);
-    }
-
-    return layer;
+    });
 }
 
 /** Draw the given light to the canvas with a bloom around it: a small, blurred copy of it, drawn back over everything. */

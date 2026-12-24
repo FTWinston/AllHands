@@ -1,5 +1,5 @@
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
-import { getLayer, glow, seededRandom } from './light';
+import { getPaintedLayer, glow, seededRandom } from './light';
 
 /** Stars are spread over a square tile of this many pixels, repeated as needed. */
 const starTileSize = 2048;
@@ -43,19 +43,12 @@ const starLayers = [0.08, 0.2, 0.45].map((parallax, index) => {
     };
 });
 
-let nebulaSize = 0;
-
 /**
  * A square nebula tile that repeats seamlessly, so it can drift forever without ever jumping.
  * Each blob is also drawn a tile's width away in every direction, so whatever crosses one edge comes back in at the other.
  */
 function getNebula(size: number) {
-    const layer = getLayer('nebula', size, size);
-
-    if (size !== nebulaSize) {
-        nebulaSize = size;
-
-        const ctx = layer.getContext('2d')!;
+    return getPaintedLayer('nebula', size, size, (ctx) => {
         const random = seededRandom(4242);
 
         ctx.fillStyle = '#03050c';
@@ -77,9 +70,7 @@ function getNebula(size: number) {
 
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;
-    }
-
-    return layer;
+    });
 }
 
 function wrap(value: number, size: number) {
