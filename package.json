@@ -21,6 +21,7 @@
     "lint": "eslint . --fix",
     "lint:check": "eslint . --max-warnings 0",
     "crew-bots": "node packages/engine/crewBots.mjs",
+    "run-report": "node packages/engine/runReport.mjs",
     "storybook": "storybook dev -p 6006",
     "test": "vitest",
     "test:unit": "vitest --config vitest.unit.config.ts --project unit",

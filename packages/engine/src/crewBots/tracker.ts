@@ -1,4 +1,5 @@
 import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { noFates } from 'src/reports/cardFates';
 import type { BlockedReason, CardTally } from './types';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { PlayerShip } from 'src/state/PlayerShip';
@@ -29,7 +30,7 @@ export class CardTracker {
 
     tally(role: CrewRoleName, type: CardType): CardTally {
         return this.tallies[type] ??= {
-            role, drawn: 0, played: 0, spent: 0, discarded: 0, taken: 0, held: 0, neverPlayable: 0, refusals: 0, shots: 0, playableSeconds: 0, blockedSeconds: {},
+            ...noFates(role), neverPlayable: 0, playableSeconds: 0, blockedSeconds: {},
         };
     }
 

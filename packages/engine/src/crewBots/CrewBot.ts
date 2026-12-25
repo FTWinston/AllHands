@@ -22,6 +22,7 @@ import type { CardTracker } from './tracker';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { IRandom } from 'common-data/types/IRandom';
 import type { Campaign } from 'src/campaign/Campaign';
+import type { RunRecorder } from 'src/runLog/RunRecorder';
 import type { CardState } from 'src/state/CardState';
 import type { GameObject } from 'src/state/GameObject';
 import type { GameState } from 'src/state/GameState';
@@ -68,6 +69,8 @@ export interface BotWorld {
     report: (problem: string) => void;
     /** Records what a bot did, if the run is being traced. */
     note?: (role: CrewRoleName, line: string) => void;
+    /** Writes the run to a log, if there's to be one. */
+    recorder?: RunRecorder;
 }
 
 /** Something a bot has decided to do, and will have done once it's had time to. */
@@ -405,7 +408,7 @@ export class CrewBot {
             return;
         }
 
-        const accepted = this.watchTrouble(ship.tacticalState.selectedTargetId, () => sendCommand(state, campaign, ship, this.role, action.type, action.message));
+        const accepted = this.watchTrouble(ship.tacticalState.selectedTargetId, () => sendCommand(state, campaign, ship, this.role, action.type, action.message, this.bot.recorder));
         this.bot.note?.(this.role, `${action.type} ${JSON.stringify(action.message)}${action.fires ? ` (fires ${action.fires.type})` : ''}${accepted ? '' : ' REFUSED'}`);
 
         if (accepted) {
@@ -533,7 +536,7 @@ export class CrewBot {
         const chosen = mustGet ?? (current && nearest && range(current) <= range(nearest) * targetSwitchFactor ? current : nearest);
         const targetId = chosen?.id ?? '';
         if (targetId !== ship.tacticalState.selectedTargetId) {
-            sendCommand(state, campaign, ship, 'tactical', 'selectTarget', { targetId });
+            sendCommand(state, campaign, ship, 'tactical', 'selectTarget', { targetId }, this.bot.recorder);
         }
     }
 

@@ -1,6 +1,7 @@
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { EncounterId } from 'common-data/features/sectors/types/SectorNodeInfo';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import type { CardFates } from 'src/reports/cardFates';
 
 /** How the bots answer what's asked over comms: the first or a random option, or not at all, leaving the encounter's default to happen. */
 export type AnswerPolicy = 'first' | 'random' | 'default';
@@ -31,26 +32,10 @@ export interface RunConfig {
  */
 export type BlockedReason = 'damaged' | 'unplayable' | 'noTarget' | 'pointless' | 'unaffordable' | 'refused';
 
-export interface CardTally {
-    role: CrewRoleName;
-    /** Times a copy came into the hand. */
-    drawn: number;
-    /** Times it was played: loaded, for a weapon. */
-    played: number;
-    /** Times it was spent on charging a weapon or on repair capacity, instead of being played. */
-    spent: number;
-    /** Times the bot threw it away from a full hand. */
-    discarded: number;
-    /** Times the game took it from the hand: damage, an effect, or the encounter. */
-    taken: number;
-    /** Copies still held when the run ended. */
-    held: number;
+/** What became of each copy of a card, and what its holder made of it meanwhile. */
+export interface CardTally extends CardFates {
     /** Copies that left the hand, or were held to the end, without the game ever being ready to accept them, as far as the bot could tell. */
     neverPlayable: number;
-    /** Plays, and shots for a weapon or the deflector, that the game turned down. */
-    refusals: number;
-    /** Shots fired, for a weapon, other than by a card that fires several at once. */
-    shots: number;
     /** Game seconds held in hand while the bot had something worth playing it for. */
     playableSeconds: number;
     /** Game seconds held in hand for each reason it wasn't. */

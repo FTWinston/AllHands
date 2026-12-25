@@ -110,7 +110,8 @@ export class RunRecorder {
         this.safely(() => {
             const { cardId, targetType, targetId } = (message ?? {}) as { cardId?: number; targetType?: string; targetId?: string };
             const found = cardId === undefined ? null : findCard(ship, role, cardId);
-            const hands = this.current?.decided === false ? this.ships.find(candidate => candidate.ship === ship)?.hands : undefined;
+            const undecided = this.current?.decided === false ? this.current : null;
+            const hands = undecided ? this.ships.find(candidate => candidate.ship === ship)?.hands : undefined;
 
             if (command === 'playCard' && cardId !== undefined) {
                 hands?.using(cardId, getCardUse(targetType, targetId));
@@ -122,7 +123,7 @@ export class RunRecorder {
                 }
 
                 const hasMessage = message !== undefined && message !== null && JSON.stringify(message).length <= maxMessageLength;
-                this.write({ type: 'command', ship: this.numberOf(ship), role, command, ...(hasMessage && { message }), ...found, accepted });
+                this.write({ type: 'command', ship: this.numberOf(ship), role, command, ...(hasMessage && { message }), ...found, accepted, ...(undecided?.decided && { decisive: true }) });
             };
         });
 

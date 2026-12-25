@@ -93,8 +93,11 @@ export type RunEvent
     /** `offerId` ties an offer to whatever is taken from it. */
         | { type: 'offered'; ship: ShipNumber; offerId: number; kind: OfferKind; chooser: CrewRoleName | null; options: readonly (readonly OfferedCard[])[]; antimatter: number }
         | { type: 'taken'; ship: ShipNumber; offerId: number | null; kind: OfferKind; chooser: CrewRoleName | null; cards: readonly OfferedCard[]; antimatter: number }
-    /** Something a crew member asked for, whether or not the game allowed it. `card` is the type of the card it names, and `from` where that was. */
-        | { type: 'command'; ship: ShipNumber; role: CrewRoleName; command: string; message?: unknown; card?: CardType; from?: CardPlace; accepted: boolean }
+    /**
+     * Something a crew member asked for, whether or not the game allowed it. `card` is the type of the card it names, and `from` where that was.
+     * It's written once it's been carried out, so one that settles the encounter, such as the winning shot, comes after `encounterDecided`. `decisive` marks those.
+     */
+        | { type: 'command'; ship: ShipNumber; role: CrewRoleName; command: string; message?: unknown; card?: CardType; from?: CardPlace; accepted: boolean; decisive?: true }
         | { type: 'runEnded'; outcome: GameOutcome }
     /** The game was closed, whether or not it had ended. A log without this was cut short. */
         | { type: 'closed' }

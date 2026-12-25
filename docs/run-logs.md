@@ -1,8 +1,29 @@
 # Run logs
 
-Every game writes a log of how it went, for tuning the game's balance: what the crew was offered and chose, what they did, what became of each card, and how each encounter ended. One file per run, on the computer that hosts the game. **Nothing is sent anywhere**, and nothing reads the logs yet.
+Every game writes a log of how it went, for tuning the game's balance: what the crew was offered and chose, what they did, what became of each card, and how each encounter ended. One file per run, on the computer that hosts the game. **Nothing is sent anywhere.**
 
-The code is in `packages/engine/src/runLog/`. `runEvents.ts` has every event and its fields.
+The code is in `packages/engine/src/runLog/`. `runEvents.ts` has every event and its fields, and `report/` is what reads them.
+
+## The report
+
+```
+npm run run-report -- --help
+npm run run-report                                 # every test and real run in run-logs, with the latest content
+npm run run-report -- --source dev                 # development runs instead
+npm run run-report -- --content all                # whatever content they had
+npm run run-report -- C:/logs/from-a-friend        # other folders, or single logs
+```
+
+It's printed, and written to `run-log-reports/` (which git ignores) as `report.md` to read, and `report.json` with the figures. It has tables of:
+
+- **Runs:** which logs were counted, and how each ended.
+- **Encounters:** how often each was won, how long it took, and what it cost the ship.
+- **Stations:** how much of the time each crew member had nothing to do, and how much they did.
+- **Cards:** what became of each, how long it was held, and how much of that it was damaged or unaffordable. It's counted as in the crew bots' report (`docs/crew-bots.md`), so the two can be compared.
+- **Cards offered, and routes:** how often each was taken, next to how often it would be by chance.
+- **Cards sold**, or used for a work order.
+
+It leaves out runs that shouldn't be added together, and says how many and why: those with other content than the latest run's, those that used dev tools, and `dev` runs, unless asked for. It also warns if the runs it kept differ in commit or speed. Fights that the game was closed or killed during are only counted as unfinished.
 
 ## Where they go
 
@@ -41,12 +62,15 @@ A card's fate is `played`, `spent` (on a weapon's charge or on repairs), `discar
 
 ## Reading them
 
+The report does all of this. For anything that it doesn't cover:
+
 - **Only compare runs with the same `contentHash`.** It covers the `*.shared.ts` and `*.engine.ts` files in `content/`, so it changes whenever a card, effect, ship or encounter does, even by a comment. It doesn't cover rules in `packages/`, which `commit` does. A commit ending in `+` had other changes on top.
 - **Leave out** runs with a `devCommand`, and encounters marked `standalone`, which dev tools started.
 - **Every encounter but a station has one `encounterDecided`**, even if the ship was `lost` first, or the game was closed (`abandoned`). One without it means that the app was killed.
 - **Don't ask how often decks with a card win.** Longer runs collect more cards, so every card looks good. Ask how often it's taken when offered, and compare results in the same encounter.
 - **Hands are followed only until an encounter is decided**, and looked at once a tick, so hold times are good to about 50ms at normal speed.
 - **Playing a weapon loads it.** Firing is a `command` whose card is `from` a `slot`.
+- **The shot that wins a fight comes after its `encounterDecided`**, as commands are written once they've been carried out. It has `decisive` set.
 - **"Nothing ready" is only about damage and power.** A card counts as ready even if there was nothing to play it on.
 - **Commands the phones don't allow never arrive**, so a low count of refused ones doesn't mean that nobody was confused.
 - **Object ids are used again** once an object has gone, so an id in a command's `message` only means something within its encounter.
@@ -59,6 +83,6 @@ Logs never hold names, addresses, session ids or rejoin tokens. Keep it that way
 
 - `RunRecorder` only listens and looks: `Campaign.happened`, `Economy.offered` and `Economy.taken`, `GameState.ticked`, and what `GameRoom` tells it. If it fails, it logs the error, stops, and the game carries on.
 - A new way of offering cards should fire `offered` and `taken`.
-- Raise `runLogVersion` if a change would trip up something reading older logs.
+- Raise `runLogVersion` if a change would trip up the report reading older logs. It refuses any other version.
 
 Not logged yet: who damaged whom and with what, as `Damage` doesn't say which card caused it, and the length of each tick, which replaying a run from its seed would need.

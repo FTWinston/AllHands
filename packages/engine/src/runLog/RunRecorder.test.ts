@@ -179,6 +179,22 @@ describe('RunRecorder', () => {
         ]);
     });
 
+    it('marks the command that settled an encounter, and no others', () => {
+        const { ship, recorder, entries, complete } = createRecordedFight();
+        const send = (settles: boolean) => {
+            const noteResult = recorder.commandSent(ship, 'tactical', 'playCard', { cardId: 1 });
+            if (settles) {
+                complete('success');
+            }
+            noteResult(true);
+        };
+
+        send(false);
+        send(true);
+        send(false);
+        expect(entries('command').map(command => command.decisive)).toEqual([undefined, true, undefined]);
+    });
+
     it('leaves out a message that is far too long to be a real one', () => {
         const { send, entries } = createRecordedFight();
         send('tactical', 'selectTarget', { targetId: 'x'.repeat(10_000) });
@@ -273,6 +289,22 @@ describe('RunRecorder following hands', () => {
         }
 
         expect(entries('handCard').filter(entry => entry.cardId === card.id)).toMatchObject([{ fate: 'played', drawn: true }, { fate: 'played', drawn: false }]);
+    });
+
+    it('does not count a card as drawn when it comes back to the hand from somewhere else, such as a weapon slot', () => {
+        const { state, ship, entries } = createRecordedFight();
+        const card = ship.tacticalState.hand[0];
+        card.addTrait('primary', ExtraTraitType.Normal);
+
+        ship.tacticalState.removeCard(card.id);
+        state.tick(50);
+        // As its slot does once it's used up.
+        (ship.tacticalState as unknown as { putCardAway(card: CardState, cardIndex: number, playedIntoSlot: boolean): void }).putCardAway(card, -1, false);
+        state.tick(50);
+        ship.tacticalState.removeCard(card.id);
+        state.tick(50);
+
+        expect(entries('handCard').filter(entry => entry.cardId === card.id && entry.role === 'tactical')).toMatchObject([{ drawn: true }, { drawn: false }]);
     });
 
     it('says how long cards could not be played for, and why', () => {
