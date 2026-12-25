@@ -10,6 +10,7 @@ import { useWeaponEffects } from 'common-ui/hooks/useWeaponEffects';
 import { ComponentProps, RefObject, useEffect, useMemo, useState } from 'react';
 import { fn } from 'storybook/test';
 import { setCombatLabels } from '../utils/combatEffectSettings';
+import { setAutoZoom } from '../utils/viewSettings';
 import { CommsDisplay } from './CommsDisplay';
 import { LowHullWarning } from './LowHullWarning';
 import { ObjectiveDisplay } from './ObjectiveDisplay';
@@ -25,6 +26,8 @@ const meta: Meta<typeof Component> = {
     args: {
         showMenu: fn(),
     },
+    // It's remembered between stories, and most have something to show at the usual zoom.
+    beforeEach: () => setAutoZoom(false),
     render: (args) => {
         const [center, setCenter] = useState<Keyframes<Vector2D>>(() => ([
             { time: Date.now(), x: 0, y: 0 },
@@ -376,3 +379,70 @@ export const OffscreenTargets: Story = contactStory('farRaider', 'farTwin');
 
 /** Both crews are after the same contact off the viewscreen, so their arrows sit one inside the other. */
 export const SameOffscreenTarget: Story = contactStory('farRaider', 'farRaider');
+
+/** Six ships in a ring that's all well ahead of our own, as at the start of Quiet Running. */
+const cordonObjects = {
+    player: contactObjects.player,
+    ...Object.fromEntries(Array.from({ length: 6 }, (_, index) => {
+        const angle = index * Math.PI / 3;
+        const motion = [{ time: 0, x: 70 + 28 * Math.cos(angle), y: 28 * Math.sin(angle), angle }];
+        return [`picket${index}`, { ...contactObjects.raider, id: `picket${index}`, motion }];
+    })),
+} as unknown as Record<string, GameObjectInfo>;
+
+/** The view shifts and zooms out to show everything, however far off it is, within reason. */
+export const AutoZoom: Story = {
+    beforeEach: () => setAutoZoom(true),
+    render: (args) => {
+        const weaponEffectsRef = useWeaponEffects(null);
+
+        return (
+            <Component
+                {...args}
+                center={cordonObjects.player.motion}
+                objects={cordonObjects}
+                viewer={{ shipId: 'player', faction: 'player', relations: { raiders: RelationshipType.Hostile } }}
+                contactLabels={{ picket0: 'Alpha', picket1: 'Bravo', picket2: 'Charlie', picket3: 'Delta', picket4: 'Echo', picket5: 'Foxtrot' }}
+                tacticalTargetId="picket3"
+                weaponEffectsRef={weaponEffectsRef}
+            />
+        );
+    },
+};
+
+const visitorCycle = 16000;
+
+/** A ship that comes in from far off, stays a while, then goes: the view eases out to show it, and back in once it has gone. */
+export const AutoZoomAsAShipComesAndGoes: Story = {
+    beforeEach: () => setAutoZoom(true),
+    render: (args) => {
+        const weaponEffectsRef = useWeaponEffects(null);
+        const [visitor, setVisitor] = useState<GameObjectInfo>();
+
+        useEffect(() => {
+            const arrive = () => {
+                const time = Date.now();
+                setVisitor({ ...contactObjects.farRaider, motion: [{ time, x: 12, y: -40, angle: -Math.PI / 2 }, { time: time + 7000, x: 8, y: -8, angle: -Math.PI / 2 }] });
+            };
+
+            const timers = [setTimeout(arrive, 2000), setTimeout(() => setVisitor(undefined), 11000)];
+            const interval = setInterval(() => timers.push(setTimeout(arrive, 2000), setTimeout(() => setVisitor(undefined), 11000)), visitorCycle);
+
+            return () => {
+                clearInterval(interval);
+                timers.forEach(clearTimeout);
+            };
+        }, []);
+
+        return (
+            <Component
+                {...args}
+                center={contactObjects.player.motion}
+                objects={visitor ? { player: contactObjects.player, raider: contactObjects.raider, farRaider: visitor } : { player: contactObjects.player, raider: contactObjects.raider }}
+                viewer={{ shipId: 'player', faction: 'player', relations: { raiders: RelationshipType.Hostile } }}
+                contactLabels={contactLabels}
+                weaponEffectsRef={weaponEffectsRef}
+            />
+        );
+    },
+};

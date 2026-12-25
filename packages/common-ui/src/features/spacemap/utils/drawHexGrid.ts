@@ -61,6 +61,11 @@ let grid: { columns: number; rows: number; strands: number; strandWidth: number;
 
 /** Get the outlines of a block of cells with a radius of 1, relative to the center of the first. */
 function getGridPath(columns: number, rows: number, strands: number, strandWidth: number) {
+    // A strand by itself is in the middle of its line, however wide it is, so zooming doesn't change it.
+    if (strands === 1) {
+        strandWidth = 0;
+    }
+
     if (grid?.columns !== columns || grid.rows !== rows || grid.strands !== strands || grid.strandWidth !== strandWidth) {
         // The whole grid is a single path, as stroking each cell separately is slower still.
         const path = new Path2D();

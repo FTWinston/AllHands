@@ -787,7 +787,7 @@ So the encounter's central trade-off only partly holds. **The shields are a smal
 - Whether blue (neutral) fragments read as harmless on the viewscreen, as the grid now never fires on the crew. A briefing line may need to say "they won't fire on you".
 - Whether Shuttle One being free makes the first forty seconds dull, or a useful time to scan.
 - The station's and a newly launched shuttle's labels overlap at the moment of launch.
-- Most fragments arrive outside the viewscreen's frame, so the first the room sees of a wave is on the phones.
+- Most fragments arrive outside the viewscreen's frame, so the first the room sees of a wave is on the phones. (The viewscreen's auto-zoom should now make room for them, unless it's turned off. Not yet seen with a wave.)
 - Nobody has watched a scan of a live fragment's tactical system on a phone: it has been run in the game, both forms, built with dev tools, with four crew pages joined and nobody playing. The briefing, the objective "Protect the shuttles", the station to port, Shuttle One and Two launching down different lanes, the fragments, the targets on tactical's and science's lists, Extend Shields in the engineer's hand, and the elite question at 105 seconds all reach their screens.
 
 ---
@@ -1069,7 +1069,7 @@ So **the captain's call doesn't hold.** "Go now through a gap that needs five da
 - Whether the flare is used as a rescue or as a way through any gap, and whether that's wanted (see "Measured").
 - Whether the engineer adds up six numbers, or needs the total shown.
 - Whether helm holds a gap's middle line with Slow and Steady: off the line the crossing is longer, and the window doesn't stretch.
-- **Nobody sees the cordon at the start.** The relay is 70 units ahead, outside the viewscreen's frame and outside helm's view at its furthest zoom. The pickets are on tactical's and science's target lists, in order round the ring.
+- **Nobody sees the cordon at the start.** The relay is 70 units ahead, outside the viewscreen's usual frame and outside helm's view at its furthest zoom. (The viewscreen's auto-zoom now shows all of it from the start, unless it's turned off. Helm still can't see it.) The pickets are on tactical's and science's target lists, in order round the ring.
 - How neutral pickets look on the viewscreen and helm's view, and how they look once hostile. The redesign was run in the game, both forms, built with dev tools, with four crew pages joined and nobody playing: the new briefing fits the viewscreen's hail box in four lines (five in the elite form, with roll-call) and reads in full; the objective, Run Quiet in the engineer's hand, the flare in tactical's, and the pickets on tactical's and science's target lists in order round the ring (six, or eight) all reach their screens. Nothing in the cordon came into any view, as the ship didn't move.
 - Whether being seen in the elite form, with the defector turning, reads as help or as one more ship in the fight.
 
@@ -1343,6 +1343,6 @@ So the last call still doesn't hold, and a careful crew still survives. What cha
 - Whether a real crew lands anything like the script's hits. It's a ceiling, and the worst seeds already reach phase 3 with 15 shield and 1 or 2 hull.
 - Whether a crew finds the master before guessing. Two wrong guesses kill it.
 - **The pulse on the engineer's screen** is the generic round icon with a 4-second ring on one tile, like any neutral effect, with no name until it's tapped. The game was run, built with dev tools, with four crew pages and nobody playing: it showed on tactical at 13 seconds and science at 22, nine seconds apart. Whether an engineer notices it and says it in time for science to watch a pylon, and whether 3 seconds is enough to say "pulse" and look (Check first), needs people.
-- That run also showed the briefing, then the gate's line, the objective "Disable the Quarantine Gate", and the four pylons on tactical's and science's target lists in order, One to Four. **Pylons Two and Three, 42 units ahead, are outside the viewscreen and helm's view**, where only One and Four show. Nobody played, so nothing past phase 1 was seen: the keys and Key Power in hand, the objective changing, the boat, the drones.
+- That run also showed the briefing, then the gate's line, the objective "Disable the Quarantine Gate", and the four pylons on tactical's and science's target lists in order, One to Four. **Pylons Two and Three, 42 units ahead, are outside the viewscreen and helm's view**, where only One and Four show. (The viewscreen's auto-zoom now shows all four, unless it's turned off.) Nobody played, so nothing past phase 1 was seen: the keys and Key Power in hand, the objective changing, the boat, the drones.
 - Whether the engineer can run four Key Powers and a count, and whether 10 seconds is right.
 - Whether the crew works out that the master's far side is out of the other pylons' reach, or fights it from inside the square, which kills.

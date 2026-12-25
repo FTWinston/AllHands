@@ -14,7 +14,8 @@ type Props = {
     /** What to draw. A function is called with the server time as each frame is drawn, which suits things that change every frame. */
     objects: Record<string, GameObjectInfo> | ((time: number) => Record<string, GameObjectInfo>);
     gridColor: string;
-    cellRadius: number;
+    /** The size of a hex cell, in CSS pixels. A function is called as each frame is drawn, after `objects` and before `center`, with the server time and the size of the map in CSS pixels. */
+    cellRadius: number | ((time: number, bounds: DOMRect) => number);
     /** What to keep centered on. A function is called with the server time as each frame is drawn, which suits things that change every frame. */
     center: Vector2D | ((time: number) => Vector2D);
     /** Redraw every animation frame, rather than only when this re-renders. Combine with function values for `center` and `objects`, to animate without re-rendering. */
@@ -50,8 +51,9 @@ export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
     const draw = (ctx: CanvasRenderingContext2D, bounds: DOMRect, pixelRatio: number) => {
         const currentTime = timeProvider.getServerTime();
         const frameObjects = typeof objects === 'function' ? objects(currentTime) : objects;
+        const frameCellRadius = typeof cellRadius === 'function' ? cellRadius(currentTime, bounds) : cellRadius;
         const frameCenter = typeof center === 'function' ? center(currentTime) : center;
-        drawMap(ctx, bounds, gridColor, cellRadius, frameCenter, currentTime, Object.values(frameObjects), viewer, drawExtraBackground, drawExtraForeground, shipStyle, pixelRatio);
+        drawMap(ctx, bounds, gridColor, frameCellRadius, frameCenter, currentTime, Object.values(frameObjects), viewer, drawExtraBackground, drawExtraForeground, shipStyle, pixelRatio);
     };
 
     return (
