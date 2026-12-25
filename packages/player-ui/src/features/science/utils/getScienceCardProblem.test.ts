@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { getScienceCardProblem, ScienceCardPlayContext } from './getScienceCardProblem';
 
-const scanningSystem: ScienceCardPlayContext = { insight: 5, isScanningShip: true, isScanningSystem: true };
-const scanningShipOnly: ScienceCardPlayContext = { insight: 5, isScanningShip: true, isScanningSystem: false };
-const scanningNothing: ScienceCardPlayContext = { insight: 5, isScanningShip: false, isScanningSystem: false };
+const scanningSystem: ScienceCardPlayContext = { insight: 5, isScanningShip: true, isScanningSystem: true, canFindVulnerability: true };
+const scanningShipOnly: ScienceCardPlayContext = { insight: 5, isScanningShip: true, isScanningSystem: false, canFindVulnerability: false };
+const scanningNothing: ScienceCardPlayContext = { insight: 5, isScanningShip: false, isScanningSystem: false, canFindVulnerability: false };
 
 describe('getScienceCardProblem', () => {
+    it('won\'t spend Insight on a vulnerability when there\'s none left to find', () => {
+        expect(getScienceCardProblem({ type: 'eureka' }, { ...scanningSystem, canFindVulnerability: false })).toBe('No vulnerability left to find');
+        expect(getScienceCardProblem({ type: 'saturate' }, { ...scanningSystem, canFindVulnerability: false })).toBeNull();
+    });
+
     it('allows Eureka only with 3 Insight and a scanned system', () => {
         expect(getScienceCardProblem({ type: 'eureka' }, scanningSystem)).toBeNull();
         expect(getScienceCardProblem({ type: 'eureka' }, { ...scanningSystem, insight: 3 })).toBeNull();

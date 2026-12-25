@@ -22,7 +22,12 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     targets: Snapshot<GameObjectInfo[]>;
     scannedShipId: string | null;
     systemOrderByTarget: Partial<Record<string, ScannedSystemOrderInfo>>;
+    /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
     identifiedVulnerability: EnemyTargetedCardType | null;
+    /** How much more damage, in percent, the next shot to hit that system's weak point does, once a deflector has opened it. */
+    weakPointBonus?: number;
+    /** Whether the system being scanned has a vulnerability left to find. */
+    canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
     scannedTactical: Snapshot<ScannedTacticalInfo> | null;
     scannedScience: Snapshot<ScannedScienceInfo> | null;
@@ -50,6 +55,7 @@ export const ScienceDisplay = (props: Props) => {
     const {
         cards, playCard, targets, scannedShipId, systemOrderByTarget, modifierSlot, substanceSlot, deliverySlot,
         deflectorCard, viewer, contactLabels, scannedHelm, scannedTactical, scannedScience, scannedEngineer, scannedHull, identifiedVulnerability,
+        weakPointBonus, canFindVulnerability = true,
         insight, ghostExposedTime, closeRevealedSystem, ...headerProps
     } = props;
 
@@ -59,8 +65,8 @@ export const ScienceDisplay = (props: Props) => {
     const isScanningSystem = isScanningShip && (scannedHelm !== null || scannedTactical !== null || scannedScience !== null || scannedEngineer !== null);
 
     const getCardProblem = useCallback(
-        (card: Snapshot<CardInstance>) => getScienceCardProblem(card, { insight, isScanningShip, isScanningSystem }),
-        [insight, isScanningShip, isScanningSystem]
+        (card: Snapshot<CardInstance>) => getScienceCardProblem(card, { insight, isScanningShip, isScanningSystem, canFindVulnerability }),
+        [insight, isScanningShip, isScanningSystem, canFindVulnerability]
     );
 
     return (
@@ -85,6 +91,8 @@ export const ScienceDisplay = (props: Props) => {
                     scannedShipId={scannedShipId}
                     systemOrderByTarget={systemOrderByTarget}
                     identifiedVulnerability={identifiedVulnerability}
+                    weakPointBonus={weakPointBonus}
+                    canFindVulnerability={canFindVulnerability}
                     scannedHelm={scannedHelm}
                     scannedTactical={scannedTactical}
                     scannedScience={scannedScience}

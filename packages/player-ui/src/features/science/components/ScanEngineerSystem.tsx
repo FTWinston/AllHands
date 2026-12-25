@@ -13,6 +13,8 @@ type Props = Snapshot<ScannedEngineerInfo> & {
     /** What the crew calls the scanned ship, such as "Alpha". */
     contactLabel?: string;
     vulnerability: EnemyTargetedCardType | null;
+    weakPointBonus?: number;
+    canFindVulnerability?: boolean;
     onClose: () => void;
 };
 
@@ -65,6 +67,8 @@ export const ScanEngineerSystem = (props: Props) => {
             power={props.power}
             hand={props.hand}
             vulnerability={props.vulnerability}
+            weakPointBonus={props.weakPointBonus}
+            canFindVulnerability={props.canFindVulnerability}
             targetName={props.name}
             targetLabel={props.contactLabel}
             targetId={props.targetId}

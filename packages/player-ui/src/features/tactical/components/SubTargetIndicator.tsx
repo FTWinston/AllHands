@@ -63,11 +63,17 @@ function describeSide(side: SystemSide, arc: number) {
 }
 
 export const SubTargetIndicator = (props: Props) => {
-    // TODO: different descriptions for vulnerabilities as opposed to just targeting a system.
-    const { name, description, image } = getSubTargetDescription(props.subTarget.system);
+    const system = getSubTargetDescription(props.subTarget.system);
+    const { image } = system;
 
     // Vulnerability sub-targets have an id of 'system:vulnerabilityId', whereas plain system sub-targets just use the system name.
     const isVulnerability = props.subTarget.id.includes(':');
+    const damageBonus = props.subTarget.damageBonus ?? 0;
+
+    const name = isVulnerability ? `Weak point: ${props.subTarget.system}` : system.name;
+    const description = damageBonus > 0
+        ? <>{`The next shot to hit this does ${damageBonus}% more damage.`}</>
+        : system.description;
 
     // Which side of the ship it's on, which tactical can tell helm to get round to.
     const side = props.subTarget.aspect === null ? null : getAspectSide(props.subTarget.aspect);
@@ -96,12 +102,18 @@ export const SubTargetIndicator = (props: Props) => {
             <InfoPopup
                 className={classNames(styles.vulnerability, isVulnerability ? styles.weakPoint : null)}
                 name={name}
-                ariaLabel={side ? `${name}, ${sideLabels[side].toLowerCase()}` : name}
+                ariaLabel={[name, damageBonus > 0 && `${damageBonus}% more damage`, side && sideLabels[side].toLowerCase()].filter(Boolean).join(', ')}
                 description={fullDescription}
                 palette={isVulnerability ? 'good' : 'danger'}
             >
                 {image}
             </InfoPopup>
+
+            {damageBonus > 0 && (
+                <span className={styles.bonus} aria-hidden="true">
+                    {`+${damageBonus}%`}
+                </span>
+            )}
 
             {side && (
                 <span className={styles.side}>

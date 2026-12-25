@@ -9,6 +9,8 @@ export type ScienceCardPlayContext = {
     isScanningShip: boolean;
     /** Whether science is scanning one of that ship's systems. */
     isScanningSystem: boolean;
+    /** Whether that system has a vulnerability that science hasn't found yet. */
+    canFindVulnerability: boolean;
 };
 
 /** What a science card needs to be scanning, to be played: a ship, or one of its systems. */
@@ -36,7 +38,10 @@ export function getScienceCardProblem(card: { type: CardType; modifiers?: Partia
         case 'ship':
             return context.isScanningShip ? null : 'Scan a ship first';
         case 'system':
-            return context.isScanningSystem ? null : 'Scan a system first';
+            if (!context.isScanningSystem) {
+                return 'Scan a system first';
+            }
+            return card.type === 'eureka' && !context.canFindVulnerability ? 'No vulnerability left to find' : null;
         default:
             return null;
     }

@@ -336,12 +336,12 @@ const crowdedSubTargets: TargetSubTargets = {
         { id: 'hull', system: 'hull', aspect: 0 },
         { id: 'tactical', system: 'tactical', aspect: -Math.PI / 2 },
         { id: 'helm', system: 'helm', aspect: Math.PI },
-        { id: 'helm:coolantLeak', system: 'helm', aspect: Math.PI / 2, arc: vulnerabilityFacingArc },
-        { id: 'science:exposedArray', system: 'science', aspect: Math.PI, arc: vulnerabilityFacingArc },
+        { id: 'helm:weakPoint', system: 'helm', aspect: Math.PI / 2, arc: vulnerabilityFacingArc, damageBonus: 50 },
+        { id: 'science:weakPoint', system: 'science', aspect: Math.PI, arc: vulnerabilityFacingArc, damageBonus: 100 },
     ],
 };
 
-/** As full as this screen gets, on the smallest phone it's meant for: every helm badge, Lock, a scanned hull, and five targets, with five weak points each. */
+/** As full as this screen gets, on the smallest phone it's meant for: every helm badge, Lock, a scanned hull, and five targets, with five things to aim at on each. */
 export const CrowdedOnASmallPhone: Story = {
     args: {
         ...HelmEverything.args,
@@ -372,7 +372,7 @@ export const CrowdedOnASmallPhone: Story = {
         const canvas = within(canvasElement);
         const target = within(canvas.getAllByRole('heading', { level: 2 })[0].closest('li')!);
         const badges = within(target.getByRole('list', { name: /Helm/ })).getAllByRole('listitem');
-        const weakPoints = target.getAllByRole('button', { name: /^Target / });
+        const weakPoints = target.getAllByRole('button', { name: /^(Target |Weak point)/ });
         const readouts = ['Lock', 'Shields', 'Hull'].map(label => target.getByText(label).parentElement!);
         await expect([badges.length, weakPoints.length]).toEqual([4, 5]);
 

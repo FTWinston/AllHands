@@ -399,7 +399,7 @@ export const cards = defineEngineCards(sharedCards, {
             const science = ship.scienceState;
             const scanned = science.getScannedSystemTarget();
 
-            if (!scanned || !science.spendInsight(parameters.insightCost)) {
+            if (!scanned || !science.isVulnerabilityUnknown(scanned.ship, scanned.system) || !science.spendInsight(parameters.insightCost)) {
                 return false;
             }
 

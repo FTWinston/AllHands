@@ -11,6 +11,8 @@ type Props = {
     scannedShipId: string | null;
     systemOrderByTarget: Partial<Record<string, ScannedSystemOrderInfo>>;
     identifiedVulnerability: EnemyTargetedCardType | null;
+    weakPointBonus?: number;
+    canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
     scannedTactical: Snapshot<ScannedTacticalInfo> | null;
     scannedScience: Snapshot<ScannedScienceInfo> | null;
@@ -49,6 +51,8 @@ export const ScienceTargetList = (props: Props) => {
                         totalTargets={targets.length}
                         systemOrder={props.systemOrderByTarget[target.id]?.order ?? null}
                         identifiedVulnerability={target.id === scannedShipId ? props.identifiedVulnerability : null}
+                        weakPointBonus={props.weakPointBonus}
+                        canFindVulnerability={props.canFindVulnerability}
                         scannedHelm={target.id === scannedShipId ? scannedHelm : null}
                         scannedTactical={target.id === scannedShipId ? scannedTactical : null}
                         scannedScience={target.id === scannedShipId ? scannedScience : null}

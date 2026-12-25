@@ -16,4 +16,5 @@ export class SubTargetState extends Schema implements SubTargetInfo {
     @type('string') system: ShipSystem;
     @type('number') aspect: number | null = null;
     @type('number') arc: number = subTargetFacingArc;
+    @type('uint8') damageBonus = 0;
 }

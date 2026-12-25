@@ -142,7 +142,10 @@ describe('what has been learned about a contact', () => {
 
     it("isn't still shown in the next encounter, if it's a vulnerability", () => {
         const { ship, addRaider } = createScene();
-        ship.scienceState.findVulnerability(addRaider(20), 'helm');
+        const raider = addRaider(20);
+        ship.updateKnownObjects(0);
+        ship.scienceState.subscribeToSystem(raider, 'helm');
+        ship.scienceState.findVulnerability(raider, 'helm');
         expect(ship.scienceState.identifiedVulnerability).not.toBeNull();
 
         ship.cleanupAfterEncounter();

@@ -175,7 +175,6 @@
 
 .vulnerabilityName {
     font-weight: 700;
-    text-transform: lowercase;
     color: var(--text);
 }
 

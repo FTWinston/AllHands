@@ -203,7 +203,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     protected removeObjectVisibility(objectId: string, _object: GameObject) {
         // Out of range: stop active scanning, but retain accumulated knowledge
-        // (vulnerabilitiesByTarget and systemOrderByTarget persist until the ship is destroyed).
+        // (vulnerabilities and systemOrderByTarget persist until the ship is destroyed).
         this._knownObjects.delete(objectId);
         this.scienceState.unsubscribeFromShip(objectId);
     }
@@ -220,6 +220,9 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     protected contactForgotten(_objectId: string) {
         // Only player ships label the contacts they know of.
     }
+
+    /** Whether science can find vulnerabilities in this ship's systems. An encounter can turn this off, for a ship that its deflector is needed for something else on. */
+    hasVulnerabilities = true;
 
     /** Whether nothing can hurt this ship just now, though it's still in the game. */
     get isBeyondReach(): boolean {

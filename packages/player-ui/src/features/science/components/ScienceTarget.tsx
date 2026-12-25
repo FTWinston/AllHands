@@ -27,6 +27,8 @@ type Props = GameObjectInfo & {
     totalTargets: number;
     systemOrder: IArray<number> | null;
     identifiedVulnerability: EnemyTargetedCardType | null;
+    weakPointBonus?: number;
+    canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
     scannedTactical: Snapshot<ScannedTacticalInfo> | null;
     scannedScience: Snapshot<ScannedScienceInfo> | null;
@@ -136,17 +138,23 @@ const NonRevealedContent = (props: NonRevealedProps) => (
 );
 
 export const ScienceTarget = (props: Props) => {
+    const vulnerability = {
+        vulnerability: props.identifiedVulnerability,
+        weakPointBonus: props.weakPointBonus,
+        canFindVulnerability: props.canFindVulnerability,
+    };
+
     // Only one system can be revealed at a time, so we just assume that only one can be non null.
     // If all are null, we show the non-revealed content: the name and appearance of the target,
     // plus the system selector drop targets that only show when dragging a scan card.
     const content = props.scannedHelm
-        ? <ScanHelmSystem {...props.scannedHelm} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
+        ? <ScanHelmSystem {...props.scannedHelm} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
         : props.scannedTactical
-            ? <ScanTacticalSystem {...props.scannedTactical} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
+            ? <ScanTacticalSystem {...props.scannedTactical} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
             : props.scannedScience
-                ? <ScanScienceSystem {...props.scannedScience} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
+                ? <ScanScienceSystem {...props.scannedScience} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
                 : props.scannedEngineer
-                    ? <ScanEngineerSystem {...props.scannedEngineer} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
+                    ? <ScanEngineerSystem {...props.scannedEngineer} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
                     : (
                         <NonRevealedContent
                             id={props.id}

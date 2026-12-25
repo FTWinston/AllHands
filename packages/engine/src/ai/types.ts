@@ -34,7 +34,7 @@ export interface Blackboard {
     desiredRange: { min: number; max: number };
     destination: Vector2D | null;
     focusSystem: ShipSystem | null;
-    /** Deflector combo that would EXPOSE a found vulnerability. Stays null until the engine's vulnerability pipeline is implemented. */
+    /** Deflector combo that would EXPOSE a found vulnerability. Always null for now: enemy ships don't look for vulnerabilities, and the crew bots' science goes by its own scan (see `getScans`). */
     vulnerabilityPlan: DeflectorCombo | null;
     powerRequests: Map<ShipSystem, PowerRequest>;
 }

@@ -109,13 +109,17 @@ export class MockUp {
             this.ship.tacticalState.setSystemSubTargets(object.id, [...identified]);
             const target = this.state.objects.get(object.id) as Ship;
             if (role === 'science') {
+                target.hasVulnerabilities = (object as Ship).hasVulnerabilities;
                 // Whatever is being scanned now comes last, as it's what stays on the screen.
                 const systems = scanned?.ship === object ? [...identified.filter(system => system !== scanned.system), scanned.system] : identified;
                 systems.forEach(system => this.ship.scienceState.subscribeToSystem(target, system, { gainInsight: false }));
             }
         }
-        if (role === 'science' && !scanned) {
-            this.ship.scienceState.closeScan();
+        if (role === 'science') {
+            if (!scanned) {
+                this.ship.scienceState.closeScan();
+            }
+            this.ship.scienceState.copyVulnerabilities(real.scienceState);
         }
 
         for (const system of role === 'engineer' ? real.engineerState.systems.map(tile => tile.systemState) : [real.getSystem(role)]) {

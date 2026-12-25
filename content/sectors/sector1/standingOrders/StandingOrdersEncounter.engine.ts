@@ -111,6 +111,9 @@ export class StandingOrdersEncounter extends Encounter {
             tactical: { ...setup.tactical, cards: armaments[signal.delivery as keyof typeof armaments] },
         });
 
+        // The deflector is for signalling it with, so a weakness to one would only look like a wrong answer to the same question.
+        platform.hasVulnerabilities = false;
+
         this.platform = platform;
         this.spawnObjects([platform]);
         this.keyTo(signal);

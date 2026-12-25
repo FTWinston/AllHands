@@ -33,7 +33,7 @@ const designs = {
             initialHandSize: 1,
         },
         science: {
-            cards: ['passiveScan', 'antiprotonScan', 'polaronScan', 'tetryonScan', 'coherentBeamScan', 'phasedBurstScan', 'crossReference', 'phasedChronitonScan'],
+            cards: ['passiveScan', 'antiprotonScan', 'polaronScan', 'tetryonScan', 'coherentBeamScan', 'phasedBurstScan', 'invertedPulseScan', 'phasedChronitonScan'],
             maxPowerLevel: 5,
             initialHandSize: 1,
         },

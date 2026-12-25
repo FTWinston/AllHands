@@ -36,6 +36,9 @@ export const lockAccuracyPerLevel = 10;
 /** How long after Lock was last gained it fades by a level, and then by each further level, in ms. */
 export const lockFadeInterval = 8000;
 
+/** What a weak point that science's deflector opened on a system is called: its sub-target's id is this, after the system's name. */
+const weakPointId = 'weakPoint';
+
 export class TacticalState extends CrewSystemState implements TacticalSystemInfo {
     constructor(setup: TacticalSystemSetupInfo, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
         super(setup, 'tactical', world, ship, scannedSystemIndex, initialPowerLevel, getCardId);
@@ -668,6 +671,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             ...slot.getParameters(),
             damage: slot.getParameter('damage') + extraDamage + this.getAimedDamageBonus(slot, target, targetSystem),
             hackSeconds,
+            // Whether the shot gets the weak point's bonus is settled when it lands, as only the first to hit does.
+            atWeakPoint: subTarget && subTarget.id === `${subTarget.system}:${weakPointId}` ? 1 : 0,
         };
 
         const accuracy = this.determineAccuracy(target, subTarget, parameters['accuracy'] ?? 0);
@@ -927,6 +932,38 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         subTargets.splice(index, 1);
         return true;
+    }
+
+    /**
+     * Open a weak point on a system of the target ship, once science's deflector has exposed it: a vulnerability on its system's side, which is gone once a shot has hit it.
+     * That shot does the given percentage more damage. If it's open already, it now has this bonus. Returns false for a target that isn't a ship this one knows of.
+     */
+    openWeakPoint(targetId: string, system: ShipSystem, damageBonus: number): boolean {
+        this.addVulnerability(targetId, system, weakPointId);
+        const weakPoint = this.findWeakPoint(targetId, system);
+        if (!weakPoint) {
+            return false;
+        }
+
+        weakPoint.damageBonus = damageBonus;
+        return true;
+    }
+
+    /** Called as a shot aimed at a weak point hits its ship. Uses the weak point up, and returns the damage the shot now does: no more than it did, if another shot got there first. */
+    hitWeakPoint(targetId: string, system: ShipSystem, damage: number): number {
+        const weakPoint = this.findWeakPoint(targetId, system);
+        if (!weakPoint) {
+            return damage;
+        }
+
+        const { damageBonus } = weakPoint;
+        this.removeVulnerability(targetId, system, weakPointId);
+        this.getShip().scienceState.vulnerabilityUsed(targetId, system);
+        return Math.round(damage * (1 + damageBonus / 100));
+    }
+
+    private findWeakPoint(targetId: string, system: ShipSystem): SubTargetState | undefined {
+        return this.subTargetsByTarget.get(targetId)?.subTargets.find(subTarget => subTarget.id === `${system}:${weakPointId}`);
     }
 
     /** The sub-targets of the given ship, which are created if there aren't any yet. */

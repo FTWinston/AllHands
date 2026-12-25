@@ -55,7 +55,7 @@ export const Vulnerability: Story = {
         ...TacticalTarget.args,
         subTargets: [
             { id: 'tactical', system: 'tactical', aspect: getSideAspect('bow') },
-            { id: 'helm:coolantLeak', system: 'helm', aspect: getSideAspect('port'), arc: vulnerabilityFacingArc },
+            { id: 'helm:weakPoint', system: 'helm', aspect: getSideAspect('port'), arc: vulnerabilityFacingArc, damageBonus: 50 },
         ],
         targetAspect: getSideAspect('bow'),
     },

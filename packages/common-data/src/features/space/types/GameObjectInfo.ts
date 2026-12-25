@@ -148,6 +148,8 @@ export interface SubTargetInfo {
      * A vulnerability's is narrower (`vulnerabilityFacingArc`), so it can only be hit from off its own side.
      */
     arc?: number;
+    /** How much more damage, in percent, the next shot to hit this does, if it's a weak point that science's deflector opened. It's gone once hit. */
+    damageBonus?: number;
 }
 
 export interface TargetSubTargets {
@@ -244,7 +246,12 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     deflectorCard: CardInstance;
     scannedShipId: string | null;
     systemOrderByTarget: IMap<string, ScannedSystemOrderInfo>;
+    /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
     identifiedVulnerability: EnemyTargetedCardType | null;
+    /** How much more damage, in percent, the next shot to hit that system's weak point does. Zero until a deflector opens it. */
+    weakPointBonus: number;
+    /** Whether the system being scanned has a vulnerability that science hasn't found yet. */
+    canFindVulnerability: boolean;
     scannedHelm: ScannedHelmInfo | null;
     scannedTactical: ScannedTacticalInfo | null;
     scannedScience: ScannedScienceInfo | null;

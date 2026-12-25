@@ -47,6 +47,23 @@
     }
 }
 
+/* How much more damage the next shot to hit a weak point does, over its lower edge. */
+.bonus {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    padding: 0 0.3em;
+    border-radius: 0.3em;
+    background-color: var(--panel);
+    color: var(--text);
+    font-size: max(0.7em, 0.75rem);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 /* Which side of its ship it's on, so tactical can tell the helm where to go. */
 .side {
     position: absolute;

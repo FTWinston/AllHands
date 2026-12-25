@@ -210,6 +210,16 @@ describe('Eureka', () => {
         expect(cards.eureka.parameters.insightCost).toBe(3);
     });
 
+    it('can\'t be played when that vulnerability has been found already, and keeps its Insight', () => {
+        const { science, reveal, play } = createWorld();
+        reveal('helm', 'coherentBeamScan');
+        science.gainInsight(5);
+
+        expect(play('eureka')).toBe(false);
+
+        expect(science.insight).toBe(5);
+    });
+
     it('can\'t be played without enough Insight', () => {
         const { science, reveal, play } = createWorld();
         reveal('helm');

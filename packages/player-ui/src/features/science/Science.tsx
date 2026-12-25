@@ -49,8 +49,9 @@ export const Science = (props: StationProps) => {
             targets={targets}
             scannedShipId={scienceState.scannedShipId}
             systemOrderByTarget={scienceState.systemOrderByTarget}
-            // TODO: show scienceState.identifiedVulnerability once the engine finds real ones. For now it's always the same, whatever is scanned.
-            identifiedVulnerability={null}
+            identifiedVulnerability={scienceState.identifiedVulnerability}
+            weakPointBonus={scienceState.weakPointBonus}
+            canFindVulnerability={scienceState.canFindVulnerability}
             scannedHelm={scienceState.scannedHelm}
             scannedTactical={scienceState.scannedTactical}
             scannedScience={scienceState.scannedScience}

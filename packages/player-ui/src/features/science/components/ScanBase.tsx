@@ -2,7 +2,6 @@ import { Snapshot } from '@colyseus/react';
 import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ObjectId, ScannedBaseInfo } from 'common-data/features/space/types/GameObjectInfo';
-import { getIndefiniteArticle } from 'common-data/utils/strings';
 import { Button } from 'common-ui/components/Button';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
@@ -28,7 +27,12 @@ type Props = PropsWithChildren<{
     power: number;
     /** The cards in the scanned system's hand, or null (or undefined) if science hasn't read it. */
     hand: Snapshot<ScannedBaseInfo>['hand'] | undefined;
+    /** The deflector that would best open up this system, as its card, if science has found its vulnerability. */
     vulnerability: EnemyTargetedCardType | null;
+    /** How much more damage, in percent, the next shot to hit this system's weak point does. Zero (or left out) until a deflector opens it. */
+    weakPointBonus?: number;
+    /** Whether this system has a vulnerability left to find. It's taken to have if this is left out. */
+    canFindVulnerability?: boolean;
     onClose?: () => void;
 }>;
 
@@ -66,6 +70,7 @@ const SecondScan = (props: SecondScanProps) => (
 
 export const ScanBase = (props: Props) => {
     const vulnerabilityName = props.vulnerability ? getCardDefinition(props.vulnerability).name : null;
+    const weakPointBonus = props.weakPointBonus ?? 0;
 
     return (
         <div className={styles.root}>
@@ -109,15 +114,12 @@ export const ScanBase = (props: Props) => {
                 <div className={styles.vulnerability} role="status">
                     <VulnerabilityIcon className={styles.vulnerabilityIcon} />
                     <span className={styles.vulnerabilityText}>
-                        <span className={styles.vulnerabilityHeading}>Vulnerability found</span>
+                        <span className={styles.vulnerabilityHeading}>
+                            {weakPointBonus > 0 ? `Weak point open: +${weakPointBonus}% damage` : 'Vulnerability found'}
+                        </span>
                         <span>
-                            Exposure to
-                            {' '}
-                            {getIndefiniteArticle(vulnerabilityName)}
-                            {' '}
+                            {'Deflector: '}
                             <span className={styles.vulnerabilityName}>{vulnerabilityName}</span>
-                            {' '}
-                            would weaken this system.
                         </span>
                     </span>
                 </div>
@@ -128,6 +130,7 @@ export const ScanBase = (props: Props) => {
                 <SecondScan
                     id={`vuln/${props.targetId}/${props.system}`}
                     icon={<VulnerabilityIcon className={styles.secondScanIcon} />}
+                    disabled={props.canFindVulnerability === false}
                     name="Find vulnerability"
                     hint="How to hurt it"
                 />

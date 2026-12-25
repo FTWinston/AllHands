@@ -261,7 +261,16 @@ export const Science_Vulnerability: Story = {
             scanSystem: null,
             deflectorCard: null,
         },
-        identifiedVulnerability: 'acquireLock',
+        identifiedVulnerability: 'deflectorPhasedAntiprotonPulse',
+    },
+};
+
+/** A deflector that matched two of the vulnerability's parts has opened it up for tactical. */
+export const Science_WeakPointOpen: Story = {
+    args: {
+        ...Science_Vulnerability.args,
+        weakPointBonus: 50,
+        canFindVulnerability: false,
     },
 };
 
@@ -303,7 +312,7 @@ export const Tactical_HandAndVulnerability: Story = {
                 { id: 65, type: 'lowYield' },
             ],
         },
-        identifiedVulnerability: 'acquireLock',
+        identifiedVulnerability: 'deflectorPhasedAntiprotonPulse',
     },
 };
 
