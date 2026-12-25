@@ -11,7 +11,8 @@ Get the `all-hands-mac` artifact from a run of the Package workflow on GitHub.
 - [ ] **Changing displays.** Plug in or unplug another display mid-game, and change the display's resolution. The game should still fill its screen. `keepFillingDisplay` isn't used on a Mac, as macOS should do this itself.
 - [ ] **Quitting mid-game.** With Cmd+Q, from the Dock, and with the window's close button. Phones should be told straight away, and hosting again should work.
 - [ ] **Logging out mid-game.** The app stops its server before it quits, which may cancel logging out or shutting down the first time.
-- [ ] **How it runs.** The frame rate on a Retina display, and the music. There's no Resolution setting on a Mac to fall back on.
+- [ ] **How it runs.** The frame rate on a Retina display, and the music.
+- [ ] **The Resolution setting.** In Settings, while fullscreen. Each choice should fill the screen without looking stretched, and be faster the lower it is. The screen should get its own resolution back on switching to another app, leaving fullscreen, quitting, and force quitting. GitHub's Mac has a made-up display, so this has never changed a real one, a Retina one, or one with a camera notch.
 - [ ] **Staying awake.** Leave a game alone for longer than the display takes to sleep.
 - [ ] **Setting the address by hand.** Edit `server.json` inside the app (see `project-guidance.md`), and see whether it still opens, as that breaks its signature.
 - [ ] **Other versions.** It says it needs macOS 13, as Electron does, but has only ever been run on macOS 15.

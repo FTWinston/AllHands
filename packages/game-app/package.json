@@ -64,7 +64,7 @@
         "NSLocalNetworkUsageDescription": "Phones on the same network join the game through this computer."
       },
       "files": [
-        "!node_modules/{koffi,@koromix,msgpackr-extract,@msgpackr-extract}/**/*"
+        "!node_modules/{msgpackr-extract,@msgpackr-extract}/**/*"
       ]
     },
     "nsis": {

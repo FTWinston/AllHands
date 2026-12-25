@@ -141,6 +141,72 @@ const setFullscreen = async (isFullscreen) => {
     await becomesFullscreen(isFullscreen);
 };
 
+/** Tries out the Resolution setting, on a Mac, as nobody working on this has one to try it on. */
+async function changeResolution() {
+    const { electronApp, page } = server;
+    const getState = () => page.evaluate(() => window.electronAPI.resolution.getState());
+    if (!await getState()) {
+        throw new Error('The app has no Resolution setting');
+    }
+
+    const seeResolution = async (resolution) => {
+        await until(() => electronApp.evaluate(({ BrowserWindow, screen }, { width, height }) => {
+            const { size, scaleFactor } = screen.getDisplayMatching(BrowserWindow.getAllWindows()[0].getBounds());
+            return size.width * scaleFactor === width && size.height * scaleFactor === height;
+        }, resolution), () => `The screen never became ${resolution.width}x${resolution.height}`);
+        await becomesFullscreen(true);
+    };
+
+    // GitHub's Mac has a small screen, with nothing lower to choose, so first give its desktop a higher resolution.
+    // A copy of the module does that, so that the one that the setting uses takes it for the desktop's own.
+    const original = await electronApp.evaluate(({ app, BrowserWindow }) => {
+        app.focus({ steal: true });
+        const main = process.mainModule;
+        const file = main.constructor._resolveFilename('./macDisplays.js', main);
+        const cached = main.constructor._cache[file];
+        delete main.constructor._cache[file];
+        const { macDisplays } = main.require(file);
+        main.constructor._cache[file] = cached;
+
+        const display = macDisplays.getDisplay(BrowserWindow.getAllWindows()[0]);
+        const desktop = macDisplays.getDesktopMode(display);
+        const modes = macDisplays.getModes(display).sort((a, b) => b.width - a.width);
+        console.log(`The desktop is ${desktop.width}x${desktop.height}, and could be: ${modes.map(({ width, height, refreshRate }) => `${width}x${height}@${refreshRate}`).join(', ')}`);
+        const higher = modes.find(mode => modes.some(({ width, height }) => width < mode.width * 0.9 && Math.abs(width / height / (mode.width / mode.height) - 1) < 0.005));
+        if (!higher || !macDisplays.setMode(display, higher)) {
+            throw new Error('Couldn\'t give the desktop a higher resolution');
+        }
+        globalThis.restoreDesktop = () => macDisplays.setMode(display, null);
+        return desktop;
+    });
+    console.log(server.getLog().split('\n').find(line => line.startsWith('The desktop is ')));
+
+    const { desktop, available } = await getState();
+    await seeResolution(desktop);
+    await keepScreenshot('6-higher-resolution');
+
+    const lower = available.at(-1);
+    const tryResolution = resolution => page.evaluate(tried => window.electronAPI.resolution.try(tried), resolution);
+    if (!await tryResolution(lower)) {
+        throw new Error(`It wouldn't change from ${desktop.width}x${desktop.height} to ${lower.width}x${lower.height}`);
+    }
+    await page.evaluate(() => window.electronAPI.resolution.keep());
+    // Changing the screen mustn't have the window lose its focus, or anything else that would put the screen back.
+    await wait(2000);
+    await seeResolution(lower);
+    await keepScreenshot('7-lower-resolution');
+
+    await setFullscreen(false);
+    await until(() => electronApp.evaluate(({ screen }, { width }) => screen.getPrimaryDisplay().size.width * screen.getPrimaryDisplay().scaleFactor === width, desktop), () => 'The desktop never got its resolution back when the game left fullscreen');
+    await setFullscreen(true);
+    await seeResolution(lower);
+
+    await tryResolution(desktop);
+    await seeResolution(desktop);
+    await electronApp.evaluate(() => globalThis.restoreDesktop());
+    await seeResolution(original);
+}
+
 let currentStep;
 
 /** Does one step of the game, unless something goes wrong anywhere in the meantime, or it takes far too long. */
@@ -262,6 +328,8 @@ try {
             await setFullscreen(true);
             await keepScreenshot('5-fullscreen-again');
         });
+
+        await step('Change the screen\'s resolution, and put it back', changeResolution);
     }
 
     await step('Pause and resume, and see the viewscreen carry on from where it was', async () => {
