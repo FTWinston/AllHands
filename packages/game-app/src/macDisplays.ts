@@ -19,6 +19,11 @@ function startChanger() {
             console.error(mode ? `Couldn't change display ${display} to ${mode.width}x${mode.height}` : `Couldn't put display ${display} back to its own resolution`);
         }
 
+        if (!worked && !mode) {
+            // Ending it has macOS put back everything that it changed.
+            started.kill();
+        }
+
         const change = changed.get(display);
         if (change && --change.waiting === 0 && !mode) {
             changed.delete(display);

@@ -8,6 +8,8 @@ import type { BrowserWindow } from 'electron';
 const uhd = { width: 3840, height: 2160 };
 const qhd = { width: 2560, height: 1440 };
 const fhd = { width: 1920, height: 1080 };
+/** A laptop's shape, which none of the others are. */
+const wuxga = { width: 1920, height: 1200 };
 
 class FakeWindow extends EventEmitter {
     display = 'tv';
@@ -38,7 +40,8 @@ describe('ResolutionSetting', () => {
 
     function setUp(chosen: Resolution | null = null) {
         const window = new FakeWindow();
-        const desktops: Record<string, Resolution> = { tv: uhd, monitor: qhd };
+        const desktops: Record<string, Resolution> = { tv: uhd, monitor: qhd, laptop: wuxga };
+        const modes: Record<string, Resolution[]> = { tv: [uhd, qhd, fhd], monitor: [uhd, qhd, fhd], laptop: [wuxga, fhd] };
         /** What each display has now, apart from those that have what the desktop does. */
         const changed = new Map<string, DisplayMode>();
         const setMode = vi.fn((display: string, mode: DisplayMode | null) => {
@@ -52,7 +55,7 @@ describe('ResolutionSetting', () => {
         const displays: Displays = {
             getDisplay: () => window.display,
             getDesktopMode: display => ({ ...desktops[display], refreshRate: 60 }),
-            getModes: () => [uhd, qhd, fhd].map(resolution => ({ ...resolution, refreshRate: 60 })),
+            getModes: display => modes[display].map(resolution => ({ ...resolution, refreshRate: 60 })),
             setMode,
         };
         const save = vi.fn();
@@ -65,7 +68,11 @@ describe('ResolutionSetting', () => {
             return { width, height };
         };
 
-        return { window, setting, setMode, save, onChange, getShown };
+        const unplug = (display: string) => {
+            modes[display] = [];
+        };
+
+        return { window, setting, setMode, save, onChange, getShown, unplug };
     }
 
     it('leaves the display alone until something is chosen', () => {
@@ -216,12 +223,89 @@ describe('ResolutionSetting', () => {
         expect(getShown('tv')).toEqual(qhd);
 
         // It's what this one has anyway.
-        window.change('focus', { display: 'monitor' });
+        window.display = 'monitor';
+        setting.windowSettled();
         expect(getShown('tv')).toEqual(uhd);
         expect(getShown('monitor')).toEqual(qhd);
         expect(isSameResolution(setting.getState().desktop, qhd)).toBe(true);
 
-        window.change('focus', { display: 'tv' });
+        window.display = 'tv';
+        setting.windowSettled();
         expect(getShown('tv')).toEqual(qhd);
+    });
+
+    it('goes by the display that it changed until the window has settled, as the window can be mostly on another in the meantime', () => {
+        const { window, setting, setMode, onChange, getShown } = setUp();
+        setMode.mockImplementationOnce((display, mode) => {
+            window.display = 'monitor';
+            return setMode.getMockImplementation()!(display, mode);
+        });
+
+        setting.try(fhd);
+        expect(onChange.mock.lastCall![0]).toMatchObject({ desktop: uhd, trial: { resolution: fhd } });
+        setting.keep();
+
+        expect(getShown('tv')).toEqual(fhd);
+        expect(getShown('monitor')).toEqual(qhd);
+    });
+
+    it.each([
+        { problem: 'is another shape', chosen: fhd, display: 'laptop', own: wuxga },
+        { problem: 'has a lower one of its own', chosen: uhd, display: 'monitor', own: qhd },
+    ])('leaves a display alone that $problem, as what was chosen would not be offered for it', ({ chosen, display, own }) => {
+        const { window, setting, setMode, getShown } = setUp(chosen);
+        setMode.mockClear();
+
+        window.display = display;
+        setting.windowSettled();
+
+        expect(getShown(display)).toEqual(own);
+        expect(setting.getState().chosen).toBeNull();
+        expect(setMode.mock.calls.filter(([changed]) => changed === display)).toEqual([]);
+    });
+
+    it('goes on trying to put the display back if it will not go', () => {
+        const { window, setting, setMode, getShown } = setUp();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        setting.try(fhd);
+
+        setMode.mockReturnValue(false);
+        vi.advanceTimersByTime(trialDuration);
+        expect(getShown()).toEqual(fhd);
+
+        setMode.mockReset();
+        window.change('blur', { focused: false });
+        expect(getShown()).toEqual(uhd);
+    });
+
+    it('goes back to the desktop\'s own if a trial can\'t go back to the one before it', () => {
+        const { setting, setMode, getShown } = setUp(qhd);
+        setting.try(fhd);
+
+        setMode.mockReturnValueOnce(false);
+        setting.undo();
+
+        expect(getShown()).toEqual(uhd);
+    });
+
+    it('carries on with another display if the one it changed is unplugged', () => {
+        const { window, setting, setMode, getShown, unplug } = setUp(fhd);
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        setMode.mockClear();
+
+        unplug('tv');
+        window.display = 'monitor';
+        setting.windowSettled();
+
+        expect(getShown('monitor')).toEqual(fhd);
+        expect(setMode.mock.calls.map(([display]) => display)).toEqual(['monitor']);
+        expect(logged).not.toHaveBeenCalled();
+    });
+
+    it('does not ask again about the one that is already in use', () => {
+        const { setting } = setUp(fhd);
+
+        expect(setting.try(fhd)).toBe(true);
+        expect(setting.getState()).toMatchObject({ chosen: fhd, trial: null });
     });
 });

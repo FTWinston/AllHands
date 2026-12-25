@@ -117,6 +117,8 @@ export const DismissingANewResolution: Story = {
         await expect(mocked(args.resolutionControls!.undo).mock.calls).toEqual([[]]);
         await expect(args.resolutionControls!.keep).not.toHaveBeenCalled();
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        // Anyone using the keyboard carries on from where they were.
+        await waitFor(() => expect(canvas.getByRole('combobox', { name: 'Resolution' })).toHaveFocus());
     },
 };
 

@@ -45,11 +45,11 @@ const toMode = (reference: Reference): ScaledMode => ({
     refreshRate: getRefreshRate(reference),
 });
 
-/** Gives a function every mode that's worth using, which are only there until it returns. */
+/** Gives a function every mode that's worth using, which are only there until it returns. There are none if the display has been unplugged. */
 function withModes<T>(display: string, act: (modes: (ScaledMode & { reference: Reference })[]) => T): T {
     const array: Reference = copyAllDisplayModes(Number(display), includingEveryScale);
     if (!array) {
-        throw new Error(`macOS has no modes for display ${display}`);
+        return act([]);
     }
 
     try {

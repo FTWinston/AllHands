@@ -82,11 +82,9 @@ function createWindow() {
         },
     });
 
-    // macOS fits a fullscreen window to its display by itself, leaving out any part beside the camera, so shouldn't be told to cover all of it.
-    if (!isMac) {
-        keepFillingDisplay(mainWindow);
-    }
     resolutionSetting = createResolutionSetting(mainWindow);
+    // macOS fits a fullscreen window to its display by itself, leaving out any part beside the camera, so shouldn't be told to cover all of it.
+    keepFillingDisplay(mainWindow, async () => (await resolutionSetting)?.windowSettled(), { fitsByItself: isMac });
 
     if (LIVE_GAME_UI_URL) {
         mainWindow.loadURL(LIVE_GAME_UI_URL);

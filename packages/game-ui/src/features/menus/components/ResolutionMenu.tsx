@@ -1,5 +1,5 @@
 import { Select } from 'common-ui/components/Select';
-import { FC, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { formatResolution } from '../utils/formatResolution';
 import { KeepResolutionDialog } from './KeepResolutionDialog';
 import { Menu } from './Menu';
@@ -17,6 +17,16 @@ type Props = {
 export const ResolutionMenu: FC<Props> = ({ state, controls, back }) => {
     const { desktop, available, chosen, trial } = state;
     const [failed, setFailed] = useState(false);
+    const choice = useRef<HTMLLIElement>(null);
+    const isTrying = trial !== null;
+
+    // Asking whether to keep it took the focus from what chose it.
+    useEffect(() => {
+        const select = choice.current;
+        if (isTrying) {
+            return () => select?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
+        }
+    }, [isTrying]);
 
     const change = async (value: string) => {
         setFailed(false);
@@ -26,7 +36,7 @@ export const ResolutionMenu: FC<Props> = ({ state, controls, back }) => {
 
     return (
         <Menu heading="Settings" problem={failed ? 'This display couldn\'t use that resolution, so it hasn\'t changed.' : undefined}>
-            <li className={styles.choice}>
+            <li ref={choice} className={styles.choice}>
                 <Select
                     label="Resolution"
                     options={available.map((resolution, index) => ({

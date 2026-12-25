@@ -247,8 +247,8 @@ async function showsHand(phone, { mustHaveCards }) {
 /** The menu button is only there once it's showing the game. */
 const showsGame = ({ page }) => page.getByTitle('Menu', { exact: true }).waitFor();
 
-/** How many cards the server has accepted, not counting any that were discarded, or used to charge a weapon. */
-const countPlayed = () => server.getLog().split('\n').filter(line => line.startsWith('playCard ') && !line.includes('"targetType":"any"')).length;
+/** How many cards the server has accepted from a phone, not counting any that were discarded, or used to charge a weapon. */
+const countPlayed = ({ name }) => server.getLog().split('\n').filter(line => line.startsWith('playCard ') && line.includes(` from ${name} of ship `) && !line.includes('"targetType":"any"')).length;
 
 const clients = [];
 let browser;
@@ -309,17 +309,17 @@ try {
 
     await step('Play cards at random', async () => {
         const start = performance.now();
-        let lastError;
-        // Any one card can be refused, so carry on until one isn't.
+        // Any one card can be refused, so each phone carries on until one isn't.
         await Promise.all(phones.map(async (phone) => {
-            while (performance.now() - start < seconds * 1000 || (countPlayed() === 0 && performance.now() - start < (seconds + 30) * 1000)) {
+            let lastError;
+            while (performance.now() - start < seconds * 1000 || (countPlayed(phone) === 0 && performance.now() - start < (seconds + 30) * 1000)) {
                 await playCard(phone).catch(error => lastError = error);
                 await wait(400);
             }
+            if (countPlayed(phone) === 0) {
+                throw new Error(`The server didn't accept a single card from ${describe(phone)} in ${seconds + 30} seconds${lastError ? `. The last problem in playing one was: ${lastError.message}` : ''}`);
+            }
         }));
-        if (countPlayed() === 0) {
-            throw new Error(`The server didn't accept a single card in ${seconds + 30} seconds${lastError ? `. The last problem in playing one was: ${lastError.message}` : ''}`);
-        }
         await keepScreenshot('3-game');
     }, seconds * 1000 + stepLimit);
 
@@ -370,7 +370,7 @@ try {
         });
     }
 
-    console.log(`The smoke test passed. Cards played: ${countPlayed()}.`);
+    console.log(`The smoke test passed. Cards played: ${clients.filter(client => client !== viewscreen).map(phone => `${phone.name} ${countPlayed(phone)}`).join(', ')}.`);
 } catch (error) {
     // One thing going wrong often leads to another, which can say more about it.
     await wait(1000);

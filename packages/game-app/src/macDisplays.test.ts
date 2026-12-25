@@ -19,7 +19,8 @@ class FakeChanger extends EventEmitter {
         this.emit('message', { ...request, worked });
     }
 
-    exit() {
+    /** Ends it, as the real one also does if it crashes. */
+    kill() {
         current = desktop;
         this.emit('exit', 0);
     }
@@ -82,10 +83,21 @@ describe('macDisplays', () => {
         macDisplays.setMode('1', lower);
         macDisplays.setMode('2', lower);
         expect(changers).toHaveLength(1);
-        changers[0].exit();
+        changers[0].kill();
         macDisplays.setMode('1', lower);
         expect(changers).toHaveLength(2);
         expect(macDisplays.getDesktopMode('1')).toEqual(desktop);
+    });
+
+    it('ends the process if it can\'t put a display back, as that does', () => {
+        const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        macDisplays.setMode('1', lower);
+        changers[0].answer();
+        macDisplays.setMode('1', null);
+        changers[0].answer(false);
+        expect(current).toEqual(desktop);
+        expect(logError).toHaveBeenCalledWith('Couldn\'t put display 1 back to its own resolution');
+        logError.mockRestore();
     });
 
     it('logs a change that didn\'t work', () => {
