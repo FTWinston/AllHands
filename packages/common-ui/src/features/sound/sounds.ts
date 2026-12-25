@@ -190,13 +190,6 @@ export const sounds = {
         crackle(0.1, length * 0.6, Math.min(8, 2 + amount));
     },
 
-    /** A hostile deflector starts opening a weak point on our ship: three wavering bleeps, each lower than the last. */
-    weakPointForming() {
-        [1180, 1010, 840].forEach((frequency, index) => {
-            playTone({ type: 'triangle', frequency, delay: index * 0.16, duration: 0.12, volume: 0.18, warble: { rate: 18, cents: 60 } });
-        });
-    },
-
     /** The sector map comes up: a soft sensor sweep, then the computers reading it out. */
     mapShown() {
         playTone({ type: 'triangle', frequency: 260, endFrequency: 1000, duration: 0.45, volume: 0.1, warble: { rate: 7, cents: 25 } });

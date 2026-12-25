@@ -46,7 +46,6 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
         this.initialHandSize = setup.initialHandSize;
         this.side = setup.side ?? getDefaultSystemSide(system);
-        this.summary.side = this.side;
 
         // Every card starts in the deck. Hands are only dealt when an encounter starts (see `dealInitialHand`).
         this.deck = new ArraySchema<CardState>(...cards);

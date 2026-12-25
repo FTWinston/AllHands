@@ -22,7 +22,6 @@ import { ScannedHullState } from './systems/science/ScannedHullState';
 import { ScienceState } from './systems/science/ScienceState';
 import { SystemState } from './systems/SystemState';
 import { TacticalState } from './systems/tactical/TacticalState';
-import { WeakPointState } from './systems/WeakPointState';
 import type { CrewSystemState } from './systems/CrewSystemState';
 import type { World } from './World';
 
@@ -299,15 +298,16 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         return Math.round(damage * (1 + weakPoint.damageBonus / 100));
     }
 
-    /** Called whenever anything about a system changes. If that's a weak point, everyone who can see it is told: this ship's own viewscreen, and the tactical and science of every other ship. */
+    /** The systems that other ships have been told have a weak point. */
+    private readonly shownWeakPoints = new Set<ShipSystem>();
+
+    /** Called whenever anything about a system changes. If that's a weak point, the tactical and science of every other ship are told. This ship's own crew only see it as an effect, on the engineer's tile. */
     private updateWeakPoint(system: ShipSystem) {
-        const weakPoint = this.getWeakPoint(system);
-        const { summary } = this.getSystem(system);
-        if (!weakPoint && !summary.weakPoint) {
+        if (this.getWeakPoint(system)) {
+            this.shownWeakPoints.add(system);
+        } else if (!this.shownWeakPoints.delete(system)) {
             return;
         }
-
-        summary.weakPoint = weakPoint && new WeakPointState(weakPoint);
 
         for (const other of this.world.objects.values()) {
             if (other !== this && other instanceof Ship) {

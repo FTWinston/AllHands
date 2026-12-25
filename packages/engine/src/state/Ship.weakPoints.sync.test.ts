@@ -1,4 +1,4 @@
-import { ownEngineerClientRole, ownScienceClientRole, ownShipClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
+import { ownEngineerClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { playerShipSetup } from 'src/campaign/playerShipSetup';
 import { setupGameRoom } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
@@ -31,19 +31,18 @@ describe('a weak point', () => {
         };
         const tactical = await join(attacker, ownTacticalClientRole);
         const science = await join(attacker, ownScienceClientRole);
-        const viewscreen = await join(target, ownShipClientRole);
         const engineer = await join(target, ownEngineerClientRole);
 
+        const engineerTile = () => [...engineer()?.engineerState?.systems ?? []].find(({ system }) => system === 'helm');
         const summarise = (weakPoint: WeakPointInfo | null | undefined) => weakPoint ? `${weakPoint.isOpen ? 'open' : 'forming'} ${weakPoint.damageBonus} until ${weakPoint.progress?.endTime}` : 'none';
         const expectClientsToSee = async (shown: string, effects: string[]) => {
             room.broadcastPatch();
             await expect.poll(() => ({
                 tactical: summarise([...tactical()?.tacticalState?.subTargetsByTarget.get(target.id)?.subTargets ?? []].find(({ id }) => id === 'helm:weakPoint')?.weakPoint),
                 science: summarise(science()?.scienceState?.weakPoint),
-                viewscreen: summarise(viewscreen()?.systemSummaries?.helm.weakPoint),
-                side: viewscreen()?.systemSummaries?.helm.side,
-                engineer: [...[...engineer()?.engineerState?.systems ?? []].find(({ system }) => system === 'helm')?.effects ?? []].map(({ type, level }) => `${type} ${level}`),
-            }), { interval: 10 }).toEqual({ tactical: shown, science: shown, viewscreen: shown, side: 'stern', engineer: effects });
+                side: engineerTile()?.side,
+                engineer: [...engineerTile()?.effects ?? []].map(({ type, level }) => `${type} ${level}`),
+            }), { interval: 10 }).toEqual({ tactical: shown, science: shown, side: 'stern', engineer: effects });
         };
         const waitUntil = (time: number) => {
             state.currentTime = time;

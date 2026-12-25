@@ -1,4 +1,4 @@
-import { EffectLevel } from 'common-ui/components/EffectLevelContext';
+import { EffectLevel, EffectSide } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { effects as sharedEffects } from './scienceEffects.shared';
@@ -117,20 +117,26 @@ export const effects = defineUiEffects(sharedEffects, {
     weakPointForming: {
         name: 'Weak Point Forming',
         description: <>
-            A hostile deflector is opening a weak point on this system. Once it's open, the next shot to hit it from off this system's side does
+            A hostile deflector is opening a weak point on the ship's
+            {' '}
+            <EffectSide />
+            . Once it's open, the next shot to hit it from that side does
             {' '}
             <EffectLevel />
-            % more damage. Purge it, or turn this side away.
+            % more damage. Purge it, or have helm turn that side away.
         </>,
         image: ExampleIcon,
     },
     weakPoint: {
         name: 'Weak Point',
         description: <>
-            A hostile deflector has opened a weak point on this system: the next shot to hit it from off this system's side does
+            A hostile deflector has opened a weak point on the ship's
+            {' '}
+            <EffectSide />
+            . The next shot to hit it from that side does
             {' '}
             <EffectLevel />
-            % more damage. Purge it, or turn this side away.
+            % more damage. Purge it, or have helm turn that side away.
         </>,
         image: ExampleIcon,
     },

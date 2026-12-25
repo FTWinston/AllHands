@@ -1,4 +1,5 @@
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
+import { SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { Cooldown } from 'common-data/types/Cooldown';
 import { EffectLevelContext } from 'common-ui/components/EffectLevelContext';
 import { InfoPopup } from 'common-ui/components/InfoPopup';
@@ -16,6 +17,8 @@ type Props = {
     hidden?: boolean;
     progress?: Cooldown | null;
     level?: number;
+    /** Which side of the ship the effect's system is on, if any. */
+    side?: SystemSide | null;
 };
 
 function getPaletteForCategory(category: SystemEffectCategory): 'good' | 'grey' | 'danger' {
@@ -31,7 +34,7 @@ export const EffectIndicator = (props: Props) => {
     const title = `${props.name}${props.level ? ` (${props.level})` : ''}`;
 
     return (
-        <EffectLevelContext.Provider value={{ level: props.level ?? 1, category: props.category }}>
+        <EffectLevelContext.Provider value={{ level: props.level ?? 1, category: props.category, side: props.side }}>
             <InfoPopup
                 className={classNames(styles.effect, props.category === SystemEffectCategory.Negative ? styles.negative : undefined, props.hidden ? styles.hidden : undefined, props.className)}
                 name={title}

@@ -62,16 +62,8 @@ export interface SystemInfo {
     maxHealth: number;
 }
 
-/** A system's power and health, without its cards. */
-export interface SystemSummaryInfo extends SystemInfo {
-    /** Which side of the ship it's on, if any. */
-    side: SystemSide | null;
-    /** The weak point that a hostile ship's deflector has made on it, if any. */
-    weakPoint: WeakPointInfo | null;
-}
-
-/** A summary of every system (see `PlayerShipInfo.systemSummaries`). */
-export type SystemSummariesInfo = Record<ShipSystem, SystemSummaryInfo>;
+/** Every system's power and health, without its cards (see `PlayerShipInfo.systemSummaries`). */
+export type SystemSummariesInfo = Record<ShipSystem, SystemInfo>;
 
 export interface CrewSystemInfo extends SystemInfo {
     hand: IArray<CardInstance>;
@@ -287,6 +279,8 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
 
 export interface EngineerSystemTileInfo {
     system: ShipSystem;
+    /** Which side of the ship it's on, if any, for effects that depend on it. */
+    side?: SystemSide | null;
     power: number;
     /** How many of the system's cards work, including stabilised ones. */
     health: number;
@@ -364,7 +358,7 @@ export interface PlayerShipInfo extends ShipInfo {
     scienceTargetId?: string;
 
     /**
-     * The power, health and any weak point of all six systems, kept up to date as they change, e.g. for the music to follow.
+     * The power and health of all six systems, kept up to date as they change, e.g. for the music to follow.
      * Only synced to the ship's game client, which isn't sent the helm, engineer or reactor systems themselves.
      */
     systemSummaries: SystemSummariesInfo;

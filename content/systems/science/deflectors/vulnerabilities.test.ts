@@ -241,7 +241,7 @@ describe('Opening a weak point', () => {
         fire(matching(3));
 
         const effects = () => [...target.engineerState.getTile('helm').effects].map(({ type, level }) => ({ type, level })).filter(({ type }) => type.startsWith('weakPoint'));
-        for (const shown of [weakPoint('helm')!.weakPoint, science.weakPoint, target.helmState.summary.weakPoint]) {
+        for (const shown of [weakPoint('helm')!.weakPoint, science.weakPoint, target.getWeakPoint('helm')]) {
             expect(shown).toMatchObject({ damageBonus: 100, isOpen: false, progress: { endTime: start + weakPointFormingDuration } });
         }
         expect(effects()).toEqual([{ type: 'weakPointForming', level: 100 }]);
@@ -251,12 +251,12 @@ describe('Opening a weak point', () => {
         expect(shoot(':helm:weakPoint').fired).toBe(false);
 
         wait(1);
-        for (const shown of [weakPoint('helm')!.weakPoint, science.weakPoint, target.helmState.summary.weakPoint]) {
+        for (const shown of [weakPoint('helm')!.weakPoint, science.weakPoint, target.getWeakPoint('helm')]) {
             expect(shown).toMatchObject({ damageBonus: 100, isOpen: true, progress: { endTime: start + weakPointFormingDuration + weakPointOpenDuration } });
         }
         expect(effects()).toEqual([{ type: 'weakPoint', level: 100 }]);
         expect(shoot(':helm:weakPoint').amounts).toEqual([weaponDamage * 2]);
-        expect(target.helmState.summary.weakPoint).toBeNull();
+        expect(target.getWeakPoint('helm')).toBeNull();
     });
 
     it('closes if nothing hits it in time, but can be opened again with what science found', () => {
@@ -502,7 +502,7 @@ describe('Closing a weak point on the ship it\'s on', () => {
         wait(weakPointFormingDuration);
 
         expect(isShown()).toBe(false);
-        expect(target.helmState.summary.weakPoint).toBeNull();
+        expect(target.getWeakPoint('helm')).toBeNull();
     });
 });
 
