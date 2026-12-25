@@ -296,14 +296,14 @@ describe('Campaign phase flow', () => {
         leaveSectorStart(campaign);
         campaign.selectRoute(ship, state.map!.availableNodeIds[0]);
         completeEncounter(campaign);
-        const health = ship.hullState.health;
-        state.setTimeout(() => ship.hullState.adjustHealth(-1), 1200);
+        const land = vi.fn();
+        state.setTimeout(land, 1200);
 
         campaign.warpAway(ship);
         expect(state.phase).toBe('map');
         state.tick(2000);
 
-        expect(ship.hullState.health).toBe(health);
+        expect(land).not.toHaveBeenCalled();
     });
 
     it('ignores warp attempts from a ship that was not given the card', () => {
