@@ -10,7 +10,8 @@ const isSameRectangle = (a: Rectangle, b: Rectangle) => a.x === b.x && a.y === b
  * Calls `onSettled` after any change to the displays, or to where the window is, once the window fits.
  */
 export function keepFillingDisplay(window: BrowserWindow, onSettled: () => void) {
-    let displayId = screen.getDisplayMatching(window.getBounds()).id;
+    /** The display it's on, or undefined if that has to be worked out from where it is. */
+    let displayId: number | undefined = screen.getDisplayMatching(window.getBounds()).id;
     let haveDisplaysChanged = false;
     let settling: ReturnType<typeof setTimeout> | undefined;
 
@@ -43,8 +44,14 @@ export function keepFillingDisplay(window: BrowserWindow, onSettled: () => void)
         settle();
     };
 
+    const onDisplayAdded = () => {
+        // If this is the one that the window was on until it dropped out, the window may have been put back on it.
+        displayId = undefined;
+        settle();
+    };
+
     screen.on('display-metrics-changed', onDisplaysChanged);
-    screen.on('display-added', onDisplaysChanged);
+    screen.on('display-added', onDisplayAdded);
     screen.on('display-removed', onDisplaysChanged);
     window.on('move', settle);
     window.on('restore', settle);
@@ -52,7 +59,7 @@ export function keepFillingDisplay(window: BrowserWindow, onSettled: () => void)
     window.on('closed', () => {
         clearTimeout(settling);
         screen.off('display-metrics-changed', onDisplaysChanged);
-        screen.off('display-added', onDisplaysChanged);
+        screen.off('display-added', onDisplayAdded);
         screen.off('display-removed', onDisplaysChanged);
     });
 }

@@ -18,15 +18,18 @@ const getOverlap = (a: Rectangle, b: Rectangle) => Math.max(0, Math.min(a.x + a.
 /** A row of displays, which move up to each other when one of them changes size, as Windows has them do. */
 class FakeScreen extends EventEmitter {
     private readonly changed = new Map<number, Resolution>();
+    private readonly unplugged = new Set<number>();
+    /** How many times a display has changed size. */
+    changes = 0;
 
     constructor(private readonly desktops: Resolution[], private readonly primary: number) {
         super();
     }
 
     getAllDisplays = () => {
-        const sizes = this.desktops.map((desktop, id) => this.changed.get(id) ?? desktop);
+        const sizes = this.desktops.map((desktop, id) => this.unplugged.has(id) ? { width: 0, height: 0 } : this.changed.get(id) ?? desktop);
         const start = -sizes.slice(0, this.primary).reduce((sum, { width }) => sum + width, 0);
-        return sizes.map(({ width, height }, id) => ({ id, bounds: { x: start + sizes.slice(0, id).reduce((sum, size) => sum + size.width, 0), y: 0, width, height } }));
+        return sizes.map(({ width, height }, id) => ({ id, bounds: { x: start + sizes.slice(0, id).reduce((sum, size) => sum + size.width, 0), y: 0, width, height } })).filter(({ id }) => !this.unplugged.has(id));
     };
 
     getDisplayMatching = (rectangle: Rectangle) => this.getAllDisplays().reduce((best, display) => getOverlap(display.bounds, rectangle) > getOverlap(best.bounds, rectangle) ? display : best);
@@ -37,7 +40,18 @@ class FakeScreen extends EventEmitter {
         } else {
             this.changed.delete(id);
         }
+        this.changes++;
         this.emit('display-metrics-changed');
+    }
+
+    unplug(id: number) {
+        this.unplugged.add(id);
+        this.emit('display-removed');
+    }
+
+    plugIn(id: number) {
+        this.unplugged.delete(id);
+        this.emit('display-added');
     }
 
     getSizes = () => this.getAllDisplays().map(({ bounds: { width, height } }) => ({ width, height }));
@@ -83,7 +97,7 @@ describe('keepFillingDisplay', () => {
         const settle = () => vi.advanceTimersByTime(fitDelay * 5);
         settle();
 
-        return { screen, window, setting, settle, setMinimized: (value: boolean) => minimized = value, isFilling: (id: number) => expect(bounds).toEqual(screen.getAllDisplays()[id].bounds) };
+        return { screen, window, setting, settle, setMinimized: (value: boolean) => minimized = value, isFilling: (id: number) => expect(bounds).toEqual(screen.getAllDisplays().find(display => display.id === id)!.bounds) };
     }
 
     it.each([
@@ -123,17 +137,39 @@ describe('keepFillingDisplay', () => {
         isFilling(0);
     });
 
-    it('follows the window to another display, putting the first one back', () => {
-        const { screen, window, setting, settle, isFilling } = setUp([qhd, qhd], 0);
-        setting.try(fhd);
+    it.each([
+        { name: 'from a little smaller', desktops: [qhd, qhd], kept: fhd },
+        { name: 'from much smaller', desktops: [qhd, qhd], kept: hd },
+        { name: 'from much smaller, to one that is smaller anyway', desktops: [qhd, fhd], kept: hd },
+    ])('follows the window to another display, putting the first one back, $name', ({ desktops, kept }) => {
+        const { screen, window, setting, settle, isFilling } = setUp(desktops, 0);
+        setting.try(kept);
         setting.keep();
         settle();
+        screen.changes = 0;
 
         window.setBounds(screen.getAllDisplays()[1].bounds);
         settle();
 
-        expect(screen.getSizes()).toEqual([qhd, fhd]);
+        expect(screen.getSizes()).toEqual([desktops[0], kept]);
         isFilling(1);
+        // Once to put the first back, and once for the second.
+        expect(screen.changes).toBe(2);
+    });
+
+    it('leaves the window on its display if that drops out and comes back, along with the window', () => {
+        const { screen, window, settle, isFilling } = setUp([qhd, fhd], 0, 1);
+        const { bounds } = screen.getAllDisplays()[0];
+
+        screen.unplug(0);
+        window.setBounds(screen.getAllDisplays()[0].bounds);
+        settle();
+        isFilling(1);
+
+        screen.plugIn(0);
+        window.setBounds(bounds);
+        settle();
+        isFilling(0);
     });
 
     it('waits for a minimised window to be restored', () => {

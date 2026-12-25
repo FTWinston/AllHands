@@ -24,7 +24,7 @@ export const settleDelay = 250;
  * Everything's drawn at the display's resolution, so a lower one is far less work for a computer with a sharp display but slow graphics.
  */
 export class ResolutionSetting {
-    private trial: { resolution: Resolution; endsAt: number; timeout: ReturnType<typeof setTimeout> } | null = null;
+    private trial: { display: string; resolution: Resolution; endsAt: number; timeout: ReturnType<typeof setTimeout> } | null = null;
     /** The display that's been changed, if one has. The game is taken to be on it for as long as it is, unless `windowSettled` finds otherwise. */
     private changed: { display: string; resolution: Resolution } | null = null;
     private settling: ReturnType<typeof setTimeout> | undefined;
@@ -40,6 +40,10 @@ export class ResolutionSetting {
     ) {
         const settle = () => {
             clearTimeout(this.settling);
+            if (this.stopped) {
+                // The window could have gone by the time this settled.
+                return;
+            }
             this.settling = setTimeout(() => this.refresh(), settleDelay);
         };
 
@@ -56,9 +60,21 @@ export class ResolutionSetting {
 
     /** Tell this whenever the window may have moved to another display, or a display has changed, once the window has been made to fit the one it's on. */
     windowSettled() {
+        if (this.stopped) {
+            return;
+        }
+
         const display = this.getDisplay();
-        if (this.changed && this.displays.getDisplay(this.window) !== display) {
-            this.restoreDisplay();
+        const windowDisplay = this.displays.getDisplay(this.window);
+
+        if (this.trial && this.trial.display !== windowDisplay) {
+            // It was only ever being tried on the other one.
+            this.endTrial();
+        }
+
+        if (this.changed && display !== windowDisplay && this.restoreDisplay()) {
+            // That can have moved the display that the window's on now out from under it, so wait to be told that it has settled again.
+            return;
         }
 
         this.refresh();
@@ -79,7 +95,8 @@ export class ResolutionSetting {
 
     /** Changes to a resolution to see how it looks. It's only kept if `keep` is called in time, unless it's the desktop's own, which is always safe. Returns whether the display could use it. */
     try(resolution: Resolution): boolean {
-        const { desktop, available } = this.getOptions(this.getDisplay());
+        const display = this.getDisplay();
+        const { desktop, available } = this.getOptions(display);
 
         if (isSameResolution(resolution, desktop)) {
             this.endTrial();
@@ -97,7 +114,7 @@ export class ResolutionSetting {
         }
 
         this.endTrial();
-        this.trial = { resolution, endsAt: Date.now() + trialDuration, timeout: setTimeout(() => this.undo(), trialDuration) };
+        this.trial = { display, resolution, endsAt: Date.now() + trialDuration, timeout: setTimeout(() => this.undo(), trialDuration) };
 
         if (!this.updateDisplay()) {
             this.undo();
