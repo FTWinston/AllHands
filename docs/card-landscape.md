@@ -361,7 +361,8 @@ Finding a vulnerability tells science, and only science, a deflector that the sy
 - **Hitting it uses the weakness up.** The system is then weak to something new, for everyone, and there's another vulnerability to find.
 - **Both sides see it, by the same rules for every ship.** It's a negative effect on the target's own system (`weakPointForming`, then `weakPoint`). Every other ship's tactical can aim at it, whoever opened it, and it counts for Exploit and Cripple. The crew it's on only see it as an effect on the engineer's tile, whose description names the side. The viewscreen doesn't announce it: spotting it, and telling the others, is the engineer's job. They can Purge it, which takes a weak point before any other effect, or have helm turn that side away. It can't be moved to another system.
 - **Exempt ships.** An encounter can set `hasVulnerabilities` to false on a ship, as Standing Orders does with its platform, where the deflector already has another job.
-- **Not yet:** enemy ships never look for vulnerabilities, so nothing opens one on the crew's ship.
+- **Only the Flagship does it to the crew.** An AI ship leaves weaknesses alone unless its design sets `exploitsWeaknesses`, which none does by default. One that does looks for the weakness of a system whose side it's off, loads whatever matches, and fires once two parts do, or after 12 seconds with one (`HOLD_OUT_MS`). It only opens one weak point at a time, and only while it's off that side, so turning away puts it off. Its tactical then goes for the weak point. Any other AI ship, friend or foe, never aims at one, so it doesn't use up a weak point that someone else opened.
+- **What a design needs for it:** scan cards with deflector parts, and enough science power, as a deflector costs 2 to 5. The Flagship's science has every part, and 4 power before any help from its engineer.
 
 ## Across stations
 

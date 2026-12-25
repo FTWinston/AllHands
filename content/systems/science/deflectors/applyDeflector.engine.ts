@@ -40,6 +40,16 @@ export function applyDeflector(world: World, ship: Ship, target: GameObject | nu
     return true;
 }
 
+/** Whether a deflector fired at a hostile ship now would hit it, or would if it weren't Inverted, and so could open up its vulnerability. */
+export function wouldReach(world: World, ship: Ship, target: Ship, parts: DeflectorParts): boolean {
+    const outcome = getDeflectorOutcome(parts);
+    if (outcome.friendly) {
+        return getShipsHitIfNotInverted(world, ship, target, parts).includes(target);
+    }
+
+    return outcome.ships === 'zone' || getAffectedShips(world, ship, target, outcome).includes(target);
+}
+
 /** The hostile ships that an Inverted deflector would have hit if it weren't Inverted. A Field would have hit those around its target: only ones there as it's fired count, as it leaves nothing there. */
 function getShipsHitIfNotInverted(world: World, ship: Ship, target: GameObject | null, parts: DeflectorParts): Ship[] {
     const outcome = getDeflectorOutcome({ ...parts, modifier: 'Modulated' });

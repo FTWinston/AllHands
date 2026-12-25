@@ -470,4 +470,9 @@ export interface AiShipSetupInfo extends ShipSetupInfo {
     fleeThreshold?: number;
     /** Per-role weighting, default 1 each. Affects engineer power allocation and officer thresholds. */
     priorities?: AiPriorities;
+    /**
+     * Whether its science looks for vulnerabilities, opening weak points with its deflector, and its tactical aims at them. Default false, so that only ships meant to be a match for the crew do.
+     * It needs scan cards with deflector parts to do much with this.
+     */
+    exploitsWeaknesses?: boolean;
 }

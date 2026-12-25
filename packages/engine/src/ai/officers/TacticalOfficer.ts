@@ -210,12 +210,12 @@ export class TacticalOfficer extends Officer {
         return slots.some(other => other !== slot && !!other.card && !other.isActive && !other.staysActive && this.findAim(ctx, other, targetId) !== undefined);
     }
 
-    /** Exposed vulnerabilities first, then the commander's focus system, then the bare hull. */
+    /** Exposed vulnerabilities first, then the commander's focus system, then the bare hull. Weak points are only for ships that exploit them: any other leaves one for whoever opened it. */
     private aimPreferences(ctx: EvaluationContext, targetId: string): (SubTargetInfo | null)[] {
         const subTargets = this.ship.tacticalState.subTargetsByTarget.get(targetId)?.subTargets ?? [];
         const preferences: (SubTargetInfo | null)[] = [];
         for (const subTarget of subTargets) {
-            if (subTarget.id.includes(':')) {
+            if (subTarget.id.includes(':') && (!subTarget.weakPoint || ctx.config.exploitsWeaknesses)) {
                 preferences.push(subTarget); // vulnerability ids are 'system:vulnerabilityId'
             }
         }

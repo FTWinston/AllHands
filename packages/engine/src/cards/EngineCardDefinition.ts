@@ -57,6 +57,8 @@ export type WeaponTargetCardFunctionality<TParameters extends CardParametersBase
 };
 
 export type EnemyTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
+    /** Whether playing it on a target now would reach that target, for the AI to check first. If this is left out, it always would. */
+    reaches?: (world: World, ship: Ship, target: Ship) => boolean;
     play: (world: World, ship: Ship, target: GameObject | null, targetSystem: ShipSystem | null, parameters: TParameters) => boolean;
 };
 

@@ -336,7 +336,7 @@ export class Commander {
     }
 
     /**
-     * What tactical should aim at, short of an exposed vulnerability, which it always goes for first.
+     * What tactical should aim at, short of an exposed vulnerability, which it goes for first (see `TacticalOfficer.aimPreferences`).
      * On taking a new target the commander decides whether to go for its hull or its systems, and sticks to that while the target lasts.
      * Going for the hull, there's no focus system, so tactical fires plain shots. Going for its systems, it's tactical first, then helm, once science has identified them.
      */

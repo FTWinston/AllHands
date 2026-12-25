@@ -112,7 +112,7 @@ export class CrewBot {
 
     constructor(readonly role: CrewRoleName, private readonly bot: BotWorld) {
         const { ship, state, skill } = bot;
-        this.config = { goal: { type: 'search-and-destroy' }, skill, fleeThreshold: 0, priorities: { helm: 1, tactical: 1, science: 1, engineer: 1 } };
+        this.config = { goal: { type: 'search-and-destroy' }, skill, fleeThreshold: 0, priorities: { helm: 1, tactical: 1, science: 1, engineer: 1 }, exploitsWeaknesses: true };
         this.lastThink = state.currentTime;
         this.nextThink = state.currentTime + bot.random.getFloat(0, thinkInterval);
 
@@ -605,7 +605,6 @@ export class CrewBot {
                 desiredRange: Number.isFinite(maxRange) ? { min: minRange, max: Math.max(minRange + 1, maxRange) } : { min: 2, max: 8 },
                 destination: destination ? { x: destination.x, y: destination.y } : { x: own.x, y: own.y },
                 focusSystem: ship.tacticalState.subTargetsByTarget.get(targetId)?.subTargets[0]?.system ?? null,
-                vulnerabilityPlan: null,
                 powerRequests: new Map(talk.heardPowerRequests(now).map(request => [request.system, { desiredLevel: request.level, expires: request.expires }])),
             },
         };

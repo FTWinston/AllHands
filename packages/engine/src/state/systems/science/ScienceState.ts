@@ -604,6 +604,12 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return weakness && target.hasWeakness(system, weakness) ? weakness : undefined;
     }
 
+    /** What the system that science is scanning is weak to, if science has found that. */
+    getScannedWeakness(): DeflectorWeakness | undefined {
+        const scanned = this.getScannedSystemTarget();
+        return scanned ? this.getFoundWeakness(scanned.ship, scanned.system) : undefined;
+    }
+
     private rememberWeakness(target: Ship, system: ShipSystem, weakness: DeflectorWeakness) {
         const known = this.foundWeaknesses.get(target.id) ?? new Map<ShipSystem, DeflectorWeakness>();
         known.set(system, weakness);
@@ -707,19 +713,18 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return true;
     }
 
+    /** The parts that the cards in the deflector's slots give it: null for an empty slot. */
+    getLoadedParts() {
+        const getDefinition = (card: CardState | null) => (card ? getCardDefinition(card.type) as EngineScanTargetCardDefinition : null);
+        return {
+            modifier: getDefinition(this.modifierSlotCard)?.deflectorModifier ?? null,
+            substance: getDefinition(this.substanceSlotCard)?.deflectorSubstance ?? null,
+            delivery: getDefinition(this.deliverySlotCard)?.deflectorDelivery ?? null,
+        };
+    }
+
     private updateDeflectorCard(): void {
-        const modifier = this.modifierSlotCard
-            ? (getCardDefinition(this.modifierSlotCard.type) as EngineScanTargetCardDefinition).deflectorModifier
-            : null;
-
-        const substance = this.substanceSlotCard
-            ? (getCardDefinition(this.substanceSlotCard.type) as EngineScanTargetCardDefinition).deflectorSubstance
-            : null;
-
-        const delivery = this.deliverySlotCard
-            ? (getCardDefinition(this.deliverySlotCard.type) as EngineScanTargetCardDefinition).deflectorDelivery
-            : null;
-
+        const { modifier, substance, delivery } = this.getLoadedParts();
         const cardType = this.determineDeflectorCardType(modifier, substance, delivery);
         this.deflectorCard = new CardState(this.deflectorCardId, cardType, this.deflectorCard.modifiers);
         this.scienceScanDataChanged.invoke();
