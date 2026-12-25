@@ -91,12 +91,13 @@ describe('the irradiating weapon trait', () => {
         wait(irradiatedInterval);
         expect(target.tacticalState.health).toBe(health - 3);
 
+        // The last comes just as it ends.
         wait(irradiatedInterval);
+        expect(target.tacticalState.health).toBe(health - 4);
         expect(tile('tactical').hasEffect('irradiated')).toBe(false);
 
-        const healthAfter = target.tacticalState.health;
         wait(irradiatedInterval * 2);
-        expect(target.tacticalState.health).toBe(healthAfter);
+        expect(target.tacticalState.health).toBe(health - 4);
     });
 });
 
@@ -120,6 +121,26 @@ describe('the hacking weapon trait', () => {
         wait(hackedDuration);
         expect(tile('helm').hasEffect('hacked')).toBe(false);
         expect(helm.hand.some(card => card.hasTrait('unplayable'))).toBe(false);
+    });
+
+    it('makes a card that comes back to the hand while it lasts unplayable too, as a primary maneuver does once it has been flown', () => {
+        const { state, target, hit, wait } = createWorld();
+        const helm = target.helmState;
+        const card = new CardState(target.getCardId(), 'slowAndSteady');
+        helm.discard(helm.hand.length);
+        helm.addCardToHand(card);
+        expect(helm.playCard(card.id, card.type, 'location', '5,0')).not.toBeNull();
+        expect(helm.hand).not.toContain(card);
+
+        hit('helm', 'hacking');
+        helm.activeManeuver!.endTime = state.currentTime;
+        helm.update(state.currentTime);
+
+        expect(helm.hand).toContain(card);
+        expect(card.hasTrait('unplayable')).toBe(true);
+
+        wait(hackedDuration);
+        expect(card.hasTrait('unplayable')).toBe(false);
     });
 
     it('lasts longer for a hit that says so, which another doesn\'t cut short', () => {

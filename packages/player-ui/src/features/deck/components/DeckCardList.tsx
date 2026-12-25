@@ -54,6 +54,11 @@ type PendingMove = {
 /** Dropping a card on a slot inserts it before the card at that index, or at the end of the deck for the slot after the last card. */
 const slotPrefix = 'slot-';
 
+// These are kept out of the component, as dnd-kit re-renders every card when it's given different options.
+const mouseSensorOptions = { activationConstraint: { distance: 5 } };
+/** A long press starts a drag on touch screens, so the list can still be scrolled. */
+const touchSensorOptions = { activationConstraint: { delay: 200, tolerance: 8 } };
+
 /** A crew member's deck cards in a grid, each with its position, optionally allowing cards to be re-ordered and sold. Cards zoom to full size when hovered or focused. */
 export const DeckCardList: FC<Props> = (props) => {
     const { cards, onMoveCard, onSellCard } = props;
@@ -81,9 +86,8 @@ export const DeckCardList: FC<Props> = (props) => {
     useCardShiftAnimation(listRef, displayedCards.map(card => card.id), props.animateShifts ?? false);
 
     const sensors = useSensors(
-        useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-        // A long press starts a drag on touch screens, so the list can still be scrolled.
-        useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } })
+        useSensor(MouseSensor, mouseSensorOptions),
+        useSensor(TouchSensor, touchSensorOptions)
     );
 
     const handleDragStart = (event: DragStartEvent) => {

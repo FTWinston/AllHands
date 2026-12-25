@@ -163,7 +163,12 @@ export class GameState extends Schema implements World {
         this.playerFaction = playerFaction;
     }
 
+    /** Does nothing if it's gone already, as its id would be given to two others if it were released twice. */
     public remove(object: GameObject, reason: RemovalReason = 'destroyed') {
+        if (this.objects.get(object.id) !== object) {
+            return;
+        }
+
         // Views must be updated while the object is still attached to `objects`; once it's
         // deleted its parent link is gone and the view can't queue the DELETE for clients.
         if (this.gameStatus === 'active') {
@@ -197,12 +202,26 @@ export class GameState extends Schema implements World {
         this.delayed.push({ dueTime: this.currentTime + delay, callback });
     }
 
+    /** Forget everything that's waiting on `setTimeout`, e.g. at the end of an encounter, so a torpedo in flight doesn't land after it. */
+    public clearDelayed() {
+        this.delayed = [];
+    }
+
     private runDelayed() {
         const due = this.delayed.filter(({ dueTime }) => dueTime <= this.currentTime);
         if (due.length > 0) {
             // Taken out first, as these can schedule more.
             this.delayed = this.delayed.filter(({ dueTime }) => dueTime > this.currentTime);
-            due.sort((a, b) => a.dueTime - b.dueTime).forEach(({ callback }) => callback());
+            due.sort((a, b) => a.dueTime - b.dueTime);
+
+            try {
+                while (due.length > 0) {
+                    due.shift()!.callback();
+                }
+            } finally {
+                // If one of them threw, those after it are still waiting.
+                this.delayed.push(...due);
+            }
         }
     }
 
@@ -241,22 +260,37 @@ export class GameState extends Schema implements World {
         return this.phase === 'encounter' && this.gameStatus !== 'ended' && !isStationKind(this.encounterKind);
     }
 
+    /** If something in this throws, such as a faulty card, the rest of the tick still happens before the first error is thrown on, so one ship's fault doesn't stop everything else. */
     public tick(deltaTime: number) {
         const scaledDelta = deltaTime * this.timeScale;
         this.currentTime += scaledDelta;
-        this.runDelayed();
+
+        const errors: unknown[] = [];
+        const attempt = (update: () => void) => {
+            try {
+                update();
+            } catch (error) {
+                errors.push(error);
+            }
+        };
+
+        attempt(() => this.runDelayed());
 
         for (const object of this.objects.values()) {
-            object.tick(scaledDelta, this.currentTime);
+            attempt(() => object.tick(scaledDelta, this.currentTime));
         }
 
         if (this.isSimulatingSystems) {
             for (const field of [...this.fields.values()]) {
-                field.update(this.currentTime);
+                attempt(() => field.update(this.currentTime));
             }
         }
 
-        this.ticked.triggerListeners(scaledDelta);
+        attempt(() => this.ticked.triggerListeners(scaledDelta));
+
+        if (errors.length > 0) {
+            throw errors[0];
+        }
     }
 
     /**

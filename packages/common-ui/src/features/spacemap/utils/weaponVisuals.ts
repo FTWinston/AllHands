@@ -1,3 +1,5 @@
+import { CardDefinition } from 'common-data/features/cards/types/CardDefinition';
+import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { projectileFlightTime } from 'common-data/features/space/types/WeaponEffect';
 
 export type WeaponKind = 'beam' | 'projectile' | 'deflector';
@@ -23,6 +25,9 @@ const weaponVisuals: Record<string, WeaponVisual> = {
     photonicCannon: { kind: 'beam', label: 'Photonic cannon', color: '#ffcc00', thickness: 0.25, brightness: 2, duration: 1000 },
     fusionTorpedo: { kind: 'projectile', label: 'Fusion torpedo', color: '#ffd000', thickness: 0.2, brightness: 2, duration: projectileFlightTime },
     quantumTorpedo: { kind: 'projectile', label: 'Quantum torpedo', color: '#89caff', thickness: 0.2, brightness: 2, duration: projectileFlightTime },
+    plasmaTorpedo: { kind: 'projectile', label: 'Plasma torpedo', color: '#ff7a1a', thickness: 0.2, brightness: 2, duration: projectileFlightTime },
+    viralTorpedo: { kind: 'projectile', label: 'Viral torpedo', color: '#6dff4a', thickness: 0.2, brightness: 2, duration: projectileFlightTime },
+    logicBomb: { kind: 'projectile', label: 'Logic bomb', color: '#c060ff', thickness: 0.2, brightness: 2, duration: projectileFlightTime },
 };
 
 /** What a deflector card's name says about how it looks. */
@@ -48,7 +53,7 @@ export function getDeflectorParts(weapon: string): DeflectorParts | null {
     return match ? { modifier: match[1], substance: match[2], delivery: match[3] } : null;
 }
 
-/** How the given card looks when it fires. A card with no look of its own is drawn as a plain beam. */
+/** How the given card looks when it fires. A card with no look of its own is drawn as a plain torpedo if it's a torpedo, as its shots take time to land, or as a plain beam. */
 export function getWeaponVisual(weapon: string): WeaponVisual {
     const parts = getDeflectorParts(weapon);
 
@@ -63,5 +68,6 @@ export function getWeaponVisual(weapon: string): WeaponVisual {
         };
     }
 
-    return weaponVisuals[weapon] ?? weaponVisuals.laserArray;
+    const { traits } = (cardDefinitions as Partial<Record<string, CardDefinition>>)[weapon] ?? {};
+    return weaponVisuals[weapon] ?? (traits?.includes('torpedoWeapon') ? weaponVisuals.fusionTorpedo : weaponVisuals.laserArray);
 }

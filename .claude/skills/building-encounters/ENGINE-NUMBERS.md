@@ -4,7 +4,7 @@ What a spec's numbers come to in the engine, how AI ships behave, and what each 
 
 ## Damage and health
 
-- **Health is a card count.** A system's health is how many of its cards are undamaged, and the hull's is the same (`SystemState`). A ship is destroyed when its hull reaches 0. Expendable cards, such as Aux Power, aren't counted.
+- **Health is a card count.** A system's health is how many of its cards are undamaged, and the hull's is the same (`CardPool`). A ship is destroyed when its hull reaches 0. Expendable cards, such as Aux Power, aren't counted.
 - **A hit that gets through damages that many cards.** Laser array 12, laser cannon 15, photonic cannon 25, fusion torpedo 40, quantum torpedo 50, siege lance 90 (`content/systems/tactical/cards/tacticalCards.shared.ts`). A harrier's hull is 5 cards. So shields are the health bar, and what's under them is one or two hits.
 - **An aimed shot** puts 60% (rounded up) on the system aimed at and the rest on the hull. **An unaimed one** picks from all six systems at random: if that's the hull, all of it goes there, and otherwise it splits the same way (`Ship.damage`). Both use up the same random number, so aiming doesn't change what a seed does after it.
 - **To make something survive stray hits**, pad its hull with `hullBare`. The customs platform has 60.
@@ -102,7 +102,7 @@ The channels a clue can travel by. If a fact isn't in one of these, the seat can
 
 | Seat | Sees | Where |
 |---|---|---|
-| Science | One system of one ship at a time, after finding which of four shuffled scan slots it is: its power, and what it's doing now. Helm: the maneuver under way. Tactical: each weapon slot's card, charge and modifier. Science: the loaded deflector. **Engineer: every system's power and health at once** | `Scanned*Info` |
+| Science | One system of one ship at a time, after finding which of four shuffled scan slots it is: its power, and what it's doing now. Helm: the maneuver under way. Tactical: each weapon slot's card, charge and modifier. Science: the loaded deflector, and which of your own systems it's scanning, if any. **Engineer: every system's power and health at once** | `Scanned*Info` |
 | Science, for a second scan card | That system's hand, live, until they scan anything else. Or a vulnerability. One card buys one | `Scanned*Info.hand` (null until read) |
 | Science and tactical | The scanned ship's hull: health, shield, capacity, tuning. It follows whichever ship science scanned last | `Ship.scannedHull` |
 | Tactical | Every object but its own ship as a target, friendly ones included, in the order they were spawned. The systems science has identified, as sub-targets, which stay known | `TacticalState.subTargetsByTarget` |

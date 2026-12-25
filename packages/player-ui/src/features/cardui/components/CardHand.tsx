@@ -26,10 +26,7 @@ export const CardHand: FC<Props> = ({ cards, availablePower, shiftDown, isCardHi
             // It's just off the screen, so a keyboard mustn't get to it.
             inert={shiftDown}
             className={classNames(styles.hand, shiftDown ? styles.handShiftedDown : null)}
-            style={{
-                // @ts-expect-error CSS custom property
-                '--numCards': knownCards.length,
-            }}
+            style={{ '--numCards': knownCards.length }}
         >
             {knownCards.map((card, index) => (
                 <DraggableCard

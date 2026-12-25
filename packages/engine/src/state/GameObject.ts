@@ -66,6 +66,11 @@ export abstract class GameObject extends Schema implements GameObjectInfo {
         return 0;
     }
 
+    /** Whether this is still in the game. Once it isn't, its id can belong to something else. */
+    protected get isInGame(): boolean {
+        return this.world.objects.get(this.id) === this;
+    }
+
     destroy() {
         this.world.remove(this);
     }

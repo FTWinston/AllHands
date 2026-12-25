@@ -11,8 +11,7 @@ const changeInert = (element: HTMLElement, change: 1 | -1) => {
 
     if (count > 0) {
         inertCounts.set(element, count);
-    }
-    else {
+    } else {
         inertCounts.delete(element);
     }
 

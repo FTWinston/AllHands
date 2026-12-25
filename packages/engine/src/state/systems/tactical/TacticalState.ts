@@ -132,12 +132,16 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.updateAim(currentTime);
 
         for (const slot of this.slots) {
-            const slotCard = slot.card;
+            const { card: slotCard, charge } = slot;
             if (slot.update(currentTime) && slotCard) {
                 this.discardSlotCard(slotCard);
             } else if (slotCard && slot.isActive && !this.canStayActive(slot, slotCard)) {
                 slot.clear();
                 this.discardSlotCard(slotCard);
+            }
+
+            // Scans show each weapon, and its charge.
+            if (slot.card !== slotCard || slot.charge !== charge) {
                 this.scienceScanDataChanged.invoke();
             }
         }
@@ -380,8 +384,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /** Put a card that has left a weapon slot back at the end of the deck. */
     private discardSlotCard(card: CardState) {
-        this.markCardUnslotted(card);
-        this.handlePlayedCard(card, -1, false);
+        this.cardPool.markUnslotted(card);
+        this.putCardAway(card, -1, false);
     }
 
     override playCard(cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string): EngineCardDefinition | null {
@@ -417,7 +421,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         slot.insertCard(card, this.getWorld().currentTime);
         slot.setSteadyAccuracy(this.steadyAccuracy);
-        this.markCardSlotted(card);
+        this.cardPool.markSlotted(card);
         this.scienceScanDataChanged.invoke();
 
         return true;
@@ -441,13 +445,12 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return false;
         }
 
-        const { requiredWeaponTrait, prime } = cardDefinition;
-        if (requiredWeaponTrait && !slot.card.hasTrait(requiredWeaponTrait)) {
-            console.warn(`card requires weapon with trait: ${requiredWeaponTrait}`);
+        if (!slot.canTakeModifier(cardDefinition)) {
+            console.log('card doesn\'t go on this kind of weapon');
             return false;
         }
 
-        if (!prime(this.getWorld(), this.getShip(), slot, parameters)) {
+        if (!cardDefinition.prime(this.getWorld(), this.getShip(), slot, parameters)) {
             console.log('card refused to prime');
             return false;
         }
@@ -498,6 +501,11 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     }
 
     playWeapon(slot: WeaponSlotState, cardType: WeaponSlotTargetedCardType, targetId: string): EngineCardDefinition | null {
+        if (slot.card?.type !== cardType) {
+            console.error('card type mismatch');
+            return null;
+        }
+
         if (this.holdingFire) {
             console.warn('cannot fire: holding fire');
             return null;
@@ -827,6 +835,12 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.applySystemSubTargets(targetId);
     }
 
+    /** Called once a ship has left the game, as its id will be used again. */
+    forgetShip(targetId: string): void {
+        this.identifiedSystems.delete(targetId);
+        this.subTargetsByTarget.delete(targetId);
+    }
+
     /**
      * Stop weapons firing until the `holdingFire` effect ends, when Lock is gained on the ship that is locked now.
      * Returns false if no ship is locked, or weapons are being held already.
@@ -964,15 +978,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
     }
 
-    override adjustCostOfEveryCard(amount: number) {
-        super.adjustCostOfEveryCard(amount);
-
-        // Also adjust the cost of cards in the weapon slots.
-        for (const slot of this.slots) {
-            if (slot.card) {
-                slot.card.modifyParameter('cost', amount);
-            }
-        }
+    protected override getSlotCards(): CardState[] {
+        return this.slots.map(slot => slot.card).filter(card => card !== null);
     }
 
     cleanupAfterEncounter() {
@@ -996,8 +1003,7 @@ function countNegativeEffects(target: GameObject, system: ShipSystem | null): nu
         return 0;
     }
 
-    const tile = target.engineerState.systems.find(candidate => candidate.system === system);
-    return tile?.effects.filter(effect => getSystemEffectDefinition(effect.type).category === SystemEffectCategory.Negative).length ?? 0;
+    return target.engineerState.getTile(system).effects.filter(effect => getSystemEffectDefinition(effect.type).category === SystemEffectCategory.Negative).length;
 }
 
 /** The cards that firing a weapon with a `damagedByFiring` parameter damages: its own, and its modifier's. None for any other weapon. */

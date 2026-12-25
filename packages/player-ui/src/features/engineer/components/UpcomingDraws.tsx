@@ -1,7 +1,7 @@
 import { SystemIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
 import { useRef } from 'react';
-import { duration, easing, useQueueAnimation } from '../hooks/useQueueAnimation';
+import { duration, useQueueAnimation } from '../hooks/useQueueAnimation';
 import styles from './UpcomingDraws.module.css';
 import type { UpcomingDraw } from '../utils/getUpcomingDraws';
 
@@ -34,8 +34,7 @@ export const UpcomingDraws = ({ draws, className }: Props) => {
         <span
             ref={rowRef}
             className={classNames(styles.draws, className)}
-            // @ts-expect-error CSS custom property
-            style={{ '--transition': `${duration}ms ${easing}` }}
+            style={{ '--halfway': `${duration / 2}ms` }}
             aria-hidden="true"
         >
             {draws.map((draw, index) => (

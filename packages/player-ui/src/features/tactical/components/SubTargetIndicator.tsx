@@ -14,8 +14,11 @@ type Props = {
     index: number;
     /** Whether it can't be aimed at just now, as it's on the far side of its ship. */
     disabled?: boolean;
+    /** Whether it's on its way in or out, so can't be aimed at either. */
     hidden?: boolean;
 };
+
+const acceptNothing = () => false;
 
 const sideLabels: Record<SystemSide, string> = {
     bow: 'Bow',
@@ -85,8 +88,9 @@ export const SubTargetIndicator = (props: Props) => {
             id={`${props.targetId}:${props.subTarget.id}`}
             label={`${name}, on ${props.targetName}`}
             disabled={props.disabled}
-            className={classNames(styles.dropTarget, props.disabled ? styles.obscured : null)}
-            // @ts-expect-error CSS custom property
+            // Disabling it would replace its element, so it wouldn't animate.
+            canAcceptCard={props.hidden ? acceptNothing : undefined}
+            className={classNames(styles.dropTarget, props.disabled ? styles.obscured : null, props.hidden ? styles.hidden : null)}
             style={{ '--index': props.index }}
         >
             <InfoPopup

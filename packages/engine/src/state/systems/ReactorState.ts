@@ -1,4 +1,5 @@
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { MAX_POWER_LEVEL } from 'common-data/features/ships/utils/powerLevel';
 import { SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { clearReactorFeeds, getSystemsDueToDraw } from 'src/cards/reactorFeed';
 import { CooldownState } from '../CooldownState';
@@ -96,7 +97,7 @@ export class ReactorState extends SystemState {
             this.addEffect('reactorBreach');
 
             for (const system of this.getShip().engineerState.systems) {
-                system.adjustEffectLevel('reducedPower', 99);
+                system.adjustEffectLevel('reducedPower', MAX_POWER_LEVEL);
             }
         }
     }

@@ -6,6 +6,8 @@ import { MenuItem } from './MenuItem';
 const gameVersion = 'Pre-alpha';
 
 type Props = {
+    /** Says that the game that was to be hosted couldn't be started. */
+    hostingFailed?: boolean;
     hostSingleCrewServer: () => void;
     hostMultiCrewServer: () => void;
     joinMultiCrewServer: () => void;
@@ -16,7 +18,10 @@ type Props = {
 
 export const MainMenu: FC<Props> = (props) => {
     return (
-        <Menu footer={`Version: ${gameVersion}`}>
+        <Menu
+            footer={`Version: ${gameVersion}`}
+            problem={props.hostingFailed ? "Couldn't start the game. Is another copy already running?" : undefined}
+        >
             <MenuItem
                 text="Start single-crew game"
                 number={1}

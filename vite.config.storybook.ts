@@ -40,4 +40,8 @@ export default defineConfig({
         ...baseViteConfig.plugins,
         dynamicSrcAliasPlugin,
     ],
+    // Few stories use these, so Vite would only come across them partway through running the tests, and reload whichever test it was in.
+    optimizeDeps: {
+        include: ['@colyseus/react', '@colyseus/sdk', 'nosleep.js'],
+    },
 });

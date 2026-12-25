@@ -2,7 +2,7 @@
 type FieldKind = 'integer' | 'number' | 'string' | 'boolean' | readonly string[];
 
 /** A field that may be left out, as well as holding what its kind says. */
-interface OptionalField<TKind extends FieldKind> {
+export interface OptionalField<TKind extends FieldKind> {
     optional: TKind;
 }
 

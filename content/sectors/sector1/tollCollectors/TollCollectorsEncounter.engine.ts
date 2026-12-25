@@ -72,10 +72,6 @@ export class TollCollectorsEncounter extends Encounter {
     }
 
     protected override tick(): void {
-        if (this.isComplete) {
-            return;
-        }
-
         for (const cruiser of this.cruisers) {
             if (cruiser.hullState.shield <= 0 && !cruiser.ai.commander.isWithdrawing) {
                 this.withdraw(cruiser);

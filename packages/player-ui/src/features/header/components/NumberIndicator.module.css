@@ -13,10 +13,6 @@
     }
 }
 
-.separator {
-    z-index: 1;
-}
-
 .indicator {
     z-index: 1;
     display: flex;
@@ -41,12 +37,4 @@
 .progress {
     z-index: 0;
     color: var(--color-lightest);
-}
-
-.separator {
-    width: 1px;
-    background-color: var(--color-mid);
-    height: 1.5em;
-    opacity: 0.5;
-    transform: rotate(10deg);
 }

@@ -10,10 +10,7 @@ export function powerDeficit(system: ShipSystem, ctx: EvaluationContext): number
     if (!request) {
         return 0;
     }
-    const tile = ctx.ship.engineerState.systems.find(t => t.system === system);
-    if (!tile) {
-        return 0;
-    }
+    const tile = ctx.ship.engineerState.getTile(system);
     return Math.max(0, Math.min(request.desiredLevel, tile.systemState.maxPowerLevel) - tile.power);
 }
 

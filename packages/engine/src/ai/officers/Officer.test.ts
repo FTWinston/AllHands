@@ -9,9 +9,9 @@ import { Officer, PLAY_THRESHOLD } from './Officer';
 class TestOfficer extends Officer {
     readonly role = 'science' as const;
     executed: string[] = [];
-    protected execute(action: never): void {
+    protected execute(action: never): boolean {
         this.executed.push(JSON.stringify(action));
-        super.execute(action);
+        return super.execute(action);
     }
 }
 
@@ -61,6 +61,18 @@ describe('Officer.think', () => {
         stubEvaluator(90);
         officer.think(bb, 0);
         expect(officer.executed).toHaveLength(1);
+    });
+
+    it('goes on to its next choice when a play is refused, rather than trying the same one again every think', () => {
+        const { ship, officer, bb } = createWorld(new TestRandom());
+        registerCardEvaluator('jam', (card): CandidatePlay[] => [
+            // Jam isn't played on an enemy.
+            { score: 90, cost: 2, action: { kind: 'playCard', cardId: card.id, cardType: 'jam', targetType: 'enemy', targetId: '' } },
+            { score: 50, cost: 2, action: { kind: 'playCard', cardId: card.id, cardType: 'jam', targetType: 'no-target', targetId: '' } },
+        ]);
+        const handBefore = ship.scienceState.hand.length;
+        officer.think(bb, 0);
+        expect(ship.scienceState.hand.length).toBe(handBefore - 1);
     });
 
     it('posts a power request instead of playing an unaffordable candidate', () => {

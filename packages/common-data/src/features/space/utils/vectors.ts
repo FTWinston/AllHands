@@ -2,12 +2,12 @@ import { Vector2D } from '../types/Vector2D';
 
 const tolerance = 0.001;
 
-export function numbersEqual(num1: number, num2: number) {
+function numbersEqual(num1: number, num2: number) {
     return num1 >= num2 - tolerance
         && num1 <= num2 + tolerance;
 }
 
-export function vectorsEqual(v1: Vector2D, v2: Vector2D) {
+function vectorsEqual(v1: Vector2D, v2: Vector2D) {
     return numbersEqual(v1.x, v2.x) && numbersEqual(v1.y, v2.y);
 }
 
@@ -43,18 +43,8 @@ function getMagnitudeSq(dx: number, dy: number) {
     return dx * dx + dy * dy;
 }
 
-function getMagnitude(dx: number, dy: number) {
-    return Math.sqrt(getMagnitudeSq(dx, dy));
-}
-
 function getAngle(dx: number, dy: number) {
     return -Math.atan2(dy, dx);
-}
-
-const factor = Math.PI / 3;
-/** Get the closest multiple of Pi / 3 */
-export function getClosestOrthogonalAngle(angle: number) {
-    return Math.round(angle / factor) * factor;
 }
 
 export function determineAngle(fromPos: Vector2D, toPos: Vector2D, valueIfEqual: number = Math.PI) {
@@ -126,12 +116,6 @@ export function polarToCartesian(angle: number, distance: number) {
         x: distance * Math.cos(angle),
         y: distance * Math.sin(angle),
     };
-}
-
-export function rotatePolar(fromPos: Vector2D, rotateAngle: number) {
-    const polarAngle = getAngle(fromPos.x, fromPos.y);
-    const distance = getMagnitude(fromPos.x, fromPos.y);
-    return polarToCartesian(polarAngle + rotateAngle, distance);
 }
 
 export function serializeVector(vector: Vector2D): string {

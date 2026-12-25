@@ -32,16 +32,6 @@ export function cullFutureKeyframes(keyframes: Keyframes<unknown>, currentTime: 
     return false;
 }
 
-/** Indicates whether additional frames should be added to properly animate these keyframes. */
-export function wantsMoreKeyframes(keyframes: ReadonlyKeyframes<unknown>, currentTime: number): boolean {
-    if (keyframes.length < 2) {
-        return true;
-    }
-
-    // More keyframes are wanted when the penultimate one is past.
-    return keyframes[keyframes.length - 2].time <= currentTime;
-}
-
 /**
  * Interpolate a single coordinate using Catmull-Rom spline with precomputed t values.
  * The t values should be based on 2D Euclidean distances for consistent curvature.

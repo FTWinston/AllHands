@@ -1,6 +1,7 @@
 node_modules
 packages/*/dist
 packages/game-app/release
+packages/game-app/live
 *.tsbuildinfo
 *storybook.log
 profiling/dist

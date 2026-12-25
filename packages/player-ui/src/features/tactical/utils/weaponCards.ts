@@ -1,17 +1,15 @@
 import { CardDefinition } from 'common-data/features/cards/types/CardDefinition';
-import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { CardType, cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
+import { WeaponModifierRules, weaponTakesModifier } from 'common-data/features/cards/utils/weaponTakesModifier';
+import { resolveParameters } from 'common-ui/types/resolveParameters';
 import { canSpendCard, CardWithTraits, hasCardTrait } from 'src/features/cardui/utils/cardTraits';
 
-/** What a weapon-target card says about which weapons it can be played on. */
-type WeaponTargetRules = {
-    targetType: 'weapon';
-    requiredWeaponTrait?: CardTrait;
-};
+type Modifiers = Partial<Record<string, number>> | null;
 
 /** The parts of a weapon slot that say whether a card can be played on it. */
 type SlotState = {
-    card: CardWithTraits | null;
+    card: CardWithTraits & { modifiers?: Modifiers } | null;
+    modifiers?: Modifiers;
     modified: boolean;
     charge: number;
     hasBeenFullyCharged: boolean;
@@ -25,21 +23,21 @@ type ChargeableSlotState = {
 };
 
 /**
- * Whether a weapon-target card can be played on a weapon slot, as its modifier: it needs a weapon loaded, with the trait the card requires,
- * that doesn't yet have a modifier and isn't energised. Mirrors the server's `TacticalState.playWeaponCard`.
+ * Whether a weapon-target card can be played on a weapon slot, as its modifier: it needs a weapon loaded, of a kind the card goes on,
+ * that doesn't yet have a modifier and isn't energised. Mirrors the server's `WeaponSlotState.canTakeModifier`.
  */
-export function canPlayOnWeapon(rules: WeaponTargetRules, slot: SlotState): boolean {
+export function canPlayOnWeapon(rules: WeaponModifierRules, slot: SlotState): boolean {
+    const { card } = slot;
+
     // A modifier is chosen before the weapon's charged. Mirrors the server's `WeaponSlotState.canBeModified`.
-    if (!slot.card || slot.modified || slot.charge > 0 || slot.hasBeenFullyCharged || hasCardTrait(slot.card, 'energised')) {
+    if (!card || slot.modified || slot.charge > 0 || slot.hasBeenFullyCharged || hasCardTrait(card, 'energised')) {
         return false;
     }
 
-    const { requiredWeaponTrait } = rules;
-    if (requiredWeaponTrait === undefined) {
-        return true;
-    }
-
-    return hasCardTrait(slot.card, requiredWeaponTrait);
+    return weaponTakesModifier(rules, {
+        hasTrait: trait => hasCardTrait(card, trait),
+        parameters: resolveParameters(cardDefinitions[card.type].parameters, card.modifiers, slot.modifiers),
+    });
 }
 
 /**

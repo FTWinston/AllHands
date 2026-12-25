@@ -69,17 +69,13 @@ export function chargingModifierEvaluator(cardType: WeaponTargetedCardType): Car
 }
 
 function modifierEvaluator(cardType: WeaponTargetedCardType, getScore: (slot: WeaponSlotState, ctx: EvaluationContext) => number): CardEvaluator {
-    // Some modifiers only go on one kind of weapon (e.g. High Yield on a torpedo).
-    const { requiredWeaponTrait } = cardDefinitions[cardType] as WeaponTargetCardDefinition;
+    const definition = cardDefinitions[cardType] as WeaponTargetCardDefinition;
 
     return (card, ctx) => {
         const cost = card.getParameter('cost');
         const out: CandidatePlay[] = [];
         for (const slot of ctx.ship.tacticalState.slots) {
-            if (!slot.card || !slot.canBeModified()) {
-                continue;
-            }
-            if (requiredWeaponTrait && !slot.card.hasTrait(requiredWeaponTrait)) {
+            if (!slot.canTakeModifier(definition)) {
                 continue;
             }
             const action = { kind: 'playCard' as const, cardId: card.id, cardType: cardType as CardType, targetType: 'weapon' as const, targetId: slot.id };

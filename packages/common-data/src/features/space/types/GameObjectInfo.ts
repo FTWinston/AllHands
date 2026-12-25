@@ -181,12 +181,6 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     helmWorkedSideAccuracy?: number;
 }
 
-export interface ScannedManeuverInfo {
-    startTime: number;
-    endTime: number;
-    power: number;
-}
-
 export interface ScannedEngineerTileInfo {
     /** The ship system this tile represents. */
     system: ShipSystem;
@@ -249,7 +243,6 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     deliverySlotCard: CardInstance | null;
     deflectorCard: CardInstance;
     scannedShipId: string | null;
-    scannedSystemOrder: IArray<number>;
     systemOrderByTarget: IMap<string, ScannedSystemOrderInfo>;
     identifiedVulnerability: EnemyTargetedCardType | null;
     scannedHelm: ScannedHelmInfo | null;

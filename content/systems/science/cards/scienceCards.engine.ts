@@ -127,7 +127,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
         revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
-            ship.scienceState.addEffect('reducedCardCost');
+            ship.scienceState.reduceCostOfNextCard();
             return true;
         },
         findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
@@ -156,9 +156,9 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
+        revealSystem: (_world, ship, target, targetSystem, parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
-            target.getSystem(targetSystem).adjustEffectLevel('tetryonSaturation', 30);
+            target.getSystem(targetSystem).adjustEffectLevel('tetryonSaturation', parameters.accuracyIncrease);
             return true;
         },
         findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
@@ -291,7 +291,7 @@ export const cards = defineEngineCards(sharedCards, {
             ship.scienceState.subscribeToSystem(target, targetSystem);
 
             if (revealedBefore) {
-                ship.scienceState.gainInsight(parameters.extraInsight ?? sharedCards.crossReference.parameters.extraInsight);
+                ship.scienceState.gainInsight(parameters.extraInsight);
             }
             return true;
         },
@@ -308,8 +308,8 @@ export const cards = defineEngineCards(sharedCards, {
             ship.scienceState.revealAllSystems(target);
 
             // Loud: every hostile ship within range, whether or not it could sense this one before, knows where it is for a while.
-            const range = parameters.range ?? sharedCards.activePing.parameters.range;
-            const duration = (parameters.duration ?? sharedCards.activePing.parameters.duration) * 1000;
+            const range = parameters.range;
+            const duration = parameters.duration * 1000;
             const position = ship.getPosition(world.currentTime);
 
             for (const other of world.objects.values()) {
@@ -333,7 +333,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
         revealSystem: (world, ship, target, targetSystem, parameters) => {
             // Quiet: nothing is sent out for anyone to notice, but nothing is learned until the listening is done.
-            const delay = (parameters.delay ?? sharedCards.passiveListen.parameters.delay) * 1000;
+            const delay = parameters.delay * 1000;
             world.setTimeout(() => {
                 if (world.objects.has(target.id) && ship.knownObjects.has(target.id) && !target.scienceState.isJamming) {
                     ship.scienceState.subscribeToSystem(target, targetSystem);
@@ -356,14 +356,14 @@ export const cards = defineEngineCards(sharedCards, {
     sensorGhost: {
         play: (world, ship, parameters) => {
             // The ghost is left where the ship is, and flies on the way the ship is going now, which the ship is free to change.
-            world.add(new SensorGhost(world, ship, (parameters.duration ?? sharedCards.sensorGhost.parameters.duration) * 1000));
+            world.add(new SensorGhost(world, ship, parameters.duration * 1000));
             return true;
         },
     },
     firingSolution: {
         synergy: { wants: ['insight'] },
         play: (_world, ship, parameters) => {
-            if (!ship.scienceState.spendInsight(parameters.insightCost ?? sharedCards.firingSolution.parameters.insightCost)) {
+            if (!ship.scienceState.spendInsight(parameters.insightCost)) {
                 return false;
             }
 
@@ -375,14 +375,14 @@ export const cards = defineEngineCards(sharedCards, {
     firingSolutionShot: {
         // It's taken back as the weapon fires, though the weapon can't take another modifier.
         prime: (_world, _ship, slot, parameters) => {
-            slot.adjustParameterForNextShot('accuracy', parameters.accuracyIncrease ?? sharedCards.firingSolutionShot.parameters.accuracyIncrease);
+            slot.adjustParameterForNextShot('accuracy', parameters.accuracyIncrease);
             return true;
         },
     },
     plottedCourse: {
         synergy: { wants: ['insight'] },
         play: (_world, ship, parameters) => {
-            if (!ship.scienceState.scannedShip || !ship.scienceState.spendInsight(parameters.insightCost ?? sharedCards.plottedCourse.parameters.insightCost)) {
+            if (!ship.scienceState.scannedShip || !ship.scienceState.spendInsight(parameters.insightCost)) {
                 return false;
             }
 
@@ -399,7 +399,7 @@ export const cards = defineEngineCards(sharedCards, {
             const science = ship.scienceState;
             const scanned = science.getScannedSystemTarget();
 
-            if (!scanned || !science.spendInsight(parameters.insightCost ?? sharedCards.eureka.parameters.insightCost)) {
+            if (!scanned || !science.spendInsight(parameters.insightCost)) {
                 return false;
             }
 
@@ -414,14 +414,14 @@ export const cards = defineEngineCards(sharedCards, {
             const science = ship.scienceState;
             const scannedShip = science.scannedShip;
 
-            if (!scannedShip || !science.spendInsight(parameters.insightCost ?? sharedCards.predictiveModel.parameters.insightCost)) {
+            if (!scannedShip || !science.spendInsight(parameters.insightCost)) {
                 return false;
             }
 
             // The effect sits on the scanned ship's helm, as that's where a ship's weapon accuracy is adjusted. Playing another starts the time over.
             const helm = scannedShip.helmState;
             helm.removeEffect('predictiveModel', 'early');
-            helm.adjustEffectLevel('predictiveModel', parameters.accuracyReduction ?? sharedCards.predictiveModel.parameters.accuracyReduction);
+            helm.adjustEffectLevel('predictiveModel', parameters.accuracyReduction);
             return true;
         },
     },
@@ -436,7 +436,7 @@ export const cards = defineEngineCards(sharedCards, {
             }
 
             // The damage lands before the particles go, so Antiproton Residue still adds to it.
-            const damagePerEffect = parameters.damagePerEffect ?? sharedCards.catalyse.parameters.damagePerEffect;
+            const damagePerEffect = parameters.damagePerEffect;
             system.applyDamage.invoke(particles.length * damagePerEffect);
 
             for (const particle of particles) {
@@ -462,7 +462,7 @@ export const cards = defineEngineCards(sharedCards, {
         synergy: { wants: ['particles'] },
         play: (_world, ship, parameters) => {
             const system = getScannedSystem(ship);
-            const effectsNeeded = parameters.effectsNeeded ?? sharedCards.crossReaction.parameters.effectsNeeded;
+            const effectsNeeded = parameters.effectsNeeded;
 
             if (!system || getParticleEffects(system).length < effectsNeeded) {
                 return false;
@@ -489,7 +489,7 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            const multiplier = parameters.multiplier ?? sharedCards.saturate.parameters.multiplier;
+            const multiplier = parameters.multiplier;
             system.adjustEffectLevel(particle.type, Math.min(particle.level * multiplier, maxEffectLevel) - particle.level);
             return true;
         },

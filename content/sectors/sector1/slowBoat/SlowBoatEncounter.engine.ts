@@ -2,7 +2,8 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { clampAngle, determineAngle, distance } from 'common-data/features/space/utils/vectors';
 import { hostileToPlayer, playerFactionId } from 'engine/campaign/factions';
 import { Encounter, type EncounterTimer } from 'engine/encounters/Encounter';
-
+import { StagedLines, type StagedLine } from 'engine/encounters/StagedLines';
+import { numberName } from 'engine/utils/numberName';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { EncounterDefinition } from 'engine/encounters/EncounterDefinition';
 import type { AiShip } from 'engine/state/AiShip';
@@ -44,10 +45,10 @@ const targetHailIntervalMs = 10_000;
 const openingLine = 'Glad of the company. We\'ll hold a steady course and keep our one gun busy. Stay close: our shields weren\'t built for this.';
 
 /**
- * What Marrow says as its shields fall to each fraction of their capacity, worst last.
+ * What Marrow says as its shields fall to each fraction of their capacity.
  * It's the shields that matter: there's so little under them that the first hit to get through is likely to be the last.
  */
-const shieldLines: readonly (readonly [fraction: number, line: string])[] = [
+const shieldLines: readonly StagedLine[] = [
     [0.75, 'Taking hits. Shields are holding.'],
     [0.5, 'Shields at half. We\'re moving patients out of the outer wards.'],
     [0.25, 'Shields are almost gone. We can\'t take much more of this.'],
@@ -61,8 +62,6 @@ export const offerTimeoutMs = 20_000;
 export const offerAnswers = { handOver: 'handOver', refuse: 'refuse' } as const;
 /** How much of the usual reward a crossing is worth, if it was bought with a share of the clinic ship's stores. */
 export const boughtCrossingScore = 0.5;
-
-const numberNames = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
 /**
  * A clinic ship has to be seen across to its jump point, while harriers keep coming for what it's carrying.
@@ -98,8 +97,7 @@ export class SlowBoatEncounter extends Encounter {
 
     /** How many of Marrow's turns have been announced. */
     private turnsAnnounced = 0;
-    /** How many of `shieldLines` have been said. */
-    private shieldLinesSaid = 0;
+    private readonly shieldStatus = new StagedLines(shieldLines, 'falling');
     private announcedTargetId: string | null = null;
     private nextTargetHailTime = 0;
     private fleeAnnounced = false;
@@ -143,7 +141,7 @@ export class SlowBoatEncounter extends Encounter {
 
     protected override tick(): void {
         const marrow = this.marrow;
-        if (this.isComplete || !marrow) {
+        if (!marrow) {
             return;
         }
 
@@ -193,7 +191,6 @@ export class SlowBoatEncounter extends Encounter {
             // There's nothing left to take, and nothing to say.
             this.sendHarriersAway();
             this.complete('failure');
-            this.silence();
         }
     }
 
@@ -235,7 +232,7 @@ export class SlowBoatEncounter extends Encounter {
 
         const [harrier] = this.spawnShips(stranded, [{
             design: 'harrier',
-            name: `Harrier ${numberNames[this.harriersSpawned] ?? this.harriersSpawned + 1}`,
+            name: `Harrier ${numberName(this.harriersSpawned + 1)}`,
             position,
             goal: { type: 'search-and-destroy', prefer: marrowScenarioId },
             skill: harrierSkill,
@@ -278,15 +275,7 @@ export class SlowBoatEncounter extends Encounter {
 
     /** Marrow says how it's doing as its shields fall, as nothing else tells the crew. */
     private announceShields(marrow: AiShip): void {
-        const fraction = marrow.hullState.shield / marrow.hullState.maxShield;
-        let line: string | undefined;
-
-        // Only the worst of what hasn't been said yet, if they fell past several at once.
-        while (this.shieldLinesSaid < shieldLines.length && fraction <= shieldLines[this.shieldLinesSaid][0]) {
-            line = shieldLines[this.shieldLinesSaid][1];
-            this.shieldLinesSaid++;
-        }
-
+        const line = this.shieldStatus.next(marrow.hullState.shield / marrow.hullState.maxShield);
         if (line) {
             this.hail(marrowName, line);
         }

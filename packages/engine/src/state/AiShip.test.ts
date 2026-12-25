@@ -3,6 +3,7 @@ import { shipSetup, setupGameRoom } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { AiShip, departDelayMs, departDistance } from './AiShip';
 import type { GameState } from './GameState';
+import type { RemovalReason } from 'src/types/RemovalReason';
 
 const rooms = setupGameRoom();
 const TICK = 100;
@@ -78,5 +79,28 @@ describe('AiShip departing', () => {
         run(state, departDelayMs + 1500);
 
         expect(state.objects.has(ship.id)).toBe(false);
+    });
+
+    it("doesn't act, explode again or leave, once something has destroyed it in the same tick", () => {
+        const { state, ship } = createPair(departDistance + 10);
+        ship.ai.commander.withdraw();
+        run(state, departDelayMs);
+        expect(state.objects.has(ship.id)).toBe(true);
+
+        const removals: RemovalReason[] = [];
+        state.objectRemoved.addListener('test', ({ reason }) => removals.push(reason));
+        const act = vi.spyOn(ship.ai, 'update');
+        const showEffect = vi.spyOn(state, 'broadcastWeaponEffect');
+
+        // As an effect on one of its systems might, in the tick that it would have left.
+        vi.spyOn(ship.engineerState, 'update').mockImplementation(() => {
+            ship.hullState.adjustHealth(-ship.hullState.maxHealth);
+            ship.hullState.adjustHealth(-1);
+        });
+        run(state, TICK);
+
+        expect(removals).toEqual(['destroyed']);
+        expect(act).not.toHaveBeenCalled();
+        expect(showEffect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ type: 'explosion', sourceId: ship.id }));
     });
 });
