@@ -113,6 +113,7 @@ const entryPoints = [
     'packages/common-data/src/features/cards/utils/cardDefinitions.ts',
     'packages/common-data/src/features/ships/utils/systemEffectDefinitions.ts',
     'packages/common-data/src/features/space/types/ObjectAppearance.ts',
+    'packages/engine/src/crewBots/cli.ts',
     'packages/engine/src/index.ts',
     'packages/game-ui/src/main.tsx',
     'packages/player-ui/src/components/LazyCrewUI.tsx',

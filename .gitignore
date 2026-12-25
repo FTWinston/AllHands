@@ -5,3 +5,4 @@ packages/game-app/live
 *.tsbuildinfo
 *storybook.log
 profiling/dist
+crew-bot-reports

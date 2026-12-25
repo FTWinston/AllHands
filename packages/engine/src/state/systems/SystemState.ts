@@ -117,6 +117,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
         this._ship.markCardTypesSeen([card.type]);
         this.cardAddedToHand.triggerListeners(card);
+        this.cardDrawn.triggerListeners(card);
         this.handChanged();
     }
 
@@ -902,6 +903,9 @@ export abstract class SystemState extends Schema implements SystemInfo {
      * Fired whenever a card is added to the hand, whether drawing from the deck or any other means.
      */
     public readonly cardAddedToHand = new ListenableEvent<CardState>();
+
+    /** A card has been drawn or dealt into the hand, rather than put back there (see `returnCardToHand`). */
+    public readonly cardDrawn = new ListenableEvent<CardState>();
 
     /**
      * Adjust health on account of receiving damage.
