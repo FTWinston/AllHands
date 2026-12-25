@@ -260,6 +260,7 @@ export const GameUI = () => {
                 difficulty={difficulty}
                 runDifficulty={runDifficulty}
                 setDifficulty={setDifficulty}
+                resolutionControls={window.electronAPI.resolution}
                 resumeGame={resume}
                 disconnect={disconnect}
                 quit={window.electronAPI.quit}

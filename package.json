@@ -70,6 +70,7 @@
   },
   "allowScripts": {
     "esbuild": false,
+    "koffi": false,
     "msgpackr-extract": false,
     "electron-winstaller": false
   }

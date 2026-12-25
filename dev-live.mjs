@@ -30,8 +30,8 @@ await build({
     sourcemap: true,
     keepNames: true,
     define: { 'process.env.DEV_TOOLS': '"true"' },
-    // The same as in the engine's own build.
-    external: ['electron', '@colyseus/*', 'express'],
+    // The same as in the engine's own build, and what loads a native library.
+    external: ['electron', '@colyseus/*', 'express', 'koffi'],
     plugins: [{
         name: 'use-engine-source',
         setup: ({ onResolve }) => onResolve({ filter: /^engine$/ }, () => ({ path: path.join(packages, 'engine', 'src', 'index.ts') })),

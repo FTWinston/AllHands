@@ -270,6 +270,7 @@ Within each group, imports are alphabetized (case-insensitive).
   - `httpPort`: the port that the game is served on
   - `ipAddress`: this computer's address, for the join link and QR code, such as `"ipAddress": "192.168.1.20"`. The game chooses one if this isn't set, avoiding the adapters of virtual machines and VPNs, so it's only needed if it chooses one that phones can't reach
 - **Client Config:** `packages/game-app/config/client.json`
+- **Resolution:** the viewscreen's Resolution setting is saved in `resolution.json`, in Electron's `userData` folder. `ResolutionSetting` in `game-app` decides when the display changes, and `windowsDisplays.ts` asks Windows to, through `koffi`. It's hidden on other systems
 - **Scenario Data:** `packages/engine/scenarios/default.json`
 
 ### Git Workflow

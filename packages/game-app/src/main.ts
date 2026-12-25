@@ -3,9 +3,13 @@ import path from 'path';
 import { app, BrowserWindow, ipcMain, app as electronApp } from 'electron';
 import { startServer } from 'engine';
 
+import { createResolutionSetting } from './createResolutionSetting';
 import { getClientConfig } from './getClientConfig';
 import { getServerConfig } from './getServerConfig';
+import { keepFillingDisplay } from './keepFillingDisplay';
 
+import type { ResolutionSetting } from './ResolutionSetting';
+import type { Resolution } from 'common-data/types/ResolutionState';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 
@@ -58,6 +62,9 @@ async function hostServer(configOverride?: Partial<ServerConfig>): Promise<Serve
     return address;
 }
 
+/** What changes the main window's display, if that's possible. */
+let resolutionSetting: Promise<ResolutionSetting | null> = Promise.resolve(null);
+
 function createWindow() {
     const mainWindow = new BrowserWindow({
         width: clientConfig.width,
@@ -70,6 +77,9 @@ function createWindow() {
             preload: path.join(__dirname, 'preload.js'),
         },
     });
+
+    keepFillingDisplay(mainWindow);
+    resolutionSetting = createResolutionSetting(mainWindow);
 
     if (LIVE_GAME_UI_URL) {
         mainWindow.loadURL(LIVE_GAME_UI_URL);
@@ -99,6 +109,14 @@ app.whenReady().then(() => {
     ipcMain.handle('stop-server', () => changeServer(stopServer));
 
     ipcMain.handle('quit', quitApp);
+
+    ipcMain.handle('get-resolution-state', async () => (await resolutionSetting)?.getState() ?? null);
+
+    ipcMain.handle('try-resolution', async (_event, resolution: Resolution) => (await resolutionSetting)?.try(resolution) ?? false);
+
+    ipcMain.handle('keep-resolution', async () => (await resolutionSetting)?.keep());
+
+    ipcMain.handle('undo-resolution', async () => (await resolutionSetting)?.undo());
 
     createWindow();
 

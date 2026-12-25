@@ -122,6 +122,20 @@ export default defineConfig([
             },
         },
     },
+    // The packaged app doesn't have common-data in it, so would fail to start if it imported any of its code.
+    {
+        files: ['packages/game-app/src/**/*.ts'],
+        ignores: ['**/*.test.ts'],
+        rules: {
+            '@typescript-eslint/no-restricted-imports': ['error', {
+                patterns: [{
+                    group: ['common-data', 'common-data/**'],
+                    allowTypeImports: true,
+                    message: 'The packaged app doesn\'t have common-data in it, so only types can be imported from it.',
+                }],
+            }],
+        },
+    },
     // Disable react-hooks/rules-of-hooks for story files
     {
         files: ['**/*.stories.tsx'],

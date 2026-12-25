@@ -9,6 +9,7 @@ import { GameUI } from './components/GameUI';
 import { registerGameMusic } from './features/music/scores/music';
 
 import type { ClientConfig } from 'common-data/types/ClientConfig';
+import type { ResolutionControls } from 'common-data/types/ResolutionState';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 
@@ -21,6 +22,8 @@ declare global {
             startServer: (configOverride?: Partial<ServerConfig>) => Promise<ServerAddress>;
             stopServer: () => Promise<void>;
             quit: () => Promise<void>;
+            /** Missing where there's no app around the page, such as in the smoke test. */
+            resolution?: ResolutionControls;
         };
     }
 }

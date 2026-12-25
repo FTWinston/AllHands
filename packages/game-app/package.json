@@ -9,7 +9,8 @@
     "package": "electron-builder"
   },
   "dependencies": {
-    "engine": "1.0.0"
+    "engine": "1.0.0",
+    "koffi": "^3.5.1"
   },
   "devDependencies": {
     "common-data": "1.0.0"
@@ -26,7 +27,8 @@
       "!dist/**/*.test.*",
       "config/**/*",
       "!node_modules/engine/src/**/*",
-      "!node_modules/engine/{build.mjs,.env.devtools,tsconfig.json,tsconfig.tsbuildinfo}"
+      "!node_modules/engine/{build.mjs,.env.devtools,tsconfig.json,tsconfig.tsbuildinfo}",
+      "!node_modules/koffi/{doc,lib,vendor}/**/*"
     ],
     "asarUnpack": [
       "config/**/*"

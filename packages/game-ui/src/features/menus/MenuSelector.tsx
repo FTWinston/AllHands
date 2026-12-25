@@ -8,6 +8,7 @@ import { MainMenu } from './components/MainMenu';
 import { SettingsMenu } from './components/SettingsMenu';
 import type { FailedJoin } from './types/FailedJoin';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
+import type { ResolutionControls } from 'common-data/types/ResolutionState';
 
 type Props = {
     isConnectedToGame: boolean;
@@ -22,6 +23,8 @@ type Props = {
     /** What the game being played counts as so far (see `GameState`). */
     runDifficulty: GameDifficulty;
     setDifficulty: (difficulty: GameDifficulty) => void;
+    /** Missing if this computer's resolution can't be changed. */
+    resolutionControls?: ResolutionControls;
     resumeGame: () => void;
     disconnect: () => void;
     quit: () => void;
@@ -35,7 +38,7 @@ export const MenuSelector: FC<Props> = (props) => {
 
     // Settings can be reached from both the main menu and the in-game menu, and go back to whichever it was.
     if (viewingSettings) {
-        return <SettingsMenu back={() => setViewingSettings(false)} />;
+        return <SettingsMenu resolutionControls={props.resolutionControls} back={() => setViewingSettings(false)} />;
     }
 
     if (props.isConnectedToGame) {

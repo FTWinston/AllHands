@@ -90,6 +90,16 @@ Every "after" run was better than every "before" one, apart from one of tactical
     Without a graphics card, everything's drawn by the processor, and frames a second depend on how many pixels there are, so any cap that leaves this sharper also makes it slower. For 1920x1080 at 200%, with nothing firing, on a quieter computer than for the table: 34 with one pixel for each CSS pixel, 29 with a cap of 2048x1152, 25 with 2240x1260, and 19 with 2560x1440.
 
     This hasn't been tried on a computer without a separate graphics card, which would use the graphics built into its processor. Those should do better than none at all, but how much better isn't known.
+- **The Resolution setting** has the display itself use a lower resolution while the game fills it, for computers with a sharp display and weak graphics. Everything's then drawn with fewer pixels, not only space. This is the graphics card's work, as how busy it was times its clock speed, over 3 seconds at a time. All of these ran at 60 frames a second on an RTX 4070, and the last two only drew space with fewer pixels:
+
+    | | Nothing firing | In a fight |
+    |---|---|---|
+    | 4K display at 200% | 46 to 48 | 43 to 54 |
+    | 1920x1080 display | 16 to 17 | not measured |
+    | 4K display at 200%, space drawn at 1920x1080 | 34 to 38 | not measured |
+    | 4K display at 200%, space drawn at 1280x720 | 31 to 32 | 29 to 32 |
+
+    With Chromium kept from drawing with the graphics card, a fight ran at 33 to 34 frames a second at 4K, and 60 at 1920x1080. Drawing only space with fewer pixels got 35 to 36, so that isn't offered as a setting. Neither has been tried on weak graphics.
 - **The hex grid's lines are never thicker than one of the canvas's pixels**, as those are far cheaper for Chromium to draw. Where they'd need to be, each is several thin ones, side by side. With a single thick line for each instead, the first row of that table went from 268ms to 511ms a second in Electron 45.
 
 ## What was fine
