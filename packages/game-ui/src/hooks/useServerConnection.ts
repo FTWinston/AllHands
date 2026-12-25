@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { ConnectionState } from 'common-data/types/ConnectionState';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
@@ -11,8 +11,14 @@ export function useServerConnection(
     setServerAddress: (value: ServerAddress) => void,
     setConnectionState: (value: ConnectionState) => void
 ) {
-    const serverTypeState = useState<ServerType>();
-    const serverType = serverTypeState[0];
+    const [serverType, setServerType] = useState<ServerType>();
+    const [hostingFailed, setHostingFailed] = useState(false);
+
+    /** Clearing the server type goes back to the main menu, and lets hosting be tried again. */
+    const failHosting = useCallback(() => {
+        setHostingFailed(true);
+        setServerType(undefined);
+    }, []);
 
     const isLocal = serverType === 'local';
     const isRemote = serverType === 'remote';
@@ -24,10 +30,17 @@ export function useServerConnection(
 
         const startHosting = async () => {
             setConnectionState('connecting');
-            const startServerAddress = await window.electronAPI.startServer({
-                multiship: allowMultipleCrews,
-            });
-            setServerAddress(startServerAddress);
+            setHostingFailed(false);
+
+            try {
+                const startServerAddress = await window.electronAPI.startServer({
+                    multiship: allowMultipleCrews,
+                });
+                setServerAddress(startServerAddress);
+            } catch (error) {
+                console.error('failed to start the server:', error);
+                failHosting();
+            }
         };
 
         startHosting();
@@ -35,7 +48,7 @@ export function useServerConnection(
             setConnectionState('disconnected');
             window.electronAPI.stopServer();
         };
-    }, [isLocal, allowMultipleCrews, setServerAddress, setConnectionState]);
+    }, [isLocal, allowMultipleCrews, setServerAddress, setConnectionState, failHosting]);
 
     useEffect(() => {
         if (!isRemote || !serverAddress) {
@@ -43,11 +56,12 @@ export function useServerConnection(
         }
 
         setConnectionState('connecting');
+        setHostingFailed(false);
 
         return () => {
             setConnectionState('disconnected');
         };
     }, [isRemote, serverAddress, setServerAddress, setConnectionState]);
 
-    return serverTypeState;
+    return [serverType, setServerType, hostingFailed, failHosting] as const;
 }

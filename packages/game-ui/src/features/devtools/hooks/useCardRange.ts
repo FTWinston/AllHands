@@ -1,14 +1,13 @@
-import { Room } from '@colyseus/sdk';
 import { useCallback, useEffect, useState } from 'react';
 import type { CardRangeCommand, CardRangeInfo } from 'common-data/features/cards/types/CardRangeInfo';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 /** The dev tools' card range: what the server says of it, which it sends whenever that changes, and a way to tell it what to do. */
-export function useCardRange(room: Room<unknown, GameState>) {
+export function useCardRange(room: ClientRoom) {
     const [info, setInfo] = useState<CardRangeInfo | null>(null);
 
     useEffect(() => {
-        const unsubscribe = room.onMessage<CardRangeInfo>('cardRange', setInfo);
+        const unsubscribe = room.onMessage('cardRange', setInfo);
 
         // It was sent on joining, before this was listening, so ask again.
         room.send('devCardRangeInfo');

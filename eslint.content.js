@@ -115,7 +115,7 @@ const entryPoints = [
     'packages/common-data/src/features/space/types/ObjectAppearance.ts',
     'packages/engine/src/index.ts',
     'packages/game-ui/src/main.tsx',
-    'packages/player-ui/src/main.tsx',
+    'packages/player-ui/src/components/LazyCrewUI.tsx',
 ];
 
 const testFiles = '**/*.{test,stories}.{ts,tsx}';

@@ -3,8 +3,8 @@ import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType'
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { ComponentProps } from 'react';
-import { expect } from 'storybook/test';
 import { setViewport } from 'src/utils/setViewport';
+import { expect } from 'storybook/test';
 import { WeaponSlots as Component } from './WeaponSlots';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 

@@ -62,6 +62,9 @@ export interface SystemInfo {
     maxHealth: number;
 }
 
+/** Every system's power and health, without its cards (see `PlayerShipInfo.systemSummaries`). */
+export type SystemSummariesInfo = Record<ShipSystem, SystemInfo>;
+
 export interface CrewSystemInfo extends SystemInfo {
     hand: IArray<CardInstance>;
     deck: IArray<CardInstance>;
@@ -178,12 +181,6 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     helmWorkedSideAccuracy?: number;
 }
 
-export interface ScannedManeuverInfo {
-    startTime: number;
-    endTime: number;
-    power: number;
-}
-
 export interface ScannedEngineerTileInfo {
     /** The ship system this tile represents. */
     system: ShipSystem;
@@ -246,7 +243,6 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     deliverySlotCard: CardInstance | null;
     deflectorCard: CardInstance;
     scannedShipId: string | null;
-    scannedSystemOrder: IArray<number>;
     systemOrderByTarget: IMap<string, ScannedSystemOrderInfo>;
     identifiedVulnerability: EnemyTargetedCardType | null;
     scannedHelm: ScannedHelmInfo | null;
@@ -338,6 +334,12 @@ export interface PlayerShipInfo extends ShipInfo {
 
     /** The id of the ship that science is scanning, or empty. Synced to the ship's game client and helm, which can't see science's own state. */
     scienceTargetId?: string;
+
+    /**
+     * The power and health of all six systems, kept up to date as they change, e.g. for the music to follow.
+     * Only synced to the ship's game client, which isn't sent the helm, engineer or reactor systems themselves.
+     */
+    systemSummaries: SystemSummariesInfo;
 
     /** Cards salvaged after a successful fight, one for each of three crew members, until one is taken or they're scrapped. Synced to the ship's game client and crew. */
     salvage: IArray<SalvageCardInfo>;

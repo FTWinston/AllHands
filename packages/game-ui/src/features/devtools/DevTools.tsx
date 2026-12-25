@@ -1,19 +1,18 @@
-import { Room } from '@colyseus/sdk';
 import { EncounterId } from 'common-data/features/sectors/types/SectorNodeInfo';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { Button } from 'common-ui/components/Button';
-import { GameState } from 'engine/state/GameState';
 import { FC, useCallback, useEffect, useState } from 'react';
 import { CardRangeBar } from './components/CardRangeBar';
 import { DevToolsDisplay } from './components/DevToolsDisplay';
 import { useCardRange } from './hooks/useCardRange';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { DevEncounterInfo } from 'common-data/features/sectors/types/DevEncounterInfo';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = {
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
     encounters: readonly DevEncounterInfo[];
     inLobby?: boolean;
     /** Dev tools keep the game on screen while paused, so say so. */
@@ -21,7 +20,7 @@ type Props = {
 };
 
 export const DevTools: FC<Props> = ({ room, encounters, inLobby, paused }) => {
-    const addCard = useCallback((system: CrewRoleName, cardId: string) => {
+    const addCard = useCallback((system: CrewRoleName, cardId: CardType) => {
         room?.send('addCard', { system, cardId });
     }, [room]);
 
@@ -62,12 +61,12 @@ export const DevTools: FC<Props> = ({ room, encounters, inLobby, paused }) => {
     const [serverTimeScale, setServerTimeScale] = useState(1);
 
     useEffect(() => {
-        const unsubscribe = room.onMessage<{ timeScale: number; devAutoWin: boolean }>('pong', (message) => {
+        const unsubscribe = room.onMessage('pong', (message) => {
             setServerTimeScale(message.timeScale);
             setServerAutoWin(message.devAutoWin);
         });
         // The time scale hotkeys change it too, so hear about that at once, rather than at the next pong.
-        const unsubscribeTimeScale = room.onMessage<{ timeScale: number }>('timeScale', (message) => {
+        const unsubscribeTimeScale = room.onMessage('timeScale', (message) => {
             setServerTimeScale(message.timeScale);
         });
         return () => {

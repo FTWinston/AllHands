@@ -1,8 +1,9 @@
 import { ArraySchema, MapSchema, entity, type, view } from '@colyseus/schema';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
-import { crewRoleNames, type CrewRoleName, ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownShipClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
+import { crewRoleNames, type CrewRoleName, isCrewRoleName, ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownShipClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
+import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { PlayerShipInfo, PlayerShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getContactLabel } from 'src/utils/contactLabels';
 import { OutfitBundleState, RoleCardState, SalvageCardState } from './CardRewardState';
@@ -11,6 +12,7 @@ import { CommsState } from './CommsState';
 import { CrewState } from './CrewState';
 import { GameObject } from './GameObject';
 import { Ship } from './Ship';
+import { SystemSummariesState } from './systems/SystemSummaryState';
 import { ViewState } from './systems/ViewState';
 import type { World } from './World';
 
@@ -32,6 +34,13 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
     }
 
     crew: CrewState | null = null;
+
+    /** Whether this ship has warped away from an encounter, and the next hasn't started. Other ships can still be there, so it stays in the game, but nothing can hurt it. */
+    hasWarpedAway = false;
+
+    override get isBeyondReach(): boolean {
+        return this.hasWarpedAway;
+    }
 
     public override tick(deltaTime: number, currentTime: number) {
         super.tick(deltaTime, currentTime);
@@ -58,6 +67,17 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
     /** How many work orders this ship's crew has placed this game. Each one raises the price of the next (see `getOrderPrice`). */
     @view(ownShipClientRole | ownHelmClientRole | ownScienceClientRole | ownTacticalClientRole | ownEngineerClientRole)
     @type('number') ordersPlaced = 0;
+
+    /** The power and health of all six systems, for the game client, which isn't sent the helm, engineer or reactor systems themselves. */
+    @view(ownShipClientRole)
+    @type(SystemSummariesState) readonly systemSummaries = new SystemSummariesState({
+        hull: this.hullState,
+        reactor: this.reactorState,
+        helm: this.helmState,
+        science: this.scienceState,
+        tactical: this.tacticalState,
+        engineer: this.engineerState,
+    });
 
     /** Cards salvaged after a successful fight, one for each crew member but `salvageChooser`, until one is taken or they're scrapped. */
     @view(ownShipClientRole | ownHelmClientRole | ownScienceClientRole | ownTacticalClientRole | ownEngineerClientRole)
@@ -279,5 +299,15 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
 
     protected override wasHit(hit: ShipHit) {
         this.crew?.sendShipHit(hit);
+    }
+
+    /**
+     * Called whenever a crew member plays a card successfully, or spends one charging a weapon. During an encounter, every client on the crew is told.
+     * The reactor and hull play their own cards, which never count.
+     */
+    crewPlayedCard(system: ShipSystem) {
+        if (isCrewRoleName(system) && this.world.isSimulatingSystems) {
+            this.crew?.sendCardPlayed({ system });
+        }
     }
 }

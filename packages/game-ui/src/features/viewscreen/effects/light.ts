@@ -30,18 +30,62 @@ export function getLayer(name: string, width: number, height: number) {
     return layer;
 }
 
+/**
+ * How many times any of the canvases below has been given back, after being blanked. That happens to all of them if the graphics card resets.
+ * They're given back one at a time, and some are painted from others, so each time could mean that any of them was painted from one that was still blank.
+ */
+let restoreCount = 0;
+
+const restoreListeners = new Set<() => void>();
+
+/**
+ * Call a function each time any of the canvases below is given back, after being blanked. This is for whatever's drawn from them without being drawn again every frame.
+ * Returns a function that stops this.
+ */
+export function watchPaintedLayers(onRestored: () => void) {
+    restoreListeners.add(onRestored);
+    return () => restoreListeners.delete(onRestored);
+}
+
+function handleRestored() {
+    restoreCount++;
+
+    for (const onRestored of restoreListeners) {
+        onRestored();
+    }
+}
+
+const paintedLayers = new Map<string, { canvas: HTMLCanvasElement; paintedAtRestoreCount: number }>();
+
+/** Get an offscreen canvas that's painted once and then kept, rather than being painted every frame. It's only painted again if its size changes, or it might have been blanked. */
+export function getPaintedLayer(name: string, width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+    let layer = paintedLayers.get(name);
+
+    if (!layer) {
+        const canvas = document.createElement('canvas');
+        canvas.addEventListener('contextrestored', handleRestored);
+        layer = { canvas, paintedAtRestoreCount: -1 };
+        paintedLayers.set(name, layer);
+    }
+
+    const { canvas } = layer;
+
+    if (layer.paintedAtRestoreCount !== restoreCount || canvas.width !== width || canvas.height !== height) {
+        layer.paintedAtRestoreCount = restoreCount;
+        // Setting its size clears it, even if that's not changing, so that something see-through isn't painted twice over.
+        canvas.width = width;
+        canvas.height = height;
+        paint(canvas.getContext('2d')!);
+    }
+
+    return canvas;
+}
+
 const glowSize = 96;
-const glowSprites = new Map<string, HTMLCanvasElement>();
 
 function getGlowSprite(color: string) {
-    let sprite = glowSprites.get(color);
-
-    if (!sprite) {
-        sprite = document.createElement('canvas');
-        sprite.width = sprite.height = glowSize;
-
+    return getPaintedLayer(`glow ${color}`, glowSize, glowSize, (ctx) => {
         const center = glowSize / 2;
-        const ctx = sprite.getContext('2d')!;
         const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
         gradient.addColorStop(0, color);
         gradient.addColorStop(0.25, color + 'aa');
@@ -49,11 +93,7 @@ function getGlowSprite(color: string) {
         gradient.addColorStop(1, color + '00');
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, glowSize, glowSize);
-
-        glowSprites.set(color, sprite);
-    }
-
-    return sprite;
+    });
 }
 
 /** Draw a soft blob of light. The color must be a six digit hex color. This leaves the context's alpha changed. */

@@ -2,13 +2,13 @@ import { Button } from 'common-ui/components/Button';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { FC } from 'react';
 import { ChoiceBar } from './ChoiceBar';
-import { ActiveCardInfo, useOverTargetId, useTapToPlay } from './DragCardProvider';
+import { ActiveInfo, useOverTargetId, useTapToPlay } from './DragCardProvider';
 
 type Props = {
-    card: ActiveCardInfo;
+    card: ActiveInfo;
 };
 
-function getPrompt(card: ActiveCardInfo) {
+function getPrompt(card: ActiveInfo) {
     if (card.isAlternateDrag) {
         return 'Choose a system to repair';
     }

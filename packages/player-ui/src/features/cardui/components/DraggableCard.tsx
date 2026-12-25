@@ -4,11 +4,11 @@ import { CardTargetType } from 'common-data/features/cards/types/CardTargetType'
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { Button } from 'common-ui/components/Button';
 import { CardDisplay } from 'common-ui/features/cards/components/CardDisplay';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { resolveParameter } from 'common-ui/types/resolveParameters';
-import { Button } from 'common-ui/components/Button';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC, KeyboardEvent, MouseEvent, PointerEvent, TouchEvent, useEffect, useRef, useState } from 'react';
 import { usePaused } from 'src/hooks/usePaused';
@@ -67,7 +67,7 @@ export const DraggableCard: FC<Props> = (props) => {
 
     const dragDisplayMode = useDragDisplayMode();
     const isAnyHeld = useIsHeld();
-    const isActive = activeCard?.id === props.id && activeCard.cardType === props.type;
+    const isActive = !activeCard?.isAlternateDrag && activeCard?.id === props.id && activeCard.cardType === props.type;
     const isBeingDragged = isActive && !isAnyHeld;
     const isHeld = isActive && isAnyHeld;
     const droppedCard = useDroppedCard();
@@ -151,7 +151,6 @@ export const DraggableCard: FC<Props> = (props) => {
                 props.className
             )}
             style={{
-                // @ts-expect-error CSS custom property
                 '--index': props.index,
                 ...(followCursor && transform ? {
                     transform: `translate(${transform.x}px, ${transform.y}px)`,

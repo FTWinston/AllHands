@@ -195,6 +195,7 @@ export class Campaign implements Departures, EconomyContext {
         }
 
         this.playerShipsInEncounter.delete(ship);
+        ship.hasWarpedAway = true;
 
         // There's no space view to show it in at a station.
         if (!this.isAtStation) {
@@ -324,6 +325,7 @@ export class Campaign implements Departures, EconomyContext {
         const atStation = isStationKind(node.kind);
 
         for (const ship of getPlayerShips(this.state)) {
+            ship.hasWarpedAway = false;
             ship.helmState.setNonEncounterCards([]);
             ship.scienceState.setDestinations([]);
 
@@ -358,6 +360,7 @@ export class Campaign implements Departures, EconomyContext {
         summary.objective = encounterNode.objective ? encounterNode.objective : undefined;
         this.state.encounter = summary;
         this.state.encounterKind = encounterNode.kind;
+        this.state.encounterId = encounterNode.encounterId;
         this.state.objective = encounterNode.objective ? new ObjectiveState(encounterNode.objective) : null;
 
         // Subscribe before starting, as an encounter may complete immediately.
@@ -428,8 +431,10 @@ export class Campaign implements Departures, EconomyContext {
         this.encounter = null;
         this.state.encounter = null;
         this.state.encounterKind = null;
+        this.state.encounterId = null;
         this.state.objective = null;
         this.state.encounterOutcome = null;
+        this.state.musicProgress = 0;
         this.state.hail = null;
         this.state.prompt = null;
     }
@@ -456,6 +461,7 @@ export class Campaign implements Departures, EconomyContext {
         }
 
         this.state.clearFields();
+        this.state.clearDelayed();
 
         // Nothing relates to anything else from one encounter to the next.
         this.state.factionRegistry.setEncounterFactions([]);

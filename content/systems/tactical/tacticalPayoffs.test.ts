@@ -477,11 +477,12 @@ describe('Telemetry Round', () => {
         state.add(other);
         ship.updateKnownObjects(0);
         ship.scienceState.subscribeToSystem(enemy, 'engineer');
-        const order = [...ship.scienceState.scannedSystemOrder];
+        const identified = () => [...ship.scienceState.systemOrderByTarget.get(enemy.id)!.order];
+        const before = identified();
 
         other.damage({ amount: 1, traits: ['telemetry'], targetSystem: 'helm', sourceId: ship.id });
 
-        expect([...ship.scienceState.scannedSystemOrder]).toEqual(order);
+        expect(identified()).toEqual(before);
         expect(tactical.subTargetsByTarget.get(other.id)!.subTargets.map(subTarget => subTarget.system)).toEqual(['helm']);
     });
 });

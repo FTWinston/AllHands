@@ -1,8 +1,8 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { getReactorCardTypeForSystem } from 'common-data/features/cards/utils/getReactorCardTypeForSystem';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
-import { getReactorCardTypeForSystem } from 'common-data/features/cards/utils/getReactorCardTypeForSystem';
 import { getSystemsFedBy } from 'engine/cards/reactorFeed';
 import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';

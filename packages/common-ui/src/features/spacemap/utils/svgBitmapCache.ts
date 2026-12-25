@@ -59,14 +59,3 @@ async function loadBitmap(
         loading.delete(key);
     }
 }
-
-export function preloadSvgBitmaps(
-    appearances: ObjectAppearance[],
-    colorPairs: Array<[string, string]>
-): void {
-    for (const appearance of appearances) {
-        for (const [mainColor, highlight] of colorPairs) {
-            getSvgBitmap(appearance, mainColor, highlight);
-        }
-    }
-}

@@ -76,6 +76,21 @@ describe('HullState shield capacity', () => {
         expect(ship.hullState.shield).toBe(120);
     });
 
+    it('can have the shields set to a level, within their capacity, which leaves every hull card as it was', () => {
+        const ship = createShip();
+
+        ship.hullState.setShield(40);
+        expect(ship.hullState.shield).toBe(40);
+
+        ship.hullState.setShield(130);
+        expect(ship.hullState.shield).toBe(120);
+
+        // Draining them to nothing would have damaged the volatile emitters.
+        ship.hullState.setShield(0);
+        expect(ship.hullState.shield).toBe(0);
+        expect(ship.hullState.health).toBe(ship.hullState.maxHealth);
+    });
+
     it('keeps the hull tile\'s capacity up to date, even while the shields are down', () => {
         const ship = createShip();
         const tile = getHullTile(ship);

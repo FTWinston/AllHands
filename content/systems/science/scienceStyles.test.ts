@@ -185,6 +185,17 @@ describe('Deep Scan', () => {
     });
 });
 
+describe('Coherent Tetryon Scan', () => {
+    it('makes shots aimed at the system it reveals as much more accurate as its card says', () => {
+        const { target, reveal } = createWorld();
+
+        expect(reveal('helm', 'coherentTetryonScan')).toBe(true);
+
+        expect(cards.coherentTetryonScan.parameters.accuracyIncrease).toBe(30);
+        expect(target.helmState.chanceToHitPercentageModifier).toBe(30);
+    });
+});
+
 describe('Eureka', () => {
     it('spends 3 Insight to find a vulnerability on the system being scanned, gaining none for it', () => {
         const { science, reveal, play } = createWorld();
@@ -276,6 +287,84 @@ describe('Predictive Model', () => {
         reveal('tactical');
         expect(play('predictiveModel')).toBe(false);
         expect(target.helmState.weaponAccuracyModifier).toBe(0);
+    });
+});
+
+describe('Phased Burst Scan', () => {
+    /** A world in which science holds two cards that cost 3, for the scan to make cheaper. */
+    function createWorldWithCards() {
+        const world = createWorld();
+        const { scanner, science } = world;
+        const cards = (['coherentBeamScan', 'phasedPolaronScan'] as const).map(type => new CardState(scanner.getCardId(), type));
+        for (const card of cards) {
+            science.addCardToHand(card);
+        }
+
+        const costs = () => cards.map(card => card.getParameter('cost'));
+        const slotCard = (card: CardState, slot: 'modifier' | 'substance' | 'delivery') => science.playCard(card.id, card.type, 'scan', `deflector/${slot}`) !== null;
+        return { ...world, cards, costs, slotCard };
+    }
+
+    it('makes the next card played cost 1 less when it reveals a system, and only that one', () => {
+        const { science, play, reveal, costs } = createWorldWithCards();
+        expect(costs()).toEqual([3, 3]);
+
+        expect(reveal('helm', 'phasedBurstScan')).toBe(true);
+        expect(costs()).toEqual([2, 2]);
+        expect(science.deflectorCard.getParameter('cost')).toBe(getCardDefinition(science.deflectorCard.type).parameters.cost! - 1);
+
+        expect(play('passiveScan', 'scan', `hand/${science.scannedShipId}/helm`)).toBe(true);
+        expect(costs()).toEqual([3, 3]);
+        expect(science.hasEffect('reducedCardCost')).toBe(false);
+    });
+
+    it('makes the card after that cheaper too when it\'s played again, but not by any more', () => {
+        const { reveal, costs } = createWorldWithCards();
+
+        reveal('helm', 'phasedBurstScan');
+        reveal('tactical', 'phasedBurstScan');
+        expect(costs()).toEqual([2, 2]);
+
+        reveal('helm');
+        expect(costs()).toEqual([3, 3]);
+    });
+
+    it('isn\'t used up by taking a card out of the deflector, but is by using the deflector', () => {
+        const { science, target, reveal, cards, costs, slotCard } = createWorldWithCards();
+        slotCard(cards[0], 'modifier');
+        reveal('helm', 'phasedBurstScan');
+
+        science.unmountModifierCard();
+        expect(science.modifierSlotCard).toBeNull();
+        expect(costs()).toEqual([2, 2]);
+
+        expect(science.playCard(science.deflectorCard.id, science.deflectorCard.type, 'enemy', target.id)).not.toBeNull();
+        expect(costs()).toEqual([3, 3]);
+    });
+
+    it('leaves a card that was in the deflector all along costing what it did', () => {
+        const { science, reveal, cards, costs, slotCard } = createWorldWithCards();
+        slotCard(cards[0], 'modifier');
+        reveal('helm', 'phasedBurstScan');
+
+        // This uses up the reduction, and puts the first card back in the hand.
+        expect(slotCard(cards[1], 'modifier')).toBe(true);
+
+        expect(science.hand).toContain(cards[0]);
+        expect(costs()).toEqual([3, 3]);
+    });
+
+    it('leaves copies of a card that are made with it costing what the card does', () => {
+        const { science, target, play, reveal } = createWorldWithCards();
+        reveal('helm', 'phasedBurstScan');
+
+        expect(play('coherentChronitonScan', 'scan', `vuln/${target.id}/helm`)).toBe(true);
+
+        const copies = science.hand.filter(card => card.hasTrait('expendable'));
+        expect(copies.length).toBeGreaterThan(0);
+        for (const copy of copies) {
+            expect(copy.getParameter('cost')).toBe(getCardDefinition(copy.type).parameters.cost);
+        }
     });
 });
 
@@ -811,7 +900,7 @@ describe('Active Ping', () => {
     }
 
     it('reveals every crew system of the target at once, for 1 Insight in all', () => {
-        const { science, ping } = createPing();
+        const { science, target, ping } = createPing();
 
         expect(ping()).toBe(true);
 
@@ -819,7 +908,7 @@ describe('Active Ping', () => {
         expect(science.scannedTactical).not.toBeNull();
         expect(science.scannedScience).not.toBeNull();
         expect(science.scannedEngineer).not.toBeNull();
-        expect([...science.scannedSystemOrder].every(system => system !== 0)).toBe(true);
+        expect([...science.systemOrderByTarget.get(target.id)!.order].every(system => system !== 0)).toBe(true);
         expect(science.insight).toBe(1);
     });
 

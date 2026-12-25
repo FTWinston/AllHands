@@ -5,6 +5,7 @@ const effects = defineEffects({
     /** How many more hull cards that would tune the shields must be played before they can tune them again. */
     shieldScrambled: {
         category: SystemEffectCategory.Negative,
+        systems: ['hull'],
         usesLevels: true,
     },
     damagedCard: {
@@ -22,6 +23,7 @@ const effects = defineEffects({
     },
     reactorBreach: {
         category: SystemEffectCategory.Negative,
+        unremovable: true,
         usesLevels: false,
         duration: 3_000,
     },

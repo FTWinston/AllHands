@@ -1,6 +1,7 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
-import { systemEffectDefinitions } from 'common-data/features/ships/utils/systemEffectDefinitions';
+import { type ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
+import { systemEffectDefinitions, type SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
 import { createShipSetup } from 'engine/campaign/shipDesigns';
@@ -9,14 +10,14 @@ import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
 import { setupGameRoom } from 'engine/testUtils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     autoDestructConfirmationsNeeded, autoDestructConfirmWindow, autoDestructDamage, autoDestructDuration, autoDestructRange, bankPowerCharge, bankPowerDuration, bankPowerLoss, braceDuration,
     burnoutDuration, burnoutPowerPerLevel, busLinkDuration, chargeMaxLevel, dischargeDuration,
     emergencyPowerDuration, emergencyPowerFlux, emergencyPowerGain, fluxLimit, railFeedDuration, redlineFluxInterval, redlinePowerGain, runQuietChargeInterval,
     ventShieldsDownDuration,
 } from './engineer.shared';
-import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import type { SystemEffectDefinition } from 'common-data/features/ships/types/SystemEffectDefinition';
 
 const rooms = setupGameRoom();
 
@@ -132,6 +133,143 @@ describe('Bank Power', () => {
         tile('science').removeEffect('bankingPower', 'early');
         expect(ship.scienceState.powerLevel).toBe(3);
         expect(tile('science').getEffectLevel('charge')).toBe(0);
+    });
+});
+
+describe('A power transfer', () => {
+    const transferCards = ['distributePower', 'drawPower', 'divertAllPower', 'divertHelm', 'divertScience', 'divertTactical'] as const;
+
+    it.each(transferCards)('leaves every system with its own power once either end of a %s is reset', (type) => {
+        for (const resetSystem of shipSystems) {
+            const { ship, tile, play, wait } = createShip();
+            const powers = () => shipSystems.map(system => ship.getSystem(system).powerLevel);
+            const before = powers();
+
+            // The engineer has the power for any of these only while playing it, so that being at the most it can have doesn't hide any it shouldn't.
+            ship.engineerState.adjustPowerLevel(2);
+            expect(play(type, 'reactor')).toBe(true);
+            ship.engineerState.adjustPowerLevel(-2);
+            expect(powers()).not.toEqual(before);
+
+            tile(resetSystem).addEffect('resetting');
+            wait(60_000);
+
+            expect(powers()).toEqual(before);
+
+            // Nor does the next encounter start with any different.
+            ship.cleanupAfterEncounter();
+            ship.startEncounter();
+            expect(powers()).toEqual(before);
+        }
+    });
+});
+
+describe('Reset', () => {
+    it.each([0, 1])('moves power lost to reactor damage on to another system, whether that has lost %i already', (alreadyLost) => {
+        const { ship, tile, wait } = createShip();
+        const totalPower = () => shipSystems.reduce((total, system) => total + ship.getSystem(system).powerLevel, 0);
+        for (const system of shipSystems.filter(system => system !== 'helm')) {
+            tile(system).adjustEffectLevel('reducedPower', alreadyLost);
+        }
+        tile('helm').adjustEffectLevel('reducedPower', 2);
+        const before = totalPower();
+
+        tile('helm').addEffect('resetting');
+        wait(3_000);
+
+        expect(ship.helmState.powerLevel).toBe(3);
+        expect(totalPower()).toBe(before);
+    });
+});
+
+describe('A reactor breach', () => {
+    /** A ship whose reactor has just run out of health, after anything done beforehand. */
+    function createBreachedShip(prepare?: (world: ReturnType<typeof createShip>) => void) {
+        const world = createShip();
+        const { state, ship, tile } = world;
+        // Enough to play any card, though the breach takes every system's power.
+        ship.engineerState.adjustPowerLevel(100);
+        prepare?.(world);
+        tile('reactor').adjustSystemHealth(-ship.reactorState.health);
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+
+        return { ...world, isDestroyed: () => !state.objects.has(ship.id) };
+    }
+
+    it('can\'t be purged, and goes on counting down', () => {
+        const { tile, play, wait, isDestroyed } = createBreachedShip();
+
+        wait(1_000);
+        expect(play('purge', 'reactor')).toBe(false);
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+
+        wait(1_999);
+        expect(isDestroyed()).toBe(false);
+        wait(1);
+        expect(isDestroyed()).toBe(true);
+    });
+
+    it('is passed over by Purge for a negative effect that can be removed', () => {
+        const { tile, play, isDestroyed } = createBreachedShip();
+        tile('reactor').addEffect('disruptGeneration');
+
+        expect(play('purge', 'reactor')).toBe(true);
+
+        expect(tile('reactor').hasEffect('disruptGeneration')).toBe(false);
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+        expect(isDestroyed()).toBe(false);
+    });
+
+    it('is left alone by a reset, which still removes everything else', () => {
+        // The reset has a second to go when the reactor breaches.
+        const { tile, wait, isDestroyed } = createBreachedShip(({ tile, play, wait }) => {
+            tile('reactor').adjustEffectLevel('charge', 1);
+            expect(play('reset', 'reactor')).toBe(true);
+            wait(2_000);
+        });
+
+        wait(1_000);
+        expect(tile('reactor').hasEffect('resetting')).toBe(false);
+        expect(tile('reactor').hasEffect('charge')).toBe(false);
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+
+        wait(1_999);
+        expect(isDestroyed()).toBe(false);
+        wait(1);
+        expect(isDestroyed()).toBe(true);
+    });
+
+    it('isn\'t moved by Shunt or Ground Out', () => {
+        const { tile, play, isDestroyed } = createBreachedShip();
+
+        expect(play('groundOut', 'reactor')).toBe(false);
+        play('shunt', 'reactor');
+
+        expect(tile('reactor').hasEffect('reactorBreach')).toBe(true);
+        expect(tile('hull').hasEffect('reactorBreach')).toBe(false);
+        expect(isDestroyed()).toBe(false);
+    });
+
+    it('isn\'t delayed by Sustain, which still restarts everything else', () => {
+        const { state, tile, play, wait, isDestroyed } = createBreachedShip();
+        const getEndTime = () => tile('reactor').effects.find(effect => effect.type === 'disruptGeneration')!.progress!.endTime;
+        tile('reactor').addEffect('disruptGeneration', 1, 5_000);
+        const duration = getEndTime() - state.currentTime;
+
+        wait(1_000);
+        expect(play('sustain', 'reactor')).toBe(true);
+        expect(getEndTime()).toBe(state.currentTime + duration);
+
+        wait(1_999);
+        expect(isDestroyed()).toBe(false);
+        wait(1);
+        expect(isDestroyed()).toBe(true);
+    });
+
+    it('is no reason to play Sustain by itself', () => {
+        const { play } = createBreachedShip();
+
+        expect(play('sustain', 'reactor')).toBe(false);
     });
 });
 
@@ -546,6 +684,14 @@ describe('Bus Link', () => {
 });
 
 describe('Daisy Chain', () => {
+    it('can\'t be played when the system below can\'t have any of the effects', () => {
+        const { ship, play } = createShip();
+        const helm = ship.engineerState.getTile('helm');
+        helm.adjustEffectLevel('momentum', 2);
+
+        expect(play('daisyChain', 'helm')).toBe(false);
+    });
+
     it('copies a system\'s positive effects to the system below it, which end when the originals do', () => {
         const { ship, play, wait } = createShip();
         expect(cardDefinitions.daisyChain).toMatchObject({ rarity: 'uncommon', parameters: { cost: 3 } });
@@ -624,7 +770,155 @@ describe('Daisy Chain', () => {
     });
 });
 
+describe('Shunt', () => {
+    it('swaps the effects of a system and its horizontal neighbour, keeping their levels and timers', () => {
+        const { tile, play, wait } = createShip();
+        const powers = [tile('helm').power, tile('science').power];
+        tile('helm').adjustEffectLevel('charge', 2);
+        tile('helm').addEffect('drained', 1);
+        wait(1000);
+        tile('science').addEffect('railFeed');
+        tile('helm').adjustEffectLevel('flux', 1);
+        tile('science').adjustEffectLevel('flux', 2);
+        const drainedUntil = tile('helm').effects.find(effect => effect.type === 'drained')!.progress!.endTime;
+        const railFeedUntil = tile('science').effects.find(effect => effect.type === 'railFeed')!.progress!.endTime;
+        wait(1000);
+
+        expect(play('shunt', 'helm')).toBe(true);
+
+        expect(tile('helm').effects.map(effect => effect.type).sort()).toEqual(['flux', 'railFeed']);
+        expect(tile('science').effects.map(effect => effect.type).sort()).toEqual(['charge', 'drained', 'flux']);
+        expect(tile('helm').getEffectLevel('flux')).toBe(2);
+        expect(tile('science').getEffectLevel('flux')).toBe(1);
+        expect(tile('science').getEffectLevel('charge')).toBe(2);
+        expect(tile('science').effects.find(effect => effect.type === 'drained')!.progress!.endTime).toBe(drainedUntil);
+        expect(tile('helm').effects.find(effect => effect.type === 'railFeed')!.progress!.endTime).toBe(railFeedUntil);
+
+        wait(railFeedDuration);
+        expect([tile('helm').power, tile('science').power]).toEqual(powers);
+    });
+
+    it('leaves an effect that acts every so often in step', () => {
+        const { tile, play, wait } = createShip();
+        tile('helm').addEffect('redlining');
+        wait(redlineFluxInterval - 1000);
+
+        play('shunt', 'helm');
+        wait(999);
+        expect(tile('science').getEffectLevel('flux')).toBe(0);
+        wait(1);
+        expect(tile('science').getEffectLevel('flux')).toBe(1);
+    });
+
+    it('doesn\'t change how many times an effect acts before it ends', () => {
+        const { ship, tile, play, wait } = createShip();
+        const health = ship.helmState.health + ship.scienceState.health;
+        tile('helm').addEffect('irradiated');
+
+        wait(3000);
+        play('shunt', 'helm');
+        for (const time of [1000, 2000, 2000]) {
+            wait(time);
+        }
+
+        expect(tile('science').hasEffect('irradiated')).toBe(false);
+        expect(ship.scienceState.health + ship.helmState.health).toBe(health - 4);
+    });
+
+    it.each([
+        ['drawPower', 'helm', 'helm'],
+        ['distributePower', 'helm', 'science'],
+        ['divertAllPower', 'science', 'helm'],
+        ['divertHelm', 'science', 'helm'],
+        ['divertHelm', 'tactical', 'helm'],
+    ] as const)('leaves both ends of a power transfer where they are: %s on %s, then shunting %s', (transfer, onto, shunted) => {
+        const { ship, play, wait } = createShip();
+        // Enough to play any of these.
+        ship.engineerState.adjustPowerLevel(5);
+        const powers = () => ship.engineerState.systems.map(({ power }) => power);
+        const before = powers();
+        expect(play(transfer, onto)).toBe(true);
+        const during = powers();
+        expect(during).not.toEqual(before);
+
+        expect(play('shunt', shunted)).toBe(true);
+        expect(powers()).toEqual(during);
+
+        wait(30_000);
+        expect(powers()).toEqual(before);
+    });
+
+    it('leaves effects that the other system can\'t have where they are, untouched', () => {
+        const { state, ship, tile, play } = createShip();
+        const staying = [
+            ['helm', 'momentum'], ['helm', 'overdrive'], ['helm', 'jinking'], ['science', 'insight'], ['science', 'jammed'],
+            ['tactical', 'holdingFire'], ['tactical', 'lock'], ['tactical', 'steadyAim'], ['tactical', 'jolted'],
+            ['hull', 'braced'], ['hull', 'shieldsVented'], ['hull', 'shieldReinforced'], ['reactor', 'shieldFocus'],
+        ] as const;
+        for (const [system, type] of staying) {
+            expect(tile(system).addEffect(type, 2)).toBe(true);
+        }
+        const effects = staying.map(([system, type]) => tile(system).effects.find(effect => effect.type === type));
+        const ended = vi.spyOn(ship.tacticalState, 'holdFireChanged');
+        state.currentTime += 1000;
+
+        for (const system of ['hull', 'helm', 'tactical'] as const) {
+            expect(play('shunt', system)).toBe(true);
+        }
+
+        // Taking one off and putting it back would set off whatever it does as it ends.
+        expect(staying.map(([system, type]) => tile(system).effects.find(effect => effect.type === type))).toEqual(effects);
+        expect(ended).not.toHaveBeenCalled();
+        expect(ship.scienceState.insight).toBe(2);
+        expect(ship.helmState.momentumLevel).toBe(2);
+        expect(ship.tacticalState.lockLevel).toBe(2);
+    });
+
+    it('doesn\'t set off what a moved effect does when it runs out', () => {
+        const { tile, play, wait } = createShip();
+        tile('helm').addEffect('chronitonEcho');
+        tile('helm').adjustEffectLevel('tetryonSaturation', 10);
+        const { startTime } = tile('helm').effects.find(effect => effect.type === 'tetryonSaturation')!.progress!;
+        wait(2000);
+
+        play('shunt', 'helm');
+
+        // The echo would have started the other's time over.
+        expect(tile('science').hasEffect('chronitonEcho')).toBe(true);
+        expect(tile('science').effects.find(effect => effect.type === 'tetryonSaturation')!.progress!.startTime).toBe(startTime);
+    });
+});
+
+describe('Effects that only some systems can have', () => {
+    const limited = Object.entries(systemEffectDefinitions as Record<SystemEffectType, SystemEffectDefinition>)
+        .flatMap(([type, { systems }]) => systems ? [{ type: type as SystemEffectType, systems }] : []);
+
+    it.each(limited)('$type is refused by every system but $systems', ({ type, systems }) => {
+        const { ship } = createShip();
+
+        for (const tile of ship.engineerState.systems) {
+            const allowed = systems.includes(tile.system);
+            expect(tile.canHaveEffect(type)).toBe(allowed);
+            expect(tile.addEffect(type)).toBe(allowed);
+            expect(tile.hasEffect(type)).toBe(allowed);
+        }
+    });
+});
+
 describe('Ground Out', () => {
+    it('moves an effect that does something when it runs out, without setting it off', () => {
+        const { tile, play, wait } = createShip();
+        tile('helm').addEffect('chronitonEcho');
+        tile('helm').addEffect('gravitonDrag');
+        const { startTime, endTime } = tile('helm').effects.find(effect => effect.type === 'gravitonDrag')!.progress!;
+        wait(4000);
+
+        expect(play('groundOut', 'helm')).toBe(true);
+
+        expect(tile('hull').hasEffect('chronitonEcho')).toBe(true);
+        expect(tile('hull').effects.find(effect => effect.type === 'gravitonDrag')?.progress).toMatchObject({ startTime, endTime });
+    });
+
     it('moves a system\'s negative effects to the hull, leaving the positive ones', () => {
         const { ship, tile, play } = createShip();
         expect(cardDefinitions.groundOut).toMatchObject({ targetType: 'system', system: 'engineer', parameters: { cost: 2 } });
@@ -1421,6 +1715,28 @@ describe('Cannibalise', () => {
         const [graft] = graftCards(ship);
         expect(ship.engineerState.playCard(graft.id, 'graft', 'system', 'helm')).toBeNull();
         expect(graftCards(ship).length).toBe(1);
+    });
+});
+
+describe('A card that puts another in the engineer\'s hand', () => {
+    it.each([
+        ['relocateSystem', 'relocateSystem', 'relocateHere'],
+        ['extremeMeasures', 'cannibalise', 'graft'],
+    ] as const)('does so in place of itself when the hand is full: %s, played as %s, gives %s', (cardType, playedAs, followUp) => {
+        const { ship } = createShip();
+        const engineer = ship.engineerState;
+        engineer.adjustPowerLevel(2);
+        const card = new CardState(ship.getCardId(), cardType);
+        engineer.addCardToHand(card);
+        while (engineer.hand.length < engineer.maxHandSize) {
+            engineer.addCard('juryRig');
+        }
+
+        expect(engineer.playCard(card.id, playedAs, 'system', 'tactical')).not.toBeNull();
+
+        expect(engineer.hand).not.toContain(card);
+        expect(engineer.hand.map(other => other.type)).toContain(followUp);
+        expect(engineer.hand).toHaveLength(engineer.maxHandSize);
     });
 });
 

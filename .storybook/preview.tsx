@@ -3,12 +3,14 @@ import { expect, within } from 'storybook/test';
 import { uiContent } from '../content/content.ui';
 import { registerUiContent } from '../packages/common-ui/src/content/registerUiContent';
 import { TimeProviderContext } from '../packages/common-ui/src/contexts/TimeProviderContext';
+import { registerGameMusic } from '../packages/game-ui/src/features/music/scores/music';
 import '../packages/common-ui/src/baseline';
 import { RotatePrompt } from '../packages/player-ui/src/components/RotatePrompt';
 import '../packages/player-ui/src/frame.css';
 import './preview.css';
 
 registerUiContent(uiContent);
+registerGameMusic();
 
 const timeProvider = { getServerTime: () => Date.now() };
 

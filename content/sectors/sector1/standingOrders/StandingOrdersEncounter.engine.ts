@@ -135,7 +135,7 @@ export class StandingOrdersEncounter extends Encounter {
 
     protected override tick(): void {
         const platform = this.platform;
-        if (this.isComplete || !platform) {
+        if (!platform) {
             return;
         }
 
@@ -147,10 +147,9 @@ export class StandingOrdersEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        if (object === this.platform && reason === 'destroyed' && !this.isComplete) {
+        if (object === this.platform && reason === 'destroyed') {
             this.standDownDrones();
             this.complete('failure');
-            this.silence();
             this.hail(clerk, '...That was the dock. That was the only dock.');
         }
     }

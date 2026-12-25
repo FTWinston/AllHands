@@ -1,6 +1,7 @@
 import { MapSchema, Schema, type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { WeaponModifierRules, weaponTakesModifier } from 'common-data/features/cards/utils/weaponTakesModifier';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { CardState } from 'src/state/CardState';
@@ -75,7 +76,8 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
             return { cost: 0 };
         }
 
-        const resolved = this.card.getParameters(this.modifiers);
+        // A copy, as with nothing modifying them, these are the card definition's own.
+        const resolved = { ...this.card.getParameters(this.modifiers) };
 
         for (const [key, value] of Object.entries(resolved)) {
             const min = parameterMinimumValues[key] ?? 0;
@@ -147,6 +149,12 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
      */
     canBeModified(): boolean {
         return !!this.card && !this.modified && this.charge === 0 && !this.hasBeenFullyCharged && !this.card.hasTrait('energised');
+    }
+
+    /** Whether this modifier card can be played on this weapon: the weapon can take one (see `canBeModified`), and it's a kind of weapon that this one goes on. */
+    canTakeModifier(modifier: WeaponModifierRules): boolean {
+        const { card } = this;
+        return !!card && this.canBeModified() && weaponTakesModifier(modifier, { hasTrait: trait => card.hasTrait(trait), parameters: this.getParameters() });
     }
 
     /** Have the weapon gain a point of charge each interval, by itself, until it's fully charged. */

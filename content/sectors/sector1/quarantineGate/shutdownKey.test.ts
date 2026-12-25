@@ -23,7 +23,6 @@ function createShip() {
     state.add(ship);
     ship.startEncounter();
 
-    const tile = (role: CrewRoleName) => ship.engineerState.systems.find(candidate => candidate.system === role)!;
     /** Puts a station's key in its hand and plays it, and says whether it was played. */
     const turn = (role: CrewRoleName) => {
         const card = new CardState(ship.getCardId(), keys[role]);
@@ -32,7 +31,7 @@ function createShip() {
         return system.playCard(card.id, keys[role], 'no-target', '') !== null;
     };
 
-    return { state, ship, tile, turn };
+    return { state, ship, turn };
 }
 
 describe('Shutdown Key', () => {
@@ -42,26 +41,26 @@ describe('Shutdown Key', () => {
     });
 
     it.each(crewRoleNames)('turns %s\'s key, on its own system and nobody else\'s, for 5 seconds', (role) => {
-        const { state, tile, turn } = createShip();
-        tile(role).addEffect('auxPower');
+        const { state, ship, turn } = createShip();
+        ship.getCrewSystem(role).addEffect('auxPower');
 
         expect(turn(role)).toBe(true);
         for (const other of crewRoleNames) {
-            expect(tile(other).hasEffect('keyTurned')).toBe(other === role);
+            expect(ship.getCrewSystem(other).hasEffect('keyTurned')).toBe(other === role);
         }
 
         state.tick(keyTurnedDuration - 100);
-        expect(tile(role).hasEffect('keyTurned')).toBe(true);
+        expect(ship.getCrewSystem(role).hasEffect('keyTurned')).toBe(true);
         state.tick(200);
-        expect(tile(role).hasEffect('keyTurned')).toBe(false);
+        expect(ship.getCrewSystem(role).hasEffect('keyTurned')).toBe(false);
     });
 
     it('can\'t be turned on a station\'s usual 3 power', () => {
-        const { ship, tile, turn } = createShip();
+        const { ship, turn } = createShip();
         expect(ship.helmState.powerLevel).toBe(3);
 
         expect(turn('helm')).toBe(false);
-        expect(tile('helm').hasEffect('keyTurned')).toBe(false);
+        expect(ship.helmState.hasEffect('keyTurned')).toBe(false);
     });
 
     it('is never on sale, as only the gate\'s keepers hand them out', () => {

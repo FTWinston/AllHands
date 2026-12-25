@@ -1,8 +1,9 @@
+import { momentumDecayInterval, momentumWindow } from 'common-data/features/ships/utils/momentum';
 import { EffectLevel } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { default as MomentumIcon } from 'common-ui/icons/momentum.svg?react';
-import { effects as sharedEffects, momentumDecayInterval, momentumEvasionPerLevel, momentumWindow, momentumSpeedPerLevel, overdriveFlux, overdriveMomentum } from './helmEffects.shared';
+import { effects as sharedEffects, momentumEvasionPerLevel, momentumSpeedPerLevel, overdriveFlux, overdriveMomentum } from './helmEffects.shared';
 
 export const effects = defineUiEffects(sharedEffects, {
     momentum: {

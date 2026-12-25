@@ -1,4 +1,4 @@
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent } from 'storybook/test';
 
 import { JoinMenu as Component } from './JoinMenu';
 
@@ -22,4 +22,35 @@ type Story = StoryObj<typeof meta>;
 
 export const JoinMenu: Story = {
     args: {},
+};
+
+/** There's nothing at the address that was tried, which is kept so that it can be corrected. */
+export const NoGameFound: Story = {
+    args: {
+        failedJoin: { address: { ip: '192.168.1.20', port: 23552 }, wasRefused: false },
+    },
+    play: async ({ canvas, args }) => {
+        const address = canvas.getByRole('textbox', { name: 'Server address' });
+        await expect(address).toHaveValue('192.168.1.20');
+        await expect(address).toHaveFocus();
+        await expect(address).toBeInvalid();
+        await expect(address).toHaveAccessibleDescription(/^No game was found at this address\./);
+
+        await userEvent.type(address, '1');
+        await userEvent.click(canvas.getByRole('button', { name: 'Join' }));
+        await expect(args.joinServer).toHaveBeenCalledWith({ ip: '192.168.1.201', port: 23552 });
+    },
+};
+
+/** There's a game at the address, but it can't be joined, so there's nothing wrong with the address. */
+export const Refused: Story = {
+    args: {
+        failedJoin: { address: { ip: '192.168.1.20', port: 23552 }, wasRefused: true },
+    },
+    play: async ({ canvas }) => {
+        const address = canvas.getByRole('textbox', { name: 'Server address' });
+        await expect(address).toHaveFocus();
+        await expect(address).toBeValid();
+        await expect(address).toHaveAccessibleDescription(/^The game at this address can't be joined\./);
+    },
 };

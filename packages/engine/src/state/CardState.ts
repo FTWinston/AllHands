@@ -100,8 +100,12 @@ export class CardState extends Schema implements CardInstance {
         return card;
     }
 
+    /** Make a new card with this one's traits, which is destroyed once it's played. It doesn't have this one's modifiers, as those come from what the card is part of: the copy gets its own as it joins a system's cards. */
     createExpendableCopy(newid: number) {
-        const newCard = this.cloneCard(newid);
+        const newCard = new CardState(newid, this.type);
+        for (const [trait, removeOnPlay] of this.extraTraits) {
+            newCard.extraTraits.set(trait, removeOnPlay);
+        }
         newCard.addTrait('expendable', ExtraTraitType.Normal);
         return newCard;
     }

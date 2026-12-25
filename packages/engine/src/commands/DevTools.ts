@@ -1,5 +1,5 @@
 import { cardRangeEncounterId, type CardRangeCommand } from 'common-data/features/cards/types/CardRangeInfo';
-import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { cardTypes } from 'common-data/features/cards/utils/cardTypes';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { isLeveledSystemEffectType, systemEffectDefinitions, type SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
@@ -12,7 +12,7 @@ import { anyMessage, optional, shape } from './messageShape';
 import type { Campaign } from '../campaign/Campaign';
 import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
-import type { Client } from 'colyseus';
+import type { GameClient } from '../types/GameClient';
 
 /** What the dev tools need of the room. */
 export interface DevToolsHost {
@@ -20,7 +20,7 @@ export interface DevToolsHost {
     /** Null until the game has started. */
     readonly campaign: Campaign | null;
     /** Everyone connected to the room. */
-    readonly clients: Iterable<Client>;
+    readonly clients: Iterable<GameClient>;
     /** Starts the game straight away, skipping the lobby and its countdown, if it hasn't started already. */
     startNow(): void;
     /** Tells clients to re-sync their clocks, after the time scale changes. */
@@ -29,7 +29,7 @@ export interface DevToolsHost {
 
 /** Who sent a dev command. */
 export interface DevCommandContext {
-    readonly client: Client;
+    readonly client: GameClient;
     /** The sender's crew's ship, or null before the game has started. */
     readonly ship: PlayerShip | null;
 }
@@ -46,13 +46,15 @@ export interface DevCommand<TMessage> {
     run(context: DevCommandContext, message: TMessage): boolean;
 }
 
-const cardTypes = Object.keys(cardDefinitions) as CardType[];
 const systemEffectTypes = Object.keys(systemEffectDefinitions) as SystemEffectType[];
 const cardRangeActions = ['go', 'step', 'replay', 'reset', 'mark', 'filter', 'setup'] as const satisfies readonly CardRangeCommand['action'][];
 
-/** Infers a command's message from its `accepts`. */
-function devCommand<TMessage>(command: DevCommand<TMessage>): DevCommand<TMessage> {
-    return command;
+/**
+ * Makes a command from what it accepts, and the rest of it.
+ * They're separate so that TypeScript knows what the message is by the time it gets to `run`. Together, it'd take the message to be anything.
+ */
+function devCommand<TMessage>(accepts: DevCommand<TMessage>['accepts'], command: Omit<DevCommand<TMessage>, 'accepts'>): DevCommand<TMessage> {
+    return { accepts, ...command };
 }
 
 /** Dev tools: the commands that let a ship client change the game at will, and anything else that only exists for them. */
@@ -69,11 +71,10 @@ export class DevTools {
         console.log(`[dev] Card range progress is kept in ${progressFile}`);
     }
 
-    /** Every dev command, by the type of message that sends it. */
-    readonly commands: Readonly<Record<string, DevCommand<unknown>>> = {
-        adjustHealth: devCommand({
+    /** Every dev command, by the type of message that sends it. What clients can send is type-checked against these: see `DevMessages`. */
+    readonly commands = {
+        adjustHealth: devCommand(shape({ system: shipSystems, relative: 'boolean', amount: 'number' }), {
             needsShip: true,
-            accepts: shape({ system: shipSystems, relative: 'boolean', amount: 'number' }),
             run: ({ ship }, { system, relative, amount }) => {
                 const systemState = ship!.getSystem(system);
                 systemState.adjustHealth(relative ? amount : amount - systemState.health);
@@ -81,9 +82,8 @@ export class DevTools {
             },
         }),
 
-        addEffect: devCommand({
+        addEffect: devCommand(shape({ system: shipSystems, effect: systemEffectTypes }), {
             needsShip: true,
-            accepts: shape({ system: shipSystems, effect: systemEffectTypes }),
             run: ({ ship }, { system, effect }) => {
                 const systemState = ship!.getSystem(system);
                 if (isLeveledSystemEffectType(effect)) {
@@ -95,18 +95,16 @@ export class DevTools {
             },
         }),
 
-        addCard: devCommand({
+        addCard: devCommand(shape({ system: crewRoleNames, cardId: cardTypes }), {
             needsShip: true,
-            accepts: shape({ system: crewRoleNames, cardId: cardTypes }),
             run: ({ ship }, { system, cardId }) => {
                 ship!.getCrewSystem(system).addCardToHand(new CardState(ship!.getCardId(), cardId));
                 return true;
             },
         }),
 
-        adjustTimeScale: devCommand({
+        adjustTimeScale: devCommand(shape({ timeScale: 'number' }), {
             fromAnyClient: true,
-            accepts: shape({ timeScale: 'number' }),
             run: (_context, { timeScale }) => {
                 this.host.state.timeScale = Math.max(minTimeScale, Math.min(maxTimeScale, timeScale));
                 this.host.broadcastTimeScale();
@@ -114,9 +112,8 @@ export class DevTools {
             },
         }),
 
-        devAutoWin: devCommand({
+        devAutoWin: devCommand(shape({ enabled: 'boolean' }), {
             fromAnyClient: true,
-            accepts: shape({ enabled: 'boolean' }),
             run: (_context, { enabled }) => {
                 this.host.state.devAutoWin = enabled;
                 return true;
@@ -124,8 +121,7 @@ export class DevTools {
         }),
 
         /** Starts the given encounter standalone, starting the game first if it's still in the lobby. */
-        devLoadEncounter: devCommand({
-            accepts: shape({ encounterId: getEncounterIds(), elite: optional('boolean') }),
+        devLoadEncounter: devCommand(shape({ encounterId: getEncounterIds(), elite: optional('boolean') }), {
             run: (_context, { encounterId, elite }) => {
                 this.host.startNow();
                 return this.host.state.gameStatus !== 'ended' && this.loadEncounter(encounterId, elite === true);
@@ -133,8 +129,7 @@ export class DevTools {
         }),
 
         /** Steps through the card range, sets it up, or records how a card went. The session checks the rest of the message. */
-        devCardRange: devCommand({
-            accepts: (message): message is CardRangeCommand => shape({ action: cardRangeActions })(message),
+        devCardRange: devCommand((message): message is CardRangeCommand => shape({ action: cardRangeActions })(message), {
             run: (_context, command) => {
                 const handled = this.host.state.gameStatus !== 'ended' && this.cardRange.handle(command);
                 this.sendCardRangeInfo();
@@ -142,8 +137,7 @@ export class DevTools {
             },
         }),
 
-        devCardRangeInfo: devCommand({
-            accepts: anyMessage,
+        devCardRangeInfo: devCommand(anyMessage, {
             run: ({ client }) => {
                 this.sendCardRangeInfo([client]);
                 return true;
@@ -163,7 +157,7 @@ export class DevTools {
     }
 
     /** Sends the card range's info to ship clients (all of them, unless told which), which are the only ones that show it. */
-    private sendCardRangeInfo(clients: Iterable<Client> = this.host.clients) {
+    private sendCardRangeInfo(clients: Iterable<GameClient> = this.host.clients) {
         const info = this.cardRange.getInfo();
         for (const client of clients) {
             if (client.userData?.type === 'ship') {
@@ -207,7 +201,7 @@ export class DevTools {
     }
 
     /** Tells a ship client that has just joined what it needs to know for the dev tools. */
-    onShipClientJoined(client: Client) {
+    onShipClientJoined(client: GameClient) {
         client.send('devEncounterList', getDevEncounterList());
     }
 }

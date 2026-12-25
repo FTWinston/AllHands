@@ -3,11 +3,10 @@ import { canSellAtStation, getShopRole, isStationKind } from 'common-data/featur
 import { useCallback, useEffect, useState } from 'react';
 import { isOutsideEncounter } from '../../nonEncounter/isOutsideEncounter';
 import type { DeckViewModel } from '../types/DeckViewModel';
-import type { Room } from '@colyseus/sdk';
 import type { GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
 import type { CrewSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 /**
  * Controls a crew member's "my deck" view. Returns null during an encounter, where the header's deck indicator is a discard target instead.
@@ -17,9 +16,7 @@ import type { GameState } from 'engine/state/GameState';
  * Nor does it open while they have a work order delivery to choose from.
  * Once a delivered card is taken, it opens to show the deck with that card added.
  */
-export function useDeckView(room: Room<unknown, GameState>, system: Snapshot<CrewSystemInfo> | undefined): DeckViewModel | null {
-    const phase = (useRoomState(room, state => state.phase) ?? null) as GamePhase | null;
-    const encounterKind = (useRoomState(room, state => state.encounterKind) ?? null) as SectorNodeKind | null;
+export function useDeckView(room: ClientRoom, phase: GamePhase | null, encounterKind: SectorNodeKind | null, system: Snapshot<CrewSystemInfo> | undefined): DeckViewModel | null {
     const sectorNumber = useRoomState(room, state => state.map?.sectorNumber) ?? 1;
 
     const atStation = phase === 'encounter' && isStationKind(encounterKind);

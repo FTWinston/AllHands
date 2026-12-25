@@ -6,8 +6,8 @@ import { useLoopingKeyframes } from 'common-ui/hooks/useLoopingKeyframes';
 import { useWeaponEffects } from 'common-ui/hooks/useWeaponEffects';
 import { useMemo, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
-import dropCellStyles from './DropCells.module.css';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
+import dropCellStyles from './DropCells.module.css';
 import { HelmDisplay as Component } from './HelmDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 

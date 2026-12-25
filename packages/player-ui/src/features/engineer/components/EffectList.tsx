@@ -27,7 +27,6 @@ export const EffectList = (props: Props) => {
     return (
         <ul
             className={classNames(styles.effects, props.className)}
-            // @ts-expect-error CSS custom property
             style={{ '--count': knownItems.length, '--columns-in-two-rows': columnsInTwoRows }}
         >
             {knownItems.map((effect, index) => {
@@ -37,7 +36,6 @@ export const EffectList = (props: Props) => {
                     <li
                         key={effect.type}
                         className={styles.effectItem}
-                        // @ts-expect-error CSS custom property
                         style={{ '--index': index, '--row-of-two': index < columnsInTwoRows ? 0 : 1 }}
                     >
                         <EffectIndicator

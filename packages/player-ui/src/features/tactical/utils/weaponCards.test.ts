@@ -27,6 +27,25 @@ describe('canPlayOnWeapon', () => {
     });
 });
 
+describe('a modifier that would gain a weapon nothing', () => {
+    const fresh = { modified: false, charge: 0, hasBeenFullyCharged: false };
+
+    it('can\'t be played on it: Efficiency on one using 1 charge a shot, or Reload on one that can already be reloaded', () => {
+        expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: { type: 'pulseArray' }, ...fresh })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.reload, { card: { type: 'photonicCannon' }, ...fresh })).toBe(false);
+
+        expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: cannon, ...fresh })).toBe(true);
+        expect(canPlayOnWeapon(cardDefinitions.reload, { card: cannon, ...fresh })).toBe(true);
+    });
+
+    it('depends on the weapon as it is now, with any changes to its card or its slot', () => {
+        const pulseArray = { type: 'pulseArray' as const };
+        expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: { ...pulseArray, modifiers: { chargePerShot: 1 } }, ...fresh })).toBe(true);
+        expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: pulseArray, modifiers: { chargePerShot: 1 }, ...fresh })).toBe(true);
+        expect(canPlayOnWeapon(cardDefinitions.reload, { card: { ...cannon, extraTraits: { reloadable: 0 } }, ...fresh })).toBe(false);
+    });
+});
+
 describe('an energised weapon', () => {
     it('is the Tractor Beam, which is also rechargeable', () => {
         expect(hasCardTrait(tractorBeam, 'energised')).toBe(true);

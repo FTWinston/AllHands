@@ -47,7 +47,7 @@ The engineer's job is deciding which system gets to be good right now. The syste
 | Surge Draw | Payoff | Spend all of a system's Charge: it draws a card per level. |
 | Buffer | Payoff | The next hit that would damage one of the system's cards spends a Charge instead. |
 
-Aux Power is not part of this style: it's a free, expendable card that the reactor deals, and it gives power now rather than storing it. Shunt moves Charge sideways along with every other effect.
+Aux Power is not part of this style: it's a free, expendable card that the reactor deals, and it gives power now rather than storing it. Shunt moves Charge sideways, along with every other effect that both systems can have, apart from power transfers.
 
 ### Redline (built)
 

@@ -1,9 +1,9 @@
 import { ObjectId } from 'common-data/features/space/types/GameObjectInfo';
 import { useRef } from 'react';
 
-export function useStableOrderedTargets<T extends { id: ObjectId }>(objects: Record<string, T>, localShip: T): T[] {
+export function useStableOrderedTargets<T extends { id: ObjectId }>(objects: Record<string, T> | undefined, localShip: T | undefined): T[] {
     const insertionOrder = useRef<ObjectId[]>([]);
-    const allTargets = Object.values(objects).filter(obj => obj !== localShip);
+    const allTargets = Object.values(objects ?? {}).filter(obj => obj !== localShip);
 
     for (const obj of allTargets) {
         if (!insertionOrder.current.includes(obj.id)) {

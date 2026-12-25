@@ -9,7 +9,7 @@ import { drawHullHit, drawShieldHit, hullFireDuration } from './drawImpacts';
 import { drawBeam, drawDeflector, drawProjectile } from './drawShots';
 import { drawWarpAway, warpAwayDuration, warpAwayHideDuration } from './drawWarpAway';
 import { findHullPoint, getHullDistance, getPointOnShip } from './hullEdge';
-import { getLayer, glow } from './light';
+import { getLayer, getPaintedLayer, glow } from './light';
 import { ObjectTracker, TrackedObject, litShipColor } from './objectTracker';
 import { ShotAim, findBeamImpact, getEffectSeed, getShotAim } from './shotPaths';
 
@@ -21,6 +21,7 @@ const defaultMuzzleDistance = 0.8;
 const defaultContactDistance = 0.55;
 const defaultEngineDistance = 0.85;
 
+/** How many CSS pixels wide each pixel of the bloom is. It's blurred too much to need any more, however many pixels the canvas has. */
 const bloomScale = 4;
 const bloomBlur = 'blur(5px)';
 const bloomStrength = 0.65;
@@ -189,32 +190,22 @@ function drawLitShip(ctx: CanvasRenderingContext2D, ship: TrackedObject, light: 
     }
 }
 
-let vignetteSize = '';
-
 /** A soft darkening towards the corners, to draw the eye inwards. This is only drawn once for each screen size. */
 function getVignette(width: number, height: number) {
-    const layer = getLayer('combatVignette', width, height);
-    const size = `${width}x${height}`;
-
-    if (size !== vignetteSize) {
-        vignetteSize = size;
-
-        const ctx = layer.getContext('2d')!;
+    return getPaintedLayer('combatVignette', width, height, (ctx) => {
         const vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.45, width / 2, height / 2, Math.max(width, height) * 0.75);
         vignette.addColorStop(0, 'rgba(0,0,0,0)');
         vignette.addColorStop(1, 'rgba(0,0,0,0.55)');
         ctx.fillStyle = vignette;
         ctx.fillRect(0, 0, width, height);
-    }
-
-    return layer;
+    });
 }
 
 /** Draw the given light to the canvas with a bloom around it: a small, blurred copy of it, drawn back over everything. */
-function drawWithBloom(ctx: CanvasRenderingContext2D, energy: HTMLCanvasElement) {
+function drawWithBloom(ctx: CanvasRenderingContext2D, energy: HTMLCanvasElement, pixelRatio: number) {
     const { width, height } = energy;
-    const bloomWidth = Math.ceil(width / bloomScale);
-    const bloomHeight = Math.ceil(height / bloomScale);
+    const bloomWidth = Math.ceil(width / (bloomScale * pixelRatio));
+    const bloomHeight = Math.ceil(height / (bloomScale * pixelRatio));
     const bloom = getLayer('combatBloom', bloomWidth, bloomHeight);
     const bloomCtx = bloom.getContext('2d')!;
 
@@ -227,6 +218,8 @@ function drawWithBloom(ctx: CanvasRenderingContext2D, energy: HTMLCanvasElement)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = bloomStrength;
+    // It's already blurred, so scaling it up more carefully than this looks no different, and is several times slower.
+    ctx.imageSmoothingQuality = 'low';
     ctx.drawImage(bloom, 0, 0, width, height);
     ctx.globalAlpha = 1;
     ctx.drawImage(energy, 0, 0);
@@ -242,7 +235,7 @@ function drawEngineGlows(ctx: CanvasRenderingContext2D, tracker: ObjectTracker, 
 }
 
 /** Draw everything that gives off light. There's only much of that to draw when something's going on, which is when this is needed. */
-function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, allowFlashes: boolean) {
+function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, { allowFlashes, pixelRatio }: CombatEffectsOptions) {
     const { width, height } = ctx.canvas;
 
     // Wrecks don't give off any light, so they go straight onto the canvas.
@@ -289,7 +282,7 @@ function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly Weap
     energyCtx.globalAlpha = 1;
     energyCtx.globalCompositeOperation = 'source-over';
 
-    drawWithBloom(ctx, energy);
+    drawWithBloom(ctx, energy, pixelRatio);
 }
 
 export type CombatEffectsOptions = {
@@ -297,6 +290,8 @@ export type CombatEffectsOptions = {
     showLabels: boolean;
     /** Allow sudden bright flashes. */
     allowFlashes: boolean;
+    /** How many of the canvas's own pixels there are to each CSS pixel. */
+    pixelRatio: number;
 };
 
 /**
@@ -316,7 +311,7 @@ export function drawCombatEffects(ctx: CanvasRenderingContext2D, effects: Weapon
     }
 
     if (effects.length > 0) {
-        drawActiveEffects(ctx, effects, tracker, time, options.allowFlashes);
+        drawActiveEffects(ctx, effects, tracker, time, options);
     } else {
         // With nothing going on, all that's left to light up is engines, so there's no need for bloom.
         ctx.save();
@@ -333,6 +328,6 @@ export function drawCombatEffects(ctx: CanvasRenderingContext2D, effects: Weapon
     ctx.restore();
 
     if (options.showLabels) {
-        drawCombatLabels(ctx, effects, tracker, time);
+        drawCombatLabels(ctx, effects, tracker, time, options.pixelRatio);
     }
 }

@@ -6,9 +6,9 @@ import { FC, Fragment, useCallback, useContext, useMemo } from 'react';
 import { RestrictedHeightText } from '../../../components/RestrictedHeightText';
 import crewStyles from '../../../CrewColors.module.css';
 import { default as EvasionIcon } from '../../../icons/evasion.svg?react';
+import { resolveParameter } from '../../../types/resolveParameters';
 import { classNames } from '../../../utils/classNames';
 import { CardTargetIcon } from '../assets/cardTargetTypes';
-import { resolveParameter } from '../../../types/resolveParameters';
 import { UICardDefinition } from '../types/UICardDefinition';
 import { CardBase } from './CardBase';
 import styles from './CardDisplay.module.css';
@@ -261,10 +261,16 @@ function useCardTraitDescriptions(
 
         updateSide();
 
-        // A card that's just been picked out may still be on its way to where it'll be shown. They've barely begun to fade in by the time it arrives.
-        const timeout = setTimeout(updateSide, 340);
+        // A card that's just been picked out may still be on its way to where it'll be shown, however long that takes. They've barely begun to fade in by the time it arrives.
+        const handleTransitionEnd = (event: TransitionEvent) => {
+            if ((event.target as Node).contains(node)) {
+                updateSide();
+            }
+        };
 
-        return () => clearTimeout(timeout);
+        document.addEventListener('transitionend', handleTransitionEnd);
+
+        return () => document.removeEventListener('transitionend', handleTransitionEnd);
     }, []);
 
     return showTraitDescriptions && (

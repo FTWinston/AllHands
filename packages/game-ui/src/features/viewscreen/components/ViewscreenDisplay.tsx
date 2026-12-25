@@ -19,6 +19,7 @@ import { drawSpaceBackground } from '../effects/drawSpaceBackground';
 import { getWarpedAwayIds } from '../effects/drawWarpAway';
 import { ObjectTracker, trackObjects } from '../effects/objectTracker';
 import { useCombatLabels, useShakeAndFlashes } from '../utils/combatEffectSettings';
+import { maxCanvasPixels } from '../utils/maxCanvasPixels';
 import styles from './ViewscreenDisplay.module.css';
 import { ViewscreenMenuButton } from './ViewscreenMenuButton';
 import type { Snapshot } from '@colyseus/react';
@@ -38,6 +39,8 @@ type Props = PropsWithChildren<{
     scienceTargetId?: string;
     weaponEffectsRef: RefObject<WeaponEffect[]>;
     showMenu: () => void;
+    /** Stop drawing every frame, as something else is hiding this. */
+    covered?: boolean;
 }>;
 
 /** Quiet, so the instruments stay in the background of a fight, which has plenty of its own light. */
@@ -95,11 +98,11 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
     );
 
     const drawExtraBackground = useCallback(
-        (ctx: CanvasRenderingContext2D, _bounds: unknown, pixelSize: number) => {
+        (ctx: CanvasRenderingContext2D, _bounds: unknown, pixelSize: number, pixelRatio: number) => {
             const drawTime = timeProvider.getServerTime();
             const { centerVector, objects } = frame.current;
 
-            drawSpaceBackground(ctx, centerVector, cellRadius, drawTime);
+            drawSpaceBackground(ctx, centerVector, cellRadius, drawTime, pixelRatio);
 
             if (fields) {
                 drawFields(ctx, Object.values(fields), drawTime, pixelSize);
@@ -124,7 +127,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
     );
 
     const drawExtraForeground = useCallback(
-        (ctx: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number) => {
+        (ctx: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number, pixelRatio: number) => {
             const drawTime = timeProvider.getServerTime();
             const { objects } = frame.current;
 
@@ -137,6 +140,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
             drawCombatEffects(ctx, weaponEffectsRef.current, tracker, drawTime, {
                 showLabels,
                 allowFlashes: shakeAndFlashes,
+                pixelRatio,
             });
         },
         [weaponEffectsRef, tracker, timeProvider, showLabels, shakeAndFlashes, contactLabels, viewer, tacticalTargetId, scienceTargetId]
@@ -150,7 +154,8 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 className={styles.spaceMap}
                 center={getCenter}
                 objects={getObjects}
-                animate
+                animate={!props.covered}
+                maxPixels={maxCanvasPixels}
                 viewer={props.viewer}
                 cellRadius={cellRadius}
                 gridColor={gridColor}

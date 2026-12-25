@@ -3,7 +3,7 @@ import { AiShip } from 'src/state/AiShip';
 import { SensorGhost } from 'src/state/SensorGhost';
 import { setupGameRoom, shipSetup, startCampaign } from 'src/testUtils';
 import { getContactLabel } from 'src/utils/contactLabels';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const rooms = setupGameRoom();
 
@@ -110,5 +110,43 @@ describe('contact labels', () => {
         expect(first.contactLabels.get(second.id)).toBe('Alpha');
         expect(first.contactLabels.get(raider.id)).toBe('Bravo');
         expect(second.contactLabels.get(first.id)).toBe('Alpha');
+    });
+});
+
+describe('what has been learned about a contact', () => {
+    it("isn't taken to be about a later one with the same id, though it was out of range when it left the game", () => {
+        const { state, ship, addRaider } = createScene();
+        const first = addRaider(20);
+        ship.updateKnownObjects(state.currentTime);
+        ship.scienceState.subscribeToSystem(first, 'helm');
+        ship.scienceState.subscribeToSystem(first, 'tactical');
+        expect(ship.tacticalState.subTargetsByTarget.get(first.id)!.subTargets).toHaveLength(2);
+
+        // It's remembered for as long as the contact could come back.
+        moveTo(first, 5000);
+        ship.updateKnownObjects(state.currentTime);
+        expect(ship.scienceState.systemOrderByTarget.has(first.id)).toBe(true);
+
+        first.destroy();
+        ship.updateKnownObjects(state.currentTime);
+        vi.spyOn(state, 'getNewId').mockReturnValueOnce(first.id);
+        const second = addRaider(20);
+        expect(second.id).toBe(first.id);
+        ship.updateKnownObjects(state.currentTime);
+
+        expect(ship.scienceState.systemOrderByTarget.has(second.id)).toBe(false);
+        expect(ship.tacticalState.subTargetsByTarget.has(second.id)).toBe(false);
+        ship.scienceState.subscribeToSystem(second, 'science');
+        expect(ship.tacticalState.subTargetsByTarget.get(second.id)!.subTargets.map(subTarget => subTarget.system)).toEqual(['science']);
+    });
+
+    it("isn't still shown in the next encounter, if it's a vulnerability", () => {
+        const { ship, addRaider } = createScene();
+        ship.scienceState.findVulnerability(addRaider(20), 'helm');
+        expect(ship.scienceState.identifiedVulnerability).not.toBeNull();
+
+        ship.cleanupAfterEncounter();
+
+        expect(ship.scienceState.identifiedVulnerability).toBeNull();
     });
 });

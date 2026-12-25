@@ -1,9 +1,9 @@
 import { Snapshot } from '@colyseus/react';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { Card } from 'common-ui/features/cards/components/Card';
+import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC, HTMLAttributes, ReactNode, Ref, SyntheticEvent, useEffect, useRef, useState } from 'react';
-import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import cardGridStyles from './CardGrid.module.css';
 
 type Props = Omit<HTMLAttributes<HTMLDivElement>, 'onFocus' | 'onBlur'> & {

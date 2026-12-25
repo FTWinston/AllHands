@@ -3,8 +3,9 @@ import { FieldInfo } from 'common-data/features/space/types/FieldInfo';
 import { GameObjectInfo, RelationshipViewer } from 'common-data/features/space/types/GameObjectInfo';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { useWeaponEffects } from 'common-ui/hooks/useWeaponEffects';
+import { Profiler } from 'react';
 import { ActiveCardContext } from 'src/features/cardui/components/DragCardProvider';
-import { fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 import { HelmSpaceMap as Component } from './HelmSpaceMap';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -202,3 +203,47 @@ export const OffscreenTargets: Story = reticleStory('farRaider', 'farTwin');
 
 /** Both crews are after the same contact off the map, so their arrows sit one inside the other. */
 export const SameOffscreenTarget: Story = reticleStory('farRaider', 'farRaider');
+
+/** How many times the map has rendered, in the story below. */
+const onRender = fn();
+
+/** With no card being aimed, the map keeps up with the ship as it flies without rendering again, as doing that for every frame is a lot of work for a phone. */
+export const FlyingWithoutACard: Story = {
+    args: { overTargetId: null },
+    render: () => {
+        const weaponEffectsRef = useWeaponEffects(null);
+        const now = Date.now();
+        const playerShip: GameObjectInfo = {
+            ...objects.playerShip,
+            motion: [{ time: now - 60_000, x: -90, y: 0, angle: 0 }, { time: now + 60_000, x: 90, y: 0, angle: 0 }],
+        };
+
+        return (
+            <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+                <Profiler id="map" onRender={onRender}>
+                    <Component
+                        center={playerShip.motion}
+                        objects={{ ...objects, playerShip }}
+                        viewer={viewer}
+                        cancelManeuver={fn()}
+                        weaponEffectsRef={weaponEffectsRef}
+                    />
+                </Profiler>
+            </div>
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const map = canvasElement.querySelector('canvas')!;
+
+        // It renders again as it finds out how big it is.
+        await waitFor(() => expect(map.width).toBeGreaterThan(1));
+        await new Promise(resolve => setTimeout(resolve, 200));
+
+        onRender.mockClear();
+        for (let i = 0; i < 3; i++) {
+            const before = map.toDataURL();
+            await waitFor(() => expect(map.toDataURL()).not.toBe(before));
+        }
+        await expect(onRender).not.toHaveBeenCalled();
+    },
+};

@@ -25,7 +25,7 @@ import type { Departures, World } from './World';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { SceneChange } from 'common-data/features/sectors/types/SceneChange';
-import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
+import type { EncounterId, SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 
 /**
@@ -52,10 +52,18 @@ export class GameState extends Schema implements World {
     sceneChangeDelay = 1100;
     /** The kind of node whose encounter is running, e.g. so the viewscreen can tell a repair station apart; null outside the encounter phase. */
     @type('string') encounterKind: SectorNodeKind | null = null;
+    /** Which encounter is running, e.g. so the viewscreen can play its song; null outside the encounter phase. */
+    @type('string') encounterId: EncounterId | null = null;
     /** What the running encounter asks of the crew, for the viewscreen to show; null outside the encounter phase, and for encounters with no objective. */
     @type(ObjectiveState) objective: ObjectiveState | null = null;
     /** How the running encounter ended, for the viewscreen to show; null while it's undecided, and outside the encounter phase. */
     @type('string') encounterOutcome: EncounterOutcome | null = null;
+    /**
+     * How far the running encounter has got towards its objective, from 0 to 1, in hundredths, for the music to follow (see `ObjectiveProgress`).
+     * The music picks its song's stage from this. It only goes up during an encounter, and stops once the encounter is decided,
+     * unless the encounter sets it itself (see `Encounter.setMusicProgress`). It's 0 outside the encounter phase.
+     */
+    @type('number') musicProgress = 0;
     /** What's being said over comms, for the viewscreen to show; null when nobody is speaking. See `Encounter.hail`. */
     @type(HailState) hail: HailState | null = null;
     /** Server-only. What's being asked over comms; null when nothing is. See `Encounter.prompt`. */
@@ -155,7 +163,12 @@ export class GameState extends Schema implements World {
         this.playerFaction = playerFaction;
     }
 
+    /** Does nothing if it's gone already, as its id would be given to two others if it were released twice. */
     public remove(object: GameObject, reason: RemovalReason = 'destroyed') {
+        if (this.objects.get(object.id) !== object) {
+            return;
+        }
+
         // Views must be updated while the object is still attached to `objects`; once it's
         // deleted its parent link is gone and the view can't queue the DELETE for clients.
         if (this.gameStatus === 'active') {
@@ -189,12 +202,26 @@ export class GameState extends Schema implements World {
         this.delayed.push({ dueTime: this.currentTime + delay, callback });
     }
 
+    /** Forget everything that's waiting on `setTimeout`, e.g. at the end of an encounter, so a torpedo in flight doesn't land after it. */
+    public clearDelayed() {
+        this.delayed = [];
+    }
+
     private runDelayed() {
         const due = this.delayed.filter(({ dueTime }) => dueTime <= this.currentTime);
         if (due.length > 0) {
             // Taken out first, as these can schedule more.
             this.delayed = this.delayed.filter(({ dueTime }) => dueTime > this.currentTime);
-            due.sort((a, b) => a.dueTime - b.dueTime).forEach(({ callback }) => callback());
+            due.sort((a, b) => a.dueTime - b.dueTime);
+
+            try {
+                while (due.length > 0) {
+                    due.shift()!.callback();
+                }
+            } finally {
+                // If one of them threw, those after it are still waiting.
+                this.delayed.push(...due);
+            }
         }
     }
 
@@ -233,22 +260,37 @@ export class GameState extends Schema implements World {
         return this.phase === 'encounter' && this.gameStatus !== 'ended' && !isStationKind(this.encounterKind);
     }
 
+    /** If something in this throws, such as a faulty card, the rest of the tick still happens before the first error is thrown on, so one ship's fault doesn't stop everything else. */
     public tick(deltaTime: number) {
         const scaledDelta = deltaTime * this.timeScale;
         this.currentTime += scaledDelta;
-        this.runDelayed();
+
+        const errors: unknown[] = [];
+        const attempt = (update: () => void) => {
+            try {
+                update();
+            } catch (error) {
+                errors.push(error);
+            }
+        };
+
+        attempt(() => this.runDelayed());
 
         for (const object of this.objects.values()) {
-            object.tick(scaledDelta, this.currentTime);
+            attempt(() => object.tick(scaledDelta, this.currentTime));
         }
 
         if (this.isSimulatingSystems) {
             for (const field of [...this.fields.values()]) {
-                field.update(this.currentTime);
+                attempt(() => field.update(this.currentTime));
             }
         }
 
-        this.ticked.triggerListeners(scaledDelta);
+        attempt(() => this.ticked.triggerListeners(scaledDelta));
+
+        if (errors.length > 0) {
+            throw errors[0];
+        }
     }
 
     /**

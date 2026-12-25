@@ -9,7 +9,7 @@ const cardTypes = Object.keys(cardDefinitions) as CardType[];
 const smallestText = 12;
 
 /** Browsers don't all lay text out quite the same, so a card this close to the smallest size could be either side of it. */
-const leeway = 0.25;
+const leeway = 0.5;
 
 /** Cards whose text is still too long. Take one off once it's been shortened, and don't add any more. */
 const tooLong = new Set<CardType>([

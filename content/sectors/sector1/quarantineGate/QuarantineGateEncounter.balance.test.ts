@@ -2,8 +2,9 @@ import { appendFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
+import { positionOf, rangeBetween, runCrew, shipsNamed, startEncounter, type Behaviour } from 'engine/encounterTestUtils';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
 import { cards } from './cards/quarantineGateCards.shared';
 import { gateDistance, type GatePhase, type QuarantineGateEncounter } from './QuarantineGateEncounter.engine';
@@ -18,12 +19,9 @@ const log = (line: string) => appendFileSync(process.env.ENCOUNTER_LOG ?? join(t
 const seeds = [3, 7, 13, 17, 21];
 
 function createRun(seed: number) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('quarantineGate');
-    const encounter = campaign.activeEncounter as QuarantineGateEncounter;
+    const { state, encounter, ship } = startEncounter<QuarantineGateEncounter>(rooms, 'quarantineGate', { seed });
     const hits: string[] = [];
-    ships[0].hitReceived.addListener('balance', ({ damage, passedThrough }) => {
+    ship.hitReceived.addListener('balance', ({ damage, passedThrough }) => {
         const source = state.objects.get(damage.sourceId ?? '')?.name ?? '?';
         hits.push(`${Math.round(state.currentTime / 100) / 10}:${source}:${damage.traits.includes('torpedoWeapon') ? 'T' : 'C'}${damage.amount}>${passedThrough}`);
     });
@@ -31,26 +29,23 @@ function createRun(seed: number) {
     return {
         hits,
         state,
-        ship: ships[0],
+        ship,
         encounter,
         /** The crew's shield as each phase started, and when. */
-        phases: [{ phase: 'diagnose' as GatePhase | 'end', atSeconds: 0, shield: ships[0].hullState.shield }],
+        phases: [{ phase: 'diagnose' as GatePhase | 'end', atSeconds: 0, shield: ship.hullState.shield }],
         boatsLost: 0,
         mastersLost: 0,
     };
 }
 
 type Crew = ReturnType<typeof createRun>;
-/** Something the crew does, every tenth of a second. */
-type Behaviour = (crew: Crew, elapsedMs: number) => void;
 
-const at = ({ state }: Crew, object: { getPosition(time: number): Vector2D }) => object.getPosition(state.currentTime);
 const centre: Vector2D = { x: gateDistance, y: 0 };
 const alive = (crew: Crew, ship: AiShip | null | undefined): ship is AiShip => !!ship && crew.state.objects.has(ship.id);
 
 /** A point this far from a pylon, on the line from the middle of the square through it: positive is outside the square, negative inside. */
 function beside(crew: Crew, pylon: AiShip, offset: number): Vector2D {
-    const p = at(crew, pylon);
+    const p = positionOf(crew.state, pylon);
     const length = Math.hypot(p.x - centre.x, p.y - centre.y);
     return { x: p.x + (p.x - centre.x) / length * offset, y: p.y + (p.y - centre.y) / length * offset };
 }
@@ -73,7 +68,7 @@ function steer(crew: Crew, target: Vector2D, speed: number, elapsedMs: number) {
 }
 
 /** Where helm wants to be, or null to stay put. */
-const fly = (where: (crew: Crew, elapsedMs: number) => Vector2D | null, speed = 1): Behaviour => (crew, elapsedMs) => {
+const fly = (where: (crew: Crew, elapsedMs: number) => Vector2D | null, speed = 1): Behaviour<Crew> => (crew, elapsedMs) => {
     const target = where(crew, elapsedMs);
     if (target) {
         steer(crew, target, speed, elapsedMs);
@@ -84,7 +79,7 @@ const fly = (where: (crew: Crew, elapsedMs: number) => Vector2D | null, speed = 
  * Tactical lands a cannon shot every so often from when it first has one loaded, and a torpedo now and then, on whatever it's after, while that's in reach.
  * Shots always hit. With `chooseType`, it only fires a weapon the target's shields aren't tuned against, as a crew that reads the tuning would.
  */
-function shoot(target: (crew: Crew) => AiShip | null | undefined, { cannonEveryMs = 8000, torpedoEveryMs = 60_000, firstAtMs = 30_000, chooseType = false } = {}): Behaviour {
+function shoot(target: (crew: Crew) => AiShip | null | undefined, { cannonEveryMs = 8000, torpedoEveryMs = 60_000, firstAtMs = 30_000, chooseType = false } = {}): Behaviour<Crew> {
     let nextCannon = firstAtMs;
     let nextTorpedo = firstAtMs + 10_000;
 
@@ -94,13 +89,13 @@ function shoot(target: (crew: Crew) => AiShip | null | undefined, { cannonEveryM
             return;
         }
 
-        const range = Math.hypot(at(crew, crew.ship).x - at(crew, aimed).x, at(crew, crew.ship).y - at(crew, aimed).y);
-        const tuning = aimed.engineerState.systems.find(tile => tile.system === 'hull')!;
+        const range = rangeBetween(crew.state, crew.ship, aimed);
+        const hull = aimed.hullState;
 
-        if (elapsedMs >= nextCannon && range <= 10 && !(chooseType && tuning.hasEffect('shieldTunedEnergy'))) {
+        if (elapsedMs >= nextCannon && range <= 10 && !(chooseType && hull.hasEffect('shieldTunedEnergy'))) {
             aimed.damage({ amount: 20, traits: ['energyWeapon'], sourceId: crew.ship.id });
             nextCannon = elapsedMs + cannonEveryMs;
-        } else if (elapsedMs >= nextTorpedo && range <= 20 && !(chooseType && tuning.hasEffect('shieldTunedTorpedo'))) {
+        } else if (elapsedMs >= nextTorpedo && range <= 20 && !(chooseType && hull.hasEffect('shieldTunedTorpedo'))) {
             aimed.damage({ amount: 40, traits: ['torpedoWeapon'], sourceId: crew.ship.id });
             nextTorpedo = elapsedMs + torpedoEveryMs;
         }
@@ -111,7 +106,7 @@ const keyCost = cards.shutdownKeyHelm.parameters.cost;
 const keyPowerGain = cards.keyPower.parameters.powerGain;
 
 /** The four keys, turned together once the crew has been close enough to the master for this long, as an engineer's boosts and a count would take. */
-function turnKeys(afterMs: number): Behaviour {
+function turnKeys(afterMs: number): Behaviour<Crew> {
     let closeSince: number | null = null;
 
     return (crew, elapsedMs) => {
@@ -121,7 +116,7 @@ function turnKeys(afterMs: number): Behaviour {
             return;
         }
 
-        const close = Math.hypot(at(crew, crew.ship).x - at(crew, master).x, at(crew, crew.ship).y - at(crew, master).y) <= 7;
+        const close = rangeBetween(crew.state, crew.ship, master) <= 7;
         closeSince = close ? closeSince ?? elapsedMs : null;
 
         if (closeSince !== null && elapsedMs - closeSince >= afterMs) {
@@ -129,7 +124,7 @@ function turnKeys(afterMs: number): Behaviour {
             // A crew whose reactor has been breached has too little power in each station for its key, even with Key Power, so it waits.
             const canAfford = crewRoleNames.every((role) => {
                 const system = ship.getCrewSystem(role);
-                const boost = ship.engineerState.systems.find(tile => tile.system === role)!.hasEffect('keyPower') ? 0 : keyPowerGain;
+                const boost = system.hasEffect('keyPower') ? 0 : keyPowerGain;
                 return system.powerLevel + boost >= keyCost;
             });
             if (!canAfford) {
@@ -152,43 +147,30 @@ function turnKeys(afterMs: number): Behaviour {
 }
 
 /** The engineer keeps its shields extended, from the moment the boat's out. */
-const extendShields: Behaviour = (crew, elapsedMs) => {
+const extendShields: Behaviour<Crew> = (crew, elapsedMs) => {
     if (crew.encounter.phase === 'door' && elapsedMs % 10_000 === 0) {
-        crew.ship.engineerState.systems.find(tile => tile.system === 'hull')!.addEffect('shieldsExtended');
+        crew.ship.hullState.addEffect('shieldsExtended');
     }
 };
 
-/** Plays the encounter out, AI and all, until it's decided, the crew is destroyed, or time's up, noting the crew's shield as each phase starts. */
-function run(crew: Crew, maxMs: number, ...behaviours: Behaviour[]) {
-    const { state } = crew;
-    const tick = 100;
-    let elapsed = 0;
+/** Plays the encounter out until it's decided, the crew is destroyed, or time's up, noting the crew's shield as each phase starts. */
+function run(crew: Crew, maxMs: number, behaviours: Behaviour<Crew>[]) {
+    const { state, encounter } = crew;
     let boat: AiShip | null = null;
 
-    for (; elapsed < maxMs && state.encounter?.outcome === null; elapsed += tick) {
-        for (const behaviour of behaviours) {
-            behaviour(crew, elapsed);
-        }
-
-        state.tick(tick);
-
-        if (!state.encounter) {
-            break;
-        }
-
-        const phase = crew.encounter.phase;
+    const result = runCrew(crew, maxMs, behaviours, (elapsedMs) => {
+        const phase = encounter.phase;
         if (phase !== crew.phases[crew.phases.length - 1].phase) {
-            crew.phases.push({ phase, atSeconds: elapsed / 1000, shield: crew.ship.hullState.shield });
+            crew.phases.push({ phase, atSeconds: elapsedMs / 1000, shield: crew.ship.hullState.shield });
         }
-        if (boat && !state.objects.has(boat.id) && crew.encounter.keepersBoat !== boat) {
+        if (boat && !state.objects.has(boat.id) && encounter.keepersBoat !== boat) {
             crew.boatsLost++;
         }
-        boat = crew.encounter.keepersBoat;
-    }
+        boat = encounter.keepersBoat;
+    });
 
-    const outcome = state.encounter ? state.encounter.outcome : 'crew destroyed' as const;
-    crew.phases.push({ phase: 'end', atSeconds: elapsed / 1000, shield: state.encounter ? crew.ship.hullState.shield : 0 });
-    return { seconds: elapsed / 1000, outcome };
+    crew.phases.push({ phase: 'end', atSeconds: result.seconds, shield: result.outcome === 'crew destroyed' ? 0 : crew.ship.hullState.shield });
+    return result;
 }
 
 function report(plan: string, seed: number, crew: Crew, result: ReturnType<typeof run>) {
@@ -212,7 +194,7 @@ function approach(crew: Crew, master: AiShip, offset: number): Vector2D {
         return target;
     }
 
-    const from = at(crew, crew.ship);
+    const from = positionOf(crew.state, crew.ship);
     const bearing = (point: Vector2D) => Math.atan2(point.y - centre.y, point.x - centre.x);
     const difference = Math.atan2(Math.sin(bearing(target) - bearing(from)), Math.cos(bearing(target) - bearing(from)));
     if (Math.abs(difference) < 0.2) {
@@ -238,15 +220,14 @@ function carefulCourse(standOff: number, keysAt: number): (crew: Crew, elapsedMs
                 return approach(crew, master, keysAt);
             case 'door': {
                 const boat = crew.encounter.keepersBoat;
-                return alive(crew, boat) ? at(crew, boat) : beside(crew, master, Math.sign(standOff) * 3);
+                return alive(crew, boat) ? positionOf(crew.state, boat) : beside(crew, master, Math.sign(standOff) * 3);
             }
         }
     };
 }
 
-const nearestDrone = (crew: Crew) => [...crew.state.objects.values()]
-    .filter(object => object.name.startsWith('Drone'))
-    .sort((a, b) => Math.hypot(at(crew, a).x - at(crew, crew.ship).x, at(crew, a).y - at(crew, crew.ship).y) - Math.hypot(at(crew, b).x - at(crew, crew.ship).x, at(crew, b).y - at(crew, crew.ship).y))[0] as AiShip | undefined;
+const nearestDrone = (crew: Crew) => shipsNamed(crew.state, 'Drone')
+    .sort((a, b) => rangeBetween(crew.state, crew.ship, a) - rangeBetween(crew.state, crew.ship, b))[0] as AiShip | undefined;
 
 /** What it's after: the master, until the door's open, then the nearest drone. */
 const masterThenDrones = (crew: Crew) => (crew.encounter.phase === 'diagnose' ? crew.encounter.master : crew.encounter.phase === 'door' ? nearestDrone(crew) : null);
@@ -254,9 +235,9 @@ const masterThenDrones = (crew: Crew) => (crew.encounter.phase === 'diagnose' ? 
 /** How each run came out, by plan, for the comparisons at the end. One campaign per test, so each run is its own case. */
 const results = new Map<string, { seed: number; outcome: ReturnType<typeof run>['outcome']; shieldAt: Partial<Record<GatePhase | 'end', number>>; boatsLost: number }[]>();
 
-function measure(plan: string, seed: number, maxMs: number, ...behaviours: Behaviour[]) {
+function measure(plan: string, seed: number, maxMs: number, ...behaviours: Behaviour<Crew>[]) {
     const crew = createRun(seed);
-    const result = run(crew, maxMs, ...behaviours);
+    const result = run(crew, maxMs, behaviours);
     report(plan, seed, crew, result);
 
     const shieldAt = Object.fromEntries(crew.phases.map(({ phase, shield }) => [phase, shield]));
@@ -284,7 +265,7 @@ describe('QuarantineGateEncounter balance', () => {
     // Three drain them, so the fourth gets 8 to 40 through, on a system picked at random: on the hull or the reactor (a breach) that's the end of the ship.
     // So a third of these crews are destroyed by the first volley, at 35 to 39 seconds (8 seeds of 24), and the rest by the second, at about 78.
     it.each(seeds)('a crew that flies into the middle of the square is destroyed within a minute and a half (seed %i)', (seed) => {
-        const nearest = (c: Crew) => [...c.encounter.pylons].sort((a, b) => Math.hypot(at(c, a).x - at(c, c.ship).x, at(c, a).y - at(c, c.ship).y) - Math.hypot(at(c, b).x - at(c, c.ship).x, at(c, b).y - at(c, c.ship).y))[0];
+        const nearest = (c: Crew) => [...c.encounter.pylons].sort((a, b) => rangeBetween(c.state, c.ship, a) - rangeBetween(c.state, c.ship, b))[0];
         const { result } = measure('straight in', seed, 400_000, fly(() => centre), shoot(nearest));
 
         expect(result.outcome).toBe('crew destroyed');
@@ -320,9 +301,8 @@ describe('QuarantineGateEncounter balance', () => {
                     tried.add(pylon);
                 }
             }
-            const from = at(c, c.ship);
             return c.encounter.pylons.filter(pylon => !tried.has(pylon))
-                .sort((a, b) => Math.hypot(at(c, a).x - from.x, at(c, a).y - from.y) - Math.hypot(at(c, b).x - from.x, at(c, b).y - from.y))[0] ?? null;
+                .sort((a, b) => rangeBetween(c.state, c.ship, a) - rangeBetween(c.state, c.ship, b))[0] ?? null;
         };
         const course = (c: Crew, elapsedMs: number) => {
             const target = c.encounter.phase === 'diagnose' ? guess(c) : null;

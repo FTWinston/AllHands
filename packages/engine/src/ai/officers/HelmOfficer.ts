@@ -28,14 +28,14 @@ export class HelmOfficer extends Officer {
         }
     }
 
-    protected override execute(action: CandidateAction): void {
+    protected override execute(action: CandidateAction): boolean {
         if (action.kind === 'playCard' && this.ship.helmState.activeManeuver) {
             // Playing over a running maneuver would orphan its card, so cancel it first.
             this.ship.helmState.cancelActiveManeuver();
             this.pendingPlay = action;
-            return;
+            return true;
         }
 
-        super.execute(action);
+        return super.execute(action);
     }
 }

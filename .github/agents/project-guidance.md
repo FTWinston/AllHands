@@ -45,7 +45,7 @@ The project is organized as an npm workspace with the following packages:
   - `ai/` - AI behavior for computer-controlled enemy ships
   - `cards/` - Card gameplay mechanics
 - **No UI** - purely server-side logic
-- Dependencies: `@colyseus/core`, `colyseus`, `express`
+- Dependencies: `@colyseus/core`, `express`
 
 #### 2. **player-ui** (`packages/player-ui`)
 - The interface for individual players (runs on smartphones)
@@ -131,6 +131,9 @@ npm run start
 # Development mode (runs game and auto-launches player UIs)
 npm run dev
 
+# As above, but with dev tools on, no build needed first, and changes to the UI showing in the running game
+npm run dev:live
+
 # Lint all code
 npm run lint
 
@@ -150,7 +153,7 @@ npm run package
 2. **Building:** TypeScript packages need to be compiled with `npm run build`
 3. **Testing:** Run `npm run test` to execute Vitest tests
 4. **Linting:** Run `npm run lint` to check and auto-fix code style issues
-5. **Running:** Use `npm run dev` for development or `npm run start` for production mode
+5. **Running:** Use `npm run dev:live` while working on the UI, `npm run dev` to try what's been built, or `npm run start` for production mode
 
 ### Development Mode Details
 
@@ -163,6 +166,13 @@ The `npm run dev` command:
 
 This allows you to test the full multiplayer experience locally without needing actual smartphones.
 
+The `npm run dev:live` command does the same, but shows changes to the UI's code in the running game, without a build:
+- Vite serves player-ui on port 23553, where the lobby's address and QR code lead, so real phones show changes too. The computer's firewall has to allow Node.js for them to reach it
+- Vite serves game-ui on port 23554, to the app's own window only
+- Components and styles change in place, without anyone losing their place in the game. For other changes the page reloads and rejoins by itself. If every screen reloads at once, the game is left paused
+- The app and engine are bundled when it starts, with the dev tools on, so run it again after changing those
+- It leaves what `npm run build` made alone, and a packaged app can't be told to use it
+
 ### Testing
 
 - **Framework:** Vitest
@@ -170,6 +180,8 @@ This allows you to test the full multiplayer experience locally without needing 
   - **Unit Tests:** Traditional tests in `*.test.ts` files (Node environment)
   - **Storybook Tests:** Component tests via Storybook (browser environment with Playwright)
 - **Running tests:** `npm run test` from root
+- **Smoke test:** `npm run test:smoke` builds the game as it's shipped, and plays a short game with it in a headless browser, failing if anything throws
+- **Packaged app test:** `npm run test:packaged` does the same with the app that `npm run package` made
 - **Coverage:** Vitest with coverage-v8
 - **Browser testing:** Available via `@vitest/browser` and Playwright
 
@@ -255,13 +267,17 @@ Within each group, imports are alphabetized (case-insensitive).
 - Stories for components: `*.stories.tsx`
 
 ### Configuration Files
-- **Server Config:** `packages/game-app/config/server.json`
+- **Server Config:** `packages/game-app/config/server.json`, or `resources/app.asar.unpacked/config/server.json` beside an installed game's `All Hands.exe`, or in `All Hands.app/Contents` on a Mac, where it's `Resources` with a capital
+  - `httpPort`: the port that the game is served on
+  - `ipAddress`: this computer's address, for the join link and QR code, such as `"ipAddress": "192.168.1.20"`. The game chooses one if this isn't set, avoiding the adapters of virtual machines and VPNs, so it's only needed if it chooses one that phones can't reach
 - **Client Config:** `packages/game-app/config/client.json`
+- **Resolution:** the viewscreen's Resolution setting is saved in `resolution.json`, in Electron's `userData` folder. `ResolutionSetting` in `game-app` decides when the display changes, and `windowsDisplays.ts` and `macDisplays.ts` ask Windows and macOS to, through `koffi`, which calls the system's own libraries. On a Mac, it's a separate process that changes the display (`macDisplayChanger.ts`), as Electron crashes if the one with the window does. Both put the display back if the game crashes. It's hidden on Linux. On a Mac, resolutions are in real pixels, rather than the "looks like" sizes in System Settings
 - **Scenario Data:** `packages/engine/scenarios/default.json`
 
 ### Git Workflow
 - Build artifacts (`dist/`, `node_modules/`) are excluded via `.gitignore`
-- Electron app can be packaged for distribution
+- Electron app can be packaged for distribution. GitHub's Package workflow does so for Windows and macOS, for release tags such as `v1.0.0`, pull requests that change `game-app`, or when started by hand, and keeps the installers as artifacts. `npm run package` only makes the one for the computer it's run on
+- On a Mac, the window keeps its frame, the app has a small menu (`setMacMenu.ts`), and quitting stops the server in `before-quit`, as Cmd+Q doesn't close the window first
 
 ### Key Dependencies to Know
 - **Colyseus:** Real-time multiplayer framework
@@ -294,7 +310,7 @@ The crew's screens aim for WCAG 2.2 AA wherever the game allows.
 ### Debugging Tips
 - **VS Code Launch Configuration:** Available in `.vscode/` for debugging
 - **Server Port:** The game server runs on port 23552 by default
-- **Player UI URL:** Access player interface at `http://localhost:23552/`
+- **Player UI URL:** Access player interface at `http://localhost:23552/`, or `http://localhost:23553/` with `npm run dev:live`
 - **Colyseus Monitor:** Can be added for debugging state synchronization
 - **Browser DevTools:** Available for debugging React components in player-ui and game-ui
 
@@ -303,6 +319,7 @@ The crew's screens aim for WCAG 2.2 AA wherever the game allows.
 2. **Build Errors:** Run `npm run build` in root to rebuild all packages
 3. **Workspace Dependencies:** After changing common packages, rebuild dependent packages
 4. **Type Errors:** Ensure all workspace packages are built (TypeScript needs compiled output)
+5. **Phones Can't Join:** If the address in the lobby isn't this computer's address on the phones' network, set `ipAddress` in the server config
 
 ### Future Architecture Considerations
 - The architecture is designed to support multiple player ships in future updates

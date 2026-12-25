@@ -40,9 +40,9 @@ export const DeflectorDisplay = (props: Props) => {
 
             <div className={styles.body}>
                 <div className={styles.slots}>
-                    <DeflectorSlot cardType={modifierSlot} slotType="deflectorModifier" label="Modifier" emptyEffectLabel={defaultModifier} onClose={unmountModifier} />
-                    <DeflectorSlot cardType={substanceSlot} slotType="deflectorSubstance" label="Substance" emptyEffectLabel={defaultSubstance} onClose={unmountSubstance} />
-                    <DeflectorSlot cardType={deliverySlot} slotType="deflectorDelivery" label="Delivery" emptyEffectLabel={defaultDelivery} onClose={unmountDelivery} />
+                    <DeflectorSlot cardType={modifierSlot} slot="modifier" label="Modifier" emptyEffectLabel={defaultModifier} onClose={unmountModifier} />
+                    <DeflectorSlot cardType={substanceSlot} slot="substance" label="Substance" emptyEffectLabel={defaultSubstance} onClose={unmountSubstance} />
+                    <DeflectorSlot cardType={deliverySlot} slot="delivery" label="Delivery" emptyEffectLabel={defaultDelivery} onClose={unmountDelivery} />
                 </div>
 
                 {/* Each socket feeds into the card it builds, drawn like a route on the sector map. */}
