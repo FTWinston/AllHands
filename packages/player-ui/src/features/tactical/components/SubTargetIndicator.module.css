@@ -32,8 +32,22 @@
 
 /* Round, where a system is bevelled, so that they differ by more than colour. */
 .vulnerability.weakPoint {
+    position: relative;
+    /* So that the icon isn't over the bonus too. */
+    isolation: isolate;
     border-radius: 50%;
     corner-shape: round;
+
+    /* Over the ring that shows how long it has left, which fills the circle. */
+    & > svg {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+/* A weak point that hasn't opened yet, so can't be aimed at. */
+.forming .vulnerability > svg {
+    opacity: 0.5;
 }
 
 /* On the far side of its ship from this one, so it can't be aimed at just now. */
@@ -45,6 +59,23 @@
     &:focus-visible {
         opacity: 1;
     }
+}
+
+/* How much more damage the next shot to hit a weak point does, over its lower edge. */
+.bonus {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    padding: 0 0.3em;
+    border-radius: 0.3em;
+    background-color: var(--panel);
+    color: var(--text);
+    font-size: max(0.7em, 0.75rem);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
 }
 
 /* Which side of its ship it's on, so tactical can tell the helm where to go. */

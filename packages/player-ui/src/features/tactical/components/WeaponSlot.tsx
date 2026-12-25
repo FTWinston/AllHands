@@ -219,6 +219,11 @@ export const WeaponSlot = (props: Props) => {
             statusHint = 'Facing away';
             mainPallete = 'danger';
             break;
+        case FiringState.WeakPointForming:
+            statusTitle = 'Not open yet';
+            statusHint = 'Still forming';
+            mainPallete = 'danger';
+            break;
         case FiringState.Aiming:
             statusTitle = 'Aiming';
             statusHint = `Hold aim: ${Math.min(99, Math.floor((aimedFor ?? 0) / cumbersomeAimTime * 100))}%`;

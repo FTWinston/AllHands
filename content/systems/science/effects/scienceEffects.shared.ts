@@ -1,6 +1,12 @@
 import { defineEffects } from 'common-data/content/SharedContent';
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 
+/** How long a weak point takes to form, in ms, once a deflector has matched some of what a system is weak to. Everyone can see it coming, but nothing can hit it until it opens. */
+export const weakPointFormingDuration = 5_000;
+
+/** How long a weak point then stays open, in ms, unless it's hit or purged first. */
+export const weakPointOpenDuration = 20_000;
+
 export const effects = defineEffects({
     antiprotonResidue: {
         category: SystemEffectCategory.Negative,
@@ -76,6 +82,22 @@ export const effects = defineEffects({
         category: SystemEffectCategory.Negative,
         usesLevels: false,
         duration: 4_000,
+    },
+    // A weak point that a deflector is opening on the system (see `Ship.startWeakPoint`). It opens when this runs its time, but not if it's cut short. Its level is the bonus it will have.
+    weakPointForming: {
+        category: SystemEffectCategory.Negative,
+        systems: ['helm', 'science', 'tactical', 'engineer'],
+        usesLevels: true,
+        maxLevel: 100,
+        duration: weakPointFormingDuration,
+    },
+    // A weak point that's open on the system. Its level is the percentage more damage that the next shot to hit it does, which closes it.
+    weakPoint: {
+        category: SystemEffectCategory.Negative,
+        systems: ['helm', 'science', 'tactical', 'engineer'],
+        usesLevels: true,
+        maxLevel: 100,
+        duration: weakPointOpenDuration,
     },
     // Left by an Inverted Antiproton deflector, the opposite of Antiproton Residue. Its level is the percentage of damage that the system no longer takes.
     antiprotonShielding: {

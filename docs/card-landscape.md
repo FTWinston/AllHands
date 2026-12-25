@@ -22,7 +22,7 @@ Each station starts with 8 cards, and a system's maximum health is its card coun
 |---|---|---|
 | Helm | Slow & Steady, Pivot, Strafe, Broadside, Zig-zag, Sweep, Burn, Lock On | Gun Platform (Lock On) and Slipstream (Burn): four Gun Platform cards (Pivot, Strafe, Broadside, Lock On) to three Slipstream ones (Zig-zag, Sweep, Burn), and Slow & Steady |
 | Tactical | Laser Array × 2, Laser Cannon, Fusion Torpedo, Efficiency, High Yield, Power Cell, Acquire Lock | Gun Line (Power Cell) and Alpha Strike (Acquire Lock) |
-| Science | Passive Scan, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Cross-reference, Phased Chroniton Scan | Analyst (Cross-reference) and Catalyst (Phased Chroniton Scan) |
+| Science | Passive Scan, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Inverted Pulse Scan, Phased Chroniton Scan | Analyst (Coherent Beam Scan) and Catalyst (Phased Chroniton Scan). Between them they have every part a deflector slot can take |
 | Engineer | Jury-rig, Purge, Focus Shields, Swap Systems, Priority Feed, Trickle Charge, Redline, Run Quiet | Reserve (Trickle Charge, Run Quiet) and Redline (Redline) |
 
 ## Engineer
@@ -166,7 +166,7 @@ These are ship-targeted cards: dragging one over a hexagon on the helm map picks
 | Attack Run | Make a pass at the target, facing it: in alongside it, then round behind it. Tactical has extra power meanwhile. |
 | Pirouette | Rare. Spend 3 Momentum to dart in to 2 units from the target, swing half way round it (whichever way the ship is already going round it, or facing off the line to it, whatever way the target faces), facing it all the way, and stop on its far side, looking at the side of it opposite the one it started from. Where Attack Run and Shadow get behind a ship, Pirouette gets to its other side. Bridges Dogfighting and Slipstream. |
 
-Each crew system is on one side of its ship: by default weapons at the bow, engines at the stern, sensors to port and engineering to starboard (a design can move one with its system setup's `side`). A system can be hit from anywhere but within 60 degrees of straight out from the opposite side, where tactical sees it as obscured: so a ship coming head-on can't hit the target's engines, which is what Shadow and Work the Angle are for. The hull and reactor are on no side. A vulnerability (a sub-target with an id of `system:vulnerabilityId`, added with `TacticalState.addVulnerability`) is on its system's side unless it says otherwise, and can only be hit from within 60 degrees of straight out from its own side, so it needs the helm to get the ship there. Work the Angle's bonus goes by the side the thing aimed at is on, so it works for a vulnerability on a different side to its system.
+Each crew system is on one side of its ship: by default weapons at the bow, engines at the stern, sensors to port and engineering to starboard (a design can move one with its system setup's `side`). A system can be hit from anywhere but within 60 degrees of straight out from the opposite side, where tactical sees it as obscured: so a ship coming head-on can't hit the target's engines, which is what Shadow and Work the Angle are for. The hull and reactor are on no side. A vulnerability (a sub-target with an id of `system:vulnerabilityId`, added with `TacticalState.addVulnerability`, such as the weak point that science's deflector opens) is on its system's side unless it says otherwise, and can only be hit from within 60 degrees of straight out from its own side, so it needs the helm to get the ship there. Work the Angle's bonus goes by the side the thing aimed at is on, so it works for a vulnerability on a different side to its system.
 
 Brace moved to engineer, as Brace for Impact. Hard Brake, Hold Steady (merged into Lock On), Match Course, Evasive Pattern, Break Away and Hairpin were cut (Hairpin as Sharp Turn can already turn right round): Momentum now helps break a tractor beam instead, and Juke took Break Away's loss of aim.
 
@@ -306,7 +306,7 @@ Science's job is knowing things first, and turning what it knows into an opening
 
 ### Analyst (built)
 
-Insight is gained whenever science reveals a system (+1), reads a hand (+1) or finds a vulnerability (+2), up to 5.
+Insight is gained whenever science reveals a system (+1), reads a hand (+1) or finds a vulnerability (+2), up to 5. A vulnerability that's been found can't be found again until its weak point has been hit (see "Vulnerabilities", below).
 
 | Card | Kind | Effect |
 |---|---|---|
@@ -350,9 +350,22 @@ The deflector is science's finisher in every style. Rather than eighty separate 
 - **Delivery is its shape.** Beam: one system, strongly. Pulse: every system of one ship, weakly. Burst: everything near this ship. Field: an oval zone left around the target, which keeps affecting ships inside it for a while.
 - **Modifier is its twist.** Modulated: as it is. Phased: ignores shields (the others are weakened by up to half by the target's shields). Coherent: lasts longer. Inverted: the opposite effect, on friendly ships.
 
+### Vulnerabilities (built)
+
+Finding a vulnerability tells science, and only science, a deflector that the system is weak to: a modifier, a substance and a delivery, such as Phased Chroniton Burst. It belongs to the ship that has it (`Ship.getWeakness`), so everyone who looks finds the same one. It's picked at random from the 36 combinations with nothing an empty slot gives (Modulated, Graviton, Field), whatever is in anyone's deck, so lacking a part is a reason to buy a card with it. The starting deck can build 27 of them, and two parts of the other nine.
+
+- **Opening it.** A deflector that hits the ship while science is scanning that system starts a weak point forming there, on the system's side. It goes by the ship, not by which of its systems are hit, so a deflector with a part missing still counts for the parts it has.
+- **Inverted deflectors count too.** They act on friendly ships, usually just the crew's own, so they open the ship they would have hit if they weren't Inverted: the crew get a boost and a weak point, but the enemy doesn't get the usual harmful effect.
+- **It gives warning, then has a time limit.** The weak point takes 5 seconds to form (`weakPointFormingDuration`), when it can be seen but not hit, then stays open for 20 (`weakPointOpenDuration`). Those times are guesses, to be playtested. If it closes without being hit, science can open it again with what it found. A better match raises the bonus of one that's forming or open, without changing how long it has left.
+- **The payoff is tactical's.** The next shot to hit the weak point does 25%, 50% or 100% more damage, for one, two or three matching parts (`weakPointDamageBonuses`). A shot that misses, or is intercepted, doesn't use it up. A weak point can only be hit from off its own side, so it wants the helm's help too.
+- **Hitting it uses the weakness up.** The system is then weak to something new, for everyone, and there's another vulnerability to find.
+- **Both sides see it, by the same rules for every ship.** It's a negative effect on the target's own system (`weakPointForming`, then `weakPoint`). Every other ship's tactical can aim at it, whoever opened it, and it counts for Exploit and Cripple. The crew it's on only see it as an effect on the engineer's tile, whose description names the side. The viewscreen doesn't announce it: spotting it, and telling the others, is the engineer's job. They can Purge it, which takes a weak point before any other effect, or have helm turn that side away. It can't be moved to another system.
+- **Exempt ships.** An encounter can set `hasVulnerabilities` to false on a ship, as Standing Orders does with its platform, where the deflector already has another job.
+- **Not yet:** enemy ships never look for vulnerabilities, so nothing opens one on the crew's ship.
+
 ## Across stations
 
-A few, not many: about a third of a deck should be better when someone else acts (see `encounter-design.md`), and most of that should come from styles meeting, not from cards that name another station. All are built except All Hands.
+A few, not many: about a third of a deck should be better when someone else acts (see `encounter-design.md`), and most of that should come from styles meeting, not from cards that name another station. All are built.
 
 | Card | Station | Style | Effect |
 |---|---|---|---|
@@ -367,7 +380,8 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Attack Run | Helm | Dogfighting | While this maneuver lasts, tactical has 1 more power. |
 | Telemetry Round | Tactical | Saboteur | A weapon modifier: a hit identifies that system for science and tactical, with no scan card, and without taking science off what it's scanning. |
 | Paint Target | Tactical | Alpha Strike | Lock builds while helm holds steady, so helm's Gun Platform feeds tactical's Lock. |
-| All Hands | everyone | none | Planned. An expendable card dealt to each station. If all four are played within 5s, something big happens. Auto-destruct's Confirm cards show cards can be dealt across stations like this. |
+
+**Considered and dropped: All Hands,** a card in every station's deck, with something big happening if all four are played within 5s. It would sit around in everyone's deck, and there's no natural answer to what it does. An elite encounter could deal out something like it, as Quarantine Gate does its keys, since the situation then says what it's for.
 
 ### Where styles meet
 

@@ -1,5 +1,6 @@
 import { ArraySchema, Schema, type } from '@colyseus/schema';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { LeveledSystemEffectType, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { EngineerSystemTileInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { InterceptableAction } from 'src/classes/InterceptableAction';
@@ -15,6 +16,7 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
     constructor(readonly systemState: SystemState, system: ShipSystem) {
         super();
         this.system = system;
+        this.side = systemState.side;
         this.power = systemState.powerLevel;
         this.setHealthFromSystem(systemState);
         systemState.linkEngineerSystem(this);
@@ -22,6 +24,7 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
     }
 
     @type('string') system: ShipSystem;
+    @type('string') readonly side: SystemSide | null;
     @type('number') readonly power: number;
     // All set from the system by setHealthFromSystem.
     @type('number') readonly health: number = 0;

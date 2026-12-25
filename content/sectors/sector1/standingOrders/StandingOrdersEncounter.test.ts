@@ -56,6 +56,14 @@ describe('StandingOrdersEncounter', () => {
         expect(getHostileShips(state)).toEqual([platform]);
     });
 
+    it('has no vulnerabilities to find, as the deflector is for signalling it with', () => {
+        const { ship, platform } = createStandingOrders();
+        ship.scienceState.subscribeToSystem(platform, 'science');
+
+        expect(ship.scienceState.canFindVulnerability).toBe(false);
+        expect(ship.scienceState.findVulnerability(platform, 'science')).toBe(false);
+    });
+
     it('opens with the clerk saying how the platform works, and then the platform itself', () => {
         const { state, campaign } = createStandingOrders();
 
@@ -250,11 +258,11 @@ describe('StandingOrdersEncounter', () => {
         encounter.keyTo({ modifier: 'Coherent', substance: 'Antiproton', delivery: 'Beam' });
         expect(kitInHand()).toHaveLength(1);
 
-        // The starting deck has no inverted or pulse cards, so this needs two others.
-        const otherKitInHand = () => science.hand.filter(card => card.type === 'invertedAntiprotonScan' || card.type === 'invertedPulseScan');
+        // The starting deck's only inverted card is also its only pulse, so this needs one other.
+        const otherKitInHand = () => science.hand.filter(card => card.type === 'invertedAntiprotonScan');
         encounter.keyTo({ modifier: 'Inverted', substance: 'Tetryon', delivery: 'Pulse' });
         expect(kitInHand()).toHaveLength(0);
-        expect(otherKitInHand()).toHaveLength(2);
+        expect(otherKitInHand()).toHaveLength(1);
 
         encounter.keyTo({ modifier: 'Coherent', substance: 'Tetryon', delivery: 'Beam' });
         expect(otherKitInHand()).toHaveLength(0);

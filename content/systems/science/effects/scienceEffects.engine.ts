@@ -135,6 +135,19 @@ export const effects = defineEngineEffects(sharedEffects, {
             system.adjustSystemPowerLevel(MAX_POWER_LEVEL);
         },
     },
+    weakPointForming: {
+        apply: () => true,
+        remove: (system, removal, level) => {
+            if (removal === 'expired') {
+                system.addEffect('weakPoint', level);
+            }
+        },
+    },
+    weakPoint: {
+        // Nothing to do here: what a shot that hits it does is up to the ship (see `Ship.hitWeakPoint`).
+        apply: () => true,
+        remove: () => {},
+    },
     antiprotonShielding: {
         apply: (system, level) => {
             // Reduce damage taken from all sources by level percent.

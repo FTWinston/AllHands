@@ -2,6 +2,7 @@ import { getAspectSide, SystemSide } from 'common-data/features/ships/types/Syst
 import { SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { subTargetFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import { InfoPopup } from 'common-ui/components/InfoPopup';
+import { RadialProgress } from 'common-ui/components/RadialProgress';
 import { classNames } from 'common-ui/utils/classNames';
 import { getSubTargetDescription } from 'common-ui/utils/getSubTargetDescription';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
@@ -12,7 +13,7 @@ type Props = {
     targetId: string;
     targetName: string;
     index: number;
-    /** Whether it can't be aimed at just now, as it's on the far side of its ship. */
+    /** Whether it can't be aimed at just now, as it's on the far side of its ship. A weak point that's still forming can't be either, from any side. */
     disabled?: boolean;
     /** Whether it's on its way in or out, so can't be aimed at either. */
     hidden?: boolean;
@@ -63,11 +64,24 @@ function describeSide(side: SystemSide, arc: number) {
 }
 
 export const SubTargetIndicator = (props: Props) => {
-    // TODO: different descriptions for vulnerabilities as opposed to just targeting a system.
-    const { name, description, image } = getSubTargetDescription(props.subTarget.system);
+    const system = getSubTargetDescription(props.subTarget.system);
+    const { image } = system;
 
     // Vulnerability sub-targets have an id of 'system:vulnerabilityId', whereas plain system sub-targets just use the system name.
     const isVulnerability = props.subTarget.id.includes(':');
+    const weakPoint = props.subTarget.weakPoint ?? null;
+    const isForming = weakPoint !== null && !weakPoint.isOpen;
+
+    const name = isVulnerability ? `Weak point: ${props.subTarget.system}` : system.name;
+    const description = weakPoint
+        ? (
+            <>
+                {isForming ? 'This is still forming, so can\'t be hit yet. Once it opens, the ' : 'The '}
+                {`next shot to hit it does ${weakPoint.damageBonus}% more damage`}
+                {isForming ? ', but it doesn\'t stay open for long.' : ', if it hits before this closes.'}
+            </>
+        )
+        : system.description;
 
     // Which side of the ship it's on, which tactical can tell helm to get round to.
     const side = props.subTarget.aspect === null ? null : getAspectSide(props.subTarget.aspect);
@@ -87,21 +101,33 @@ export const SubTargetIndicator = (props: Props) => {
             targetType="enemy"
             id={`${props.targetId}:${props.subTarget.id}`}
             label={`${name}, on ${props.targetName}`}
-            disabled={props.disabled}
+            disabled={props.disabled || isForming}
             // Disabling it would replace its element, so it wouldn't animate.
             canAcceptCard={props.hidden ? acceptNothing : undefined}
-            className={classNames(styles.dropTarget, props.disabled ? styles.obscured : null, props.hidden ? styles.hidden : null)}
+            className={classNames(styles.dropTarget, props.disabled ? styles.obscured : null, isForming ? styles.forming : null, props.hidden ? styles.hidden : null)}
             style={{ '--index': props.index }}
         >
             <InfoPopup
                 className={classNames(styles.vulnerability, isVulnerability ? styles.weakPoint : null)}
                 name={name}
-                ariaLabel={side ? `${name}, ${sideLabels[side].toLowerCase()}` : name}
+                ariaLabel={[name, isForming && 'still forming', weakPoint && `${weakPoint.damageBonus}% more damage`, side && sideLabels[side].toLowerCase()].filter(Boolean).join(', ')}
                 description={fullDescription}
-                palette={isVulnerability ? 'good' : 'danger'}
+                palette={isForming ? 'grey' : isVulnerability ? 'good' : 'danger'}
             >
+                {weakPoint && (
+                    <RadialProgress
+                        progress={weakPoint.progress}
+                        title={isForming ? 'Time until it opens' : 'Time until it closes'}
+                    />
+                )}
                 {image}
             </InfoPopup>
+
+            {weakPoint && (
+                <span className={styles.bonus} aria-hidden="true">
+                    {`+${weakPoint.damageBonus}%`}
+                </span>
+            )}
 
             {side && (
                 <span className={styles.side}>

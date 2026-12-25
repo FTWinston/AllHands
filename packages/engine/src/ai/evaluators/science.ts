@@ -8,7 +8,7 @@ const SCAN_SLOT_COUNT = 4;
 /**
  * Deflector-slot loads for a dual-use science card. Near-worthless (4) until the commander
  * publishes a vulnerabilityPlan combo to complete — then matching slots score 60.
- * (The EXPOSE→EXPLOIT pipeline is stubbed in the engine; the plan stays null for now.)
+ * (Enemy ships don't look for vulnerabilities yet, so the plan stays null for now.)
  */
 function deflectorSlotCandidates(cardId: number, cardType: CardType, cost: number, ctx: EvaluationContext): CandidatePlay[] {
     const definition = getCardDefinition(cardType) as ScanTargetCardDefinition;

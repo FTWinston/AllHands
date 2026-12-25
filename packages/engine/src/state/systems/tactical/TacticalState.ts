@@ -22,6 +22,7 @@ import { GameObject } from 'src/state/GameObject';
 import { SensorGhost } from 'src/state/SensorGhost';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from '../CrewSystemState';
+import { WeakPointState } from '../WeakPointState';
 import { SubTargetState } from './SubTargetState';
 import { TargetSubTargetsState } from './TargetSubTargetsState';
 import { WeaponSlotState } from './WeaponSlotState';
@@ -35,6 +36,9 @@ export const lockAccuracyPerLevel = 10;
 
 /** How long after Lock was last gained it fades by a level, and then by each further level, in ms. */
 export const lockFadeInterval = 8000;
+
+/** What a weak point that a deflector made on a system is called: its sub-target's id is this, after the system's name. */
+const weakPointId = 'weakPoint';
 
 export class TacticalState extends CrewSystemState implements TacticalSystemInfo {
     constructor(setup: TacticalSystemSetupInfo, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
@@ -668,6 +672,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             ...slot.getParameters(),
             damage: slot.getParameter('damage') + extraDamage + this.getAimedDamageBonus(slot, target, targetSystem),
             hackSeconds,
+            // Whether the shot gets the weak point's bonus is settled when it lands, as only the first to hit does.
+            atWeakPoint: subTarget && subTarget.id === `${subTarget.system}:${weakPointId}` ? 1 : 0,
         };
 
         const accuracy = this.determineAccuracy(target, subTarget, parameters['accuracy'] ?? 0);
@@ -927,6 +933,24 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         subTargets.splice(index, 1);
         return true;
+    }
+
+    /**
+     * Have what can be aimed at match the weak point on a system of the target ship, whoever's deflector made it: a vulnerability on its system's side,
+     * which can be seen as it forms, but not fired at until it opens. Does nothing for a target that this ship doesn't know of, unless it's to take away one that has gone.
+     */
+    showWeakPoint(target: Ship, system: ShipSystem) {
+        const weakPoint = target.getWeakPoint(system);
+        if (!weakPoint) {
+            this.removeVulnerability(target.id, system, weakPointId);
+            return;
+        }
+
+        this.addVulnerability(target.id, system, weakPointId);
+        const subTarget = this.subTargetsByTarget.get(target.id)?.subTargets.find(({ id }) => id === `${system}:${weakPointId}`);
+        if (subTarget) {
+            subTarget.weakPoint = new WeakPointState(weakPoint);
+        }
     }
 
     /** The sub-targets of the given ship, which are created if there aren't any yet. */

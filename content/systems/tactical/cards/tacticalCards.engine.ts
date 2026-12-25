@@ -66,6 +66,8 @@ interface ShotParameters {
     sparesHull?: number;
     /** Worked out as the weapon fires, for an aimed shot from one that Cripple was played on (see `TacticalState.launchShot`). */
     hackSeconds?: number;
+    /** Worked out as the weapon fires: 1 if it's aimed at a weak point that science's deflector opened, or else 0. */
+    atWeakPoint?: number;
 }
 
 /**
@@ -110,9 +112,14 @@ function fireShot(
             return;
         }
 
+        // The first shot to hit an open weak point does more damage, and uses it up. One that another ship took in its target's place never got there.
+        const amount = parameters.atWeakPoint && targetSystem && !intercepted && isShip(target)
+            ? target.hitWeakPoint(targetSystem, damageAmount)
+            : damageAmount;
+
         // An aimed shot lands on the system aimed at. Otherwise the target decides where it lands.
         const hit: Damage = {
-            amount: damageAmount,
+            amount,
             traits,
             targetSystem: targetSystem ?? undefined,
             sourceId: ship.id,

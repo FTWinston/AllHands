@@ -1,5 +1,6 @@
 import { IArray } from '@colyseus/react';
 import { SystemEffectInstance } from 'common-data/features/ships/types/SystemEffectDefinition';
+import { SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { classNames } from 'common-ui/utils/classNames';
 import { getSystemEffectDefinition } from 'common-ui/utils/getUiSystemEffectDefinition.js';
 import { useArrayChanges } from 'src/hooks/useArrayChanges';
@@ -9,6 +10,8 @@ import styles from './EffectList.module.css';
 type Props = {
     className?: string;
     effects: IArray<SystemEffectInstance> | undefined;
+    /** Which side of the ship the system is on, if any, as some effects depend on it. */
+    side?: SystemSide | null;
 };
 
 const getEffectType = (effect: SystemEffectInstance) => effect.type;
@@ -45,6 +48,7 @@ export const EffectList = (props: Props) => {
                             description={definition.description}
                             progress={effect.progress}
                             level={definition.usesLevels ? effect.level : undefined}
+                            side={props.side}
                             hidden={removingItemIds.has(effect.type) || !currentItemIds.has(effect.type)}
                         />
                     </li>

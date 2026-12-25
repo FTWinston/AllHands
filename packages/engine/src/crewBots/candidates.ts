@@ -239,7 +239,9 @@ function getScans(card: CardState, ctx: BotContext): Target[] {
             if (!scan.hand) {
                 out.push({ targetId: `hand/${target.id}/${role}`, base: { score: 5 } });
             }
-            out.push({ targetId: `vuln/${target.id}/${role}`, base: { score: science.identifiedVulnerability ? 0 : 5 } });
+            if (science.canFindVulnerability) {
+                out.push({ targetId: `vuln/${target.id}/${role}`, base: { score: 5 } });
+            }
         }
     }
 
@@ -254,8 +256,9 @@ function getScans(card: CardState, ctx: BotContext): Target[] {
 
         for (const [slot, property, slotCard] of slots) {
             if (property && !slotCard && target) {
-                // One that's been started is worth finishing.
-                out.push({ targetId: `deflector/${slot}`, base: { score: loaded > 0 ? 36 : 28, certain: true } });
+                // One that's been started is worth finishing, and one that opens up the system being scanned is worth more.
+                const matches = science.identifiedVulnerability?.includes(property);
+                out.push({ targetId: `deflector/${slot}`, base: { score: (loaded > 0 ? 36 : 28) + (matches ? 8 : 0), certain: true } });
             }
         }
     }

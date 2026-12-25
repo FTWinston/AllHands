@@ -1,6 +1,7 @@
 import { IArray } from '@colyseus/react';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemEffectInstance } from 'common-data/features/ships/types/SystemEffectDefinition';
+import { SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { HullSystemTileInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { default as HealthIcon } from 'common-ui/icons/health.svg?react';
 import { ShieldsIcon, SystemIcon } from 'common-ui/icons/systems';
@@ -20,6 +21,8 @@ export type SystemInfo = HealthBreakdown & {
     power: number;
     generating: boolean;
     effects?: IArray<SystemEffectInstance>;
+    /** Which side of the ship it's on, if any. */
+    side?: SystemSide | null;
 };
 
 /** The hull's tile, which also has the hull's shields (see `isHullSystemTile`). */
@@ -98,7 +101,7 @@ export const System = (props: Props) => {
                 </div>
             </div>
 
-            <EffectList className={styles.effects} effects={effects} />
+            <EffectList className={styles.effects} effects={effects} side={props.side} />
 
             {/* Says that the tile opens its cards, and glows while the system's next card is being generated. */}
             <CardDrawIcon className={styles.cardsIcon} aria-hidden="true" />

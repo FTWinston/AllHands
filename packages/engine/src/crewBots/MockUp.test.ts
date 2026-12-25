@@ -98,6 +98,27 @@ describe('a mock-up', () => {
         expect(target.engineerState.systems.find(tile => tile.system === 'helm')!.effects.map(({ type, level }) => ({ type, level }))).toEqual([{ type: 'momentum', level: 2 }]);
     });
 
+    it.each(['science', 'tactical'] as const)('shows %s a weak point that its screen does, and what science found that opens it', (role) => {
+        ship.scienceState.subscribeToSystem(hostile, 'helm');
+        ship.scienceState.findVulnerability(hostile, 'helm');
+        hostile.startWeakPoint('helm', 50);
+
+        const mock = mockFor(role, [{ ...contact, identified: ['helm'] }]);
+        const target = mock.state.objects.get(hostile.id) as Ship;
+        expect(target.getWeakPoint('helm')).toMatchObject({ damageBonus: 50, isOpen: false });
+        if (role === 'science') {
+            expect(mock.ship.scienceState.identifiedVulnerability).toBe(ship.scienceState.identifiedVulnerability);
+            expect(mock.ship.scienceState.canFindVulnerability).toBe(false);
+        }
+
+        // What happens to it in there doesn't happen outside.
+        mock.advance(6000);
+        expect(target.getWeakPoint('helm')?.isOpen).toBe(true);
+        target.hitWeakPoint('helm', 10);
+        expect(hostile.getWeakPoint('helm')).toMatchObject({ damageBonus: 50, isOpen: false });
+        expect(ship.scienceState.canFindVulnerability).toBe(false);
+    });
+
     it('leaves the real game alone', () => {
         const before = describeWorld();
 

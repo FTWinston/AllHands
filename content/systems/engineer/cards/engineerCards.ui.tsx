@@ -39,7 +39,7 @@ export const cards = defineUiCards(sharedCards, {
     },
     purge: {
         name: 'Purge',
-        description: 'Permanently remove a negative effect from a system.',
+        description: 'Permanently remove a negative effect from a system: a weak point first, if it has one.',
         image: <ExampleIcon />,
     },
     reset: {

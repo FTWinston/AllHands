@@ -483,7 +483,7 @@ At `start()`, pick the answer from the combinations **the science player can act
 3. Keep only the combinations that can be slotted at once. A scan card goes into one slot and provides only that slot's part, even if it names two or three, so every non-default part needs its own card. Coherent Chroniton Beam can't be built from a single `coherentChronitonScan`.
 4. Pick one at random that has at least two non-default parts.
 
-With the current starting science deck this gives modifiers Modulated, Phased, Inverted and Coherent; substances Graviton, Polaron, Tetryon and Chroniton; and deliveries Burst, Pulse and Beam, less the combinations that would need one card in two slots.
+With the current starting science deck this gives modifiers Modulated, Phased, Inverted and Coherent; substances Graviton, Antiproton, Polaron, Tetryon and Chroniton; and deliveries Burst, Pulse and Beam, less the combinations that would need one card in two slots.
 
 Then configure the platform to match:
 
@@ -590,6 +590,7 @@ Both forms are built, on `encounter-standing-orders`.
 - **Each part of the signal has its own kit card**, so a kit never needs two of the same. The modifier's are the modifier-and-substance scans (Phased Polaron, Coherent Tetryon, Inverted Antiproton), as the modifier-and-delivery ones are the only source of each delivery. A kept card can't come back to a hand that already holds a copy, so a duplicate would be lost after one use.
 - **The briefing is read in full, then the platform speaks.** Its replies to a signal ("Signal not received.", "Inspection signal invalid.") are urgent, so they cut the briefing short after 3 seconds if science fires that early.
 - **Deflector cards do nothing in the engine yet**, so the signal's effect comes entirely from a new hook on the ship it's used on.
+- **The platform has no vulnerabilities for science to find** (`hasVulnerabilities`), as they're opened with the deflector too, which would look like a wrong answer to the same question.
 - **Drones leave when the platform stands down or is destroyed**, with a warp-out.
 - **The elite form re-keys on a timer**, every 30 seconds once the shields are down, not on each hit, and only ever changes the modifier or the substance. Changing the delivery would mean re-arming the platform mid-fight.
 

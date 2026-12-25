@@ -2,7 +2,7 @@ import { Snapshot } from '@colyseus/react';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType, EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { GameObjectInfo, RelationshipViewer, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedSystemOrderInfo, ScannedTacticalInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { GameObjectInfo, RelationshipViewer, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedSystemOrderInfo, ScannedTacticalInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Screen } from 'common-ui/components/Screen';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { ComponentProps, useCallback } from 'react';
@@ -22,7 +22,12 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     targets: Snapshot<GameObjectInfo[]>;
     scannedShipId: string | null;
     systemOrderByTarget: Partial<Record<string, ScannedSystemOrderInfo>>;
+    /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
     identifiedVulnerability: EnemyTargetedCardType | null;
+    /** The weak point on that system, if a deflector has made one. */
+    weakPoint?: Snapshot<WeakPointInfo> | null;
+    /** Whether the system being scanned has a vulnerability left to find. */
+    canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
     scannedTactical: Snapshot<ScannedTacticalInfo> | null;
     scannedScience: Snapshot<ScannedScienceInfo> | null;
@@ -50,6 +55,7 @@ export const ScienceDisplay = (props: Props) => {
     const {
         cards, playCard, targets, scannedShipId, systemOrderByTarget, modifierSlot, substanceSlot, deliverySlot,
         deflectorCard, viewer, contactLabels, scannedHelm, scannedTactical, scannedScience, scannedEngineer, scannedHull, identifiedVulnerability,
+        weakPoint, canFindVulnerability = true,
         insight, ghostExposedTime, closeRevealedSystem, ...headerProps
     } = props;
 
@@ -59,8 +65,8 @@ export const ScienceDisplay = (props: Props) => {
     const isScanningSystem = isScanningShip && (scannedHelm !== null || scannedTactical !== null || scannedScience !== null || scannedEngineer !== null);
 
     const getCardProblem = useCallback(
-        (card: Snapshot<CardInstance>) => getScienceCardProblem(card, { insight, isScanningShip, isScanningSystem }),
-        [insight, isScanningShip, isScanningSystem]
+        (card: Snapshot<CardInstance>) => getScienceCardProblem(card, { insight, isScanningShip, isScanningSystem, canFindVulnerability }),
+        [insight, isScanningShip, isScanningSystem, canFindVulnerability]
     );
 
     return (
@@ -85,6 +91,8 @@ export const ScienceDisplay = (props: Props) => {
                     scannedShipId={scannedShipId}
                     systemOrderByTarget={systemOrderByTarget}
                     identifiedVulnerability={identifiedVulnerability}
+                    weakPoint={weakPoint}
+                    canFindVulnerability={canFindVulnerability}
                     scannedHelm={scannedHelm}
                     scannedTactical={scannedTactical}
                     scannedScience={scannedScience}

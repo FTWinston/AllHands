@@ -4,6 +4,7 @@ import { CardParameters } from 'common-data/features/cards/types/CardParameters'
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType, EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { deflectorSlotParts, isDeflectorSlotName } from 'common-data/features/cards/utils/deflectorSlots';
+import { countMatchingParts, DeflectorWeakness, getWeaknessCardType, weakPointDamageBonuses } from 'common-data/features/cards/utils/deflectorWeakness';
 import { SectorDestinationInfo } from 'common-data/features/sectors/types/SectorDestinationInfo';
 import { CrewRoleName, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { engineerSystem, helmSystem, scienceSystem, shipSystems, ShipSystem, tacticalSystem } from 'common-data/features/ships/types/ShipSystem';
@@ -18,6 +19,7 @@ import { SensorGhost } from 'src/state/SensorGhost';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from '../CrewSystemState';
 import { HullSystemTile } from '../engineer/HullSystemTile';
+import { WeakPointState } from '../WeakPointState';
 import { ScannedEngineerState } from './ScannedEngineerState';
 import { ScannedHelmState } from './ScannedHelmState';
 import { ScannedHullState } from './ScannedHullState';
@@ -48,7 +50,18 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
     @type(CardState) deliverySlotCard: CardState | null = null;
 
     @type(CardState) deflectorCard: CardState;
+    /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
     @type('string') identifiedVulnerability: EnemyTargetedCardType | null = null;
+    /** The weak point on that system, if a deflector has made one. */
+    @type(WeakPointState) weakPoint: WeakPointState | null = null;
+    /** Whether the system being scanned has a vulnerability that science hasn't found yet. */
+    @type('boolean') canFindVulnerability = false;
+
+    /**
+     * What science has found that other ships' systems are weak to, by the ship's id, then the system. They're kept while it scans something else,
+     * but one is out of date once anyone hits the weak point it opens (see `getFoundWeakness`). Only the scanned system's is synced (see `showVulnerability`).
+     */
+    private readonly foundWeaknesses = new Map<string, Map<ShipSystem, DeflectorWeakness>>();
 
     @type(ScannedHelmState) scannedHelm: ScannedHelmState | null = null;
     @type(ScannedTacticalState) scannedTactical: ScannedTacticalState | null = null;
@@ -135,17 +148,19 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
             this.scannedShip = null;
             this.scannedShipId = null;
+            this.showVulnerability();
             this.scienceScanDataChanged.invoke();
         }
     }
 
     /**
      * Called when a ship is destroyed. Stops active scanning and removes all retained knowledge
-     * (system order history and tactical vulnerability) for that ship.
+     * (system order history and vulnerabilities) for that ship.
      */
     forgetShip(targetId: string): void {
         this.unsubscribeFromShip(targetId);
         this.systemOrderByTarget.delete(targetId);
+        this.foundWeaknesses.delete(targetId);
     }
 
     /**
@@ -193,6 +208,8 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
                 console.warn('Cannot scan system: ' + system);
                 return;
         }
+
+        this.showVulnerability();
 
         // Whoever is scanning this ship's science can see if it's them that it's scanning.
         this.scienceScanDataChanged.invoke();
@@ -358,6 +375,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.unsubscribeFromTactical();
         this.unsubscribeFromScience();
         this.unsubscribeFromEngineer();
+        this.showVulnerability();
         this.scienceScanDataChanged.invoke();
     }
 
@@ -515,6 +533,11 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return false;
         }
 
+        if (!this.isVulnerabilityUnknown(target, system)) {
+            console.log('no vulnerability to find on ' + system);
+            return false;
+        }
+
         if (!cardDefinition.findVulnerability(this.getWorld(), this.getShip(), target, system, parameters)) {
             console.log('card refused to play');
             return false;
@@ -575,14 +598,82 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
     }
 
-    /** Find a vulnerability on a system of the target ship. This gains Insight, unless it was Insight that paid for it. */
-    findVulnerability(_target: Ship, _targetSystem: ShipSystem, gainInsight = true) {
-        // TODO: actually identify a vulnerability on the target system, indicate what exposing it will do
-        this.identifiedVulnerability = 'deflectorPhasedGravitonBurst';
+    /** What a ship's system is weak to, if science has found that. */
+    private getFoundWeakness(target: Ship, system: ShipSystem): DeflectorWeakness | undefined {
+        const weakness = this.foundWeaknesses.get(target.id)?.get(system);
+        return weakness && target.hasWeakness(system, weakness) ? weakness : undefined;
+    }
+
+    private rememberWeakness(target: Ship, system: ShipSystem, weakness: DeflectorWeakness) {
+        const known = this.foundWeaknesses.get(target.id) ?? new Map<ShipSystem, DeflectorWeakness>();
+        known.set(system, weakness);
+        this.foundWeaknesses.set(target.id, known);
+        this.showVulnerability();
+    }
+
+    /** Whether a ship's system has a vulnerability that science hasn't found yet. Once its weak point has been hit, there's another to find. */
+    isVulnerabilityUnknown(target: Ship, system: ShipSystem): boolean {
+        return target.hasVulnerabilities && !this.getFoundWeakness(target, system);
+    }
+
+    /**
+     * Find a vulnerability on a system of the target ship: a deflector to open it with, which is the same whoever finds it (see `Ship.getWeakness`).
+     * This gains Insight, unless it was Insight that paid for it. Returns false if there's none, or science knows it already.
+     */
+    findVulnerability(target: Ship, system: ShipSystem, gainInsight = true): boolean {
+        if (!this.isVulnerabilityUnknown(target, system)) {
+            return false;
+        }
+
+        this.rememberWeakness(target, system, target.getWeakness(system));
 
         if (gainInsight) {
             this.gainInsight(insightForVulnerability);
         }
+        return true;
+    }
+
+    /**
+     * Called as this ship's deflector hits a hostile ship, or an Inverted one is fired that would have hit it otherwise. If science is scanning a system of that ship, and has found its vulnerability, this starts a weak point forming there
+     * for tactical to aim at once it opens: the more parts of it the deflector matches, the more damage the next shot to hit it does (see `Ship.startWeakPoint`).
+     * It goes by the ship that's hit, not which of its systems are, so a deflector with a part missing still counts for the parts it has.
+     */
+    deflectorHit(target: Ship, parts: Parameters<typeof countMatchingParts>[1]) {
+        const scanned = this.getScannedSystemTarget();
+        const weakness = scanned?.ship === target ? this.getFoundWeakness(target, scanned.system) : undefined;
+        if (scanned && weakness) {
+            target.startWeakPoint(scanned.system, weakPointDamageBonuses[countMatchingParts(weakness, parts)]);
+        }
+    }
+
+    /** Called whenever a weak point on another ship changes, including when it's hit, which also makes what science knew of that system out of date. */
+    weakPointChanged(target: Ship) {
+        if (this.scannedShip === target) {
+            this.showVulnerability();
+        }
+    }
+
+    /** Know the same about one ship's vulnerabilities as another ship's science does about the ship it's a mock-up of. */
+    copyVulnerabilities(from: ScienceState, real: Ship, mock: Ship) {
+        mock.hasVulnerabilities = real.hasVulnerabilities;
+        for (const system of crewRoleNames) {
+            const weakness = from.getFoundWeakness(real, system);
+            if (weakness) {
+                mock.copyWeakness(system, weakness);
+                this.rememberWeakness(mock, system, weakness);
+            }
+        }
+    }
+
+    /** Have what's synced about vulnerabilities match the system being scanned, whenever that or what's known of it has changed. */
+    private showVulnerability() {
+        const scanned = this.getScannedSystemTarget();
+        const weakness = scanned && this.getFoundWeakness(scanned.ship, scanned.system);
+        const weakPoint = scanned && scanned.ship.getWeakPoint(scanned.system);
+
+        this.identifiedVulnerability = weakness ? getWeaknessCardType(weakness) : null;
+        this.weakPoint = weakPoint && new WeakPointState(weakPoint);
+        this.canFindVulnerability = !!scanned && this.isVulnerabilityUnknown(scanned.ship, scanned.system);
     }
 
     override playCardIntoDeflectorSlot(card: CardState, cardDefinition: EngineScanTargetCardDefinition, slotId: string, parameters: CardParameters): boolean {
@@ -664,7 +755,8 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.substanceSlotCard = null;
         this.modifierSlotCard = null;
         this.updateDeflectorCard();
-        this.identifiedVulnerability = null;
+        this.foundWeaknesses.clear();
+        this.showVulnerability();
         super.cleanupAfterEncounter();
     }
 }

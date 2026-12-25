@@ -5,6 +5,9 @@ import crewStyles from 'common-ui/CrewColors.module.css';
 import { HelmInfluences as HelmInfluencesComponent } from './HelmInfluences';
 import { TacticalTarget as Component } from './TacticalTarget';
 
+/** A timer that's a third of the way through as the story opens. */
+const runningProgress = (duration: number) => ({ startTime: Date.now() - duration / 3, endTime: Date.now() + duration * 2 / 3 });
+
 const meta: Meta<typeof Component> = {
     title: 'player-ui/Tactical/Target',
     component: Component,
@@ -55,7 +58,7 @@ export const Vulnerability: Story = {
         ...TacticalTarget.args,
         subTargets: [
             { id: 'tactical', system: 'tactical', aspect: getSideAspect('bow') },
-            { id: 'helm:coolantLeak', system: 'helm', aspect: getSideAspect('port'), arc: vulnerabilityFacingArc },
+            { id: 'helm:weakPoint', system: 'helm', aspect: getSideAspect('port'), arc: vulnerabilityFacingArc, weakPoint: { damageBonus: 50, isOpen: true, progress: runningProgress(20_000) } },
         ],
         targetAspect: getSideAspect('bow'),
     },
@@ -66,6 +69,17 @@ export const VulnerabilityInReach: Story = {
     args: {
         ...Vulnerability.args,
         targetAspect: getSideAspect('port'),
+    },
+};
+
+/** A weak point that a deflector has only just started opening. It can't be aimed at yet, even from the right side. */
+export const VulnerabilityForming: Story = {
+    args: {
+        ...VulnerabilityInReach.args,
+        subTargets: [
+            { id: 'tactical', system: 'tactical', aspect: getSideAspect('bow') },
+            { id: 'helm:weakPoint', system: 'helm', aspect: getSideAspect('port'), arc: vulnerabilityFacingArc, weakPoint: { damageBonus: 100, isOpen: false, progress: runningProgress(5_000) } },
+        ],
     },
 };
 

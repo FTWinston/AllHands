@@ -1,6 +1,6 @@
 import { Snapshot } from '@colyseus/react';
 import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { ScannedScienceInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { ScannedScienceInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { resolveParameter } from 'common-ui/types/resolveParameters';
 import { default as PowerIcon } from 'src/features/header/assets/power.svg?react';
@@ -14,6 +14,8 @@ type Props = Snapshot<ScannedScienceInfo> & {
     /** What the crew calls the scanned ship, such as "Alpha". */
     contactLabel?: string;
     vulnerability: EnemyTargetedCardType | null;
+    weakPoint?: Snapshot<WeakPointInfo> | null;
+    canFindVulnerability?: boolean;
     onClose: () => void;
 };
 
@@ -30,6 +32,8 @@ export const ScanScienceSystem = (props: Props) => {
             power={props.power}
             hand={props.hand}
             vulnerability={props.vulnerability}
+            weakPoint={props.weakPoint}
+            canFindVulnerability={props.canFindVulnerability}
             targetName={props.name}
             targetLabel={props.contactLabel}
             targetId={props.targetId}

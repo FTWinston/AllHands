@@ -148,6 +148,21 @@ export interface SubTargetInfo {
      * A vulnerability's is narrower (`vulnerabilityFacingArc`), so it can only be hit from off its own side.
      */
     arc?: number;
+    /** Set if this is a weak point that a science deflector opened, or is opening. */
+    weakPoint?: WeakPointInfo | null;
+}
+
+/**
+ * A weak point that a deflector has made on a ship's system. It takes a while to form, then stays open for a while: the next shot to hit it then does more damage, and closes it.
+ * On the ship itself it's the `weakPointForming` effect, then the `weakPoint` one.
+ */
+export interface WeakPointInfo {
+    /** How much more damage, in percent, the next shot to hit it does. */
+    damageBonus: number;
+    /** Whether it can be hit yet. Until then, it's still forming. */
+    isOpen: boolean;
+    /** How long until it opens or, once it has, until it closes. */
+    progress: Cooldown | null;
 }
 
 export interface TargetSubTargets {
@@ -244,7 +259,12 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     deflectorCard: CardInstance;
     scannedShipId: string | null;
     systemOrderByTarget: IMap<string, ScannedSystemOrderInfo>;
+    /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
     identifiedVulnerability: EnemyTargetedCardType | null;
+    /** The weak point on that system, if a deflector has made one. */
+    weakPoint: WeakPointInfo | null;
+    /** Whether the system being scanned has a vulnerability that science hasn't found yet. */
+    canFindVulnerability: boolean;
     scannedHelm: ScannedHelmInfo | null;
     scannedTactical: ScannedTacticalInfo | null;
     scannedScience: ScannedScienceInfo | null;
@@ -259,6 +279,8 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
 
 export interface EngineerSystemTileInfo {
     system: ShipSystem;
+    /** Which side of the ship it's on, if any, for effects that depend on it. */
+    side?: SystemSide | null;
     power: number;
     /** How many of the system's cards work, including stabilised ones. */
     health: number;

@@ -1,4 +1,4 @@
-import { EffectLevel } from 'common-ui/components/EffectLevelContext';
+import { EffectLevel, EffectSide } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { effects as sharedEffects } from './scienceEffects.shared';
@@ -111,6 +111,32 @@ export const effects = defineUiEffects(sharedEffects, {
         name: 'Cross-reaction',
         description: <>
             The particles on this system are reacting with each other: it has no power.
+        </>,
+        image: ExampleIcon,
+    },
+    weakPointForming: {
+        name: 'Weak Point Forming',
+        description: <>
+            A hostile deflector is opening a weak point on the ship's
+            {' '}
+            <EffectSide />
+            . Once it's open, the next shot to hit it from that side does
+            {' '}
+            <EffectLevel />
+            % more damage. Purge it, or have helm turn that side away.
+        </>,
+        image: ExampleIcon,
+    },
+    weakPoint: {
+        name: 'Weak Point',
+        description: <>
+            A hostile deflector has opened a weak point on the ship's
+            {' '}
+            <EffectSide />
+            . The next shot to hit it from that side does
+            {' '}
+            <EffectLevel />
+            % more damage. Purge it, or have helm turn that side away.
         </>,
         image: ExampleIcon,
     },
