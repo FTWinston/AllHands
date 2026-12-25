@@ -13,10 +13,10 @@ type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownSt
 
 /**
  * The effects that no card can move or copy to another system, as well as any that can't be removed: banking power, emergency power and burning out do something when they're removed,
- * Ground Out would do away with an auto-destruct request or countdown, as the hull can't have one, and a cannibalised system is where its parts came from.
+ * Ground Out would do away with an auto-destruct request or countdown, as the hull can't have one, a cannibalised system is where its parts came from, and a weak point is in the system whose weakness opened it.
  */
 const untransferable: ReadonlySet<SystemEffectType> = new Set([
-    'resetting', 'relocating', 'bankingPower', 'burningOut', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower',
+    'resetting', 'relocating', 'bankingPower', 'burningOut', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower', 'weakPointForming', 'weakPoint',
 ]);
 
 /** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so they aren't moved or copied either. */
@@ -148,10 +148,13 @@ export const cards = defineEngineCards(sharedCards, {
     purge: {
         synergy: { wants: ['flux'] },
         play: (_world, _ship, system) => {
-            const negativeEffect = system.effects.find((e) => {
+            const removable = system.effects.filter((e) => {
                 const { category, unremovable } = getSystemEffectDefinition(e.type);
                 return category === SystemEffectCategory.Negative && !unremovable;
             });
+
+            // A weak point goes first, as closing it in time is worth more than whatever has been there longest.
+            const negativeEffect = removable.find(({ type }) => type === 'weakPoint' || type === 'weakPointForming') ?? removable[0];
 
             if (!negativeEffect) {
                 return false;
@@ -259,6 +262,9 @@ export const cards = defineEngineCards(sharedCards, {
                     restarted = true;
                 }
             }
+
+            // Others may be showing how long an effect has left, such as a weak point.
+            system.scienceScanDataChanged.invoke();
             return restarted;
         },
     },

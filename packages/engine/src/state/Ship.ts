@@ -1,11 +1,12 @@
 import { entity, type, view } from '@colyseus/schema';
 import { CardType, EnemyTargetedCardType, UntargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { ownShipClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole, ownEngineerClientRole, CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { DeflectorWeakness, weaknessDeliveries, weaknessModifiers, weaknessSubstances } from 'common-data/features/cards/utils/deflectorWeakness';
+import { ownShipClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole, ownEngineerClientRole, CrewRoleName, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { extendedShieldsRange } from 'common-data/features/ships/utils/extendedShields';
 import { Damage } from 'common-data/features/space/types/Damage';
-import { ShipInfo, ShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { ShipInfo, ShipSetupInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distanceSq } from 'common-data/features/space/utils/vectors';
 import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
@@ -21,6 +22,7 @@ import { ScannedHullState } from './systems/science/ScannedHullState';
 import { ScienceState } from './systems/science/ScienceState';
 import { SystemState } from './systems/SystemState';
 import { TacticalState } from './systems/tactical/TacticalState';
+import { WeakPointState } from './systems/WeakPointState';
 import type { CrewSystemState } from './systems/CrewSystemState';
 import type { World } from './World';
 
@@ -69,6 +71,10 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         ]);
 
         this.engineerState.initSystems();
+
+        for (const system of crewRoleNames) {
+            this.engineerState.getTile(system).scienceScanDataChanged.addListener('weakPoint', () => this.updateWeakPoint(system));
+        }
 
         this.updateCardGeneration();
     }
@@ -197,8 +203,15 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         return this._knownObjects;
     }
 
-    protected addKnownObject(objectId: string, _object: GameObject) {
+    protected addKnownObject(objectId: string, object: GameObject) {
         this._knownObjects.add(objectId);
+
+        // Any weak points that were made on it while this ship couldn't see it.
+        if (object instanceof Ship && object !== this) {
+            for (const system of crewRoleNames) {
+                this.tacticalState.showWeakPoint(object, system);
+            }
+        }
     }
 
     protected removeObjectVisibility(objectId: string, _object: GameObject) {
@@ -223,6 +236,86 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     /** Whether science can find vulnerabilities in this ship's systems. An encounter can turn this off, for a ship that its deflector is needed for something else on. */
     hasVulnerabilities = true;
+
+    /**
+     * What each of this ship's systems is weak to, for any that someone has looked at. They're this ship's, not the finder's, so everyone who looks finds the same,
+     * until a shot hits the weak point that it opens. Then it's weak to something new.
+     */
+    private readonly weaknesses = new Map<ShipSystem, DeflectorWeakness>();
+
+    /** What a system is weak to: picked at random the first time it's looked at, whatever anyone's deck can build. */
+    getWeakness(system: ShipSystem): DeflectorWeakness {
+        let weakness = this.weaknesses.get(system);
+        if (!weakness) {
+            weakness = {
+                modifier: this.random.pick(weaknessModifiers),
+                substance: this.random.pick(weaknessSubstances),
+                delivery: this.random.pick(weaknessDeliveries),
+            };
+            this.weaknesses.set(system, weakness);
+        }
+        return weakness;
+    }
+
+    /** Whether a system is still weak to what it was when someone found that, rather than something new, even if that has the same parts. */
+    hasWeakness(system: ShipSystem, weakness: DeflectorWeakness): boolean {
+        return this.weaknesses.get(system) === weakness;
+    }
+
+    /** Make a system weak to the same thing as a real one that this is a mock-up of. */
+    copyWeakness(system: ShipSystem, weakness: DeflectorWeakness) {
+        this.weaknesses.set(system, weakness);
+    }
+
+    /**
+     * Start a weak point forming on a system, for a deflector that matched some of what it's weak to. Once it has formed, it opens for a while, and the next shot to hit it does that much more damage, in percent.
+     * If there's one there already, a better match raises its bonus, and a worse one leaves it be. Neither changes how long it has left.
+     */
+    startWeakPoint(system: ShipSystem, damageBonus: number) {
+        const tile = this.engineerState.getTile(system);
+        const effect = tile.hasEffect('weakPoint') ? 'weakPoint' : 'weakPointForming';
+        const increase = damageBonus - tile.getEffectLevel(effect);
+        if (increase > 0) {
+            tile.adjustEffectLevel(effect, increase);
+        }
+    }
+
+    /** The weak point on a system, forming or open, if it has one. */
+    getWeakPoint(system: ShipSystem): WeakPointInfo | null {
+        const effect = this.engineerState.getTile(system).effects.find(({ type }) => type === 'weakPoint' || type === 'weakPointForming');
+        return effect ? { damageBonus: effect.level, isOpen: effect.type === 'weakPoint', progress: effect.progress } : null;
+    }
+
+    /** Called as a shot aimed at a weak point hits this ship. Uses the weak point up, and returns the damage the shot now does: no more than it did, if it has closed or another shot got there first. */
+    hitWeakPoint(system: ShipSystem, damage: number): number {
+        const weakPoint = this.getWeakPoint(system);
+        if (!weakPoint?.isOpen) {
+            return damage;
+        }
+
+        // First, so that anyone who's told that the weak point has gone sees that there's another weakness to find.
+        this.weaknesses.delete(system);
+        this.engineerState.getTile(system).removeEffect('weakPoint', 'expired');
+        return Math.round(damage * (1 + weakPoint.damageBonus / 100));
+    }
+
+    /** Called whenever anything about a system changes. If that's a weak point, everyone who can see it is told: this ship's own viewscreen, and the tactical and science of every other ship. */
+    private updateWeakPoint(system: ShipSystem) {
+        const weakPoint = this.getWeakPoint(system);
+        const { summary } = this.getSystem(system);
+        if (!weakPoint && !summary.weakPoint) {
+            return;
+        }
+
+        summary.weakPoint = weakPoint && new WeakPointState(weakPoint);
+
+        for (const other of this.world.objects.values()) {
+            if (other !== this && other instanceof Ship) {
+                other.tacticalState.showWeakPoint(this, system);
+                other.scienceState.weakPointChanged(this);
+            }
+        }
+    }
 
     /** Whether nothing can hurt this ship just now, though it's still in the game. */
     get isBeyondReach(): boolean {
@@ -435,6 +528,8 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         for (const system of this.systems.values()) {
             system.cleanupAfterEncounter();
         }
+
+        this.weaknesses.clear();
 
         // Last, as repairing the reactor's cards or changing its power updates these.
         this.clearCrewCardGeneration();

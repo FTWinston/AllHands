@@ -1,12 +1,17 @@
 import { Schema, type } from '@colyseus/schema';
-import { SystemInfo, SystemSummariesInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { SystemSide } from 'common-data/features/ships/types/SystemSide';
+import { SystemInfo, SystemSummariesInfo, SystemSummaryInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { WeakPointState } from './WeakPointState';
 import type { SystemState } from './SystemState';
 
 /** A system's power and health, without its cards. Each system keeps its own up to date (see `SystemState.summary`). */
-export class SystemSummaryState extends Schema implements SystemInfo {
+export class SystemSummaryState extends Schema implements SystemSummaryInfo {
     @type('uint8') powerLevel = 0;
     @type('uint8') health = 0;
     @type('uint8') maxHealth = 0;
+    @type('string') side: SystemSide | null = null;
+    /** Kept up to date by the ship (see `Ship.updateWeakPoint`). */
+    @type(WeakPointState) weakPoint: WeakPointState | null = null;
 
     /** Copies the system's power and health, if they've changed. */
     update(system: SystemInfo) {

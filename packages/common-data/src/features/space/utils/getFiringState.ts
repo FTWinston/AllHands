@@ -44,6 +44,10 @@ export function getFiringState(
         return FiringState.TargetAspectObscured;
     }
 
+    if (subTarget?.weakPoint && !subTarget.weakPoint.isOpen) {
+        return FiringState.WeakPointForming;
+    }
+
     if (aimedFor !== undefined && aimedFor < cumbersomeAimTime) {
         return FiringState.Aiming;
     }

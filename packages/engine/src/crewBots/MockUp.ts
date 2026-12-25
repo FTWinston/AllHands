@@ -14,6 +14,7 @@ import { MotionKeyframe } from 'src/state/MotionKeyframe';
 import { Ship } from 'src/state/Ship';
 import { seededRandom } from 'src/utils/seededRandom';
 import type { CardType, UntargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
+import type { WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import type { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import type { IRandom } from 'common-data/types/IRandom';
 import type { GameObject } from 'src/state/GameObject';
@@ -99,7 +100,11 @@ export class MockUp {
         for (const contact of contacts) {
             const side = `side ${contact.object.id}`;
             this.state.factionRegistry.setRelationship(playerFactionId, side, contact.relationship);
-            this.setUpContact(this.addShip(contact.object, side, {}), contact);
+            const ship = this.addShip(contact.object, side, {});
+            this.setUpContact(ship, contact);
+            for (const [system, { damageBonus, isOpen, progress }] of getShownWeakPoints(real, role, contact.object)) {
+                addEffect(ship.getSystem(system), isOpen ? 'weakPoint' : 'weakPointForming', damageBonus, progress);
+            }
         }
         this.nextId = '';
         this.ship.updateKnownObjects(now);
@@ -109,17 +114,14 @@ export class MockUp {
             this.ship.tacticalState.setSystemSubTargets(object.id, [...identified]);
             const target = this.state.objects.get(object.id) as Ship;
             if (role === 'science') {
-                target.hasVulnerabilities = (object as Ship).hasVulnerabilities;
+                this.ship.scienceState.copyVulnerabilities(real.scienceState, object as Ship, target);
                 // Whatever is being scanned now comes last, as it's what stays on the screen.
                 const systems = scanned?.ship === object ? [...identified.filter(system => system !== scanned.system), scanned.system] : identified;
                 systems.forEach(system => this.ship.scienceState.subscribeToSystem(target, system, { gainInsight: false }));
             }
         }
-        if (role === 'science') {
-            if (!scanned) {
-                this.ship.scienceState.closeScan();
-            }
-            this.ship.scienceState.copyVulnerabilities(real.scienceState);
+        if (role === 'science' && !scanned) {
+            this.ship.scienceState.closeScan();
         }
 
         for (const system of role === 'engineer' ? real.engineerState.systems.map(tile => tile.systemState) : [real.getSystem(role)]) {
@@ -280,6 +282,17 @@ const ownEffects: Partial<Record<CrewRoleName, SystemEffectType>> = { helm: 'mom
 
 function getShownEffects(role: CrewRoleName, system: SystemState) {
     return role === 'engineer' ? [...system.getEffects()] : system.getEffects().filter(effect => effect.type === ownEffects[role]);
+}
+
+/** The weak points on another ship that a station's screen shows: science only sees one on the system it's scanning. */
+function getShownWeakPoints(real: Ship, role: CrewRoleName, target: GameObject): [ShipSystem, WeakPointInfo][] {
+    if (role === 'tactical') {
+        return [...real.tacticalState.subTargetsByTarget.get(target.id)?.subTargets ?? []].flatMap(({ system, weakPoint }) => weakPoint ? [[system, weakPoint]] : []);
+    }
+
+    const scanned = real.scienceState.getScannedSystemTarget();
+    const { weakPoint } = real.scienceState;
+    return role === 'science' && scanned?.ship === target && weakPoint ? [[scanned.system, weakPoint]] : [];
 }
 
 function addEffect(system: SystemState, type: SystemEffectType, level: number, progress: { startTime: number; endTime: number } | null) {

@@ -1,6 +1,7 @@
 import { countMatchingParts, type DeflectorWeakness } from 'common-data/features/cards/utils/deflectorWeakness';
 import { playerShips } from 'common-data/features/ships/utils/playerShips';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { weakPointFormingDuration, weakPointOpenDuration } from 'content/systems/science/effects/scienceEffects.shared';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
@@ -68,6 +69,17 @@ function createWorld() {
     };
     const fire = (parts: DeflectorParts, at = target) => applyDeflector(state, ship, at, parts);
 
+    /** Lets time pass for the target's effects, without anyone doing anything meanwhile. */
+    const wait = (ms: number) => {
+        state.currentTime += ms;
+        target.engineerState.update(state.currentTime);
+    };
+    /** Fires a deflector that opens the system being scanned, and waits for the weak point to open. */
+    const open = (parts: DeflectorParts) => {
+        fire(parts);
+        wait(weakPointFormingDuration);
+    };
+
     const weakPoint = (system: CrewRoleName, on = target) => tactical.subTargetsByTarget.get(on.id)?.subTargets.find(subTarget => subTarget.id === `${system}:weakPoint`);
 
     /** Fires a laser cannon at the target, always hitting it or always missing, and returns how much damage arrived. */
@@ -90,7 +102,7 @@ function createWorld() {
         return { fired: fired !== null, amounts: damage.map(({ amount }) => amount), systems: damage.map(({ targetSystem }) => targetSystem) };
     };
 
-    return { state, ship, target, other, science, tactical, reveal, find, weakness, matching, fire, weakPoint, shoot };
+    return { state, ship, target, other, science, tactical, reveal, find, weakness, matching, fire, wait, open, weakPoint, shoot };
 }
 
 describe('Finding a vulnerability', () => {
@@ -135,7 +147,9 @@ describe('Finding a vulnerability', () => {
         for (let i = 0; i < 1000; i++) {
             science.findVulnerability(target, 'helm');
             seen.add(science.identifiedVulnerability!);
-            science.vulnerabilityUsed(target.id, 'helm');
+            target.startWeakPoint('helm', 25);
+            target.engineerState.getTile('helm').removeEffect('weakPointForming', 'expired');
+            target.hitWeakPoint('helm', weaponDamage);
         }
 
         expect(seen.size).toBe(36);
@@ -154,6 +168,35 @@ describe('Finding a vulnerability', () => {
         expect(science.insight).toBe(1);
     });
 
+    it('finds the same as anyone else who looks, until someone uses it up', () => {
+        const { ship, science, other, target, reveal, find, matching, open, shoot } = createWorld();
+        // The other ship's science looks at the same system.
+        other.updateKnownObjects(0);
+        const otherScience = other.scienceState;
+        otherScience.subscribeToSystem(target, 'helm');
+        reveal('helm');
+        find('helm');
+        expect(otherScience.canFindVulnerability).toBe(true);
+        expect(otherScience.identifiedVulnerability).toBeNull();
+
+        otherScience.findVulnerability(target, 'helm');
+        expect(otherScience.identifiedVulnerability).toBe(science.identifiedVulnerability);
+
+        open(matching(3));
+        // Everyone's tactical and science can see the weak point, except those of the ship it's on.
+        expect(other.tacticalState.subTargetsByTarget.get(target.id)!.subTargets.find(({ id }) => id === 'helm:weakPoint')!.weakPoint).toMatchObject({ damageBonus: 100, isOpen: true });
+        expect(otherScience.weakPoint).toMatchObject({ damageBonus: 100, isOpen: true });
+        expect(target.tacticalState.subTargetsByTarget.get(target.id)).toBeUndefined();
+        expect(ship.getWeakPoint('helm')).toBeNull();
+
+        shoot(':helm:weakPoint');
+        for (const each of [science, otherScience]) {
+            expect(each.weakPoint).toBeNull();
+            expect(each.identifiedVulnerability).toBeNull();
+            expect(each.canFindVulnerability).toBe(true);
+        }
+    });
+
     it('is forgotten with its ship', () => {
         const { science, target, reveal, find } = createWorld();
         reveal('helm');
@@ -169,25 +212,94 @@ describe('Finding a vulnerability', () => {
 
 describe('Opening a weak point', () => {
     it.each([[1, 25], [2, 50], [3, 100]] as const)('with %i matching parts gives the next shot to hit it more damage: by %i percent', (count, bonus) => {
-        const { science, reveal, find, matching, fire, weakPoint, shoot } = createWorld();
+        const { science, reveal, find, matching, open, weakPoint, shoot } = createWorld();
         reveal('helm');
         find('helm');
         const parts = matching(count);
         // Antiproton would raise the damage done by itself, but only as the system takes it, after what's measured here.
-        fire(parts);
+        open(parts);
 
-        expect(weakPoint('helm')).toMatchObject({ system: 'helm', damageBonus: bonus });
-        expect(science.weakPointBonus).toBe(bonus);
+        expect(weakPoint('helm')).toMatchObject({ system: 'helm', weakPoint: { damageBonus: bonus, isOpen: true } });
+        expect(science.weakPoint!.damageBonus).toBe(bonus);
 
         expect(shoot(':helm:weakPoint')).toEqual({ fired: true, amounts: [weaponDamage * (1 + bonus / 100)], systems: ['helm'] });
 
         // It's used up, and there's another to find.
         expect(weakPoint('helm')).toBeUndefined();
         expect(science.identifiedVulnerability).toBeNull();
-        expect(science.weakPointBonus).toBe(0);
+        expect(science.weakPoint).toBeNull();
         expect(science.canFindVulnerability).toBe(true);
         expect(shoot(':helm:weakPoint').fired).toBe(false);
         expect(shoot().amounts).toEqual([weaponDamage]);
+    });
+
+    it('takes a while to form, when it can be seen but not hit', () => {
+        const { state, science, target, reveal, find, matching, fire, wait, weakPoint, shoot } = createWorld();
+        const start = state.currentTime;
+        reveal('helm');
+        find('helm');
+        fire(matching(3));
+
+        const effects = () => [...target.engineerState.getTile('helm').effects].map(({ type, level }) => ({ type, level })).filter(({ type }) => type.startsWith('weakPoint'));
+        for (const shown of [weakPoint('helm')!.weakPoint, science.weakPoint, target.helmState.summary.weakPoint]) {
+            expect(shown).toMatchObject({ damageBonus: 100, isOpen: false, progress: { endTime: start + weakPointFormingDuration } });
+        }
+        expect(effects()).toEqual([{ type: 'weakPointForming', level: 100 }]);
+        expect(shoot(':helm:weakPoint').fired).toBe(false);
+
+        wait(weakPointFormingDuration - 1);
+        expect(shoot(':helm:weakPoint').fired).toBe(false);
+
+        wait(1);
+        for (const shown of [weakPoint('helm')!.weakPoint, science.weakPoint, target.helmState.summary.weakPoint]) {
+            expect(shown).toMatchObject({ damageBonus: 100, isOpen: true, progress: { endTime: start + weakPointFormingDuration + weakPointOpenDuration } });
+        }
+        expect(effects()).toEqual([{ type: 'weakPoint', level: 100 }]);
+        expect(shoot(':helm:weakPoint').amounts).toEqual([weaponDamage * 2]);
+        expect(target.helmState.summary.weakPoint).toBeNull();
+    });
+
+    it('closes if nothing hits it in time, but can be opened again with what science found', () => {
+        const { science, reveal, find, matching, open, wait, weakPoint, shoot } = createWorld();
+        reveal('helm');
+        find('helm');
+        const found = science.identifiedVulnerability;
+        open(matching(3));
+
+        wait(weakPointOpenDuration - 1);
+        expect(weakPoint('helm')).toBeDefined();
+        wait(1);
+
+        expect(weakPoint('helm')).toBeUndefined();
+        expect(science.weakPoint).toBeNull();
+        expect(shoot(':helm:weakPoint').fired).toBe(false);
+        expect(science.identifiedVulnerability).toBe(found);
+        expect(science.canFindVulnerability).toBe(false);
+
+        open(matching(1));
+        expect(shoot(':helm:weakPoint').amounts).toEqual([weaponDamage * 1.25]);
+    });
+
+    it('gives nothing to a shot that arrives once it has closed', () => {
+        const { target, reveal, find, matching, open, wait } = createWorld();
+        reveal('helm');
+        find('helm');
+        open(matching(3));
+        wait(weakPointOpenDuration);
+
+        expect(target.hitWeakPoint('helm', weaponDamage)).toBe(weaponDamage);
+    });
+
+    it('is seen by a ship that only comes across the target once it\'s there', () => {
+        const { state, other, target, reveal, find, matching, open } = createWorld();
+        reveal('helm');
+        find('helm');
+        const isShown = () => other.tacticalState.subTargetsByTarget.get(target.id)?.subTargets.some(({ id }) => id === 'helm:weakPoint') ?? false;
+
+        open(matching(3));
+        expect(isShown()).toBe(false);
+        other.updateKnownObjects(state.currentTime);
+        expect(isShown()).toBe(true);
     });
 
     it('takes at least one matching part', () => {
@@ -197,42 +309,47 @@ describe('Opening a weak point', () => {
         fire(matching(0));
 
         expect(weakPoint('helm')).toBeUndefined();
-        expect(science.weakPointBonus).toBe(0);
+        expect(science.weakPoint).toBeNull();
         expect(science.identifiedVulnerability).not.toBeNull();
     });
 
-    it('is raised by a better match, but not lowered by a worse one', () => {
-        const { science, reveal, find, matching, fire, weakPoint } = createWorld();
+    it('is raised by a better match, but not lowered by a worse one, or given any longer by either', () => {
+        const { state, science, reveal, find, matching, fire, wait, weakPoint } = createWorld();
+        const start = state.currentTime;
         reveal('helm');
         find('helm');
 
-        fire(matching(2));
-        expect(weakPoint('helm')!.damageBonus).toBe(50);
         fire(matching(1));
-        expect(weakPoint('helm')!.damageBonus).toBe(50);
+        const { progress } = weakPoint('helm')!.weakPoint!;
+        wait(1000);
+        fire(matching(2));
+        expect(weakPoint('helm')!.weakPoint).toMatchObject({ damageBonus: 50, isOpen: false, progress: { startTime: progress!.startTime, endTime: progress!.endTime } });
+        wait(weakPointFormingDuration - 1000);
+        fire(matching(1));
+        expect(weakPoint('helm')!.weakPoint!.damageBonus).toBe(50);
         fire(matching(3));
-        expect(weakPoint('helm')!.damageBonus).toBe(100);
-        expect(science.weakPointBonus).toBe(100);
+        expect(weakPoint('helm')!.weakPoint!.damageBonus).toBe(100);
+        expect(science.weakPoint).toMatchObject({ damageBonus: 100, isOpen: true, progress: { endTime: start + weakPointFormingDuration + weakPointOpenDuration } });
     });
 
     it('is kept by a shot that misses, or that\'s aimed elsewhere', () => {
-        const { reveal, find, matching, fire, weakPoint, shoot } = createWorld();
+        const { reveal, find, matching, open, weakPoint, shoot } = createWorld();
         reveal('helm');
         find('helm');
-        fire(matching(3));
+        open(matching(3));
 
         expect(shoot(':helm:weakPoint', false)).toMatchObject({ fired: true, amounts: [] });
         expect(shoot(':helm').amounts).toEqual([weaponDamage]);
         expect(shoot().amounts).toEqual([weaponDamage]);
 
-        expect(weakPoint('helm')!.damageBonus).toBe(100);
+        expect(weakPoint('helm')!.weakPoint!.damageBonus).toBe(100);
     });
 
     it('can only be hit from off its own side', () => {
-        const { state, target, reveal, find, matching, fire, shoot } = createWorld();
+        const { state, target, reveal, find, matching, open, shoot } = createWorld();
         reveal('helm');
         find('helm');
-        fire(matching(3));
+        open(matching(3));
 
         // The engines are at the stern, so out of reach once it faces the ship.
         target.setMotion(new MotionKeyframe(state.currentTime, 5, 0, Math.PI));
@@ -279,7 +396,7 @@ describe('Opening a weak point', () => {
             const { ship, target, fire, weakPoint, effects } = createInverted(delivery);
             fire({ modifier: 'Inverted', substance: 'Polaron', delivery });
 
-            expect(weakPoint('helm')!.damageBonus).toBe(100);
+            expect(weakPoint('helm')!.weakPoint!.damageBonus).toBe(100);
             expect(effects(ship)).toContain('polaronCharge');
             expect(effects(target)).not.toContain('polaronCharge');
             expect(effects(target)).not.toContain('polaronBombardment');
@@ -295,7 +412,7 @@ describe('Opening a weak point', () => {
 
             moveTarget(deflectorBurstRadius - 1);
             fire(parts, other);
-            expect(weakPoint('helm')!.damageBonus).toBe(100);
+            expect(weakPoint('helm')!.weakPoint!.damageBonus).toBe(100);
         });
 
         it('only opens a ship that a Field would have been left around', () => {
@@ -306,7 +423,7 @@ describe('Opening a weak point', () => {
             expect(weakPoint('helm')).toBeUndefined();
 
             fire(parts, target);
-            expect(weakPoint('helm')!.damageBonus).toBe(50);
+            expect(weakPoint('helm')!.weakPoint!.damageBonus).toBe(50);
         });
 
         it('doesn\'t open a ship when another is hit', () => {
@@ -327,7 +444,65 @@ describe('Opening a weak point', () => {
 
         expect(science.playCard(id, type as EnemyTargetedCardType, 'enemy', target.id)).not.toBeNull();
 
-        expect(weakPoint('helm')!.damageBonus).toBeGreaterThanOrEqual(50);
+        expect(weakPoint('helm')!.weakPoint!.damageBonus).toBeGreaterThanOrEqual(50);
+    });
+});
+
+describe('Closing a weak point on the ship it\'s on', () => {
+    /** A world where helm has another negative effect on it, then a weak point: still forming, or open. */
+    function createWithWeakPoint(isOpen: boolean) {
+        const world = createWorld();
+        world.reveal('helm');
+        world.find('helm');
+        const { target, matching, fire, open, weakPoint, science } = world;
+        const tile = target.engineerState.getTile('helm');
+        tile.addEffect('chronitonSaturation');
+        (isOpen ? open : fire)(matching(3));
+
+        const play = (type: CardType) => {
+            const card = new CardState(target.getCardId(), type);
+            target.engineerState.addCardToHand(card);
+            target.engineerState.adjustPowerLevel(5);
+            return target.engineerState.playCard(card.id, type, 'system', 'helm') !== null;
+        };
+        return { ...world, tile, play, isShown: () => weakPoint('helm') !== undefined && science.weakPoint !== null };
+    }
+
+    it.each([['forming', false], ['open', true]])('can be done with Purge while it\'s %s, which takes it before any other effect', (_, isOpen) => {
+        const { tile, play, isShown, wait, science, target } = createWithWeakPoint(isOpen);
+        const found = science.identifiedVulnerability;
+        expect(isShown()).toBe(true);
+
+        expect(play('purge')).toBe(true);
+        expect(isShown()).toBe(false);
+        expect(target.getWeakPoint('helm')).toBeNull();
+        expect(tile.hasEffect('chronitonSaturation')).toBe(true);
+
+        // It doesn't open anyway, and what science found still holds.
+        wait(weakPointFormingDuration);
+        expect(isShown()).toBe(false);
+        expect(science.identifiedVulnerability).toBe(found);
+
+        expect(play('purge')).toBe(true);
+        expect(tile.hasEffect('chronitonSaturation')).toBe(false);
+    });
+
+    it('can\'t be done by moving it to another system', () => {
+        const { tile, play, isShown, target } = createWithWeakPoint(true);
+        expect(play('groundOut')).toBe(true);
+
+        expect(tile.hasEffect('chronitonSaturation')).toBe(false);
+        expect(target.engineerState.getTile('hull').hasEffect('chronitonSaturation')).toBe(true);
+        expect(isShown()).toBe(true);
+    });
+
+    it('happens as the encounter ends', () => {
+        const { target, isShown, wait } = createWithWeakPoint(false);
+        target.cleanupAfterEncounter();
+        wait(weakPointFormingDuration);
+
+        expect(isShown()).toBe(false);
+        expect(target.helmState.summary.weakPoint).toBeNull();
     });
 });
 

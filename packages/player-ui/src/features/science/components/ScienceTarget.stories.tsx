@@ -265,12 +265,23 @@ export const Science_Vulnerability: Story = {
     },
 };
 
-/** A deflector that matched two of the vulnerability's parts has opened it up for tactical. */
-export const Science_WeakPointOpen: Story = {
+/** A timer that's a third of the way through as the story opens. */
+const runningProgress = (duration: number) => ({ startTime: Date.now() - duration / 3, endTime: Date.now() + duration * 2 / 3 });
+
+/** A deflector that matched two of the vulnerability's parts has a weak point forming, which tactical can't hit yet. */
+export const Science_WeakPointForming: Story = {
     args: {
         ...Science_Vulnerability.args,
-        weakPointBonus: 50,
+        weakPoint: { damageBonus: 50, isOpen: false, progress: runningProgress(5_000) },
         canFindVulnerability: false,
+    },
+};
+
+/** The weak point is open, until its time runs out or a shot hits it. */
+export const Science_WeakPointOpen: Story = {
+    args: {
+        ...Science_WeakPointForming.args,
+        weakPoint: { damageBonus: 50, isOpen: true, progress: runningProgress(20_000) },
     },
 };
 

@@ -62,8 +62,16 @@ export interface SystemInfo {
     maxHealth: number;
 }
 
-/** Every system's power and health, without its cards (see `PlayerShipInfo.systemSummaries`). */
-export type SystemSummariesInfo = Record<ShipSystem, SystemInfo>;
+/** A system's power and health, without its cards. */
+export interface SystemSummaryInfo extends SystemInfo {
+    /** Which side of the ship it's on, if any. */
+    side: SystemSide | null;
+    /** The weak point that a hostile ship's deflector has made on it, if any. */
+    weakPoint: WeakPointInfo | null;
+}
+
+/** A summary of every system (see `PlayerShipInfo.systemSummaries`). */
+export type SystemSummariesInfo = Record<ShipSystem, SystemSummaryInfo>;
 
 export interface CrewSystemInfo extends SystemInfo {
     hand: IArray<CardInstance>;
@@ -148,8 +156,21 @@ export interface SubTargetInfo {
      * A vulnerability's is narrower (`vulnerabilityFacingArc`), so it can only be hit from off its own side.
      */
     arc?: number;
-    /** How much more damage, in percent, the next shot to hit this does, if it's a weak point that science's deflector opened. It's gone once hit. */
-    damageBonus?: number;
+    /** Set if this is a weak point that a science deflector opened, or is opening. */
+    weakPoint?: WeakPointInfo | null;
+}
+
+/**
+ * A weak point that a deflector has made on a ship's system. It takes a while to form, then stays open for a while: the next shot to hit it then does more damage, and closes it.
+ * On the ship itself it's the `weakPointForming` effect, then the `weakPoint` one.
+ */
+export interface WeakPointInfo {
+    /** How much more damage, in percent, the next shot to hit it does. */
+    damageBonus: number;
+    /** Whether it can be hit yet. Until then, it's still forming. */
+    isOpen: boolean;
+    /** How long until it opens or, once it has, until it closes. */
+    progress: Cooldown | null;
 }
 
 export interface TargetSubTargets {
@@ -248,8 +269,8 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     systemOrderByTarget: IMap<string, ScannedSystemOrderInfo>;
     /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
     identifiedVulnerability: EnemyTargetedCardType | null;
-    /** How much more damage, in percent, the next shot to hit that system's weak point does. Zero until a deflector opens it. */
-    weakPointBonus: number;
+    /** The weak point on that system, if a deflector has made one. */
+    weakPoint: WeakPointInfo | null;
     /** Whether the system being scanned has a vulnerability that science hasn't found yet. */
     canFindVulnerability: boolean;
     scannedHelm: ScannedHelmInfo | null;
@@ -343,7 +364,7 @@ export interface PlayerShipInfo extends ShipInfo {
     scienceTargetId?: string;
 
     /**
-     * The power and health of all six systems, kept up to date as they change, e.g. for the music to follow.
+     * The power, health and any weak point of all six systems, kept up to date as they change, e.g. for the music to follow.
      * Only synced to the ship's game client, which isn't sent the helm, engineer or reactor systems themselves.
      */
     systemSummaries: SystemSummariesInfo;

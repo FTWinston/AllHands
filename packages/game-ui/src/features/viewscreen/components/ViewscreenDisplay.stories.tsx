@@ -1,4 +1,4 @@
-import { GameObjectInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { GameObjectInfo, SystemSummariesInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Keyframes } from 'common-data/features/space/types/Keyframes';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
@@ -15,6 +15,7 @@ import { CommsDisplay } from './CommsDisplay';
 import { LowHullWarning } from './LowHullWarning';
 import { ObjectiveDisplay } from './ObjectiveDisplay';
 import { ViewscreenDisplay as Component } from './ViewscreenDisplay';
+import { WeakPointWarning } from './WeakPointWarning';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta: Meta<typeof Component> = {
@@ -65,6 +66,32 @@ export const HullCritical: Story = {
     args: {
         objects: {},
         children: <LowHullWarning health={18} maxHealth={100} />,
+    },
+};
+
+const systemSummary = { powerLevel: 3, health: 8, maxHealth: 8, side: null, weakPoint: null };
+const systemSummaries: SystemSummariesInfo = {
+    hull: systemSummary,
+    reactor: systemSummary,
+    helm: { ...systemSummary, side: 'stern' },
+    science: { ...systemSummary, side: 'port' },
+    tactical: { ...systemSummary, side: 'bow' },
+    engineer: { ...systemSummary, side: 'starboard' },
+};
+
+/** A hostile deflector has opened a weak point in the ship's engines, and another is forming in its weapons. */
+export const WeakPoints: Story = {
+    args: {
+        objects: {},
+        children: (
+            <WeakPointWarning
+                systems={{
+                    ...systemSummaries,
+                    helm: { ...systemSummaries.helm, weakPoint: { damageBonus: 50, isOpen: true, progress: { startTime: Date.now() - 5_000, endTime: Date.now() + 15_000 } } },
+                    tactical: { ...systemSummaries.tactical, weakPoint: { damageBonus: 100, isOpen: false, progress: { startTime: Date.now() - 1_000, endTime: Date.now() + 4_000 } } },
+                }}
+            />
+        ),
     },
 };
 
@@ -231,13 +258,16 @@ export const CombatWithHailAndObjective: Story = {
     ),
 };
 
-/** Red alert at the same time: the hull warning has the top of the screen to itself. */
+/** Red alert at the same time, with a weak point on the ship: the warnings share the top of the screen. */
 export const CombatWithEverything: Story = {
     render: args => (
         <CombatStory {...args} showLabels>
             <ObjectiveDisplay objective={{ type: 'protect', subject: 'Marrow' }} outcome="failure" />
             <CommsDisplay hail={{ speaker: 'Clinic Ship Marrow', text: 'We can\'t take much more of this.' }} prompt={null} />
             <LowHullWarning health={18} maxHealth={100} />
+            <WeakPointWarning
+                systems={{ ...systemSummaries, helm: { ...systemSummaries.helm, weakPoint: { damageBonus: 50, isOpen: true, progress: { startTime: Date.now() - 5_000, endTime: Date.now() + 15_000 } } } }}
+            />
         </CombatStory>
     ),
 };

@@ -336,8 +336,8 @@ const crowdedSubTargets: TargetSubTargets = {
         { id: 'hull', system: 'hull', aspect: 0 },
         { id: 'tactical', system: 'tactical', aspect: -Math.PI / 2 },
         { id: 'helm', system: 'helm', aspect: Math.PI },
-        { id: 'helm:weakPoint', system: 'helm', aspect: Math.PI / 2, arc: vulnerabilityFacingArc, damageBonus: 50 },
-        { id: 'science:weakPoint', system: 'science', aspect: Math.PI, arc: vulnerabilityFacingArc, damageBonus: 100 },
+        { id: 'helm:weakPoint', system: 'helm', aspect: Math.PI / 2, arc: vulnerabilityFacingArc, weakPoint: { damageBonus: 50, isOpen: false, progress: null } },
+        { id: 'science:weakPoint', system: 'science', aspect: Math.PI, arc: vulnerabilityFacingArc, weakPoint: { damageBonus: 100, isOpen: true, progress: null } },
     ],
 };
 

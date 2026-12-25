@@ -32,8 +32,22 @@
 
 /* Round, where a system is bevelled, so that they differ by more than colour. */
 .vulnerability.weakPoint {
+    position: relative;
+    /* So that the icon isn't over the bonus too. */
+    isolation: isolate;
     border-radius: 50%;
     corner-shape: round;
+
+    /* Over the ring that shows how long it has left, which fills the circle. */
+    & > svg {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+/* A weak point that hasn't opened yet, so can't be aimed at. */
+.forming .vulnerability > svg {
+    opacity: 0.5;
 }
 
 /* On the far side of its ship from this one, so it can't be aimed at just now. */

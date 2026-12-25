@@ -114,6 +114,26 @@ export const effects = defineUiEffects(sharedEffects, {
         </>,
         image: ExampleIcon,
     },
+    weakPointForming: {
+        name: 'Weak Point Forming',
+        description: <>
+            A hostile deflector is opening a weak point on this system. Once it's open, the next shot to hit it from off this system's side does
+            {' '}
+            <EffectLevel />
+            % more damage. Purge it, or turn this side away.
+        </>,
+        image: ExampleIcon,
+    },
+    weakPoint: {
+        name: 'Weak Point',
+        description: <>
+            A hostile deflector has opened a weak point on this system: the next shot to hit it from off this system's side does
+            {' '}
+            <EffectLevel />
+            % more damage. Purge it, or turn this side away.
+        </>,
+        image: ExampleIcon,
+    },
     antiprotonShielding: {
         name: 'Antiproton Shielding',
         description: <>

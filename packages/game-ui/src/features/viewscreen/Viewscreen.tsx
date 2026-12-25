@@ -19,6 +19,7 @@ import { SalvageDisplay } from './components/SalvageDisplay';
 import { StationDisplay } from './components/StationDisplay';
 import { ViewscreenDisplay } from './components/ViewscreenDisplay';
 import { ViewscreenPhaseDisplay } from './components/ViewscreenPhaseDisplay';
+import { WeakPointWarning } from './components/WeakPointWarning';
 import { useShowOutcome } from './hooks/useShowOutcome';
 import { useViewscreenEffects } from './hooks/useViewscreenEffects';
 import type { OutfitBundleInfo, RoleCardInfo, SalvageCardInfo } from 'common-data/features/cards/types/CardRewardInfo';
@@ -172,6 +173,7 @@ const ViewscreenScene: FC<Props> = (props) => {
             {objective && <ObjectiveDisplay objective={objective} outcome={encounterOutcome} />}
             <CommsDisplay hail={hail} prompt={prompt} />
             {hull && <LowHullWarning health={hull.health} maxHealth={hull.maxHealth} />}
+            <WeakPointWarning systems={(localShip as PlayerShipInfo | undefined)?.systemSummaries} />
         </ViewscreenDisplay>
     );
 };

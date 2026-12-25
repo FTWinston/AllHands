@@ -50,7 +50,7 @@ export const Science = (props: StationProps) => {
             scannedShipId={scienceState.scannedShipId}
             systemOrderByTarget={scienceState.systemOrderByTarget}
             identifiedVulnerability={scienceState.identifiedVulnerability}
-            weakPointBonus={scienceState.weakPointBonus}
+            weakPoint={scienceState.weakPoint}
             canFindVulnerability={scienceState.canFindVulnerability}
             scannedHelm={scienceState.scannedHelm}
             scannedTactical={scienceState.scannedTactical}

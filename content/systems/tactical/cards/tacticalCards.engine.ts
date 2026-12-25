@@ -112,9 +112,9 @@ function fireShot(
             return;
         }
 
-        // The first shot to hit a weak point does more damage, and uses it up. One that another ship took in its target's place never got there.
-        const amount = parameters.atWeakPoint && targetSystem && !intercepted
-            ? ship.tacticalState.hitWeakPoint(target.id, targetSystem, damageAmount)
+        // The first shot to hit an open weak point does more damage, and uses it up. One that another ship took in its target's place never got there.
+        const amount = parameters.atWeakPoint && targetSystem && !intercepted && isShip(target)
+            ? target.hitWeakPoint(targetSystem, damageAmount)
             : damageAmount;
 
         // An aimed shot lands on the system aimed at. Otherwise the target decides where it lands.

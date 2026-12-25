@@ -352,14 +352,16 @@ The deflector is science's finisher in every style. Rather than eighty separate 
 
 ### Vulnerabilities (built)
 
-Finding a vulnerability tells science, and only science, a deflector that the system is weak to: a modifier, a substance and a delivery, such as Phased Chroniton Burst. It's picked at random from the 36 combinations with nothing an empty slot gives (Modulated, Graviton, Field), whatever is in science's deck, so lacking a part is a reason to buy a card with it. The starting deck can build 27 of them, and two parts of the other nine.
+Finding a vulnerability tells science, and only science, a deflector that the system is weak to: a modifier, a substance and a delivery, such as Phased Chroniton Burst. It belongs to the ship that has it (`Ship.getWeakness`), so everyone who looks finds the same one. It's picked at random from the 36 combinations with nothing an empty slot gives (Modulated, Graviton, Field), whatever is in anyone's deck, so lacking a part is a reason to buy a card with it. The starting deck can build 27 of them, and two parts of the other nine.
 
-- **Opening it.** A deflector that hits the ship while science is scanning that system opens a weak point there, on the system's side. It goes by the ship, not by which of its systems are hit, so a deflector with a part missing still counts for the parts it has.
+- **Opening it.** A deflector that hits the ship while science is scanning that system starts a weak point forming there, on the system's side. It goes by the ship, not by which of its systems are hit, so a deflector with a part missing still counts for the parts it has.
 - **Inverted deflectors count too.** They act on friendly ships, usually just the crew's own, so they open the ship they would have hit if they weren't Inverted: the crew get a boost and a weak point, but the enemy doesn't get the usual harmful effect.
+- **It gives warning, then has a time limit.** The weak point takes 5 seconds to form (`weakPointFormingDuration`), when it can be seen but not hit, then stays open for 20 (`weakPointOpenDuration`). Those times are guesses, to be playtested. If it closes without being hit, science can open it again with what it found. A better match raises the bonus of one that's forming or open, without changing how long it has left.
 - **The payoff is tactical's.** The next shot to hit the weak point does 25%, 50% or 100% more damage, for one, two or three matching parts (`weakPointDamageBonuses`). A shot that misses, or is intercepted, doesn't use it up. A weak point can only be hit from off its own side, so it wants the helm's help too.
-- **It lasts until it's hit.** Science can go on scanning other things, or fire a better match to raise the bonus. Once it's hit, there's a new vulnerability to find.
+- **Hitting it uses the weakness up.** The system is then weak to something new, for everyone, and there's another vulnerability to find.
+- **Both sides see it, by the same rules for every ship.** It's a negative effect on the target's own system (`weakPointForming`, then `weakPoint`). Every other ship's tactical can aim at it, whoever opened it, and it counts for Exploit and Cripple. The crew it's on see it on the engineer's tile, and the viewscreen says which system and side. The engineer can Purge it, which takes a weak point before any other effect, and helm can turn that side away. It can't be moved to another system.
 - **Exempt ships.** An encounter can set `hasVulnerabilities` to false on a ship, as Standing Orders does with its platform, where the deflector already has another job.
-- **Not yet:** enemy ships never look for vulnerabilities.
+- **Not yet:** enemy ships never look for vulnerabilities, so nothing opens one on the crew's ship.
 
 ## Across stations
 

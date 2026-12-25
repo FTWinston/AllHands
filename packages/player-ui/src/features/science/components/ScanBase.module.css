@@ -165,6 +165,18 @@
     color: var(--text-muted);
 }
 
+/* Fills as a weak point forms, then again until it closes. */
+.weakPointProgress {
+    position: relative;
+    flex-shrink: 0;
+    width: 1.5em;
+    height: 1.5em;
+    margin: 0.2em 0.2em 0.2em auto;
+    border-radius: 50%;
+    box-shadow: 0 0 0 0.2em var(--space);
+    color: var(--danger-light);
+}
+
 .vulnerabilityHeading {
     font-size: max(0.846em, 0.75rem);
     letter-spacing: 0.08em;

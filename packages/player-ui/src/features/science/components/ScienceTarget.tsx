@@ -1,7 +1,7 @@
 import { IArray, Snapshot } from '@colyseus/react';
 import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
-import { GameObjectInfo, ObjectId, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedTacticalInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { GameObjectInfo, ObjectId, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedTacticalInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import colorPalettes from 'common-ui/ColorPalette.module.css';
 import crewStyles from 'common-ui/CrewColors.module.css';
@@ -27,7 +27,7 @@ type Props = GameObjectInfo & {
     totalTargets: number;
     systemOrder: IArray<number> | null;
     identifiedVulnerability: EnemyTargetedCardType | null;
-    weakPointBonus?: number;
+    weakPoint?: Snapshot<WeakPointInfo> | null;
     canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
     scannedTactical: Snapshot<ScannedTacticalInfo> | null;
@@ -140,7 +140,7 @@ const NonRevealedContent = (props: NonRevealedProps) => (
 export const ScienceTarget = (props: Props) => {
     const vulnerability = {
         vulnerability: props.identifiedVulnerability,
-        weakPointBonus: props.weakPointBonus,
+        weakPoint: props.weakPoint,
         canFindVulnerability: props.canFindVulnerability,
     };
 

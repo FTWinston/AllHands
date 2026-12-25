@@ -1,6 +1,6 @@
 import { Snapshot } from '@colyseus/react';
 import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { ScannedHelmInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { ScannedHelmInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { RadialProgress } from 'common-ui/components/RadialProgress';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { classNames } from 'common-ui/utils/classNames';
@@ -14,7 +14,7 @@ type Props = Snapshot<ScannedHelmInfo> & {
     /** What the crew calls the scanned ship, such as "Alpha". */
     contactLabel?: string;
     vulnerability: EnemyTargetedCardType | null;
-    weakPointBonus?: number;
+    weakPoint?: Snapshot<WeakPointInfo> | null;
     canFindVulnerability?: boolean;
     onClose: () => void;
 };
@@ -34,7 +34,7 @@ export const ScanHelmSystem = (props: Props) => {
             power={props.power}
             hand={props.hand}
             vulnerability={props.vulnerability}
-            weakPointBonus={props.weakPointBonus}
+            weakPoint={props.weakPoint}
             canFindVulnerability={props.canFindVulnerability}
             targetName={props.name}
             targetLabel={props.contactLabel}

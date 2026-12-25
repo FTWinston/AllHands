@@ -1,8 +1,9 @@
 import { Snapshot } from '@colyseus/react';
 import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { ObjectId, ScannedBaseInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { ObjectId, ScannedBaseInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Button } from 'common-ui/components/Button';
+import { RadialProgress } from 'common-ui/components/RadialProgress';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { default as CardsIcon } from 'common-ui/icons/cards.svg?react';
@@ -29,8 +30,8 @@ type Props = PropsWithChildren<{
     hand: Snapshot<ScannedBaseInfo>['hand'] | undefined;
     /** The deflector that would best open up this system, as its card, if science has found its vulnerability. */
     vulnerability: EnemyTargetedCardType | null;
-    /** How much more damage, in percent, the next shot to hit this system's weak point does. Zero (or left out) until a deflector opens it. */
-    weakPointBonus?: number;
+    /** The weak point on this system, if a deflector has made one. */
+    weakPoint?: Snapshot<WeakPointInfo> | null;
     /** Whether this system has a vulnerability left to find. It's taken to have if this is left out. */
     canFindVulnerability?: boolean;
     onClose?: () => void;
@@ -70,7 +71,7 @@ const SecondScan = (props: SecondScanProps) => (
 
 export const ScanBase = (props: Props) => {
     const vulnerabilityName = props.vulnerability ? getCardDefinition(props.vulnerability).name : null;
-    const weakPointBonus = props.weakPointBonus ?? 0;
+    const { weakPoint } = props;
 
     return (
         <div className={styles.root}>
@@ -110,18 +111,30 @@ export const ScanBase = (props: Props) => {
 
             {props.hand && <ScanHand className={styles.hand} cards={props.hand} />}
 
-            {vulnerabilityName && (
+            {(vulnerabilityName || weakPoint) && (
                 <div className={styles.vulnerability} role="status">
                     <VulnerabilityIcon className={styles.vulnerabilityIcon} />
                     <span className={styles.vulnerabilityText}>
                         <span className={styles.vulnerabilityHeading}>
-                            {weakPointBonus > 0 ? `Weak point open: +${weakPointBonus}% damage` : 'Vulnerability found'}
+                            {weakPoint ? `Weak point ${weakPoint.isOpen ? 'open' : 'forming'}: +${weakPoint.damageBonus}% damage` : 'Vulnerability found'}
                         </span>
-                        <span>
-                            {'Deflector: '}
-                            <span className={styles.vulnerabilityName}>{vulnerabilityName}</span>
-                        </span>
+                        {/* Someone else's science can have opened one that this ship's hasn't found. */}
+                        {vulnerabilityName && (
+                            <span>
+                                {'Deflector: '}
+                                <span className={styles.vulnerabilityName}>{vulnerabilityName}</span>
+                            </span>
+                        )}
                     </span>
+                    {weakPoint && (
+                        <span className={styles.weakPointProgress}>
+                            <RadialProgress
+                                progress={weakPoint.progress}
+                                title={weakPoint.isOpen ? 'Time until the weak point closes' : 'Time until the weak point opens'}
+                                backgroundColor="var(--panel)"
+                            />
+                        </span>
+                    )}
                 </div>
             )}
 

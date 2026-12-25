@@ -2,7 +2,7 @@ import { Snapshot } from '@colyseus/react';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType, EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { GameObjectInfo, RelationshipViewer, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedSystemOrderInfo, ScannedTacticalInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { GameObjectInfo, RelationshipViewer, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedSystemOrderInfo, ScannedTacticalInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Screen } from 'common-ui/components/Screen';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { ComponentProps, useCallback } from 'react';
@@ -24,8 +24,8 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     systemOrderByTarget: Partial<Record<string, ScannedSystemOrderInfo>>;
     /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
     identifiedVulnerability: EnemyTargetedCardType | null;
-    /** How much more damage, in percent, the next shot to hit that system's weak point does, once a deflector has opened it. */
-    weakPointBonus?: number;
+    /** The weak point on that system, if a deflector has made one. */
+    weakPoint?: Snapshot<WeakPointInfo> | null;
     /** Whether the system being scanned has a vulnerability left to find. */
     canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
@@ -55,7 +55,7 @@ export const ScienceDisplay = (props: Props) => {
     const {
         cards, playCard, targets, scannedShipId, systemOrderByTarget, modifierSlot, substanceSlot, deliverySlot,
         deflectorCard, viewer, contactLabels, scannedHelm, scannedTactical, scannedScience, scannedEngineer, scannedHull, identifiedVulnerability,
-        weakPointBonus, canFindVulnerability = true,
+        weakPoint, canFindVulnerability = true,
         insight, ghostExposedTime, closeRevealedSystem, ...headerProps
     } = props;
 
@@ -91,7 +91,7 @@ export const ScienceDisplay = (props: Props) => {
                     scannedShipId={scannedShipId}
                     systemOrderByTarget={systemOrderByTarget}
                     identifiedVulnerability={identifiedVulnerability}
-                    weakPointBonus={weakPointBonus}
+                    weakPoint={weakPoint}
                     canFindVulnerability={canFindVulnerability}
                     scannedHelm={scannedHelm}
                     scannedTactical={scannedTactical}
