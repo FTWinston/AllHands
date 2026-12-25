@@ -8,8 +8,7 @@ export interface CardDescription {
     image: ReactNode;
 }
 
-export type UICardDefinition = Snapshot<CardDefinition> & CardDescription;
-
-export type UICardInstance = UICardDefinition & {
-    id: number;
+export type UICardDefinition = Snapshot<CardDefinition> & CardDescription & {
+    /** What a screen reader says for its cost, when that isn't an amount of power. */
+    costLabel?: string;
 };

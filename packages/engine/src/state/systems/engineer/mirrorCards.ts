@@ -14,23 +14,30 @@ export function mirrorCards(source: ArraySchema<CardState>, target: ArraySchema<
         }
     }
 
-    for (let i = 0; i < source.length; i++) {
-        const card = source[i];
-        const copy = target[i];
-
-        if (copy?.id === card.id) {
-            mirrorMap(card.modifiers, copy.modifiers);
-            mirrorMap(card.extraTraits, copy.extraTraits);
-            continue;
+    const copies = new Map(target.map(copy => [copy.id, copy]));
+    const order = source.map((card) => {
+        const copy = copies.get(card.id);
+        if (!copy) {
+            return card.cloneCard();
         }
 
-        // The card is new or has moved: insert a fresh copy here, and remove any copy from later on.
-        const oldIndex = target.findIndex((other, index) => index > i && other.id === card.id);
-        if (oldIndex !== -1) {
-            target.splice(oldIndex, 1);
+        mirrorMap(card.modifiers, copy.modifiers);
+        mirrorMap(card.extraTraits, copy.extraTraits);
+        return copy;
+    });
+
+    // Cards that are only new at the end can just be added there.
+    if (target.every((copy, index) => copy === order[index])) {
+        if (order.length > target.length) {
+            target.push(...order.slice(target.length));
         }
-        target.splice(i, 0, card.cloneCard());
+        return;
     }
+
+    // Otherwise a card has been put in or moved, such as to the top. Splicing one into an ArraySchema that's behind a @view isn't synced to clients correctly, so refill it instead.
+    // Once we use a version with https://github.com/colyseus/schema/pull/270 in it, this can splice it in.
+    target.clear();
+    target.push(...order);
 }
 
 function mirrorMap<V, K extends string>(source: MapSchema<V, K>, target: MapSchema<V, K>) {

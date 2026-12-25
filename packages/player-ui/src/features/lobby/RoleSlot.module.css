@@ -5,11 +5,13 @@
     gap: 0.75em;
     /* Fits the card, so the button below can stretch to match its width. */
     width: fit-content;
-    margin-inline: auto;
+    /* In the middle of what's left above the hand. */
+    margin: auto;
 }
 
 .card {
-    font-size: 0.8em;
+    /* Bigger where there's height to fill. */
+    font-size: clamp(0.65em, 2.2em * var(--frame-shortness, 1) - 0.95em, 1.15em);
 }
 
 .emptySlot {

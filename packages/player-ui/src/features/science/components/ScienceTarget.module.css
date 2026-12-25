@@ -1,6 +1,8 @@
 .rootOuter {
-    width: calc(100vw - var(--scroll-padding, 1em) * 2);
-    height: min(calc(100vw - var(--scroll-padding, 1em) * 2), calc(40dvh - 4em));
+    --targetSize: calc(var(--frame-width) - var(--scroll-padding, 1rem) * 2);
+    width: var(--targetSize);
+    /* The list's height, up to a little taller than it is wide. */
+    height: min(100cqh, 1.2 * var(--targetSize));
     container-type: size;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -10,8 +12,8 @@
 }
 
 .rootInner {
-    /* Size everything to the container, so a scan readout always fits it. This is about 16px on a typical phone. */
-    font-size: min(4.45cqw, 5.75cqh);
+    /* Size everything to the container, so a scan readout fits it, but never too small to read (unless the text size is turned up so far that it wouldn't fit). This is about 16px on a typical phone. */
+    font-size: clamp(min(0.75rem, 5.5cqw), min(4.45cqw, 5.75cqh), 1.0625rem);
     background-color: var(--panel);
     border: 0.094em solid color-mix(in oklch, var(--primary-light) 45%, transparent);
     border-radius: 0 1.375em 0 1.375em;
@@ -49,8 +51,8 @@
 }
 
 .label {
-    font-size: 0.6875em;
-    letter-spacing: 0.14em;
+    font-size: max(0.6875em, 0.75rem);
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--label);
@@ -65,9 +67,9 @@
 .count {
     grid-area: count;
     align-self: start;
-    font-size: 0.8125em;
+    font-size: max(0.8125em, 0.75rem);
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
     color: var(--label);
 }
 
@@ -106,17 +108,17 @@
 .prompt {
     grid-area: prompt;
     text-align: center;
-    font-size: 0.75em;
-    letter-spacing: 0.14em;
+    font-size: max(0.75em, 0.75rem);
+    letter-spacing: 0.02em;
     font-family: var(--readout-font-family);
-    text-transform: uppercase;
     color: var(--label);
 }
 
 .dropTargetOverlay {
     position: absolute;
     inset: 0;
-    bottom: 0;
+    /* Over the ship or scan readout, which would otherwise be what's tapped. It only takes the pointer while a card can be played on it. */
+    z-index: 1;
     border-radius: inherit;
     /* Outline is shown on the outer .target via :has() below */
     outline: none !important;
@@ -215,8 +217,8 @@
 }
 
 .unknownLabel, .dropLabel {
-    font-size: 0.75em;
-    letter-spacing: 0.14em;
+    font-size: max(0.75em, 0.75rem);
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--label);

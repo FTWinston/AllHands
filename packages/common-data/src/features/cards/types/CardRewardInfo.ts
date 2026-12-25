@@ -1,6 +1,6 @@
 import type { CardInstance } from './CardInstance';
-import type { CrewRoleName } from 'src/features/ships/types/CrewRole';
 import type { IArray } from '@colyseus/react';
+import type { CrewRoleName } from 'src/features/ships/types/CrewRole';
 
 /** A card for one crew member's deck, offered to the crew as a whole (see `SalvageCardInfo` and `OutfitBundleInfo`). */
 export interface RoleCardInfo {

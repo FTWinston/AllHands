@@ -1,13 +1,17 @@
 import { ArraySchema, Schema, type } from '@colyseus/schema';
+import { ShipTargetRelationship } from 'common-data/features/cards/types/CardDefinition';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { isCrewSystem, ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { isEligibleShipTarget } from 'common-data/features/cards/utils/isEligibleShipTarget';
+import { CrewRoleName, isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { getDefaultSystemSide, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { LeveledSystemEffectType, NonLeveledSystemEffectType, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { SystemInfo, SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
-import { EngineCardDefinition, EngineNoTargetCardDefinition, EngineWeaponSlotCardDefinition, EngineScanTargetCardDefinition, EngineWeaponTargetCardDefinition, EngineEnemyTargetCardDefinition, EngineSystemTargetCardDefinition, EngineLocationTargetCardDefinition } from 'src/cards/EngineCardDefinition';
+import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { EngineCardDefinition, EngineNoTargetCardDefinition, EngineWeaponSlotCardDefinition, EngineScanTargetCardDefinition, EngineWeaponTargetCardDefinition, EngineEnemyTargetCardDefinition, EngineSystemTargetCardDefinition, EngineLocationTargetCardDefinition, EngineShipTargetCardDefinition } from 'src/cards/EngineCardDefinition';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { resolveParameters } from 'src/cards/resolveParameters';
 import { InterceptableAction } from 'src/classes/InterceptableAction';
@@ -15,6 +19,8 @@ import { InterceptableSetter } from 'src/classes/InterceptableSetter';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { CardState } from '../CardState';
 import { GameObject } from '../GameObject';
+import { SensorGhost } from '../SensorGhost';
+import { CardPool } from './CardPool';
 import { SystemEffect } from './engineer/SystemEffect';
 import { SystemSummaryState } from './SystemSummaryState';
 import type { Ship } from '../Ship';
@@ -39,6 +45,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.maxPowerLevel = setup.maxPowerLevel;
 
         this.initialHandSize = setup.initialHandSize;
+        this.side = setup.side ?? getDefaultSystemSide(system);
 
         // Every card starts in the deck. Hands are only dealt when an encounter starts (see `dealInitialHand`).
         this.deck = new ArraySchema<CardState>(...cards);
@@ -46,7 +53,16 @@ export abstract class SystemState extends Schema implements SystemInfo {
             this.holdCard(card);
         }
 
-        this.health = this.maxHealth = this.initializeCardPool(cards);
+        this.cardPool = new CardPool(cards, _ship, {
+            cardDamaged: (card) => {
+                getCardDefinition(card.type)?.damaged?.(this._world, this._ship, card);
+                this.cardDamaged(card);
+            },
+            cardRepaired: (card) => {
+                getCardDefinition(card.type)?.repaired?.(this._world, this._ship, card);
+            },
+        });
+        this.health = this.maxHealth = this.cardPool.maxHealth;
         this.summary.update(this);
     }
 
@@ -54,6 +70,9 @@ export abstract class SystemState extends Schema implements SystemInfo {
     readonly summary = new SystemSummaryState();
 
     private readonly initialHandSize: number;
+
+    /** Which side of the ship this system is on, if any, which decides where it can be hit from (see `TacticalState.applySystemSubTargets`). */
+    readonly side: SystemSide | null;
 
     /** Draw up to the initial hand size, e.g. at the start of an encounter. */
     dealInitialHand() {
@@ -82,6 +101,9 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
     private lastDrawnCard: CardState | null = null;
 
+    /** The total of every adjustment currently made to the cost of this system's cards (see `adjustCostOfEveryCard`), which cards that arrive meanwhile take on too. */
+    private costAdjustment = 0;
+
     /**
      * Put a card into the hand. Assumes that there is space, and that it's already been removed from wherever it was before. Does not check for duplicates.
      */
@@ -98,8 +120,25 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.handChanged();
     }
 
-    /** Have this system be told when the card's traits or modifiers change, wherever it goes among the system's cards. */
+    /**
+     * Put one of this system's own cards back into the hand, such as from a slot. It hasn't been drawn, so nothing that happens on drawing a card does,
+     * but anything that affects the cards added to the hand affects this one.
+     */
+    protected returnCardToHand(card: CardState) {
+        this.hand.push(card);
+        this.cardAddedToHand.triggerListeners(card);
+        this.handChanged();
+    }
+
+    /**
+     * Have this system be told when the card's traits or modifiers change, wherever it goes among the system's cards.
+     * A card that's new to this system also takes on any cost adjustment the system's cards have at the moment, so it's put right along with them when that ends.
+     */
     private holdCard(card: CardState) {
+        if (card.onChanged !== this.heldCardChanged && this.costAdjustment !== 0) {
+            card.modifyParameter('cost', this.costAdjustment);
+        }
+
         card.onChanged = this.heldCardChanged;
     }
 
@@ -260,99 +299,18 @@ export abstract class SystemState extends Schema implements SystemInfo {
     chanceToHitPercentageModifier: number = 0;
 
     /**
-     * This system's damageable cards, wherever they physically are (hand, deck, or a slot).
-     * Cards with the expendable trait are never included: they don't affect health and can't be damaged.
+     * The cards that make up this system's health, and which of them will be damaged and repaired next.
+     * Damage and repair them with this system's own methods, which keep its health in step.
      */
-    protected readonly cardPool = new Set<CardState>();
+    protected readonly cardPool: CardPool;
 
     /**
-     * Undamaged pool cards, in the order they'll be damaged next. Cards currently occupying a
-     * slot are kept after lastUnslottedIndex, so they're only damaged once every other card already is.
-     */
-    private readonly damageQueue: CardState[] = [];
-    private lastUnslottedIndex = 0;
-
-    /** Damaged pool cards, in the order they'll be repaired next. */
-    private readonly repairQueue: CardState[] = [];
-
-    /** Pool cards currently occupying a system-specific slot. */
-    private readonly slottedCards = new Set<CardState>();
-
-    /**
-     * Populate this system's card pool from its underlying cards (skipping expendable ones),
-     * and returning the number of cards in the pool, which is also the max health.
-     * Cards are damaged in a random order, whatever order they're drawn in.
-     */
-    private initializeCardPool(cards: readonly CardState[]): number {
-        for (const card of cards) {
-            if (card.hasTrait('expendable')) {
-                continue;
-            }
-
-            this.cardPool.add(card);
-            this.damageQueue.push(card);
-        }
-
-        this.getWorld().random.shuffle(this.damageQueue);
-        this.lastUnslottedIndex = this.damageQueue.length;
-
-        return this.cardPool.size;
-    }
-
-    /**
-     * Mark a pool card as occupying a slot, so it's only damaged as a last resort. No-op for
-     * cards outside this system's pool (e.g. expendable cards).
-     */
-    protected markCardSlotted(card: CardState) {
-        if (!this.cardPool.has(card) || this.slottedCards.has(card)) {
-            return;
-        }
-        this.slottedCards.add(card);
-
-        const index = this.damageQueue.indexOf(card);
-        if (index === -1) {
-            // Already damaged (in the repair queue); it'll land in the slotted section once repaired.
-            return;
-        }
-
-        this.damageQueue.splice(index, 1);
-        if (index < this.lastUnslottedIndex) {
-            this.lastUnslottedIndex--;
-        }
-        this.damageQueue.push(card);
-    }
-
-    /**
-     * Mark a pool card as no longer occupying a slot, randomly repositioning it among the other
-     * undamaged cards. No-op for cards outside this system's pool.
-     */
-    protected markCardUnslotted(card: CardState) {
-        if (!this.slottedCards.delete(card)) {
-            return;
-        }
-
-        const index = this.damageQueue.indexOf(card);
-        if (index === -1) {
-            // Already damaged (in the repair queue); it'll be randomly positioned once repaired.
-            return;
-        }
-
-        this.damageQueue.splice(index, 1);
-        this.insertUnslotted(card);
-    }
-
-    /** Insert a card at a random position among the not-yet-slotted section of the damage queue. */
-    private insertUnslotted(card: CardState) {
-        const index = this.getWorld().random.getInt(this.lastUnslottedIndex + 1);
-        this.damageQueue.splice(index, 0, card);
-        this.lastUnslottedIndex++;
-    }
-
-    /**
-     * Recompute health from the damage queue, and propagate the change to the linked engineer system.
+     * Update health and max health from the card pool, and propagate the change to the linked engineer system.
      */
     private syncHealth() {
-        (this as { health: number }).health = this.damageQueue.length;
+        const self = this as { health: number; maxHealth: number };
+        self.health = this.cardPool.health;
+        self.maxHealth = this.cardPool.maxHealth;
         this.summary.update(this);
         this.linkedEngineerSystemTile.setHealthFromSystem(this);
 
@@ -360,128 +318,86 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.healthChanged();
     }
 
-    /**
-     * Adjust health by randomly damaging (negative) or repairing (positive) that many cards.
-     * Slotted cards are only damaged once every other pool card is already damaged.
-     */
+    /** How many of this system's cards are stabilised, damaged and critically damaged (see `CardPool`). */
+    getDamageBreakdown() {
+        return this.cardPool.getBreakdown();
+    }
+
+    /** Adjust health by damaging (negative) or repairing (positive) that many cards. */
     adjustHealth(adjustment: number) {
         const amount = Math.round(adjustment);
 
         if (amount < 0) {
-            this.damageCards(-amount);
+            this.cardPool.damage(-amount);
         } else if (amount > 0) {
-            this.repairCards(amount);
-        }
-    }
-
-    private damageCards(count: number) {
-        for (let i = 0; i < count; i++) {
-            const card = this.damageQueue[0];
-            if (!card) {
-                break;
-            }
-
-            this.damageCard(card);
-        }
-
-        this.syncHealth();
-    }
-
-    /** Damage every undamaged pool card that matches, wherever it is in the damage queue. */
-    protected damageSpecificCards(predicate: (card: CardState) => boolean) {
-        const cards = this.damageQueue.filter(predicate);
-        if (cards.length === 0) {
+            this.cardPool.repair(amount);
+        } else {
             return;
         }
 
-        for (const card of cards) {
-            // An earlier card's own damage may already have damaged this one.
-            if (this.damageQueue.includes(card)) {
-                this.damageCard(card);
-            }
-        }
-
         this.syncHealth();
     }
 
-    /** Damage an undamaged pool card, taking it out of the damage queue. Stabilised cards become critically damaged. */
-    private damageCard(card: CardState) {
-        const index = this.damageQueue.indexOf(card);
-        this.damageQueue.splice(index, 1);
-
-        if (index < this.lastUnslottedIndex) {
-            this.lastUnslottedIndex--;
+    /** Damage every working card that matches, whichever would be damaged next. */
+    protected damageSpecificCards(predicate: (card: CardState) => boolean) {
+        if (this.cardPool.damageMatching(predicate)) {
+            this.syncHealth();
         }
-
-        if (card.hasTrait('stabilised')) {
-            card.removeTrait('stabilised');
-            card.addTrait('critical', ExtraTraitType.Normal);
-        } else {
-            card.addTrait('damaged', ExtraTraitType.Normal);
-
-            // Damaged cards go into the repair queue to be potentially repaired later.
-            // (Critically damaged cards do not.)
-            this.getWorld().random.insert(this.repairQueue, card);
-        }
-
-        // Trigger any "damaged" effect on the card definition.
-        getCardDefinition(card.type)?.damaged?.(this._world, this._ship, card);
-
-        this.cardDamaged(card);
     }
 
-    private repairCards(count: number) {
-        for (let i = 0; i < count; i++) {
-            const card = this.repairQueue.shift();
-            if (!card) {
-                break;
-            }
+    /**
+     * Fully repair up to that many damaged cards, picked as `adjustHealth` would pick them, then critically damaged ones: unlike that, they aren't left stabilised.
+     * Returns how many were repaired.
+     */
+    fullyRepairCards(count: number): number {
+        const repaired = this.cardPool.repairFully(count);
 
-            card.removeTrait('damaged');
-            card.addTrait('stabilised', ExtraTraitType.Normal);
+        if (repaired > 0) {
+            this.syncHealth();
+        }
 
-            if (this.slottedCards.has(card)) {
-                this.damageQueue.push(card);
-            } else {
-                this.insertUnslotted(card);
-            }
+        return repaired;
+    }
 
-            // Trigger any "repaired" effect on the card definition.
-            getCardDefinition(card.type)?.repaired?.(this._world, this._ship, card);
+    /**
+     * Move the damage from a card in the hand or deck onto the last working card in the deck, which is furthest from being drawn.
+     * They swap conditions, so a critically damaged card is replaced by another, and a stabilised card isn't made critical by it. Health doesn't change.
+     * Returns false if that card isn't damaged, or no card in the deck can take its place.
+     */
+    moveDamage(cardId: number): boolean {
+        const card = [...this.hand, ...this.deck].find(candidate => candidate.id === cardId);
+        const replacement = [...this.deck].reverse().find(candidate => this.cardPool.isWorking(candidate));
+        if (!card || !replacement || !this.cardPool.moveDamage(card, replacement)) {
+            return false;
         }
 
         this.syncHealth();
+        return true;
     }
 
     cleanupAfterEncounter() {
         // First, so that whatever an effect did to this system's cards, such as their cost, is undone before they're put back.
         this.clearEffects();
 
-        for (const card of [...this.slottedCards]) {
-            this.markCardUnslotted(card);
-        }
+        this.cardPool.markAllUnslotted();
 
         // Damaged and critically damaged cards are all stabilised between encounters, as if they were repaired, so every encounter starts with a working deck.
         // Only a station repairs stabilised cards fully.
-        for (const card of this.cardPool) {
-            if (card.hasTrait('critical')) {
-                card.removeTrait('critical');
-                this.repairQueue.push(card);
-            }
-        }
-        this.repairCards(this.repairQueue.length);
+        this.cardPool.stabiliseAll();
+        this.syncHealth();
 
         // Restore the deck from the card pool. Clear down modifiers, but don't clean up extra card traits.
         this.deck.clear();
-        this.deck.push(...this.cardPool);
+        this.deck.push(...this.cardPool.cards);
 
         // And clear the hand, so that it can be repopulated.
         this.hand.clear();
         this.handChanged();
 
-        for (const card of this.cardPool) {
+        for (const card of this.cardPool.cards) {
             card.modifiers.clear();
         }
+        this.costAdjustment = 0;
 
         // And again, for any that stabilising the damaged cards brought back, such as the mark of a damaged card on top of the deck.
         this.clearEffects();
@@ -504,19 +420,37 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
 
         if (fromIndex !== toIndex) {
-            const order = [...this.deck];
-            const [card] = order.splice(fromIndex, 1);
-            order.splice(toIndex, 0, card);
-
-            // Splicing a card back into the ArraySchema isn't synced to clients correctly, so refill it instead.
-            // Once https://github.com/colyseus/schema/issues/246 is fixed, this can splice the card out and back in again.
-            this.deck.clear();
-            this.deck.push(...order);
-
-            this.reorderCardPoolFromDeck();
+            this.reorderDeck(fromIndex, toIndex);
+            this.cardPool.matchOrder(this.deck);
         }
 
         return true;
+    }
+
+    /**
+     * Make a deck card the next one to be drawn, during an encounter. Unlike `moveDeckCard`, this doesn't last beyond it.
+     * Returns false if the card isn't in the deck, or is already next.
+     */
+    moveToTopOfDeck(cardId: number): boolean {
+        const fromIndex = this.deck.findIndex(card => card.id === cardId);
+        if (fromIndex <= 0) {
+            return false;
+        }
+
+        this.reorderDeck(fromIndex, 0);
+        this.updateDamagedCardEffect();
+        return true;
+    }
+
+    private reorderDeck(fromIndex: number, toIndex: number) {
+        const order = [...this.deck];
+        const [card] = order.splice(fromIndex, 1);
+        order.splice(toIndex, 0, card);
+
+        // Splicing a card back into an ArraySchema that's behind a @view isn't synced to clients correctly, so refill it instead.
+        // Once we use a version with https://github.com/colyseus/schema/pull/270 in it, this can splice the card out and back in again.
+        this.deck.clear();
+        this.deck.push(...order);
     }
 
     /**
@@ -530,7 +464,10 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
 
         const [card] = this.deck.splice(index, 1);
-        this.removeFromCardPool(card);
+        if (this.cardPool.remove(card)) {
+            this.syncHealth();
+            this.cardPoolChanged();
+        }
         return card;
     }
 
@@ -540,83 +477,16 @@ export abstract class SystemState extends Schema implements SystemInfo {
         this.deck.push(card);
         this._ship.markCardTypesSeen([card.type]);
 
-        if (card.hasTrait('expendable') || this.cardPool.has(card)) {
-            return;
-        }
-
-        this.cardPool.add(card);
-        this.reorderCardPoolFromDeck();
-
-        if (card.isDamaged) {
-            this.repairQueue.push(card);
-        } else {
-            this.insertUnslotted(card);
-        }
-
-        (this as { maxHealth: number }).maxHealth = this.cardPool.size;
-        this.syncHealth();
-        this.cardPoolChanged();
-    }
-
-    private removeFromCardPool(card: CardState) {
-        if (!this.cardPool.delete(card)) {
-            return;
-        }
-
-        this.slottedCards.delete(card);
-
-        const damageIndex = this.damageQueue.indexOf(card);
-        if (damageIndex !== -1) {
-            this.damageQueue.splice(damageIndex, 1);
-            if (damageIndex < this.lastUnslottedIndex) {
-                this.lastUnslottedIndex--;
-            }
-        }
-
-        const repairIndex = this.repairQueue.indexOf(card);
-        if (repairIndex !== -1) {
-            this.repairQueue.splice(repairIndex, 1);
-        }
-
-        (this as { maxHealth: number }).maxHealth = this.cardPool.size;
-        this.syncHealth();
-        this.cardPoolChanged();
-    }
-
-    /** Order the card pool to match the deck, with any pool cards that aren't in the deck (e.g. in the hand) left at the end. */
-    private reorderCardPoolFromDeck() {
-        const ordered = [
-            ...this.deck.filter(card => this.cardPool.has(card)),
-            ...[...this.cardPool].filter(card => !this.deck.includes(card)),
-        ];
-
-        this.cardPool.clear();
-        for (const card of ordered) {
-            this.cardPool.add(card);
+        if (this.cardPool.add(card)) {
+            this.cardPool.matchOrder(this.deck);
+            this.syncHealth();
+            this.cardPoolChanged();
         }
     }
 
-    /**
-     * Fully repair this system: repair all damaged and critically damaged cards,
-     * rebuilding the damage queue and the repair queue in the process.
-     */
+    /** Fully repair this system: every card is as good as new, including critically damaged and stabilised ones. */
     fullyRepair() {
-        // Start from a clean slate and rebuild from the card pool, so every card
-        // ends up repaired regardless of which queue (or no queue) it's in.
-        // Critically damaged cards live in neither queue — only in the pool —
-        // so rebuilding from the pool is the only complete way to reach them.
-        this.damageQueue.splice(0, this.damageQueue.length);
-        this.repairQueue.splice(0, this.repairQueue.length);
-
-        for (const card of this.cardPool) {
-            card.removeTrait('damaged');
-            card.removeTrait('critical');
-            card.removeTrait('stabilised');
-
-            this.slottedCards.delete(card);
-            this.insertUnslotted(card);
-        }
-
+        this.cardPool.renew();
         this.syncHealth();
 
         this.clearEffects();
@@ -675,13 +545,19 @@ export abstract class SystemState extends Schema implements SystemInfo {
         let played: boolean;
         let slotted: boolean = false;
 
-        if (cardDefinition.targetType === 'no-target') {
+        // A card played on a sensor ghost is spent, finding nothing there, and the ghost vanishes. A ship card is the exception: to those it fools, the ghost is a ship to fly relative to.
+        const ghost = this.findGhostTarget(cardDefinition.targetType, targetId);
+
+        if (ghost) {
+            this.exposeGhost(ghost);
+            played = true;
+        } else if (cardDefinition.targetType === 'no-target') {
             played = this.playNoTargetCard(cardDefinition, card, parameters);
         } else if (cardDefinition.targetType === 'weapon-slot') {
             played = this.playWeaponSlotCard(cardDefinition, card, targetId, parameters);
             slotted = true;
         } else if (cardDefinition.targetType === 'weapon') {
-            played = this.playWeaponCard(cardDefinition, cardType, targetId, parameters);
+            played = this.playWeaponCard(cardDefinition, card, cardType, targetId, parameters);
         } else if (cardDefinition.targetType === 'enemy') {
             played = this.playEnemyCard(cardDefinition, targetId, parameters);
         } else if (cardDefinition.targetType === 'scan') {
@@ -696,14 +572,14 @@ export abstract class SystemState extends Schema implements SystemInfo {
                 played = this.playScanCardReveal(cardDefinition, targetIdParts[1], systemIndex, parameters);
             } else if (targetIdParts[0] === 'vuln') {
                 const system = targetIdParts[2];
-                if (targetIdParts.length < 3 || !isCrewSystem(system)) {
+                if (targetIdParts.length < 3 || !isCrewRoleName(system)) {
                     console.error('unhandled scan card vulnerability target:' + targetId);
                     return null;
                 }
                 played = this.playScanCardIdentify(cardDefinition, targetIdParts[1], system, parameters);
             } else if (targetIdParts[0] === 'hand') {
                 const system = targetIdParts[2];
-                if (targetIdParts.length < 3 || !isCrewSystem(system)) {
+                if (targetIdParts.length < 3 || !isCrewRoleName(system)) {
                     console.error('unhandled scan card hand target:' + targetId);
                     return null;
                 }
@@ -726,6 +602,8 @@ export abstract class SystemState extends Schema implements SystemInfo {
             if (played) {
                 slotted = true;
             }
+        } else if (cardDefinition.targetType === 'ship') {
+            played = this.playShipCard(card, cardDefinition, targetId, parameters);
         } else {
             console.error(`unhandled card target type: ${cardDefinition.targetType}`);
             return null;
@@ -747,6 +625,35 @@ export abstract class SystemState extends Schema implements SystemInfo {
             return false;
         }
         return true;
+    }
+
+    /**
+     * The sensor ghost that a card of the given target type is being played on, if it is: one that a scan, or a card played on an enemy, was aimed at.
+     * Cards that aren't played on an object (including those played on a weapon, system or place) never are.
+     */
+    private findGhostTarget(cardTargetType: CardTargetType, targetId: string): SensorGhost | null {
+        let objectId: string;
+
+        if (cardTargetType === 'enemy') {
+            // An enemy can be aimed at a sub-target, which is taken as the ship itself.
+            objectId = targetId.split(':')[0];
+        } else if (cardTargetType === 'scan') {
+            const [kind, id] = targetId.split('/');
+            if (kind !== 'target' && kind !== 'vuln' && kind !== 'hand') {
+                return null;
+            }
+            objectId = id;
+        } else {
+            return null;
+        }
+
+        const target = this.resolveTarget(objectId);
+        return target instanceof SensorGhost ? target : null;
+    }
+
+    /** Called when a card is played on a sensor ghost, in place of what it would do. The ghost vanishes. */
+    protected exposeGhost(ghost: SensorGhost) {
+        ghost.expose();
     }
 
     protected playWeaponSlotCard(_cardDefinition: EngineWeaponSlotCardDefinition, _card: CardState, _targetId: string, _parameters: CardParameters): boolean {
@@ -774,7 +681,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         return false;
     }
 
-    protected playWeaponCard(_cardDefinition: EngineWeaponTargetCardDefinition, _cardType: CardType, _targetId: string, _parameters: CardParameters): boolean {
+    protected playWeaponCard(_cardDefinition: EngineWeaponTargetCardDefinition, _card: CardState, _cardType: CardType, _targetId: string, _parameters: CardParameters): boolean {
         console.warn('non-tactical system trying to play weapon card');
         return false;
     }
@@ -805,16 +712,71 @@ export abstract class SystemState extends Schema implements SystemInfo {
         return false;
     }
 
+    /** Play a card on the ship with the given id, if this ship knows of it and the card's `targetRelationship` allows it. */
+    protected playShipCard(card: CardState, cardDefinition: EngineShipTargetCardDefinition, targetId: string, parameters: CardParameters): boolean {
+        const target = this.resolveShipTarget(targetId, cardDefinition.targetRelationship);
+
+        if (!target) {
+            console.warn('ineligible ship target: ' + targetId);
+            return false;
+        }
+
+        if (!cardDefinition.play(this.getWorld(), this.getShip(), target, parameters, card)) {
+            console.log('card refused to play');
+            return false;
+        }
+
+        return true;
+    }
+
     /**
-     * Handle where a played card goes based on its traits.
-     * - expendable: Card is destroyed (not added anywhere)
-     * - unstable: Card shuffles back into the deck when played, instead of going on the end.
-     * - primary: Card returns to hand, unless the hand already holds another primary card of the same type (see `CardTrait`)
+     * The ship with the given id, if this ship knows of it, and it's one that a card wanting the given relationship can be played on.
+     * A sensor ghost counts as a ship to a ship it fools, which is hostile to it, but to nobody else.
      */
+    resolveShipTarget(targetId: string, relationship?: ShipTargetRelationship): GameObject | null {
+        const target = this.resolveTarget(targetId);
+        const ship = this.getShip();
+
+        // Ship can't be imported as a value here, as it imports this, so ships are told apart by their helm.
+        if (!target || (!('helmState' in target) && !(target instanceof SensorGhost && target.isTakenForShipBy(ship)))) {
+            return null;
+        }
+
+        const targetRelationship = target === ship
+            ? RelationshipType.Self
+            : this.getWorld().factionRegistry.getRelationship(ship, target);
+
+        return isEligibleShipTarget(targetRelationship, relationship) ? target : null;
+    }
+
+    /** Whether the card being played makes the next one cheaper (see `reduceCostOfNextCard`). */
+    private reducesCostOfNextCard = false;
+
+    /** Called by a card as it's played, to have the next card this system plays cost 1 less. It only starts once the card is out of the way, so that it isn't what uses the reduction up. */
+    reduceCostOfNextCard() {
+        this.reducesCostOfNextCard = true;
+    }
+
+    /** Called once a card has been played, to use up anything that was only for that card, and put it where it goes. A card that's only leaving a slot isn't being played: see `putCardAway`. */
     protected handlePlayedCard(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
         // The "reduced cost of next card" effect should be removed after a card is played.
         this.removeEffect('reducedCardCost', 'early');
 
+        this.putCardAway(card, cardIndex, playedIntoSlot);
+
+        if (this.reducesCostOfNextCard) {
+            this.reducesCostOfNextCard = false;
+            this.addEffect('reducedCardCost');
+        }
+    }
+
+    /**
+     * Handle where a card goes once it has been played, or leaves the slot it was played into, based on its traits.
+     * - expendable: Card is destroyed (not added anywhere)
+     * - unstable: Card shuffles back into the deck when played, instead of going on the end.
+     * - primary: Card returns to hand, unless the hand already holds another primary card of the same type (see `CardTrait`)
+     */
+    protected putCardAway(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
         let removeFromHand = true;
         let addToDeck = true;
         let randomDeckPosition = false;
@@ -854,8 +816,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
             }
         } else if (cardIndex === -1) {
             // Don't remove it from the hand ... but it's not already there. Probably it's in a slot. Add it back into the hand!
-            this.hand.push(card);
-            this.handChanged();
+            this.returnCardToHand(card);
         }
 
         if (addToDeck) {
@@ -911,12 +872,17 @@ export abstract class SystemState extends Schema implements SystemInfo {
         return this.linkedEngineerSystemTile.removeEffect(effect, removal);
     }
 
-    adjustEffectLevel(effect: LeveledSystemEffectType, adjustment: number | undefined) {
+    adjustEffectLevel(effect: LeveledSystemEffectType, adjustment: number) {
         return this.linkedEngineerSystemTile.adjustEffectLevel(effect, adjustment);
     }
 
     hasEffect(effectType: SystemEffectType): boolean {
         return this.linkedEngineerSystemTile.hasEffect(effectType);
+    }
+
+    /** The level of an effect on this system, or 0 if it doesn't have it. */
+    getEffectLevel(effect: LeveledSystemEffectType): number {
+        return this.linkedEngineerSystemTile.getEffectLevel(effect);
     }
 
     get shieldPassThroughModifier(): number {
@@ -945,15 +911,19 @@ export abstract class SystemState extends Schema implements SystemInfo {
     });
 
     /**
-     * Adjust the cost of every card associated with this system.
+     * Adjust the cost of every card associated with this system. Whatever makes an adjustment undoes it later by adjusting the other way.
      */
     adjustCostOfEveryCard(amount: number) {
-        for (const card of this.hand) {
-            card.modifyParameter('cost', amount);
-        }
+        this.costAdjustment += amount;
 
-        for (const card of this.deck) {
+        // A card being played into a slot is in the hand too until it has been, but is only adjusted once.
+        for (const card of new Set([...this.getSlotCards(), ...this.deck, ...this.hand])) {
             card.modifyParameter('cost', amount);
         }
+    }
+
+    /** The cards this system has outside of its hand and deck, such as those in a slot. */
+    protected getSlotCards(): CardState[] {
+        return [];
     }
 }

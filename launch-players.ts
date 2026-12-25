@@ -1,9 +1,9 @@
-import { chromium, BrowserContext, Page } from 'playwright';
+import { chromium, type BrowserContext, type Page } from 'playwright';
 import { mkdtempSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
-const GAME_URL = 'http://localhost:23552/';
+const GAME_URL = process.env.GAME_URL ?? 'http://localhost:23552/';
 const TOTAL_PLAYERS = 4;
 
 // Portrait mobile aspect ratio (same viewport size as Pixel 8a).
@@ -75,7 +75,7 @@ for (let i = 0; i < TOTAL_PLAYERS; i++) {
         await page.waitForLoadState('load');
 
         // Wait for the hand of system cards to be dealt.
-        const cards = page.locator('[aria-roledescription="draggable"]');
+        const cards = page.locator('[data-card]');
         await cards.nth(3).waitFor();
 
         // Drag the specific system card (1st, 2nd, 3rd, 4th) up out of the hand, to claim that role.

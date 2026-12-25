@@ -3,16 +3,25 @@
   display: grid;
   /* However long its traits are, as a wider column would leave the name fitted to that width. */
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 7.5em 2em 1fr;
+  grid-template-rows: 6.5em 2em 1fr;
   gap: 0.25em;
 }
 
+/* A card that can't be used right now: dimmed and drained of colour, so it reads as unavailable at a glance. */
 .disabled {
   border: solid var(--grey-dark) 0.2em !important;
+  filter: grayscale(0.85) brightness(0.55);
+}
+
+/* Dashed, like the cost of a card there isn't the power for, as red alone can look like the yellow of a card that's highlighted. */
+.blocked {
+  border-color: var(--danger-light) !important;
+  border-style: dashed !important;
+  box-shadow: 0 0 0.8em 0.4em color-mix(in srgb, var(--danger-light) 60%, transparent);
 }
 
 .image {
-  /* Placed explicitly, so the rarity marker can share its grid cell. */
+  /* Placed explicitly, so the evasion stat can share its grid cell. */
   grid-row: 1;
   grid-column: 1;
   background-color: var(--grey-darkest);
@@ -45,14 +54,15 @@
   line-height: 1em;
 }
 
-.card:not(.disabled, .insufficientPower, .damaged):hover {
+/* Focused too, as that's how a card is zoomed in, and tapping one doesn't always count as hovering over it. */
+.card:not(.disabled, .insufficientPower, .damaged, .blocked):is(:hover, :focus > .card) {
   border-color: var(--grey-lightest);
   .name {
     color: var(--grey-lightest);
   }
 }
 
-.card:not(.disabled, .insufficientPower, .damaged).highlighted {
+.card:not(.disabled, .insufficientPower, .damaged, .blocked).highlighted {
   border-color: var(--primary-light);
   box-shadow: 0 0 0.8em 0.5em color-mix(in srgb, var(--primary-light) 65%, transparent);
   .name {
@@ -64,7 +74,7 @@
   border-color: var(--danger-mid);
   .cost {
     background-color: var(--danger-dark);
-    color: var(--danger-light);
+    color: var(--danger-lightest);
   }
 
   .image {
@@ -91,7 +101,12 @@
 }
 
 .description {
-  height: 4.75em;
+  height: 5.75em;
+}
+
+/* Lines closer together than elsewhere, as the text shrinks to fit, so the less room is spent between them, the bigger it can be. */
+.card .description > * {
+  line-height: 1.4em;
 }
 
 .cost {
@@ -113,6 +128,25 @@
   transition: transform 0.333s ease;
 }
 
+/* The badge is too bright for a changed cost's usual colours to be read on, so only its arrow says which way it has changed. */
+.card .cost > *, .card .insightCost > * {
+  color: inherit;
+}
+
+/* There's only room for a power cost's arrow beneath it. */
+.card .cost > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.8em;
+
+  &::after {
+    margin: 0;
+    font-size: 0.32em;
+    line-height: 0.7em;
+  }
+}
+
 .targetType {
   position: absolute;
   top: 0.2em;
@@ -121,37 +155,136 @@
   height: 1.6em;
 }
 
-/* Sits in the picture's grid cell, centred on its bottom edge, so it covers as little of the picture as possible. */
+/*
+ * Centred in the gap between the card's top border and its picture, so it takes no room from the picture or the text,
+ * and shows while the card's foot is tucked off screen in the hand.
+ */
 .rarity {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  /* The card's top padding, less the picture's 0.1em outline. */
+  height: 0.567em;
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  pointer-events: none;
+}
+
+/* An unlit pip is a faint grey slot, so every card shows three and the lit ones are counted against them. */
+.pip {
+  width: 0.4em;
+  height: 0.4em;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--grey-mid) 35%, transparent);
+}
+
+.pip.lit {
+  background: radial-gradient(circle at 35% 30%, var(--pip-light), var(--pip-mid) 55%, var(--pip-dark));
+  box-shadow: 0 0 0.2em color-mix(in oklch, var(--pip-mid) 60%, transparent);
+}
+
+.common {
+  --pip-light: oklch(0.85 0.08 65);
+  --pip-mid: oklch(0.66 0.12 55);
+  --pip-dark: oklch(0.45 0.09 45);
+}
+
+.uncommon {
+  --pip-light: oklch(0.98 0 0);
+  --pip-mid: oklch(0.8 0.01 250);
+  --pip-dark: oklch(0.56 0.01 250);
+}
+
+.rare {
+  --pip-light: oklch(0.96 0.1 95);
+  --pip-mid: oklch(0.83 0.16 85);
+  --pip-dark: oklch(0.6 0.13 70);
+}
+
+/* The evasion stat at the foot of the left of the picture, hanging half over its bottom edge, and a slotted weapon's accuracy in the same way, but in the middle. */
+.evasion, .accuracy {
   grid-row: 1;
   grid-column: 1;
   align-self: end;
-  justify-self: center;
   translate: 0 50%;
   position: relative;
   z-index: 2;
-  padding: 0 0.5em;
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0 0.4em 0 0.25em;
   font-size: 0.9em;
   line-height: 1.2em;
-  letter-spacing: 0.15em;
+  font-weight: bold;
+  font-family: monospace;
+  color: var(--grey-lightest);
   background-color: var(--grey-darkest);
   border: solid var(--grey-mid) 0.08em;
   border-radius: 0.6em;
   pointer-events: none;
 }
 
-.uncommon {
-  color: var(--grey-lightest);
+.evasion {
+  justify-self: start;
+  margin-left: 0.3em;
 }
 
-.rare {
+.accuracy {
+  justify-self: center;
+  padding: 0 0.4em;
+  white-space: nowrap;
+  /* A slotted card is small until it's zoomed in, but this says something that only it does. */
+  font-size: max(0.9em, 0.75rem);
+  font-family: var(--readout-font-family);
+  font-weight: normal;
+  /* Clear of the card's name, as it's big for a card this small. */
+  translate: 0 30%;
+}
+
+.accuracyIncreased {
+  color: var(--good-light);
+}
+
+.accuracyDecreased {
+  color: var(--danger-light);
+}
+
+.evasionIcon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
   color: var(--energy-light);
-  border-color: var(--energy-mid);
 }
 
+/* Centred on the card's left border, just below the power cost, and shaped like a lit pip of science's Insight meter. */
+.insightCost {
+  position: absolute;
+  top: 1.75em;
+  /* The middle of the card's 0.2em border, in this badge's larger em. */
+  left: calc(-0.1em / 1.5);
+  translate: -50% 0;
+  min-width: 1.6em;
+  height: 1.15em;
+  padding: 0 0.25em;
+  font-size: 1.5em;
+  font-weight: bold;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--grey-darkest);
+  background-color: var(--primary-light);
+  border: solid var(--primary-lightest) 0.06em;
+  corner-shape: bevel;
+  border-radius: 0.35em 0;
+  box-shadow: 0 0 0.3em color-mix(in oklch, var(--primary-light) 60%, transparent);
+}
 
 .insufficientPower .cost {
-  color: var(--danger-light);
+  color: var(--danger-lightest);
+  background-color: var(--danger-dark);
+  border: dashed var(--danger-light) 0.07em;
 }
 
 .traits {
@@ -162,13 +295,23 @@
   display: flex;
   flex-direction: column;
   gap: 0.4em;
+  /* Above the badges, as it can cover the top of a card. */
+  z-index: 3;
   opacity: 0;
   animation: traitFadeIn 375ms ease-in forwards;
 }
 
-.traitsLeft {
+.traits[data-side="left"] {
   left: auto;
   right: calc(100% + 0.5em);
+}
+
+/* Wider than the card, as they can be, so that they cover less of it if there isn't enough room above. Kept on the screen by CardDisplay. */
+.traits[data-side="above"] {
+  width: 14em;
+  left: calc(50% - 7em);
+  top: auto;
+  bottom: calc(100% + 0.5em);
 }
 
 @keyframes traitFadeIn {

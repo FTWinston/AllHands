@@ -1,10 +1,19 @@
+/* Fills the height left by the rest of the screen, with each target centred in it. */
 .scrollArea {
-    height: 40dvh;
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.content {
+    height: 100%;
+    /* The bottom has the scrollbar in it. There's less at the top on short phones. */
+    padding-block: calc(var(--scroll-padding) * (2.5 * var(--frame-shortness, 1) - 1.5)) 1.375em;
 }
 
 .itemWrapper {
-    width: calc(100vw - var(--scroll-padding) * 2);
-    min-height: 30dvh;
+    width: calc(var(--frame-width) - var(--scroll-padding) * 2);
+    height: 100%;
+    container-type: size;
     display: flex;
     align-items: center;
     justify-content: center;

@@ -1,0 +1,21 @@
+.message {
+    max-width: 20em;
+    text-align: center;
+}
+
+.title {
+    margin-bottom: 0.5em;
+    font-size: 1.5em;
+}
+
+/* Not straight away, as connecting usually takes a moment. It's hidden until then, rather than just faded out, so that it isn't read out early. */
+.advice {
+    animation: adviceFadeIn 500ms 5s backwards;
+}
+
+@keyframes adviceFadeIn {
+    from {
+        visibility: hidden;
+        opacity: 0;
+    }
+}

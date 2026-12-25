@@ -1,4 +1,5 @@
 import { MAX_POWER_LEVEL } from 'common-data/features/ships/utils/powerLevel';
+import { determineAngle, polarToCartesian } from 'common-data/features/space/utils/vectors';
 import type { AiGoalInfo, AiPriorities, AiShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import type { ObjectAppearance } from 'common-data/features/space/types/ObjectAppearance';
 import type { Position } from 'common-data/features/space/types/Position';
@@ -47,7 +48,7 @@ export function inertTemplate(appearance: ObjectAppearance, hull: AiShipSetupInf
         reactor: system([] as ReactorCards, 0),
         helm: one('slowAndSteady'),
         science: one('passiveScan'),
-        tactical: { ...one('phaserStrip'), numSlots: 1 },
+        tactical: { ...one('laserArray'), numSlots: 1 },
         engineer: one('distributePower'),
         fleeThreshold: 0,
         priorities: inertPriorities,
@@ -113,10 +114,6 @@ const spawnDistanceRange = 4;
 
 /** A position on a ring around the origin, facing inward (as the old endless respawn did). */
 export function ringPosition(random: IRandom, angle: number = random.getFloat(0, Math.PI * 2)): Position {
-    const distance = random.getFloat(spawnDistanceMin, spawnDistanceMin + spawnDistanceRange);
-    return {
-        x: Math.cos(angle) * distance,
-        y: Math.sin(angle) * distance,
-        angle: angle + Math.PI,
-    };
+    const position = polarToCartesian(angle, random.getFloat(spawnDistanceMin, spawnDistanceMin + spawnDistanceRange));
+    return { ...position, angle: determineAngle(position, { x: 0, y: 0 }) };
 }

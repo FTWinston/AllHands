@@ -4,12 +4,13 @@
   "private": true,
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc -b --clean && tsc -b",
+    "build": "tsc -b",
     "start": "electron .",
     "package": "electron-builder"
   },
   "dependencies": {
-    "engine": "1.0.0"
+    "engine": "1.0.0",
+    "koffi": "^3.5.1"
   },
   "devDependencies": {
     "common-data": "1.0.0"
@@ -22,9 +23,15 @@
     },
     "files": [
       "dist/**/*",
+      "!dist/tsconfig.tsbuildinfo",
+      "!dist/**/*.test.*",
       "config/**/*",
       "!node_modules/engine/src/**/*",
-      "!node_modules/engine/{build.mjs,.env.devtools,tsconfig.json,tsconfig.tsbuildinfo}"
+      "!node_modules/engine/{build.mjs,.env.devtools,tsconfig.json,tsconfig.tsbuildinfo}",
+      "!node_modules/koffi/{doc,lib,vendor}/**/*"
+    ],
+    "asarUnpack": [
+      "config/**/*"
     ],
     "extraResources": [
       {
@@ -38,6 +45,27 @@
     ],
     "win": {
       "target": "nsis"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "arm64"
+        },
+        {
+          "target": "zip",
+          "arch": "arm64"
+        }
+      ],
+      "category": "public.app-category.games",
+      "identity": "-",
+      "minimumSystemVersion": "13.0",
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Phones on the same network join the game through this computer."
+      },
+      "files": [
+        "!node_modules/{msgpackr-extract,@msgpackr-extract}/**/*"
+      ]
     },
     "nsis": {
       "oneClick": true,

@@ -5,16 +5,19 @@ import { findBeamImpact, getProjectilePoint, getShotAim, shieldRadius } from './
 const source = { x: 0, y: 0, angle: 0 };
 const target = { x: 10, y: 0 };
 
-const shot: ShotEffect = { type: 'shot', weapon: 'phaserCannon', sourceId: 'a', targetId: 'b', startTime: 100 };
+const shot: ShotEffect = { type: 'shot', weapon: 'laserCannon', sourceId: 'a', targetId: 'b', startTime: 100 };
 const impact = (damage: number): ImpactEffect => ({ type: 'impact', sourceId: 'a', targetId: 'b', damage, startTime: 100 });
 
 describe('getShotAim', () => {
     it('stops at the shields if nothing got through them', () => {
-        expect(getShotAim(shot, source, target, impact(0)).endX).toBeCloseTo(10 - shieldRadius);
+        expect(getShotAim(shot, source, target).endX).toBeCloseTo(10 - shieldRadius);
     });
 
-    it('reaches the hull if damage got through the shields', () => {
-        expect(getShotAim(shot, source, target, impact(3)).endX).toBeGreaterThan(10 - shieldRadius);
+    it('reaches the hull where it was hit, if damage got through the shields', () => {
+        const aim = getShotAim(shot, source, target, { x: 9.7, y: 0.1 });
+
+        expect(aim.endX).toBe(9.7);
+        expect(aim.endY).toBe(0.1);
     });
 
     it('goes wide of the target and well past it on a miss', () => {
@@ -45,7 +48,7 @@ describe('findBeamImpact', () => {
 });
 
 describe('getProjectilePoint', () => {
-    const aim = getShotAim({ ...shot, weapon: 'photonTorpedo' }, source, target);
+    const aim = getShotAim({ ...shot, weapon: 'fusionTorpedo' }, source, target);
 
     it('starts from where it was launched, however the source has moved since', () => {
         const launch = { x: -5, y: 2 };

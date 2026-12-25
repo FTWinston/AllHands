@@ -8,9 +8,9 @@
 }
 
 .label {
-    flex: 0 0 8.4em;
-    font-size: 0.6875em;
-    letter-spacing: 0.14em;
+    flex: 0 0 7.7em;
+    font-size: max(0.6875em, 0.75rem);
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--label);
@@ -26,4 +26,21 @@
     font-weight: 600;
     line-height: 1.2;
     color: var(--text);
+}
+
+/* Rows are closer together in a short readout, as are the things in ScanBase.module.css. */
+@container (height < 19em) {
+    .row {
+        padding-block: 0.375em;
+    }
+}
+
+@container (height < 17em) {
+    .row {
+        padding-block: 0.25em;
+    }
+
+    .value {
+        gap: 0.125em;
+    }
 }

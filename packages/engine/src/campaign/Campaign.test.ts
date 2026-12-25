@@ -2,17 +2,23 @@ import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTy
 import { isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { antimatterRewards, baseOrderPrice, cardSellPrice, getAntimatterReward, getOrderPrice, getShopCardPrice, minDeckSize, shopCardPrices } from 'common-data/features/ships/utils/antimatter';
 import { boardingMs, QuarantineGateEncounter } from 'content/sectors/sector1/quarantineGate/quarantineGate.engine';
+import { relayScenarioId } from 'content/sectors/sector1/quietRunning/QuietRunningEncounter.engine';
+import { fluxLimit } from 'content/systems/engineer/engineer.shared';
+import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
+import { CardState } from 'src/state/CardState';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
 import { PlayerShip } from 'src/state/PlayerShip';
 import { leaveSectorStart, seededRandom, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips } from 'src/utils/shipQueries';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getSynergyCardTypes } from '../cards/cardSynergies';
 import { playerShipSetup } from './playerShipSetup';
 import { sectorThemes } from './sectorThemes';
 import { shopCardCount } from './stationShop';
 import { deliveryCardCount } from './workOrders';
 import type { Campaign } from './Campaign';
+import type { EngineSystemTargetCardDefinition } from 'src/cards/EngineCardDefinition';
+import type { GameState } from 'src/state/GameState';
 import type { HullSystemTile } from 'src/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
@@ -62,6 +68,14 @@ function completeEncounter(campaign: Campaign) {
             state.currentTime += encounter.objectiveEndTime;
             campaign.tick(0);
             break;
+        case 'reach': {
+            const at = state.getObjectByScenarioId(relayScenarioId)!.getPosition(state.currentTime);
+            for (const ship of [...state.objects.values()].filter((object): object is PlayerShip => object instanceof PlayerShip)) {
+                ship.setMotion(new MotionKeyframe(state.currentTime, at.x, at.y, 0));
+            }
+            campaign.tick(0);
+            break;
+        }
         default:
             if (encounter instanceof QuarantineGateEncounter) {
                 openQuarantineGate(campaign, encounter);
@@ -277,6 +291,21 @@ describe('Campaign phase flow', () => {
         expect(campaign.warpAway(ship)).toBe(false);
     });
 
+    it('leaves behind whatever was about to happen in an encounter, such as a torpedo landing', () => {
+        const { state, campaign, ships: [ship] } = createCampaign();
+        leaveSectorStart(campaign);
+        campaign.selectRoute(ship, state.map!.availableNodeIds[0]);
+        completeEncounter(campaign);
+        const land = vi.fn();
+        state.setTimeout(land, 1200);
+
+        campaign.warpAway(ship);
+        expect(state.phase).toBe('map');
+        state.tick(2000);
+
+        expect(land).not.toHaveBeenCalled();
+    });
+
     it('ignores warp attempts from a ship that was not given the card', () => {
         const { state, campaign, ships } = createCampaign(2);
         leaveSectorStart(campaign);
@@ -407,6 +436,21 @@ describe('Campaign scene changes', () => {
         expect(state.map!.currentNodeId).toBe(first);
     });
 
+    it('keeps the sector intro message until screens have faded out, but only lets it be dismissed once', async () => {
+        const { state, campaign } = createCampaign();
+        state.sceneChangeDelay = 20;
+
+        expect(campaign.dismissMessage()).toBe(true);
+        expect(state.sceneChange).toBe('travel');
+        expect(state.message).toMatchObject({ kind: 'intro' });
+        expect(campaign.dismissMessage()).toBe(false);
+
+        await finishSceneChange();
+
+        expect(state.message).toBeNull();
+        expect(state.encounterKind).toBe('outfitting');
+    });
+
     it('gives screens the same real time to fade however fast the game is running', async () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         leaveSectorStart(campaign);
@@ -434,6 +478,134 @@ describe('Campaign scene changes', () => {
         await finishSceneChange();
 
         expect(state.sceneChange).toBeNull();
+        expect(state.phase).toBe('map');
+    });
+});
+
+describe('Campaign ships that have warped away', () => {
+    /** Two ships, whose fight is over. The first has warped away, and the second is still there. */
+    function warpFirstShipAway() {
+        const created = createCampaign(2);
+        created.campaign.dismissMessage();
+        created.campaign.devLoadEncounter('skirmish');
+        completeEncounter(created.campaign);
+        expect(created.campaign.warpAway(created.ships[0])).toBe(true);
+        return created;
+    }
+
+    const allHealth = (ship: PlayerShip) => ship.engineerState.systems.map(tile => tile.health);
+
+    /** Let game time pass, in steps as long as the game's. */
+    function pass(state: GameState, durationMs: number) {
+        for (let elapsed = 0; elapsed < durationMs; elapsed += 50) {
+            state.tick(50);
+        }
+    }
+
+    it('aren\'t hurt by hits, while the ships still there are', () => {
+        const { ships: [first, second] } = warpFirstShipAway();
+        const before = allHealth(first);
+        const { shield } = first.hullState;
+        const hitReceived = vi.fn();
+        first.hitReceived.addListener('test', hitReceived);
+        first.helmState.adjustEffectLevel('momentum', 2);
+
+        expect(first.damage({ amount: 200, traits: ['irradiating', 'draining'], targetSystem: 'hull' })).toBe(0);
+
+        expect(allHealth(first)).toEqual(before);
+
+        // Nothing else that a hit does happens either.
+        expect(first.hullState.shield).toBe(shield);
+        expect(hitReceived).not.toHaveBeenCalled();
+        expect(first.helmState.momentumLevel).toBe(2);
+        expect(first.hullState.hasEffect('irradiated')).toBe(false);
+        expect(first.hullState.hasEffect('drained')).toBe(false);
+
+        second.damage({ amount: 5, traits: [], targetSystem: 'helm' });
+        expect(second.helmState.health).toBeLessThan(second.helmState.maxHealth);
+    });
+
+    it('aren\'t hurt by status effects, or losing their shields', () => {
+        const { state, ships } = warpFirstShipAway();
+        const [first, second] = ships;
+        const before = allHealth(first);
+
+        for (const ship of ships) {
+            ship.hullState.adjustEffectLevel('irradiated', 1);
+            ship.helmState.adjustEffectLevel('feedback', 1);
+            ship.helmState.scheduledDraw.invoke();
+            // Enough to overload the system.
+            ship.scienceState.adjustEffectLevel('flux', fluxLimit);
+            // Damages the volatile hull cards.
+            ship.hullState.adjustShield(-ship.hullState.maxShield);
+        }
+        pass(state, 5_000);
+
+        expect(allHealth(first)).toEqual(before);
+        for (const system of [second.hullState, second.helmState, second.scienceState]) {
+            expect(system.health).toBeLessThan(system.maxHealth);
+        }
+    });
+
+    it.each([['reactorBreach', 'reactor'], ['autoDestructing', 'engineer']] as const)('aren\'t destroyed by %s running out', (effect, system) => {
+        const { state, campaign, ships: [first, second] } = warpFirstShipAway();
+        first.engineerState.getTile(system).addEffect(effect);
+        const before = allHealth(second);
+
+        pass(state, 30_000);
+
+        expect(first.engineerState.getTile(system).hasEffect(effect)).toBe(false);
+        expect(state.objects.has(first.id)).toBe(true);
+        // It isn't there to explode, either.
+        expect(allHealth(second)).toEqual(before);
+
+        expect(campaign.warpAway(second)).toBe(true);
+        expect(state.phase).toBe('map');
+    });
+
+    it('can still be repaired, but not stripped for parts', () => {
+        const { ships: [ship] } = warpFirstShipAway();
+        const { engineerState, helmState } = ship;
+        const play = (type: 'cannibalise' | 'juryRig') => engineerState.playSystemCard(getCardDefinition(type) as EngineSystemTargetCardDefinition, 'helm', { cost: 0, cards: 1 });
+
+        // Its cards wouldn't be damaged, so the parts would come from nothing.
+        expect(play('cannibalise')).toBe(false);
+        expect(helmState.hasEffect('cannibalised')).toBe(false);
+
+        ship.hasWarpedAway = false;
+        helmState.adjustHealth(-2);
+        ship.hasWarpedAway = true;
+        expect(play('juryRig')).toBe(true);
+        expect(helmState.health).toBe(helmState.maxHealth - 1);
+    });
+
+    it('can be hurt again once the next encounter starts', () => {
+        const { state, campaign, ships: [first, second] } = warpFirstShipAway();
+        expect(campaign.warpAway(second)).toBe(true);
+        settleRewards(campaign);
+        campaign.selectRoute(first, state.map!.availableNodeIds[0]);
+        expect(state.phase).toBe('encounter');
+
+        first.damage({ amount: 5, traits: [], targetSystem: 'helm' });
+        expect(first.helmState.health).toBeLessThan(first.helmState.maxHealth);
+    });
+
+    it('still reach the map if they\'re hit as the screens fade out', async () => {
+        const { state, campaign, ships: [ship] } = createCampaign();
+        campaign.dismissMessage();
+        campaign.devLoadEncounter('skirmish');
+        completeEncounter(campaign);
+        state.sceneChangeDelay = 20;
+        ship.hullState.adjustHealth(1 - ship.hullState.health);
+        ship.hullState.setShield(0);
+
+        expect(campaign.warpAway(ship)).toBe(true);
+        ship.damage({ amount: 50, traits: [], targetSystem: 'hull' });
+
+        await new Promise(resolve => setTimeout(resolve, 40));
+        rooms.getClock().tick();
+
+        expect(state.gameStatus).not.toBe('ended');
         expect(state.phase).toBe('map');
     });
 });
@@ -470,8 +642,7 @@ describe('Campaign antimatter rewards', () => {
     it('awards more for elite encounters, accumulating across a sector', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         leaveSectorStart(campaign);
-        // Selling down a deck that a gained card took over its cap pays too, so count from what that's paid.
-        let expected = ship.antimatter;
+        let expected = 0;
         let elitesVisited = 0;
 
         while (state.phase === 'map') {
@@ -487,9 +658,7 @@ describe('Campaign antimatter rewards', () => {
             expect(ship.antimatter).toBe(expected);
 
             campaign.warpAway(ship);
-            const beforeSettling = ship.antimatter;
             settleRewards(campaign);
-            expected += ship.antimatter - beforeSettling;
             expect(state.encounterKind).toBeNull();
             expect(state.encounterId).toBeNull();
         }
@@ -718,7 +887,7 @@ describe('Campaign shop stations', () => {
 });
 
 describe('Campaign station departure', () => {
-    function createAtShop(encounterId: 'navigationBeacon' | 'armsDealer' | 'salvageYard' | 'researchOutpost', shipCount = 1) {
+    function createAtShop(encounterId: 'navigationBeacon' | 'armsDealer' | 'machineShop' | 'researchOutpost', shipCount = 1) {
         const created = createCampaign(shipCount);
         created.campaign.dismissMessage();
         expect(created.campaign.devLoadEncounter(encounterId)).toBe(true);
@@ -807,11 +976,18 @@ describe('Campaign work orders', () => {
         return [...system.deck].find(card => card.type === type)!;
     }
 
+    /** Adds Precision Focus, a basic card with no synergies so no matches, to the deck, and lets the deck's cards be ordered for again. */
+    function addUnmatchedCard(ship: PlayerShip, tactical: PlayerShip['tacticalState']) {
+        tactical.deck.push(new CardState(ship.getCardId(), 'precisionFocus'));
+        tactical.openOrders();
+    }
+
     it('lets crew members order for deck cards with matches, at another crew member\'s shop', () => {
         const { ship, tactical } = createAtShop();
+        addUnmatchedCard(ship, tactical);
 
-        expect([...tactical.orderableCardIds]).toContain(deckCard(tactical, 'photonTorpedo').id);
-        expect([...tactical.orderableCardIds]).not.toContain(deckCard(tactical, 'exampleEnemyTarget').id);
+        expect([...tactical.orderableCardIds]).toContain(deckCard(tactical, 'efficiency').id);
+        expect([...tactical.orderableCardIds]).not.toContain(deckCard(tactical, 'precisionFocus').id);
 
         // There's no ordering at your own shop.
         expect(ship.helmState.orderableCardIds.length).toBe(0);
@@ -819,14 +995,14 @@ describe('Campaign work orders', () => {
 
     it('takes the price upfront and keeps the spec card in the deck', () => {
         const { campaign, ship, tactical } = createAtShop();
-        const spec = deckCard(tactical, 'photonTorpedo');
+        const spec = deckCard(tactical, 'efficiency');
         const deckSize = tactical.deck.length;
 
         expect(campaign.economy.placeOrder(ship, tactical, spec.id)).toBe(true);
 
         expect(ship.antimatter).toBe(500 - baseOrderPrice);
         expect(ship.ordersPlaced).toBe(1);
-        expect(tactical.pendingOrder).toBe('photonTorpedo');
+        expect(tactical.pendingOrder).toBe('efficiency');
         expect(tactical.deck.length).toBe(deckSize);
         expect(tactical.deck.some(card => card.id === spec.id)).toBe(true);
     });
@@ -835,7 +1011,7 @@ describe('Campaign work orders', () => {
         for (const encounterId of ['armsDealer', 'repairStation'] as const) {
             const { campaign, ship, tactical } = createAtShop(encounterId);
 
-            expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(false);
+            expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBe(false);
             expect(tactical.orderableCardIds.length).toBe(0);
             expect(ship.antimatter).toBe(500);
         }
@@ -844,15 +1020,16 @@ describe('Campaign work orders', () => {
     it('refuses an order without enough antimatter', () => {
         const { campaign, ship, tactical } = createAtShop('navigationBeacon', baseOrderPrice - 1);
 
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBe(false);
         expect(tactical.pendingOrder).toBeNull();
         expect(ship.antimatter).toBe(baseOrderPrice - 1);
     });
 
     it('refuses an order for a card with no matches, or one that isn\'t in the deck', () => {
         const { campaign, ship, tactical } = createAtShop();
+        addUnmatchedCard(ship, tactical);
 
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'exampleEnemyTarget').id)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'precisionFocus').id)).toBe(false);
         expect(campaign.economy.placeOrder(ship, tactical, 9999)).toBe(false);
         expect(campaign.economy.placeOrder(ship, tactical, ship.helmState.deck[0].id)).toBe(false);
         expect(ship.antimatter).toBe(500);
@@ -861,15 +1038,15 @@ describe('Campaign work orders', () => {
     it('refuses a second order while one is pending', () => {
         const { campaign, ship, tactical } = createAtShop();
 
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'phaserCannon').id)).toBe(false);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'laserCannon').id)).toBe(false);
         expect(ship.antimatter).toBe(500 - baseOrderPrice);
     });
 
     it('delivers at the next station rather than the one where it was placed, and the next order costs more', () => {
         const { campaign, ship, tactical } = createAtShop();
 
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBe(true);
         expect(tactical.deliveryCards.length).toBe(0);
 
         expect(campaign.devLoadEncounter('researchOutpost')).toBe(true);
@@ -877,21 +1054,21 @@ describe('Campaign work orders', () => {
         expect(tactical.pendingOrder).toBeNull();
         expect(tactical.deliveryCards.length).toBe(deliveryCardCount);
         for (const card of tactical.deliveryCards) {
-            expect(getSynergyCardTypes('photonTorpedo')).toContain(card.type);
+            expect(getSynergyCardTypes('efficiency')).toContain(card.type);
             expect(ship.seenCardTypes).toContain(card.type);
         }
 
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'phaserCannon').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'acquireLock').id)).toBe(true);
         expect(ship.antimatter).toBe(500 - getOrderPrice(0) - getOrderPrice(1));
     });
 
     it('carries a pending order through a combat encounter, delivering at any kind of station', () => {
         const { state, campaign, ship, tactical } = createAtShop();
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBe(true);
 
         expect(campaign.devLoadEncounter('skirmish')).toBe(true);
         expect(state.encounterKind).toBe('combat');
-        expect(tactical.pendingOrder).toBe('photonTorpedo');
+        expect(tactical.pendingOrder).toBe('efficiency');
 
         expect(campaign.devLoadEncounter('repairStation')).toBe(true);
         expect(tactical.deliveryCards.length).toBe(deliveryCardCount);
@@ -899,7 +1076,7 @@ describe('Campaign work orders', () => {
 
     it('puts the chosen delivered card at the bottom of the deck for free, and discards the other two', () => {
         const { campaign, ship, tactical } = createAtShop();
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBe(true);
         expect(campaign.devLoadEncounter('repairStation')).toBe(true);
 
         const [, chosen, other] = tactical.deliveryCards;
@@ -919,7 +1096,7 @@ describe('Campaign work orders', () => {
 
     it('loses an uncollected delivery, and its order, on leaving the station', () => {
         const { campaign, ship, tactical } = createAtShop();
-        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBe(true);
+        expect(campaign.economy.placeOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBe(true);
         expect(campaign.devLoadEncounter('repairStation')).toBe(true);
         const [delivered] = tactical.deliveryCards;
 
@@ -932,31 +1109,33 @@ describe('Campaign work orders', () => {
 
     it('updates the orderable cards as the deck changes', () => {
         const { campaign, ship, tactical } = createAtShop();
-        const torpedo = deckCard(tactical, 'photonTorpedo');
+        const efficiency = deckCard(tactical, 'efficiency');
 
-        expect(campaign.economy.sellDeckCard(ship, tactical, torpedo.id)).toBe(true);
+        expect(campaign.economy.sellDeckCard(ship, tactical, efficiency.id)).toBe(true);
 
-        expect([...tactical.orderableCardIds]).not.toContain(torpedo.id);
+        expect([...tactical.orderableCardIds]).not.toContain(efficiency.id);
     });
 
     it('previews what an order could deliver, marking owned cards and hiding unseen ones', () => {
         const { campaign, ship, tactical } = createAtShop();
-        const spec = deckCard(tactical, 'photonTorpedo');
-        ship.markCardTypesSeen(['extendedRange']);
+        const spec = deckCard(tactical, 'efficiency');
+        // Steady Fire, which wants what Efficiency gives, is in the deck already, and it and Ionic Surge have been seen.
+        tactical.deck.push(new CardState(ship.getCardId(), 'steadyFire'));
+        ship.markCardTypesSeen(['ionicSurge', 'steadyFire']);
 
         const preview = campaign.economy.previewOrder(ship, tactical, spec.id);
 
         expect(preview?.specCardId).toBe(spec.id);
-        expect(preview?.cards).toHaveLength(getSynergyCardTypes('photonTorpedo').length);
-        expect(preview?.cards).toContainEqual({ type: 'lowYield', owned: true });
-        expect(preview?.cards).toContainEqual({ type: 'extendedRange', owned: false });
+        expect(preview?.cards).toHaveLength(getSynergyCardTypes('efficiency').length);
+        expect(preview?.cards).toContainEqual({ type: 'steadyFire', owned: true });
+        expect(preview?.cards).toContainEqual({ type: 'ionicSurge', owned: false });
         expect(preview?.cards).toContainEqual({ type: null, owned: false });
     });
 
     it('refuses a preview where an order couldn\'t be placed', () => {
         const { campaign, ship, tactical } = createAtShop('armsDealer');
 
-        expect(campaign.economy.previewOrder(ship, tactical, deckCard(tactical, 'photonTorpedo').id)).toBeNull();
+        expect(campaign.economy.previewOrder(ship, tactical, deckCard(tactical, 'efficiency').id)).toBeNull();
     });
 
     it('clears pending orders when the game ends', () => {
@@ -971,7 +1150,7 @@ describe('Campaign work orders', () => {
         }
 
         // As if an order were placed at the last station before the final boss.
-        ship.tacticalState.placeOrder('photonTorpedo');
+        ship.tacticalState.placeOrder('efficiency');
         expect(campaign.dismissMessage()).toBe(true);
 
         expect(state.outcome).toBe('victory');

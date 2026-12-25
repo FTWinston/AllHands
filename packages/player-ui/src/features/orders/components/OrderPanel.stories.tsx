@@ -7,12 +7,12 @@ import { OrderPanel as Component } from './OrderPanel';
 import type { Snapshot } from '@colyseus/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-const tacticalCards: CardType[] = ['phaserStrip', 'exampleEnemyTarget', 'phaserCannon', 'photonTorpedo', 'lowYield', 'highYield'];
+const tacticalCards: CardType[] = ['laserArray', 'exploit', 'laserCannon', 'fusionTorpedo', 'lowYield', 'highYield'];
 
 const deckCards: Snapshot<CardInstance>[] = tacticalCards.map((type, index) => ({ id: index + 1, type }));
 
-/** Everything but the placeholder card has matches. */
-const orderableCardIds = deckCards.filter(card => card.type !== 'exampleEnemyTarget').map(card => card.id);
+/** Everything but Exploit has matches. */
+const orderableCardIds = deckCards.filter(card => card.type !== 'exploit').map(card => card.id);
 
 /** What the server would preview for any card: some owned, some new, and one the crew hasn't come across. */
 const preview: OrderPreviewCard[] = [
@@ -80,7 +80,7 @@ export const PlaceOrder: Story = {
         // The dialog is rendered in a portal, outside the canvas.
         const page = within(canvasElement.ownerDocument.body);
 
-        await userEvent.click(canvas.getByRole('button', { name: /Place order/ }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Choose a card to order' }));
 
         // A card's Choose button only shows once it's focused.
         await expect(page.queryByRole('button', { name: 'Choose' })).not.toBeInTheDocument();
@@ -88,21 +88,21 @@ export const PlaceOrder: Story = {
         await expect(page.getByText('No matches')).toBeInTheDocument();
 
         // A card without matches can still be focused to read it, but its button can't be pressed.
-        await userEvent.click(page.getByText('Example Enemy Target'));
-        await expect(page.getByText('Example Enemy Target').closest('[tabindex]')).toHaveFocus();
+        await userEvent.click(page.getByText('Exploit'));
+        await expect(page.getByText('Exploit').closest('[tabindex]')).toHaveFocus();
         await expect(page.queryByRole('button', { name: 'Choose' })).not.toBeInTheDocument();
         await expect(page.getByRole('button', { name: 'Cannot choose' })).toBeDisabled();
 
-        await userEvent.click(page.getByText('Photon Torpedo'));
+        await userEvent.click(page.getByText('Fusion Torpedo'));
         await userEvent.click(page.getByRole('button', { name: 'Choose' }));
         await expect(args.previewOrder).toHaveBeenCalledWith(4);
         // The chosen card is shown, now outside the deck's grid.
         await expect(page.queryByRole('list', { name: 'Deck' })).not.toBeInTheDocument();
-        await expect(page.getByText('Photon Torpedo')).toBeVisible();
+        await expect(page.getByText('Fusion Torpedo')).toBeVisible();
         await expect(page.getAllByText('Unknown card')).toHaveLength(2);
         await expect(page.getAllByText('In your deck')).toHaveLength(2);
 
-        await userEvent.click(page.getByRole('button', { name: /Order for/ }));
+        await userEvent.click(page.getByRole('button', { name: /Place order for/ }));
         await expect(args.placeOrder).toHaveBeenCalledWith(4);
         await expect(canvas.getByText('Work order placed')).toBeInTheDocument();
     },
@@ -119,13 +119,14 @@ export const Unaffordable: Story = {
         // The panel still shows, so its cards can be looked at.
         const panel = canvas.getByRole('region', { name: 'Order a card' });
         await expect(panel).toHaveTextContent(/You need 15 more/);
-        await expect(within(panel).getByRole('img', { name: 'antimatter' })).toBeInTheDocument();
+        // Both the price, and how much more is needed.
+        await expect(within(panel).getAllByRole('img', { name: 'antimatter' })).toHaveLength(2);
 
-        await userEvent.click(canvas.getByRole('button', { name: /Place order/ }));
-        await userEvent.click(page.getByText('Phaser Strip'));
+        await userEvent.click(canvas.getByRole('button', { name: 'Choose a card to order' }));
+        await userEvent.click(page.getByText('Laser Array'));
         await userEvent.click(page.getByRole('button', { name: 'Choose' }));
 
-        await expect(page.getByRole('button', { name: /Order for/ })).toBeDisabled();
+        await expect(page.getByRole('button', { name: /Place order for/ })).toBeDisabled();
         await expect(page.getByRole('dialog', { name: 'Order a card' })).toHaveTextContent(/You need 45 to place a work order/);
     },
 };
@@ -133,7 +134,7 @@ export const Unaffordable: Story = {
 export const Pending: Story = {
     args: {
         canOrder: false,
-        pendingOrder: 'photonTorpedo',
+        pendingOrder: 'fusionTorpedo',
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);

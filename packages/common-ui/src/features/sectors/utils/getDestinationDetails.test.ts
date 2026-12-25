@@ -5,7 +5,7 @@ import type { SectorDestinationInfo } from 'common-data/features/sectors/types/S
 const repairStation: SectorDestinationInfo = {
     id: 'n1',
     kind: 'repair',
-    name: 'Repair Station',
+    name: 'Repair station',
 };
 
 describe('getDestinationDetails', () => {

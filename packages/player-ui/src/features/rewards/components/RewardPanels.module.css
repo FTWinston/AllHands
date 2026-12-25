@@ -31,14 +31,14 @@
     flex-direction: column;
     align-items: center;
     font-family: var(--readout-font-family);
-    font-size: 1.5em;
+    font-size: max(1.5em, 0.75rem);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text);
 }
 
 .standout {
-    font-size: 0.8em;
+    font-size: max(0.8em, 0.75rem);
     color: var(--energy-light);
 }
 
@@ -68,6 +68,7 @@
 .voter {
     padding: 0 0.4em;
     border-radius: 0.4em;
+    font-size: max(1em, 0.75rem);
     color: var(--primary-lightest);
     background-color: var(--primary-dark);
 }

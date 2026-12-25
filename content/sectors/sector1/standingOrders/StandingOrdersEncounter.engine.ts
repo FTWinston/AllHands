@@ -53,9 +53,9 @@ const pingEffects: Partial<Record<DeflectorEffectModifier, SystemEffectType>> = 
 
 /** What the platform is armed with, for each delivery it can be keyed to: it "answers in kind", so how it shoots is the clue. */
 const armaments: Record<Exclude<DeflectorEffectDelivery, 'Field'>, AiShipSetupInfo['tactical']['cards']> = {
-    Beam: ['phaserCannon', 'phaserCannon', 'phaserCannon'],
-    Pulse: ['photonTorpedo', 'photonTorpedo', 'photonTorpedo'],
-    Burst: ['phaserCannon', 'photonTorpedo', 'phaserCannon', 'photonTorpedo'],
+    Beam: ['laserCannon', 'laserCannon', 'laserCannon'],
+    Pulse: ['fusionTorpedo', 'fusionTorpedo', 'fusionTorpedo'],
+    Burst: ['laserCannon', 'fusionTorpedo', 'laserCannon', 'fusionTorpedo'],
 };
 
 /**
@@ -63,7 +63,7 @@ const armaments: Record<Exclude<DeflectorEffectDelivery, 'Field'>, AiShipSetupIn
  * It stands down for one deflector signal, of three parts, and each part can be found out by a different seat:
  * - The substance is what its own deflector is loaded with, which science sees by scanning its science system.
  * - The modifier is the mark its ping leaves on one of the player ship's systems, which the engineer sees. It only pings a ship that's close.
- * - The delivery matches what it's armed with, which anyone watching the viewscreen sees: phasers for a beam, torpedoes for a pulse, both for a burst.
+ * - The delivery matches what it's armed with, which anyone watching the viewscreen sees: lasers for a beam, torpedoes for a pulse, both for a burst.
  *
  * It only listens with its shields down. A wrong signal then launches drones, and the right one ends it: the platform stands down, and its drones with it.
  * The signal is always one that the crew can build. If their science deck falls short, science is kept supplied with the scan cards it lacks.
@@ -135,7 +135,7 @@ export class StandingOrdersEncounter extends Encounter {
 
     protected override tick(): void {
         const platform = this.platform;
-        if (this.isComplete || !platform) {
+        if (!platform) {
             return;
         }
 
@@ -147,10 +147,9 @@ export class StandingOrdersEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        if (object === this.platform && reason === 'destroyed' && !this.isComplete) {
+        if (object === this.platform && reason === 'destroyed') {
             this.standDownDrones();
             this.complete('failure');
-            this.silence();
             this.hail(clerk, '...That was the dock. That was the only dock.');
         }
     }

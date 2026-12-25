@@ -9,28 +9,28 @@ const bundles: Snapshot<OutfitBundleInfo>[] = [
     {
         standout: 'tactical',
         cards: [
-            { role: 'helm', card: { id: 1, type: 'zigZag' } },
+            { role: 'helm', card: { id: 1, type: 'burn' } },
             { role: 'tactical', card: { id: 2, type: 'photonicCannon' } },
             { role: 'science', card: { id: 3, type: 'tetryonScan' } },
-            { role: 'engineer', card: { id: 4, type: 'purge' } },
+            { role: 'engineer', card: { id: 4, type: 'trickleCharge' } },
         ],
     },
     {
         standout: 'engineer',
         cards: [
             { role: 'helm', card: { id: 5, type: 'sweep' } },
-            { role: 'tactical', card: { id: 6, type: 'phaserCannon' } },
+            { role: 'tactical', card: { id: 6, type: 'laserCannon' } },
             { role: 'science', card: { id: 7, type: 'polaronScan' } },
-            { role: 'engineer', card: { id: 8, type: 'shunt' } },
+            { role: 'engineer', card: { id: 8, type: 'extremeMeasures' } },
         ],
     },
     {
         standout: 'helm',
         cards: [
-            { role: 'helm', card: { id: 9, type: 'slowAndSteady' } },
+            { role: 'helm', card: { id: 9, type: 'lockOn' } },
             { role: 'tactical', card: { id: 10, type: 'highYield' } },
             { role: 'science', card: { id: 11, type: 'passiveScan' } },
-            { role: 'engineer', card: { id: 12, type: 'reset' } },
+            { role: 'engineer', card: { id: 12, type: 'juryRig' } },
         ],
     },
 ];
@@ -44,7 +44,7 @@ const meta: Meta<typeof Component> = {
     // Shown in the middle of the station, as on the viewscreen.
     render: args => (
         <Screen>
-            <StationDisplay kind="outfitting" name="Outfitting Station A1" antimatter={60} showMenu={() => {}} body={<Component {...args} />} />
+            <StationDisplay kind="outfitting" name="Outfitting station A1" antimatter={60} showMenu={() => {}} body={<Component {...args} />} />
         </Screen>
     ),
     args: {
@@ -59,7 +59,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Bundles: Story = {};
 
-export const PickingCards: Story = {
+export const ChoosingCards: Story = {
     args: {
         bundles: [],
         votes: {},
@@ -67,7 +67,7 @@ export const PickingCards: Story = {
     },
 };
 
-export const AllPicked: Story = {
+export const AllChosen: Story = {
     args: {
         bundles: [],
         votes: {},

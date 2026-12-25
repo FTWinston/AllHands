@@ -129,4 +129,16 @@ describe('Encounter prompts', () => {
         expect(encounter.answerPrompt('yes')).toBe(false);
         expect(encounter.given).toEqual([]);
     });
+
+    it('are never put to the crew once the encounter has ended', () => {
+        const { state, encounter } = createAskingEncounter();
+        encounter.finish('success');
+
+        encounter.askSomething('Well?', 15_000);
+        expect(state.prompt).toBeNull();
+
+        state.currentTime += 15_000;
+        encounter.update(0);
+        expect(encounter.given).toEqual([]);
+    });
 });

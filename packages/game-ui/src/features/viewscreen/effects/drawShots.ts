@@ -5,7 +5,7 @@ import { glow, line, seededRandom } from './light';
 import { ShotAim, getEffectSeed, getProjectilePoint } from './shotPaths';
 
 /** Draw a beam: a burning line of light, with bright knots of energy running down it. */
-export function drawBeam(ctx: CanvasRenderingContext2D, shot: ShotEffect, visual: WeaponVisual, aim: ShotAim, time: number) {
+export function drawBeam(ctx: CanvasRenderingContext2D, shot: ShotEffect, visual: WeaponVisual, aim: ShotAim, muzzle: Vector2D, time: number) {
     const elapsed = time - shot.startTime;
     const progress = elapsed / visual.duration;
     const envelope = progress < 0.06 ? progress / 0.06 : progress > 0.55 ? 1 - (progress - 0.55) / 0.45 : 1;
@@ -13,18 +13,18 @@ export function drawBeam(ctx: CanvasRenderingContext2D, shot: ShotEffect, visual
     const width = visual.thickness * visual.brightness * envelope * flicker;
 
     ctx.lineCap = 'round';
-    line(ctx, aim.startX, aim.startY, aim.endX, aim.endY, width * 3.2, visual.color, 0.22);
-    line(ctx, aim.startX, aim.startY, aim.endX, aim.endY, width * 1.3, visual.color, 0.9);
-    line(ctx, aim.startX, aim.startY, aim.endX, aim.endY, width * 0.45, '#ffffff', 0.95);
+    line(ctx, muzzle.x, muzzle.y, aim.endX, aim.endY, width * 3.2, visual.color, 0.22);
+    line(ctx, muzzle.x, muzzle.y, aim.endX, aim.endY, width * 1.3, visual.color, 0.9);
+    line(ctx, muzzle.x, muzzle.y, aim.endX, aim.endY, width * 0.45, '#ffffff', 0.95);
 
-    const span = Math.hypot(aim.endX - aim.startX, aim.endY - aim.startY) || 1;
+    const span = Math.hypot(aim.endX - muzzle.x, aim.endY - muzzle.y) || 1;
     for (let i = 0; i < 4; i++) {
         const along = ((elapsed * 0.012 + i * 2.7) % span) / span;
-        glow(ctx, aim.startX + (aim.endX - aim.startX) * along, aim.startY + (aim.endY - aim.startY) * along, width * 2.4, visual.color, envelope * 0.7);
+        glow(ctx, muzzle.x + (aim.endX - muzzle.x) * along, muzzle.y + (aim.endY - muzzle.y) * along, width * 2.4, visual.color, envelope * 0.7);
     }
 
-    glow(ctx, aim.startX, aim.startY, 0.5 + width * 2, visual.color, envelope);
-    glow(ctx, aim.startX, aim.startY, 0.2 + width, '#ffffff', envelope);
+    glow(ctx, muzzle.x, muzzle.y, 0.5 + width * 2, visual.color, envelope);
+    glow(ctx, muzzle.x, muzzle.y, 0.2 + width, '#ffffff', envelope);
 
     if (!shot.missed) {
         glow(ctx, aim.endX, aim.endY, 0.4 + width * 2, visual.color, envelope * 0.9);
@@ -78,7 +78,7 @@ export function drawProjectile(ctx: CanvasRenderingContext2D, shot: ShotEffect, 
  * and its modifier sets the texture. So phased effects flicker in bands, modulated ones weave, inverted ones run backwards
  * from their target and beams with that are hollow, and coherent ones are clean and steady.
  */
-export function drawDeflector(ctx: CanvasRenderingContext2D, shot: ShotEffect, visual: WeaponVisual, aim: ShotAim, time: number) {
+export function drawDeflector(ctx: CanvasRenderingContext2D, shot: ShotEffect, visual: WeaponVisual, aim: ShotAim, muzzle: Vector2D, time: number) {
     const parts = getDeflectorParts(shot.weapon);
 
     if (!parts) {
@@ -108,8 +108,8 @@ export function drawDeflector(ctx: CanvasRenderingContext2D, shot: ShotEffect, v
         const wobble = isModulated ? Math.sin(along * 22 - elapsed * 0.018) * 0.22 : 0;
 
         return {
-            x: aim.startX + (aim.endX - aim.startX) * along - aim.dy * wobble,
-            y: aim.startY + (aim.endY - aim.startY) * along + aim.dx * wobble,
+            x: muzzle.x + (aim.endX - muzzle.x) * along - aim.dy * wobble,
+            y: muzzle.y + (aim.endY - muzzle.y) * along + aim.dx * wobble,
         };
     };
 
@@ -168,8 +168,8 @@ export function drawDeflector(ctx: CanvasRenderingContext2D, shot: ShotEffect, v
 
                 if (raw >= 0 && raw <= 1) {
                     const reach = aim.distance * (isInverted ? 1 - raw : raw);
-                    const x = aim.startX + Math.cos(angle) * reach;
-                    const y = aim.startY + Math.sin(angle) * reach;
+                    const x = muzzle.x + Math.cos(angle) * reach;
+                    const y = muzzle.y + Math.sin(angle) * reach;
                     const size = 0.45 * texture(raw);
                     const tailX = x - Math.cos(angle) * size * flow;
                     const tailY = y - Math.sin(angle) * size * flow;

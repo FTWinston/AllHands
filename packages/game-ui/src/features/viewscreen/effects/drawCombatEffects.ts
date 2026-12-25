@@ -8,14 +8,20 @@ import { drawExplosion, drawWreck, wreckDuration } from './drawExplosion';
 import { drawHullHit, drawShieldHit, hullFireDuration } from './drawImpacts';
 import { drawBeam, drawDeflector, drawProjectile } from './drawShots';
 import { drawWarpAway, warpAwayDuration, warpAwayHideDuration } from './drawWarpAway';
-import { getEngineOffset } from './engineOffset';
-import { getLayer, glow } from './light';
+import { findHullPoint, getHullDistance, getPointOnShip } from './hullEdge';
+import { getLayer, getPaintedLayer, glow } from './light';
 import { ObjectTracker, TrackedObject, litShipColor } from './objectTracker';
-import { findBeamImpact, getEffectSeed, getShotAim } from './shotPaths';
+import { ShotAim, findBeamImpact, getEffectSeed, getShotAim } from './shotPaths';
 
 /** How long an effect's shot stays around after it's finished, for what comes after it, in milliseconds. */
 const shotLinger = 1200;
 
+/** How far from a ship's center its beams start, hits on its hull land, and its engine glow goes, until its drawing has loaded. */
+const defaultMuzzleDistance = 0.8;
+const defaultContactDistance = 0.55;
+const defaultEngineDistance = 0.85;
+
+/** How many CSS pixels wide each pixel of the bloom is. It's blurred too much to need any more, however many pixels the canvas has. */
 const bloomScale = 4;
 const bloomBlur = 'blur(5px)';
 const bloomStrength = 0.65;
@@ -37,6 +43,20 @@ function getExpiry(effect: WeaponEffect) {
 /** Where each projectile was launched from. It keeps flying from there, even if the ship that launched it moves on or is destroyed. */
 const launchPoints = new WeakMap<ShotEffect, Vector2D>();
 
+/** Where on its ship's hull each beam was fired from. It stays there, as the ship moves and turns while it's firing. */
+const muzzles = new WeakMap<ShotEffect, Vector2D>();
+
+function getMuzzle(shot: ShotEffect, source: TrackedObject, aim: ShotAim) {
+    let muzzle = muzzles.get(shot);
+
+    if (!muzzle) {
+        muzzle = findHullPoint(source, Math.atan2(aim.dy, aim.dx), defaultMuzzleDistance);
+        muzzles.set(shot, muzzle);
+    }
+
+    return getPointOnShip(source, muzzle);
+}
+
 /** Which way each hit came from. It stays that way, however the ships involved move on while it's playing out. */
 const contactAngles = new WeakMap<ImpactEffect, number>();
 
@@ -57,6 +77,20 @@ function getContactAngle(impact: ImpactEffect, target: Vector2D, tracker: Object
     return angle;
 }
 
+/** Where on its target's hull each hit landed. It stays there, as the target moves and turns. */
+const hullContacts = new WeakMap<ImpactEffect, Vector2D>();
+
+function getHullContact(impact: ImpactEffect, target: TrackedObject, tracker: ObjectTracker) {
+    let contact = hullContacts.get(impact);
+
+    if (!contact) {
+        contact = findHullPoint(target, getContactAngle(impact, target, tracker), defaultContactDistance);
+        hullContacts.set(impact, contact);
+    }
+
+    return getPointOnShip(target, contact);
+}
+
 function drawShot(ctx: CanvasRenderingContext2D, shot: ShotEffect, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number) {
     const source = tracker.get(shot.sourceId);
     const visual = getWeaponVisual(shot.weapon);
@@ -65,7 +99,8 @@ function drawShot(ctx: CanvasRenderingContext2D, shot: ShotEffect, effects: read
         return;
     }
 
-    const target = (shot.targetId ? tracker.get(shot.targetId) : undefined) ?? shot.targetPosition;
+    const targetObject = shot.targetId ? tracker.get(shot.targetId) : undefined;
+    const target = targetObject ?? shot.targetPosition;
     const elapsed = time - shot.startTime;
 
     if (visual.kind === 'projectile') {
@@ -80,12 +115,15 @@ function drawShot(ctx: CanvasRenderingContext2D, shot: ShotEffect, effects: read
             drawProjectile(ctx, shot, visual, getShotAim(shot, source, target), launch, time);
         }
     } else if (elapsed >= 0 && elapsed <= visual.duration) {
-        const aim = getShotAim(shot, source, target, findBeamImpact(shot, effects));
+        const impact = findBeamImpact(shot, effects);
+        const hullContact = targetObject && impact && impact.damage > 0 ? getHullContact(impact, targetObject, tracker) : undefined;
+        const aim = getShotAim(shot, source, target, hullContact);
+        const muzzle = getMuzzle(shot, source, aim);
 
         if (visual.kind === 'beam') {
-            drawBeam(ctx, shot, visual, aim, time);
+            drawBeam(ctx, shot, visual, aim, muzzle, time);
         } else {
-            drawDeflector(ctx, shot, visual, aim, time);
+            drawDeflector(ctx, shot, visual, aim, muzzle, time);
         }
     }
 }
@@ -101,7 +139,7 @@ function drawImpact(ctx: CanvasRenderingContext2D, impact: ImpactEffect, tracker
     const dt = time - impact.startTime;
 
     if (impact.damage > 0) {
-        drawHullHit(ctx, impact, target, target.isPresent, contactAngle, dt);
+        drawHullHit(ctx, impact, target, getHullContact(impact, target, tracker), target.isPresent, contactAngle, dt);
     } else {
         drawShieldHit(ctx, target, contactAngle, dt);
     }
@@ -113,9 +151,9 @@ function drawEngineGlow(ctx: CanvasRenderingContext2D, ship: TrackedObject, time
 
     if (strength > 0.02) {
         const flicker = 0.88 + 0.12 * Math.sin(time * 0.05 + ship.x);
-        const engineOffset = getEngineOffset(ship.appearance);
-        const x = ship.x - Math.cos(ship.angle) * engineOffset;
-        const y = ship.y + Math.sin(ship.angle) * engineOffset;
+        // A ship with a notch in its back has its engine in the notch, rather than out in the space between its tails.
+        const engineDistance = getHullDistance(ship.appearance, Math.PI, defaultEngineDistance);
+        const { x, y } = getPointOnShip(ship, { x: -engineDistance, y: 0 });
 
         glow(ctx, x, y, 0.4 * flicker, '#6ea8ff', 0.25 + strength * 0.45);
     }
@@ -152,32 +190,22 @@ function drawLitShip(ctx: CanvasRenderingContext2D, ship: TrackedObject, light: 
     }
 }
 
-let vignetteSize = '';
-
 /** A soft darkening towards the corners, to draw the eye inwards. This is only drawn once for each screen size. */
 function getVignette(width: number, height: number) {
-    const layer = getLayer('combatVignette', width, height);
-    const size = `${width}x${height}`;
-
-    if (size !== vignetteSize) {
-        vignetteSize = size;
-
-        const ctx = layer.getContext('2d')!;
+    return getPaintedLayer('combatVignette', width, height, (ctx) => {
         const vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.45, width / 2, height / 2, Math.max(width, height) * 0.75);
         vignette.addColorStop(0, 'rgba(0,0,0,0)');
         vignette.addColorStop(1, 'rgba(0,0,0,0.55)');
         ctx.fillStyle = vignette;
         ctx.fillRect(0, 0, width, height);
-    }
-
-    return layer;
+    });
 }
 
 /** Draw the given light to the canvas with a bloom around it: a small, blurred copy of it, drawn back over everything. */
-function drawWithBloom(ctx: CanvasRenderingContext2D, energy: HTMLCanvasElement) {
+function drawWithBloom(ctx: CanvasRenderingContext2D, energy: HTMLCanvasElement, pixelRatio: number) {
     const { width, height } = energy;
-    const bloomWidth = Math.ceil(width / bloomScale);
-    const bloomHeight = Math.ceil(height / bloomScale);
+    const bloomWidth = Math.ceil(width / (bloomScale * pixelRatio));
+    const bloomHeight = Math.ceil(height / (bloomScale * pixelRatio));
     const bloom = getLayer('combatBloom', bloomWidth, bloomHeight);
     const bloomCtx = bloom.getContext('2d')!;
 
@@ -190,6 +218,8 @@ function drawWithBloom(ctx: CanvasRenderingContext2D, energy: HTMLCanvasElement)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = bloomStrength;
+    // It's already blurred, so scaling it up more carefully than this looks no different, and is several times slower.
+    ctx.imageSmoothingQuality = 'low';
     ctx.drawImage(bloom, 0, 0, width, height);
     ctx.globalAlpha = 1;
     ctx.drawImage(energy, 0, 0);
@@ -205,7 +235,7 @@ function drawEngineGlows(ctx: CanvasRenderingContext2D, tracker: ObjectTracker, 
 }
 
 /** Draw everything that gives off light. There's only much of that to draw when something's going on, which is when this is needed. */
-function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, allowFlashes: boolean) {
+function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, { allowFlashes, pixelRatio }: CombatEffectsOptions) {
     const { width, height } = ctx.canvas;
 
     // Wrecks don't give off any light, so they go straight onto the canvas.
@@ -252,7 +282,7 @@ function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly Weap
     energyCtx.globalAlpha = 1;
     energyCtx.globalCompositeOperation = 'source-over';
 
-    drawWithBloom(ctx, energy);
+    drawWithBloom(ctx, energy, pixelRatio);
 }
 
 export type CombatEffectsOptions = {
@@ -260,6 +290,8 @@ export type CombatEffectsOptions = {
     showLabels: boolean;
     /** Allow sudden bright flashes. */
     allowFlashes: boolean;
+    /** How many of the canvas's own pixels there are to each CSS pixel. */
+    pixelRatio: number;
 };
 
 /**
@@ -279,7 +311,7 @@ export function drawCombatEffects(ctx: CanvasRenderingContext2D, effects: Weapon
     }
 
     if (effects.length > 0) {
-        drawActiveEffects(ctx, effects, tracker, time, options.allowFlashes);
+        drawActiveEffects(ctx, effects, tracker, time, options);
     } else {
         // With nothing going on, all that's left to light up is engines, so there's no need for bloom.
         ctx.save();
@@ -296,6 +328,6 @@ export function drawCombatEffects(ctx: CanvasRenderingContext2D, effects: Weapon
     ctx.restore();
 
     if (options.showLabels) {
-        drawCombatLabels(ctx, effects, tracker, time);
+        drawCombatLabels(ctx, effects, tracker, time, options.pixelRatio);
     }
 }

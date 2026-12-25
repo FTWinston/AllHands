@@ -1,0 +1,37 @@
+.insightMeter {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5em;
+    margin: 0.25em 0.75em 0;
+    line-height: 1.2;
+}
+
+.label {
+    font-size: 0.75em;
+    letter-spacing: 0.08em;
+    font-family: var(--readout-font-family);
+    text-transform: uppercase;
+    color: var(--label);
+}
+
+.pips {
+    display: flex;
+    gap: 0.25em;
+}
+
+.pip {
+    width: 0.875em;
+    height: 0.5em;
+    border: 0.094em solid color-mix(in oklch, var(--primary-light) 60%, transparent);
+    background-color: var(--panel);
+    corner-shape: bevel;
+    border-radius: 0.25em 0;
+    transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+}
+
+.pipLit {
+    border-color: var(--primary-light);
+    background-color: var(--primary-light);
+    box-shadow: 0 0 0.375em color-mix(in oklch, var(--primary-light) 60%, transparent);
+}

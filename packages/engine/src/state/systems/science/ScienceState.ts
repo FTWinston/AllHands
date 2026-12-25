@@ -3,8 +3,9 @@ import { DeflectorEffectDelivery, DeflectorEffectModifier, DeflectorEffectSubsta
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType, EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { deflectorSlotParts, isDeflectorSlotName } from 'common-data/features/cards/utils/deflectorSlots';
 import { SectorDestinationInfo } from 'common-data/features/sectors/types/SectorDestinationInfo';
-import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { CrewRoleName, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { engineerSystem, helmSystem, scienceSystem, shipSystems, ShipSystem, tacticalSystem } from 'common-data/features/ships/types/ShipSystem';
 import { shieldTuningEffects } from 'common-data/features/ships/utils/shieldStats';
 import { SystemSetupInfo, ScienceSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
@@ -13,6 +14,7 @@ import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { resolveParameters } from 'src/cards/resolveParameters';
 import { CardState } from 'src/state/CardState';
 import { SectorDestinationState } from 'src/state/SectorDestinationState';
+import { SensorGhost } from 'src/state/SensorGhost';
 import { Ship } from 'src/state/Ship';
 import { CrewSystemState } from '../CrewSystemState';
 import { HullSystemTile } from '../engineer/HullSystemTile';
@@ -24,6 +26,13 @@ import { ScannedSystemOrderState } from './ScannedSystemOrderState';
 import { ScannedSystemState } from './ScannedSystemState';
 import { ScannedTacticalState } from './ScannedTacticalState';
 import type { World } from 'src/state/World';
+
+/** How much Insight science gains for each thing it learns about a ship it's scanning. */
+const insightForReveal = 1;
+const insightForReadingHand = 1;
+const insightForVulnerability = 2;
+
+type ScienceSlotField = 'modifierSlotCard' | 'substanceSlotCard' | 'deliverySlotCard';
 
 export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
     constructor(setup: SystemSetupInfo, world: World, ship: Ship, scannedSystemIndex: number, initialPowerLevel: number, getCardId: () => number) {
@@ -51,12 +60,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     /**
      * Each ship has a system order, for scanning, so you don't know which is which when you first meet it.
-     * This gets copied here as you reveal a system, and retained so that you still know what a system was when it is obscured.
-     */
-    @type(['uint8']) scannedSystemOrder = new ArraySchema<number>(0, 0, 0, 0);
-
-    /**
-     * Persists the identified system layout for each target ship, keyed by ship ID.
+     * This holds the order of each ship's systems that you've identified, keyed by ship ID, so that you still know what a system was when it is obscured.
      * Retained when a ship goes out of range; cleared only when a ship is destroyed (via forgetShip).
      * Sent to the client so the Science display can show the correct layout for any viewed ship.
      */
@@ -64,6 +68,54 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     /** Long range sensor readings of the nodes the ship can travel to next; empty except on the sector map. */
     @type([SectorDestinationState]) destinations = new ArraySchema<SectorDestinationState>();
+
+    /**
+     * How much Insight science holds: the level of the `insight` effect on this system, gained by scanning and spent by some cards.
+     * The effect sets this (see `insightLevelChanged`). It's held here too as science's own client can't see the system's effects.
+     */
+    @type('uint8') insight = 0;
+
+    /**
+     * The game time at which science last found a sensor ghost where it expected a ship, by playing a scan or its deflector on it. Zero until it does.
+     * Its client shows a message for a short while after (see `exposeGhost`).
+     */
+    @type('number') ghostExposedTime = 0;
+
+    /** Whatever science played on a sensor ghost found nothing there, which its client is told, as well as the ghost vanishing. */
+    protected override exposeGhost(ghost: SensorGhost) {
+        super.exposeGhost(ghost);
+        this.ghostExposedTime = this.getWorld().currentTime;
+    }
+
+    /** Called by the `insight` effect whenever its level changes, to keep this system's Insight in step with it. */
+    insightLevelChanged(level: number) {
+        this.insight = level;
+    }
+
+    /** Gain Insight, up to the effect's maximum level. */
+    gainInsight(amount: number) {
+        this.adjustEffectLevel('insight', amount);
+    }
+
+    /** Spend Insight. Returns false, spending nothing, if science holds less than the amount. */
+    spendInsight(amount: number): boolean {
+        if (this.insight < amount) {
+            return false;
+        }
+
+        this.adjustEffectLevel('insight', -amount);
+        return true;
+    }
+
+    /** The system that science is scanning now, and the ship it's on, or null if it isn't scanning a system. */
+    getScannedSystemTarget(): { ship: Ship; system: CrewRoleName } | null {
+        if (!this.scannedShip) {
+            return null;
+        }
+
+        const system = crewRoleNames.find(role => this.getScannedSystem(role) !== null);
+        return system ? { ship: this.scannedShip, system } : null;
+    }
 
     setDestinations(destinations: readonly SectorDestinationInfo[]) {
         this.destinations.clear();
@@ -83,7 +135,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
             this.scannedShip = null;
             this.scannedShipId = null;
-            this.resetScannedSystemOrder();
+            this.scienceScanDataChanged.invoke();
         }
     }
 
@@ -100,10 +152,10 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
      * Subscribe to live updates from a system on a target ship.
      * Automatically unsubscribes from targeting any other ship, optionally also unsubscribes from other systems on the same ship.
      */
-    subscribeToSystem(targetShip: Ship, system: ShipSystem): void {
+    subscribeToSystem(targetShip: Ship, system: ShipSystem, options: { keepOtherSystems?: boolean; gainInsight?: boolean } = {}): void {
         if (this.scannedShip && this.scannedShip.id !== targetShip.id) {
             this.unsubscribeFromShip();
-        } else {
+        } else if (!options.keepOtherSystems) {
             if (system !== 'helm') {
                 this.unsubscribeFromHelm();
             }
@@ -122,15 +174,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             this.scannedShip = targetShip;
             this.scannedShipId = targetShip.id;
             this.subscribeToHull(targetShip);
-            // Restore previously identified system layout for this ship, or start fresh.
-            const history = this.systemOrderByTarget.get(targetShip.id);
-            if (history) {
-                for (let i = 0; i < this.scannedSystemOrder.length; i++) {
-                    this.scannedSystemOrder[i] = history.order[i] ?? 0;
-                }
-            } else {
-                this.resetScannedSystemOrder();
-            }
         }
 
         switch (system) {
@@ -151,7 +194,52 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
                 return;
         }
 
+        // Whoever is scanning this ship's science can see if it's them that it's scanning.
+        this.scienceScanDataChanged.invoke();
+
         this.notifyTacticalSystemKnowledge(targetShip);
+
+        // Revealing a system teaches science something, whichever card did it.
+        if (options.gainInsight ?? true) {
+            this.gainInsight(insightForReveal);
+        }
+    }
+
+    /**
+     * Learn which of a ship's systems is the given one, as scanning it would, but without scanning it: whatever science is scanning now, it goes on scanning.
+     * Teaches science something, as a scan does, unless it knew already.
+     */
+    identifySystem(targetShip: Ship, system: CrewRoleName): void {
+        if (this.hasRevealed(targetShip, system)) {
+            return;
+        }
+
+        const { scannedSystemIndex } = targetShip.getSystem(system) as CrewSystemState;
+        this.updateSystemOrder(targetShip.id, scannedSystemIndex, shipSystems.indexOf(system));
+        this.notifyTacticalSystemKnowledge(targetShip);
+        this.gainInsight(insightForReveal);
+    }
+
+    /** Whether science has already revealed a system of a ship in this encounter, whether or not it's still scanning it. */
+    hasRevealed(targetShip: Ship, system: ShipSystem): boolean {
+        return this.systemOrderByTarget.get(targetShip.id)?.order.includes(shipSystems.indexOf(system)) ?? false;
+    }
+
+    /** Reveal every crew system of a ship at once, and scan them all. Together they teach science one thing, rather than one for each. */
+    revealAllSystems(targetShip: Ship): void {
+        crewRoleNames.forEach((role, index) => {
+            this.subscribeToSystem(targetShip, role, { keepOtherSystems: true, gainInsight: index === 0 });
+        });
+    }
+
+    /** Whether the ship's science is jamming the scans of other ships. */
+    get isJamming(): boolean {
+        return this.hasEffect('jammed');
+    }
+
+    /** Whether scans of the target ship by this one fail, because the target is jamming them. A ship can always scan itself. */
+    private isJammedBy(target: Ship): boolean {
+        return target !== this.getShip() && target.scienceState.isJamming;
     }
 
     /**
@@ -166,7 +254,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         const state = this.getShip().scannedHull;
         if (state.targetId) {
             if (this.scannedShip) {
-                getHullTile(this.scannedShip).scienceScanDataChanged.removeListener(this.hullListenerId);
+                this.scannedShip.engineerState.getTile('hull').scienceScanDataChanged.removeListener(this.hullListenerId);
             }
 
             state.targetId = '';
@@ -180,7 +268,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     private subscribeToHull(targetShip: Ship): void {
         this.unsubscribeFromHull();
-        const source = getHullTile(targetShip);
+        const source = targetShip.engineerState.getTile('hull');
         const state = this.getShip().scannedHull;
         state.targetId = targetShip.id;
         this.copyHullData(state, source);
@@ -247,17 +335,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.getShip().tacticalState.setSystemSubTargets(targetShip.id, identifiedSystems);
     }
 
-    /**
-     * Engine gap: ArraySchema#fill() is an unimplemented stub in the pinned @colyseus/schema
-     * version (throws "not implemented"). Reset the array element-by-element instead, matching
-     * the manual copy loop already used above for restoring history.
-     */
-    private resetScannedSystemOrder(): void {
-        for (let i = 0; i < this.scannedSystemOrder.length; i++) {
-            this.scannedSystemOrder[i] = 0;
-        }
-    }
-
     private updateSystemOrder(targetId: string, scannedSystemIndex: number, systemId: number): void {
         let targetSystemOrder = this.systemOrderByTarget.get(targetId);
         if (!targetSystemOrder) {
@@ -266,8 +343,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
 
         targetSystemOrder.order[scannedSystemIndex] = systemId;
-
-        this.scannedSystemOrder[scannedSystemIndex] = systemId;
     }
 
     private copyHullData(state: ScannedHullState, source: HullSystemTile): void {
@@ -283,6 +358,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.unsubscribeFromTactical();
         this.unsubscribeFromScience();
         this.unsubscribeFromEngineer();
+        this.scienceScanDataChanged.invoke();
     }
 
     override playCard(cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string): EngineCardDefinition | null {
@@ -314,7 +390,10 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return null;
         }
 
-        if (!cardDefinition.play(this.getWorld(), this.getShip(), target, null, parameters)) {
+        // The deflector finds nothing at a sensor ghost, which vanishes, but is used as it is on anything else.
+        if (target instanceof SensorGhost) {
+            this.exposeGhost(target);
+        } else if (!cardDefinition.play(this.getWorld(), this.getShip(), target, null, parameters)) {
             console.log('deflector card refused to play');
             return null;
         }
@@ -336,13 +415,11 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         // The main deflector card has been played, and should be expended.
         this.handlePlayedCard(this.deflectorCard, -1, false);
 
-        // Cards in deflector slots should be discarded when the deflector is activated.
-        this.unmountModifierCard();
-        this.unmountSubstanceCard();
-        this.unmountDeliveryCard();
-
-        const cardType = this.determineDeflectorCardType(null, null, null);
-        this.deflectorCard = new CardState(this.deflectorCardId, cardType, this.deflectorCard.modifiers);
+        // Cards in deflector slots should be discarded when the deflector is activated, which leaves it with nothing loaded.
+        this.emptySlot('modifierSlotCard');
+        this.emptySlot('substanceSlotCard');
+        this.emptySlot('deliverySlotCard');
+        this.updateDeflectorCard();
 
         return cardDefinition;
     }
@@ -372,23 +449,36 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.unmountSlotCard('deliverySlotCard');
     }
 
-    private unmountSlotCard(slot: 'modifierSlotCard' | 'substanceSlotCard' | 'deliverySlotCard') {
+    private unmountSlotCard(slot: ScienceSlotField) {
+        if (this.emptySlot(slot)) {
+            this.updateDeflectorCard();
+        }
+    }
+
+    /** Take the card out of a slot, returning whether there was one. The deflector then has to be updated to match (see `updateDeflectorCard`). */
+    private emptySlot(slot: ScienceSlotField): boolean {
         const card = this[slot];
         if (card === null) {
-            return;
+            return false;
         }
 
         // Empty the slot before the card goes anywhere else, so it's never synced as being in two places at once.
         // (That used to crash Colyseus's encoder: https://github.com/colyseus/schema/pull/259)
         this[slot] = null;
-        this.markCardUnslotted(card);
-        this.handlePlayedCard(card, -1, false);
+        this.cardPool.markUnslotted(card);
+        this.putCardAway(card, -1, false);
+        return true;
     }
 
     override playScanCardReveal(cardDefinition: EngineScanTargetCardDefinition, targetId: string, systemIndex: number, parameters: CardParameters): boolean {
         const target = this.resolveTarget(targetId);
         if (!target || !(target instanceof Ship)) {
             console.warn('invalid scan reveal target: ' + targetId);
+            return false;
+        }
+
+        if (this.isJammedBy(target)) {
+            console.log('scan is jammed');
             return false;
         }
 
@@ -420,6 +510,11 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return false;
         }
 
+        if (this.isJammedBy(target)) {
+            console.log('scan is jammed');
+            return false;
+        }
+
         if (!cardDefinition.findVulnerability(this.getWorld(), this.getShip(), target, system, parameters)) {
             console.log('card refused to play');
             return false;
@@ -432,6 +527,11 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         const target = this.resolveTarget(targetId);
         if (!target || !(target instanceof Ship)) {
             console.warn('invalid scan hand target: ' + targetId);
+            return false;
+        }
+
+        if (this.isJammedBy(target)) {
+            console.log('scan is jammed');
             return false;
         }
 
@@ -453,7 +553,12 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return false;
         }
 
-        return scanned.readHand();
+        if (!scanned.readHand()) {
+            return false;
+        }
+
+        this.gainInsight(insightForReadingHand);
+        return true;
     }
 
     /** The scan of one of the scanned ship's systems, or null if science isn't scanning that system. */
@@ -470,34 +575,28 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
     }
 
-    findVulnerability(_target: Ship, _targetSystem: ShipSystem) {
+    /** Find a vulnerability on a system of the target ship. This gains Insight, unless it was Insight that paid for it. */
+    findVulnerability(_target: Ship, _targetSystem: ShipSystem, gainInsight = true) {
         // TODO: actually identify a vulnerability on the target system, indicate what exposing it will do
         this.identifiedVulnerability = 'deflectorPhasedGravitonBurst';
+
+        if (gainInsight) {
+            this.gainInsight(insightForVulnerability);
+        }
     }
 
     override playCardIntoDeflectorSlot(card: CardState, cardDefinition: EngineScanTargetCardDefinition, slotId: string, parameters: CardParameters): boolean {
-        if (cardDefinition.parameters[slotId] === null) {
+        if (!isDeflectorSlotName(slotId)) {
+            console.warn('unknown science slot: ' + slotId);
+            return false;
+        }
+
+        if (!cardDefinition[deflectorSlotParts[slotId]]) {
             console.log(`card cannot be played into the ${slotId} slot`);
             return false;
         }
 
-        type ScienceSlotField = 'modifierSlotCard' | 'substanceSlotCard' | 'deliverySlotCard';
-        let slot: ScienceSlotField;
-
-        switch (slotId) {
-            case 'modifier':
-                slot = 'modifierSlotCard';
-                break;
-            case 'substance':
-                slot = 'substanceSlotCard';
-                break;
-            case 'delivery':
-                slot = 'deliverySlotCard';
-                break;
-            default:
-                console.warn('unknown science slot: ' + slotId);
-                return false;
-        }
+        const slot: ScienceSlotField = `${slotId}SlotCard`;
 
         if (!cardDefinition.load(this.getWorld(), this.getShip(), slotId, parameters)) {
             console.log('card refused to load');
@@ -507,12 +606,11 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         // Fill the slot before returning a displaced card to the hand, so the card is never in both at once.
         const previousCard = this[slot];
         this[slot] = card;
-        this.markCardSlotted(card);
+        this.cardPool.markSlotted(card);
 
         if (previousCard) {
-            this.markCardUnslotted(previousCard);
-            this.hand.push(previousCard);
-            this.handChanged();
+            this.cardPool.markUnslotted(previousCard);
+            this.returnCardToHand(previousCard);
         }
         this.updateDeflectorCard();
         return true;
@@ -556,11 +654,9 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return `deflector${modifier}${substance}${delivery}`;
     }
 
-    override adjustCostOfEveryCard(amount: number) {
-        super.adjustCostOfEveryCard(amount);
-
-        // Also adjust the cost of the card in the deflector slot.
-        this.deflectorCard.modifyParameter('cost', amount);
+    /** The deflector's own card, as well as those in its slots. */
+    protected override getSlotCards(): CardState[] {
+        return [this.deflectorCard, this.modifierSlotCard, this.substanceSlotCard, this.deliverySlotCard].filter(card => card !== null);
     }
 
     cleanupAfterEncounter() {
@@ -568,16 +664,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.substanceSlotCard = null;
         this.modifierSlotCard = null;
         this.updateDeflectorCard();
+        this.identifiedVulnerability = null;
         super.cleanupAfterEncounter();
     }
-}
-
-/** The engineer's tile for a ship's hull, which carries its health and its shield effect. */
-function getHullTile(ship: Ship): HullSystemTile {
-    const tile = ship.engineerState.systems.find(system => system.system === 'hull');
-    if (!tile) {
-        throw new Error(`Ship ${ship.id} has no hull tile`);
-    }
-    // EngineerState always creates the hull's tile as a HullSystemTile.
-    return tile as HullSystemTile;
 }

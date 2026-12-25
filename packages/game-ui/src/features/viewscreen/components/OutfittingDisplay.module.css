@@ -117,7 +117,7 @@
     font-size: 1.5em;
 }
 
-/* A tile per crew member, in their colour: dim and pulsing while they're still choosing, lit once they've picked. */
+/* A tile per crew member, in their colour: dim and pulsing while they're still choosing, lit once they've chosen. */
 .picker {
     width: 9em;
     display: flex;
@@ -141,13 +141,13 @@
     font-size: 1.1em;
 }
 
-.stillPicking {
+.choosing {
     color: var(--primary-light);
     background-color: color-mix(in oklch, var(--space) 80%, transparent);
     animation: waiting 2s ease-in-out infinite;
 }
 
-.picked {
+.chosen {
     color: var(--primary-lightest);
     border-color: var(--primary-light);
     background-color: color-mix(in oklch, var(--primary-mid) 35%, transparent);
@@ -161,7 +161,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .stillPicking {
+    .choosing {
         animation: none;
     }
 }

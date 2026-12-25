@@ -34,7 +34,7 @@ export const InGameMenu: FC<Props> = props => (
         />
 
         <MenuItem
-            text="Quit to menu"
+            text="Quit to main menu"
             number={4}
             emphasis="danger"
             onClick={props.disconnect}

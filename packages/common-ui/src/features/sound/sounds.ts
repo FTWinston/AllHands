@@ -14,11 +14,14 @@ export const sounds = {
         playTone({ frequency: 920, endFrequency: 690, duration: 0.06, volume: 0.1 });
     },
 
-    /** You play a card: a burble of console chatter, then a two-tone acknowledgement. */
+    /** You play a card: a burble of console chatter, then a two-tone acknowledgement. Returns how to cut it short, as the server can still refuse the card. */
     cardPlayed() {
-        playChatter({ count: 3, step: 0.05, volume: 0.1 });
-        playTone({ frequency: 1280, delay: 0.17, duration: 0.07, volume: 0.12 });
-        playTone({ frequency: 915, delay: 0.25, duration: 0.1, volume: 0.12 });
+        const stops = [
+            playChatter({ count: 3, step: 0.05, volume: 0.1 }),
+            playTone({ frequency: 1280, delay: 0.17, duration: 0.07, volume: 0.12 }),
+            playTone({ frequency: 915, delay: 0.25, duration: 0.1, volume: 0.12 }),
+        ];
+        return () => stops.forEach(stop => stop());
     },
 
     /** You return a card to your deck: a falling bloop that sinks to a low bonk. Glum, but not an error. */
@@ -57,7 +60,7 @@ export const sounds = {
         playTone({ type: 'triangle', frequency: 660, delay: 0.35, duration: 0.25, volume: 0.1, envelope: 'decay' });
     },
 
-    /** Helm starts a manoeuvre: a long thruster burn over a low engine thrum. */
+    /** Helm starts a maneuver: a long thruster burn over a low engine thrum. */
     maneuver() {
         playNoise({ filterType: 'bandpass', filterFrequency: 250, endFilterFrequency: 1000, attack: 0.25, duration: 1.6, volume: 0.35 });
         playTone({ type: 'sawtooth', frequency: 55, endFrequency: 85, envelope: 'decay', attack: 0.25, duration: 1.6, volume: 0.25, filter: { frequency: 300 }, warble: { rate: 8, cents: 30 } });
@@ -121,7 +124,7 @@ export const sounds = {
         playTone({ frequency: 1280, delay: 0.46, duration: 0.1, volume: 0.12 });
     },
 
-    /** A phaser fires: a crackle into a thick, buzzing synth beam with a fast shimmer, over a low drone. Enemy fire is pitched lower than our own. */
+    /** A laser fires: a crackle into a thick, buzzing synth beam with a fast shimmer, over a low drone. Enemy fire is pitched lower than our own. */
     beamFired(isOwnShip: boolean) {
         const pitch = isOwnShip ? 1 : 0.7;
         playNoise({ filterType: 'highpass', filterFrequency: 3000 * pitch, duration: 0.08, volume: 0.35 });
@@ -131,7 +134,7 @@ export const sounds = {
         playTone({ type: 'triangle', frequency: 165 * pitch, endFrequency: 130 * pitch, attack: 0.01, duration: 0.65, volume: 0.2, warble: { rate: 38, cents: 30 } });
     },
 
-    /** A photon torpedo fires: a bright, falling synth swoosh trailing away, on top of a launch thump. Enemy fire is pitched lower than our own. */
+    /** A fusion torpedo fires: a bright, falling synth swoosh trailing away, on top of a launch thump. Enemy fire is pitched lower than our own. */
     projectileFired(isOwnShip: boolean) {
         const pitch = isOwnShip ? 1 : 0.75;
         playTone({ type: 'sawtooth', frequency: 1600 * pitch, endFrequency: 260 * pitch, duration: 0.6, volume: 0.16, envelope: 'decay', filter: { frequency: 5000 * pitch, endFrequency: 500, q: 6 } });

@@ -1,7 +1,9 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { Button } from 'common-ui/components/Button';
+import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { setViewport } from 'src/utils/setViewport';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { CardDropTarget } from './CardDropTarget';
 import { CardHand } from './CardHand';
 import { DragCardProvider } from './DragCardProvider';
@@ -61,6 +63,12 @@ const meta: Meta<typeof CardHand> = {
                             targetType="weapon"
                         >
                             Weapon drop
+                        </CardDropTarget>
+                        <CardDropTarget
+                            id="ship-drop"
+                            targetType="ship"
+                        >
+                            Ship drop
                         </CardDropTarget>
                     </div>
 
@@ -125,11 +133,11 @@ export const Three: Story = {
             },
             {
                 id: 2,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
             {
                 id: 3,
-                type: 'exampleEnemyTarget',
+                type: 'acquireLock',
             },
         ],
     },
@@ -145,7 +153,7 @@ export const CardDamagedInHand: Story = {
             },
             {
                 id: 2,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
         ],
     },
@@ -167,11 +175,11 @@ export const Five: Story = {
             },
             {
                 id: 2,
-                type: 'exampleNoTarget',
+                type: 'jam',
             },
             {
                 id: 3,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
             {
                 id: 4,
@@ -194,11 +202,11 @@ export const Nine: Story = {
             },
             {
                 id: 2,
-                type: 'exampleNoTarget',
+                type: 'jam',
             },
             {
                 id: 3,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
             {
                 id: 4,
@@ -210,20 +218,78 @@ export const Nine: Story = {
             },
             {
                 id: 6,
-                type: 'exampleEnemyTarget',
+                type: 'acquireLock',
             },
             {
                 id: 7,
-                type: 'exampleNoTarget',
+                type: 'jam',
             },
             {
                 id: 8,
-                type: 'phaserStrip',
+                type: 'laserArray',
             },
             {
                 id: 9,
                 type: 'slowAndSteady',
             },
         ],
+    },
+};
+
+/** Checks that a card's trait descriptions are all on the screen, and above its name, once they've faded in. */
+async function expectTraitsOnScreen(card: HTMLElement) {
+    const { name, traits } = getCardDefinition('siegeLance');
+    const headings = await waitFor(() => {
+        const headings = within(card).getAllByRole('heading').filter(heading => heading.textContent !== name);
+        expect(headings).toHaveLength(traits!.length);
+        // They've faded in once the card has got to where it's going.
+        expect(getComputedStyle(headings[0].parentElement!.parentElement!).opacity).toBe('1');
+        return headings;
+    }, { timeout: 3_000 });
+
+    const screen = document.body.getBoundingClientRect();
+    for (const heading of headings) {
+        const trait = heading.parentElement!.getBoundingClientRect();
+        await expect(trait.left).toBeGreaterThanOrEqual(screen.left);
+        await expect(trait.right).toBeLessThanOrEqual(screen.right);
+        await expect(trait.top).toBeGreaterThanOrEqual(screen.top);
+        await expect(trait.bottom).toBeLessThan(within(card).getByText(name).getBoundingClientRect().top + 10);
+    }
+}
+
+/** On the smallest phones, there's no room for a card's trait descriptions beside it, nor always above it, so they cover its picture rather than going off the screen. */
+export const TraitsOnASmallPhone: Story = {
+    args: {
+        cards: [
+            { id: 1, type: 'jam' },
+            { id: 2, type: 'siegeLance' },
+            { id: 3, type: 'lowYield' },
+        ],
+    },
+    beforeEach: async () => {
+        await setViewport(320, 568);
+    },
+    play: async ({ canvasElement }) => {
+        const card = canvasElement.querySelector<HTMLElement>('[data-card="siegeLance"]')!;
+        await userEvent.click(card);
+        await expectTraitsOnScreen(card);
+    },
+};
+
+/** They're put in the right place even if the card takes longer than usual to get there, as it can on a phone that's struggling. */
+export const TraitsOnASlowPhone: Story = {
+    ...TraitsOnASmallPhone,
+    play: async ({ canvasElement }) => {
+        const card = canvasElement.querySelector<HTMLElement>('[data-card="siegeLance"]')!;
+        await userEvent.click(card);
+
+        const moves = document.getAnimations().filter(animation => animation instanceof window.CSSTransition && animation.transitionProperty === 'transform');
+        await expect(moves).not.toHaveLength(0);
+        for (const move of moves) {
+            move.playbackRate = 0.4;
+        }
+        await Promise.all(moves.map(move => move.finished));
+
+        await expectTraitsOnScreen(card);
     },
 };

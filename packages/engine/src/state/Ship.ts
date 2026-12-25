@@ -153,16 +153,16 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     updateKnownObjects(currentTime: number) {
         const ownPosition = this.getPosition(currentTime);
 
-        for (const objectId of this._knownObjects) {
+        // What's been learned about an object is kept while it's out of range, so look for any that were when they left the game, too: its id will be used again.
+        for (const objectId of new Set([...this._knownObjects, ...this.scienceState.systemOrderByTarget.keys(), ...this.tacticalState.subTargetsByTarget.keys()])) {
             if (!this.world.objects.has(objectId)) {
-                // Object was removed from the game, so remove from known objects.
                 this.deleteKnownObject(objectId);
             }
         }
 
         for (const [objectId, object] of this.world.objects.entries()) {
             const objectPosition = object.getPosition(currentTime);
-            const inRange = distanceSq(ownPosition, objectPosition) <= this.detectionRangeSq;
+            const inRange = distanceSq(ownPosition, objectPosition) <= this.detectionRangeSq || this.isRevealed(objectId, currentTime);
 
             if (inRange && !this._knownObjects.has(objectId)) {
                 this.addKnownObject(objectId, object);
@@ -173,6 +173,25 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     }
 
     private readonly _knownObjects = new Set<string>();
+
+    /** Objects that this ship knows of until the given game time, whatever their range (see `revealObject`). */
+    private readonly revealedUntil = new Map<string, number>();
+
+    /** Make this ship know of an object, wherever it is, for the given time, rather than only while it's within detection range. */
+    revealObject(objectId: string, durationMs: number) {
+        const currentTime = this.world.currentTime;
+        this.revealedUntil.set(objectId, currentTime + durationMs);
+        this.updateKnownObjects(currentTime);
+    }
+
+    private isRevealed(objectId: string, currentTime: number): boolean {
+        const endTime = this.revealedUntil.get(objectId);
+        if (endTime !== undefined && endTime <= currentTime) {
+            this.revealedUntil.delete(objectId);
+            return false;
+        }
+        return endTime !== undefined;
+    }
 
     get knownObjects(): ReadonlySet<string> {
         return this._knownObjects;
@@ -192,16 +211,32 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     private deleteKnownObject(objectId: string) {
         // Ship destroyed: full cleanup including all retained knowledge.
         this._knownObjects.delete(objectId);
-        this.tacticalState.subTargetsByTarget.delete(objectId);
+        this.tacticalState.forgetShip(objectId);
         this.scienceState.forgetShip(objectId);
+        this.contactForgotten(objectId);
+    }
+
+    /** Called as an object that this ship knew of has left the game, once everything else about it has been forgotten. */
+    protected contactForgotten(_objectId: string) {
+        // Only player ships label the contacts they know of.
+    }
+
+    /** Whether nothing can hurt this ship just now, though it's still in the game. */
+    get isBeyondReach(): boolean {
+        return false;
     }
 
     override damage(damage: Damage): number {
+        if (this.isBeyondReach) {
+            return 0;
+        }
+
         // An unaimed hit lands on a system picked at random. The pick is made for an aimed hit too, and not used,
         // so that every hit uses up the same random numbers, and aiming doesn't change what comes out of the game's random after it.
         const randomSystem = this.random.pick(shipSystems);
         if (!damage.targetSystem) {
-            damage.targetSystem = randomSystem;
+            // A hit that spares the hull can't land on it, so picks again from the other systems.
+            damage.targetSystem = damage.sparesHull && randomSystem === 'hull' ? this.random.pick(shipSystems.filter(system => system !== 'hull')) : randomSystem;
         }
 
         // A friendly ship that has extended its shields over this one takes the hit on them first. Whatever they let through then meets this ship's own.
@@ -218,6 +253,9 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
         if (damage.targetSystem === 'hull') {
             // If targeting the hull, or it's what was randomly picked, all damage goes there.
+            targetSystemDamage = remainingAmount;
+        } else if (damage.sparesHull) {
+            // The hull takes none of it: the system takes what would have been shared with it.
             targetSystemDamage = remainingAmount;
         } else {
             // TODO: Torpedo weapons should do more damage to the hull than energy weapons,
@@ -238,7 +276,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
             .applyDamage.invoke(targetSystemDamage);
 
         for (const trait of damage.traits) {
-            applyWeaponTrait(trait, this, targetSystem);
+            applyWeaponTrait(trait, targetSystem, damage);
         }
 
         return remainingAmount;
@@ -246,7 +284,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     /** Whether this ship's shields are extended over nearby friendly ships just now (see the Extend Shields card). */
     get hasExtendedShields(): boolean {
-        return this.engineerState.systems.some(tile => tile.system === 'hull' && tile.hasEffect('shieldsExtended'));
+        return this.engineerState.getTile('hull').hasEffect('shieldsExtended');
     }
 
     /** The nearest friendly ship that is close enough, and has its shields extended, to take a hit meant for this one. */
@@ -295,10 +333,26 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         return nearest;
     }
 
+    /** Every other ship within the given distance, whatever its relationship to this one. */
+    shipsWithin(range: number): Ship[] {
+        const currentTime = this.world.currentTime;
+        const ownPosition = this.getPosition(currentTime);
+        const rangeSq = range ** 2;
+
+        return [...this.world.objects.values()].filter((other): other is Ship => other !== this
+            && other instanceof Ship
+            && distanceSq(ownPosition, other.getPosition(currentTime)) <= rangeSq);
+    }
+
     /** Called whenever this ship is hit, just before the damage is applied. */
     protected wasHit(_hit: ShipHit) { }
 
     override destroy() {
+        // More damage can still reach a ship that has gone, such as the rest of the hit that destroyed it.
+        if (!this.isInGame || this.isBeyondReach) {
+            return;
+        }
+
         // Broadcast explosion effect before removal.
         this.world.broadcastWeaponEffect({
             type: 'explosion',
@@ -370,8 +424,6 @@ export abstract class Ship extends MobileObject implements ShipInfo {
     }
 
     cleanupAfterEncounter() {
-        this.clearCrewCardGeneration();
-
         // Every effect is cleared, undoing whatever it did, before any system is tidied up: repairing a reactor card changes the effects on the system it powers.
         for (const tile of this.engineerState.systems) {
             tile.clearEffects();
@@ -380,6 +432,9 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         for (const system of this.systems.values()) {
             system.cleanupAfterEncounter();
         }
+
+        // Last, as repairing the reactor's cards or changing its power updates these.
+        this.clearCrewCardGeneration();
     }
 
     fullyRepair() {

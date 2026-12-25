@@ -3,7 +3,7 @@ import { PlayerShipSetupInfo } from 'common-data/features/space/types/GameObject
 import { isWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { PlayerShip } from 'src/state/PlayerShip';
-import { seededRandom, shipSetup, setupGameRoom } from 'src/testUtils';
+import { shipSetup, setupGameRoom, TestRandom } from 'src/testUtils';
 import { describe, it, expect } from 'vitest';
 import { HullSystemTile } from './engineer/HullSystemTile';
 
@@ -22,7 +22,7 @@ const setup: PlayerShipSetupInfo = {
 
 function createShipInState(cards = setup.hull.cards) {
     // Cards are damaged in a random order. Here they're damaged in the order they're listed, so tests can say which goes.
-    const state = rooms.createState(Object.assign(seededRandom(1), { shuffle: () => { } }));
+    const state = rooms.createState(new TestRandom());
     const ship = new PlayerShip(state, { ...setup, hull: { ...setup.hull, cards } });
     state.add(ship);
     return { state, ship };
@@ -74,6 +74,21 @@ describe('HullState shield capacity', () => {
 
         getHullTile(ship).setShield(130);
         expect(ship.hullState.shield).toBe(120);
+    });
+
+    it('can have the shields set to a level, within their capacity, which leaves every hull card as it was', () => {
+        const ship = createShip();
+
+        ship.hullState.setShield(40);
+        expect(ship.hullState.shield).toBe(40);
+
+        ship.hullState.setShield(130);
+        expect(ship.hullState.shield).toBe(120);
+
+        // Draining them to nothing would have damaged the volatile emitters.
+        ship.hullState.setShield(0);
+        expect(ship.hullState.shield).toBe(0);
+        expect(ship.hullState.health).toBe(ship.hullState.maxHealth);
     });
 
     it('keeps the hull tile\'s capacity up to date, even while the shields are down', () => {
@@ -252,17 +267,17 @@ describe('HullState shield tunings', () => {
         expect(ship.hullState.shield).toBe(110);
     });
 
-    it('reduces phaser hits, as their energy weapon trait is passed on to the damage they do', () => {
+    it('reduces laser hits, as their energy weapon trait is passed on to the damage they do', () => {
         const { state, ship } = createShipInState();
         ship.hullState.restoreShields();
         ship.hullState.adjustPowerLevel(2);
         drawHullCards(ship, 2);
 
         // Tactical fires a weapon with the weapon traits from its card, as here.
-        const phaser = getCardDefinition('phaserCannon');
-        const traits = (phaser.traits ?? []).filter(isWeaponTrait);
+        const laser = getCardDefinition('laserCannon');
+        const traits = (laser.traits ?? []).filter(isWeaponTrait);
         expect(traits).toContain('energyWeapon');
-        phaser.fire(state, ship, ship, { cost: 0, damage: 20 }, 100, traits, null);
+        laser.fire(state, ship, ship, { cost: 0, damage: 20 }, 100, traits, null);
 
         // Tuning makes it a hit of 12, all of which is absorbed at full power, for 60% drain.
         expect(ship.hullState.shield).toBe(113);

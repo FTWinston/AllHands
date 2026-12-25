@@ -7,7 +7,7 @@ export const effects = defineUiEffects(sharedEffects, {
     reducedPower: {
         name: 'Reduced Power',
         description: <>
-            Reactor damage has decreased the power available to this systemby
+            Reactor damage has reduced this system's power by
             {' '}
             <EffectLevel />
             .

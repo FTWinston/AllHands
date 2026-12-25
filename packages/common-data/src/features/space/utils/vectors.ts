@@ -2,12 +2,12 @@ import { Vector2D } from '../types/Vector2D';
 
 const tolerance = 0.001;
 
-export function numbersEqual(num1: number, num2: number) {
+function numbersEqual(num1: number, num2: number) {
     return num1 >= num2 - tolerance
         && num1 <= num2 + tolerance;
 }
 
-export function vectorsEqual(v1: Vector2D, v2: Vector2D) {
+function vectorsEqual(v1: Vector2D, v2: Vector2D) {
     return numbersEqual(v1.x, v2.x) && numbersEqual(v1.y, v2.y);
 }
 
@@ -43,18 +43,8 @@ function getMagnitudeSq(dx: number, dy: number) {
     return dx * dx + dy * dy;
 }
 
-function getMagnitude(dx: number, dy: number) {
-    return Math.sqrt(getMagnitudeSq(dx, dy));
-}
-
 function getAngle(dx: number, dy: number) {
     return -Math.atan2(dy, dx);
-}
-
-const factor = Math.PI / 3;
-/** Get the closest multiple of Pi / 3 */
-export function getClosestOrthogonalAngle(angle: number) {
-    return Math.round(angle / factor) * factor;
 }
 
 export function determineAngle(fromPos: Vector2D, toPos: Vector2D, valueIfEqual: number = Math.PI) {
@@ -75,18 +65,30 @@ export function clampAngle(angle: number) {
     return angle;
 }
 
-export function getAnglesBetween(angle1: number, angle2: number, numMidAngles: number) {
-    // Normalize the angle difference to take the shortest path around the circle.
-    // We preserve direction: if angle2 < angle1, we rotate in the negative direction.
-    let diff = angle2 - angle1;
+/**
+ * The signed angle to turn through to get from angle1 to angle2. The shortest way round, in (-PI, PI], unless a direction is given:
+ * left (anticlockwise) is in [0, 2 PI), right (clockwise) in (-2 PI, 0]. A direction is what resolves a turn of about 180 degrees.
+ */
+export function getTurnBetween(angle1: number, angle2: number, direction?: 'left' | 'right') {
+    let diff = clampAngle(angle2 - angle1);
 
-    // Normalize diff to be within (-π, π] to take the shortest path
-    while (diff > Math.PI) {
+    // Don't let a hair's breadth of rounding send a ship the long way round.
+    if (Math.abs(diff) < 1e-9) {
+        return 0;
+    }
+
+    if (direction === 'left' && diff < 0) {
+        diff += Math.PI * 2;
+    } else if (direction === 'right' && diff > 0) {
         diff -= Math.PI * 2;
     }
-    while (diff <= -Math.PI) {
-        diff += Math.PI * 2;
-    }
+
+    return diff;
+}
+
+export function getAnglesBetween(angle1: number, angle2: number, numMidAngles: number, direction?: 'left' | 'right') {
+    // Take the shortest path around the circle, unless a direction was given.
+    const diff = getTurnBetween(angle1, angle2, direction);
 
     const angleStep = diff / (numMidAngles + 1);
 
@@ -114,12 +116,6 @@ export function polarToCartesian(angle: number, distance: number) {
         x: distance * Math.cos(angle),
         y: distance * Math.sin(angle),
     };
-}
-
-export function rotatePolar(fromPos: Vector2D, rotateAngle: number) {
-    const polarAngle = getAngle(fromPos.x, fromPos.y);
-    const distance = getMagnitude(fromPos.x, fromPos.y);
-    return polarToCartesian(polarAngle + rotateAngle, distance);
 }
 
 export function serializeVector(vector: Vector2D): string {

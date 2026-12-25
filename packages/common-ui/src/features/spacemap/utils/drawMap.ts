@@ -5,16 +5,14 @@ import { interpolatePosition } from 'common-data/features/space/utils/interpolat
 import { scaleToRange } from 'common-data/utils/scaleToRange';
 import { Rectangle } from '../types/Rectangle';
 import { drawHexGrid } from './drawHexGrid';
-import { drawObject } from './drawObject';
+import { drawGhostLabel, drawGhostObject, drawObject } from './drawObject';
 import type { ShipMapStyle } from '../../../objects/mapSvg';
 
-export type drawFunction = (context: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number) => void;
-
-export const worldScaleCellRadius = 1;
-
-export function getWorldBounds(canvas: HTMLCanvasElement, cellRadius: number, worldCenter: Vector2D): Rectangle {
-    return getViewWorldBounds(canvas.getBoundingClientRect(), cellRadius, worldCenter);
-}
+/**
+ * The context is in world units, as `bounds` is, and `pixelSize` is how big a CSS pixel is in those.
+ * `pixelRatio` is how many of the canvas's own pixels there are to each CSS pixel, for anything that has to work in them.
+ */
+export type drawFunction = (context: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number, pixelRatio: number) => void;
 
 function getViewWorldBounds(viewBounds: DOMRect, cellRadius: number, worldCenter: Vector2D): Rectangle {
     const width = viewBounds.width / cellRadius;
@@ -26,24 +24,6 @@ function getViewWorldBounds(viewBounds: DOMRect, cellRadius: number, worldCenter
         width,
         height,
     };
-}
-
-export function screenToWorld(canvas: HTMLCanvasElement, cellRadius: number, worldCenter: Vector2D, screenPoint: Vector2D): Vector2D {
-    const viewBounds = canvas.getBoundingClientRect();
-
-    // Get offset from center of canvas to screenPoint.
-    const screenCenterOffset = {
-        x: screenPoint.x - viewBounds.width / 2 - viewBounds.x,
-        y: screenPoint.y - viewBounds.height / 2 - viewBounds.y,
-    };
-
-    // Scale that by cellRadius, add on worldCenter.
-    const result = {
-        x: worldCenter.x + screenCenterOffset.x / cellRadius,
-        y: worldCenter.y + screenCenterOffset.y / cellRadius,
-    };
-
-    return result;
 }
 
 function getGridAlpha(cellRadius: number): number {
@@ -61,7 +41,8 @@ export function drawMap(
     viewer: RelationshipViewer,
     drawExtraBackground?: drawFunction,
     drawExtraForeground?: drawFunction,
-    shipStyle?: ShipMapStyle
+    shipStyle?: ShipMapStyle,
+    pixelRatio = 1
 ) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -75,11 +56,11 @@ export function drawMap(
 
     ctx.translate(-worldBounds.x, -worldBounds.y);
 
-    drawExtraBackground?.(ctx, worldBounds, pixelSize);
+    drawExtraBackground?.(ctx, worldBounds, pixelSize, pixelRatio);
 
     ctx.globalAlpha = getGridAlpha(cellRadius);
 
-    drawHexGrid(ctx, worldBounds, 1, pixelSize, gridColor);
+    drawHexGrid(ctx, worldBounds, pixelSize, gridColor, pixelRatio);
 
     ctx.globalAlpha = 1;
 
@@ -89,11 +70,22 @@ export function drawMap(
         ctx.translate(position.x, position.y);
         ctx.rotate(-position.angle);
 
-        drawObject(ctx, obj.appearance, getDisplayRelationship(obj, viewer), shipStyle);
+        const relationship = getDisplayRelationship(obj, viewer);
+
+        if (obj.isSensorGhost) {
+            drawGhostObject(ctx, obj.appearance, relationship, pixelSize, shipStyle);
+        } else {
+            drawObject(ctx, obj.appearance, relationship, shipStyle);
+        }
 
         ctx.rotate(position.angle);
+
+        if (obj.isSensorGhost) {
+            drawGhostLabel(ctx, relationship, pixelSize);
+        }
+
         ctx.translate(-position.x, -position.y);
     }
 
-    drawExtraForeground?.(ctx, worldBounds, pixelSize);
+    drawExtraForeground?.(ctx, worldBounds, pixelSize, pixelRatio);
 }

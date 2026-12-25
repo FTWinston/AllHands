@@ -9,12 +9,15 @@ import { PlayerShip } from './PlayerShip';
 
 const rooms = setupGameRoom();
 
-const cards: UntargetedCardType[] = ['exampleNoTarget', 'exampleNoTarget', 'exampleNoTarget', 'exampleNoTarget'];
+const cards: UntargetedCardType[] = ['holdFire', 'holdFire', 'holdFire', 'holdFire'];
 const baseSetup = shipSetup(undefined);
 const setup: PlayerShipSetupInfo = {
     ...baseSetup,
     hull: { ...baseSetup.hull, cards: [...cards, ...cards] },
     tactical: { ...baseSetup.tactical, cards },
+    // Science and engineer hold cards that helm and tactical already do, so they add no seen card types of their own.
+    science: { ...baseSetup.science, cards: ['slowAndSteady'] },
+    engineer: { ...baseSetup.engineer, cards: ['laserCannon'] },
 };
 
 function createShipWithCrew() {
@@ -182,17 +185,17 @@ describe('PlayerShip seen card types', () => {
         const gameState = rooms.createState();
         const ship = new PlayerShip(gameState, {
             ...setup,
-            helm: { ...setup.helm, cards: ['slowAndSteady', 'exampleNoTarget', 'slowAndSteady'] },
-            tactical: { ...setup.tactical, cards: ['phaserCannon'] },
+            helm: { ...setup.helm, cards: ['slowAndSteady', 'slowAndSteady', 'slowAndSteady'] },
+            tactical: { ...setup.tactical, cards: ['laserCannon'] },
         });
         gameState.add(ship);
         return ship;
     }
 
-    it('counts every starting deck card as seen, once each, other than placeholders', () => {
+    it('counts every starting deck card as seen, once each', () => {
         const ship = createShipWithDecks();
 
-        expect([...ship.seenCardTypes]).toEqual(['slowAndSteady', 'phaserCannon']);
+        expect([...ship.seenCardTypes]).toEqual(['slowAndSteady', 'laserCannon']);
     });
 
     it('counts known card types from earlier games as seen first, ignoring any already in a deck', () => {
@@ -200,18 +203,18 @@ describe('PlayerShip seen card types', () => {
         const ship = new PlayerShip(gameState, {
             ...setup,
             helm: { ...setup.helm, cards: ['slowAndSteady'] },
-            tactical: { ...setup.tactical, cards: ['phaserCannon'] },
+            tactical: { ...setup.tactical, cards: ['laserCannon'] },
         }, ['purge', 'slowAndSteady']);
 
-        expect([...ship.seenCardTypes]).toEqual(['purge', 'slowAndSteady', 'phaserCannon']);
+        expect([...ship.seenCardTypes]).toEqual(['purge', 'slowAndSteady', 'laserCannon']);
     });
 
-    it('ignores expendable and campaign cards', () => {
+    it('ignores expendable, campaign and encounter-only cards', () => {
         const ship = createShipWithDecks();
 
-        ship.markCardTypesSeen(['warpAway', 'deflectorPhasedAntiprotonBeam', 'reactorPowerHelm', 'flare', 'flare']);
+        ship.markCardTypesSeen(['warpAway', 'deflectorPhasedAntiprotonBeam', 'reactorPowerHelm', 'flare', 'efficiency', 'efficiency']);
 
-        expect([...ship.seenCardTypes]).toEqual(['slowAndSteady', 'phaserCannon', 'flare']);
+        expect([...ship.seenCardTypes]).toEqual(['slowAndSteady', 'laserCannon', 'efficiency']);
     });
 
     it('sees cards added to a hand', () => {
@@ -234,11 +237,11 @@ describe('PlayerShip seen card types', () => {
         const ship = createShipWithDecks();
 
         ship.tacticalState.stockShop([
-            new CardState(ship.getCardId(), 'phaserStrip'),
-            new CardState(ship.getCardId(), 'photonTorpedo'),
+            new CardState(ship.getCardId(), 'laserArray'),
+            new CardState(ship.getCardId(), 'fusionTorpedo'),
         ]);
 
-        expect(ship.seenCardTypes).toContain('phaserStrip');
-        expect(ship.seenCardTypes).toContain('photonTorpedo');
+        expect(ship.seenCardTypes).toContain('laserArray');
+        expect(ship.seenCardTypes).toContain('fusionTorpedo');
     });
 });

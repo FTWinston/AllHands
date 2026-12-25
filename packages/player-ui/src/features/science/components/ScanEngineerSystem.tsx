@@ -10,6 +10,8 @@ import styles from './ScanEngineerSystem.module.css';
 
 type Props = Snapshot<ScannedEngineerInfo> & {
     name: string;
+    /** What the crew calls the scanned ship, such as "Alpha". */
+    contactLabel?: string;
     vulnerability: EnemyTargetedCardType | null;
     onClose: () => void;
 };
@@ -21,6 +23,7 @@ const SystemInfo = (props: ScannedEngineerTileInfo) => {
         <InfoPopup
             className={styles.system}
             name={`${name} status`}
+            ariaLabel={`${name}, power ${props.power}, health ${props.health}`}
             description={(
                 <>
                     <p>
@@ -63,6 +66,7 @@ export const ScanEngineerSystem = (props: Props) => {
             hand={props.hand}
             vulnerability={props.vulnerability}
             targetName={props.name}
+            targetLabel={props.contactLabel}
             targetId={props.targetId}
             onClose={props.onClose}
         >

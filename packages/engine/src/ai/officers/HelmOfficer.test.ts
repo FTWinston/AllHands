@@ -1,30 +1,18 @@
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { parseVector, distance } from 'common-data/features/space/utils/vectors';
-import { IRandom } from 'common-data/types/IRandom';
 import { AiShip } from 'src/state/AiShip';
 import { CardState } from 'src/state/CardState';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
-import { shipSetup, setupGameRoom } from 'src/testUtils';
+import { shipSetup, setupGameRoom, TestRandom } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
 import { createBlackboard, resolveAiConfig } from '../types';
 import { HelmOfficer } from './HelmOfficer';
 
-function fixedRandom(): IRandom {
-    return {
-        getFloat: () => 0, getBoolean: () => false, getInt: () => 0,
-        pick: values => values[0],
-        insert: (array, value) => {
-            (array as unknown as unknown[]).push(value);
-        },
-        delete: values => (values as unknown as unknown[]).pop() as never,
-        shuffle: () => {},
-    };
-}
-
 const rooms = setupGameRoom();
 
 function createWorld(helmCards: string[], targetDistance: number) {
-    const state = rooms.createState(fixedRandom());
+    const state = rooms.createState(new TestRandom());
     state.initFactions([
         { id: 'player' },
         { id: 'raiders', relations: { player: RelationshipType.Hostile } },
@@ -69,7 +57,7 @@ describe('HelmOfficer', () => {
     it('holds position while a ready weapon is pointed at the target', () => {
         const { ship, officer, bb } = createWorld(['slowAndSteady', 'zigZag'], 5); // in band, facing the target
         const slot = ship.tacticalState.slots[0];
-        slot.card = new CardState(999, 'photonTorpedo');
+        slot.card = new CardState(999, 'fusionTorpedo');
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         const playSpy = vi.spyOn(ship.helmState, 'playCard');
         officer.think(bb, 0);
@@ -80,7 +68,7 @@ describe('HelmOfficer', () => {
         const { ship, enemy, officer, bb } = createWorld(['slowAndSteady'], 7);
         ship.setMotion(new MotionKeyframe(0, 0, 0, Math.PI)); // facing directly away
         const slot = ship.tacticalState.slots[0];
-        slot.card = new CardState(999, 'photonTorpedo');
+        slot.card = new CardState(999, 'fusionTorpedo');
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         bb.desiredRange = { min: 0, max: 20 };
         const playSpy = vi.spyOn(ship.helmState, 'playCard');
@@ -135,6 +123,19 @@ describe('HelmOfficer', () => {
         const now = state.currentTime;
         officer.think(bb, now);
         expect(ship.helmState.hand.length).toBe(0);
+
+        enemy.setMotion(new MotionKeyframe(now, -80, 0, 0));
+        const cancelSpy = vi.spyOn(ship.helmState, 'cancelActiveManeuver');
+        officer.think(bb, now + 100);
+        expect(cancelSpy).not.toHaveBeenCalled();
+    });
+
+    it("does not cancel a maneuver to replace it with a damaged card, which couldn't be played", () => {
+        const { state, ship, enemy, officer, bb } = createWorld(['slowAndSteady', 'slowAndSteady'], 40);
+        const now = state.currentTime;
+        officer.think(bb, now);
+        expect(ship.helmState.hand.length).toBe(1);
+        ship.helmState.hand[0].addTrait('damaged', ExtraTraitType.Normal);
 
         enemy.setMotion(new MotionKeyframe(now, -80, 0, 0));
         const cancelSpy = vi.spyOn(ship.helmState, 'cancelActiveManeuver');

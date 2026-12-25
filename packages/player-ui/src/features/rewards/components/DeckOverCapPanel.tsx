@@ -2,6 +2,7 @@ import { Snapshot } from '@colyseus/react';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { cardSellPrice } from 'common-data/features/ships/utils/antimatter';
 import { Button } from 'common-ui/components/Button';
+import { default as AntimatterIcon } from 'common-ui/icons/antimatter.svg?react';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
 import cardGridStyles from 'src/features/cardui/components/CardGrid.module.css';
@@ -28,14 +29,26 @@ export const DeckOverCapPanel: FC<Props> = ({ deckCards, maxDeckSize, sellDeckCa
             <h2 className={shopStyles.title}>Deck over capacity</h2>
 
             <p className={shopStyles.instructions}>
-                {`Your deck holds ${maxDeckSize} cards. Sell ${excess === 1 ? 'one' : excess} of these, new or old, for ${cardSellPrice} antimatter each. Your newest cards are at the end.`}
+                {`Your deck holds ${maxDeckSize} cards. Sell ${excess === 1 ? 'one' : excess} of these, new or old, for ${cardSellPrice} antimatter each. Your newest cards are at the bottom.`}
                 <strong className={styles.blocked}>The ship can&apos;t move on until you do.</strong>
             </p>
 
             <ul className={classNames(cardGridStyles.grid, cardGridStyles.centred)} aria-label="Deck cards">
                 {deckCards.map(card => (
                     <li key={card.id} className={cardGridStyles.item}>
-                        <GridCard card={card} action={<Button palette="energy" onClick={() => sellDeckCard(card.id)}>{`Sell for ${cardSellPrice}`}</Button>} />
+                        <GridCard
+                            card={card}
+                            action={(
+                                <Button
+                                    palette="energy"
+                                    onClick={() => sellDeckCard(card.id)}
+                                    aria-label={`Sell for ${cardSellPrice} antimatter`}
+                                    endIcon={<AntimatterIcon />}
+                                >
+                                    {`Sell for ${cardSellPrice}`}
+                                </Button>
+                            )}
+                        />
                     </li>
                 ))}
             </ul>

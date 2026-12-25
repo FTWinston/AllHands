@@ -27,4 +27,4 @@ export type ScanTargetedCardType = KeysWithTargetType<AllCards, 'scan'>;
 
 export type LocationTargetedCardType = KeysWithTargetType<AllCards, 'location'>;
 
-export type ChoiceCardType = KeysWithTargetType<AllCards, 'choice'>;
+export type ShipTargetedCardType = KeysWithTargetType<AllCards, 'ship'>;

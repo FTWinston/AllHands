@@ -1,15 +1,11 @@
 .list {
     position: relative;
-    --item-width: 4em;
-    --max-spacing: 7em;
+    --item-width: 3.625em;
 
-    /* Calculate ideal total width if we use max spacing */
-    --ideal-total-width: calc((var(--count) * var(--item-width)) + ((var(--count) - 1) * (var(--max-spacing) - var(--item-width))));
-    
-    /* If ideal width fits, use max spacing. Otherwise, compress to fit container */
+    /* Use the max spacing if it fits. Otherwise, compress to fit the container, from the middle of the first item to the middle of the last. */
     --available-for-items: calc(var(--targetSize) - 2 * var(--targetSidePadding));
-    --calculated-spacing: calc(var(--available-for-items) / max(var(--count) - 1, 1));
-    --spacing: min(var(--calculated-spacing), var(--max-spacing));
+    --calculated-spacing: calc((var(--available-for-items) - var(--item-width)) / max(var(--count) - 1, 1));
+    --spacing: min(var(--calculated-spacing), var(--max-spacing, 6.5em));
     
     /* Position: offset from center based on index */
     --center-index: calc((var(--count) - 1) / 2);

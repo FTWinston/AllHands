@@ -123,14 +123,18 @@ Built after all three encounters, from what each of them had written for itself 
 - `urgent` lines go ahead of everything waiting (behind other urgent ones), and cut short an ordinary line once it has been up for 3 real seconds (`minHailDuration`). Urgent lines never cut each other short. Slow Boat's turn warnings and the platform's answers to a signal are urgent, and so is *Marrow*'s line at the jump point.
 - `maxDelayMs` drops a line that hasn't been said within that much game time. A turn warning that can't be said within 3 seconds isn't said.
 - Chatter that's only worth saying straight away checks `isHailing` and waits for a gap instead of queueing. That's how "We have Harrier Two" works.
-- `silence()` cuts off the current line and drops the queue. Failure uses it, and Standing Orders' success uses it before its two closing lines.
+- `silence()` cuts off the current line and drops the queue. `complete('failure')` calls it, so an encounter never has to. A success lets what's being said finish, except where the encounter calls it itself: Standing Orders and Fever Ship do, before their two closing lines.
 - Hails carry on while a question is waiting for an answer: the viewscreen shows them above it.
 
-**Questions** (`ask(speaker, text, answers, { timeoutMs, defaultAnswer })`): each answer carries its own `onChosen`, so an encounter that asks two things never has to work out which one was answered. Running out of time gives the default answer. The time limit is in game time, but never less than the reading time of the question in real time, so a fast clock can't make it unanswerable. Asking again replaces the question that's waiting, which then never gets an answer. Completing the encounter drops it.
+**Questions** (`ask(speaker, text, answers, { timeoutMs, defaultAnswer })`): each answer carries its own `onChosen`, so an encounter that asks two things never has to work out which one was answered. Running out of time gives the default answer. The time limit is in game time, but never less than the reading time of the question in real time, so a fast clock can't make it unanswerable. Asking again replaces the question that's waiting, which then never gets an answer. Completing the encounter drops it, and nothing can be asked after that.
 
 **Timers** (`after(delayMs, fn)`, `every(intervalMs, fn, firstAfterMs?)`): game time, cancellable, and all cancelled once the encounter is decided. If the game jumps several intervals at once, a repeating timer runs once, not once per interval. They run before `tick`.
 
+**After the outcome:** `tick` and `onObjectRemoved` are no longer called, so encounters don't have to check for it, though tracked groups still drop what leaves. What little is left to do goes in `afterOutcome(delayMs, fn)`, a timer that the outcome doesn't cancel. If it's set while the encounter is still undecided, it only starts counting at the outcome. It came later, as every encounter had its own checks, and Dead Weight a timer of its own.
+
 **Groups of objects** (`track<T>()`): a list that drops each object as it leaves the game, however it goes, before `onObjectRemoved` is called. Harriers, escorts, cruisers and drones are all tracked groups, so no encounter prunes its own lists.
+
+**Lines said in stages** (`StagedLines`, beside `Encounter`): what's said as something gets steadily worse, such as a ship's shields falling or a thief getting away. `next(value)` gives the line to say now, if there is one: each only once, and only the last if several stages go by at once. It came later, from Slow Boat, Dead Weight and the sector's boss each having written it. So did `numberName` (in `engine/src/utils`), for ships that come in numbers, like Harrier Two.
 
 **Spawning** (`spawnShips(faction, spawns)`): creates AI ships from `ShipSpawn`s (`encounters/shipSpawns.ts`, formerly `spawnEnemies` in `CombatEncounter`) and adds them as one batch, so scenario ids resolve. It's for any faction, friendly ones included.
 
@@ -213,7 +217,7 @@ Rules 2 and 3 are the question. Breaking the cruiser's shields ends the whole en
 ### Expected talk
 
 > **Science:** "Cruiser's tuned for torpedoes. About twelve seconds."
-> **Captain:** "Then it's phasers on the cruiser, now. Helm, get us round its side."
+> **Captain:** "Then it's lasers on the cruiser, now. Helm, get us round its side."
 > **Helm:** "I need three power or we're doing this head on."
 > **Engineer:** "You can have it, but shields drop to two."
 > **Tactical:** "Its shields are down. It's turning. Do I keep shooting?"
@@ -245,7 +249,7 @@ A second `bulwark`, "Warden Cruiser *Tithe*", arrives 120 seconds in at 14 units
 
 ### As built
 
-- **The defend radius is 30, not 16.** A defending ship ignores anything outside its radius, and a photon torpedo reaches 20 (25 with Extended Range), so at 16 the cruiser could be shelled for free.
+- **The defend radius is 30, not 16.** A defending ship ignores anything outside its radius, and a fusion torpedo reaches 20 (25 with Extended Range), so at 16 the cruiser could be shelled for free.
 - **Shields are polled each tick.** There's no event for them reaching 0.
 - **A fleeing ship used to ignore hostiles outside the area it was defending or guarding**, so a withdrawing cruiser wouldn't have moved. Fleeing ships now run from every hostile they know of.
 - **Departing ships jump to warp**, as does the player ship when it leaves a fight: the ship stretches and streaks off the way it was facing, with a tag naming who left. The player ship is still in the game until the scene changes, so the viewscreen hides a ship once its jump starts.
@@ -291,7 +295,7 @@ sides = [
 
 **A preferred target.** `search-and-destroy` gains an optional `prefer: string` (a scenario id, resolved like `guard-ship`'s). `Commander.updateTarget` adds `preferBonus` (30) to that object's score, so the harriers go for *Marrow* unless the player ship is much closer. This is what makes interposing work: get close enough to a harrier and it switches to you.
 
-**A new ship design, `clinicShip`.** A tender appearance (for example `ring-spine-tender`). Hull: 8 plating and 2 shield emitters, so 30 shield and a lot of health. Helm: `slowAndSteady` only. Tactical: one slot, `phaserStrip` and `lowYield`. `fleeThreshold: 0`. Skill 0.6.
+**A new ship design, `clinicShip`.** A tender appearance (for example `ring-spine-tender`). Hull: 8 plating and 2 shield emitters, so 30 shield and a lot of health. Helm: `slowAndSteady` only. Tactical: one slot, `laserArray` and `lowYield`. `fleeThreshold: 0`. Skill 0.6.
 
 **A new engineer card, `extendShields`.** No target. Cost 3. "For 10 seconds, hits on the nearest friendly ship within 4 units land on your shields instead." Implemented as a status effect on the player's hull that the damage path checks when a friendly ship is hit.
 
@@ -427,6 +431,8 @@ With a simulated crew, on a few random seeds, so treat these as rough. Two seeds
 
 **Since the review changes** (an AI goes for its target's hull about half the time, cards are damaged in a random order, a damaged weapon leaves its slot, an AI unloads a weapon it can't use), on seeds 3, 7, 11, 13 and 17: a crew that does nothing loses *Marrow* at 87 to 124 seconds, every time; one that stays alongside with shields extended gets it there every time, ending with none of its own shield on all five.
 
+**Since helm power counts** (each level above a card's cost makes a maneuver 10% faster), harriers, on 3 helm power, fly and turn about 10% faster than before. Across seeds 1 to 12, staying alongside then got *Marrow* there on 6 seeds, not 9, and an idle crew lost it on all 12, not 10. Harriers now play at skill 0.55, not 0.6, which brings both back to 9 and 10. The balance tests use seeds 9 and 10, on which the two plans come out differently (since weapons that can't make another shot are discarded, which keeps enemies firing more steadily, staying alongside gets there on 8 seeds of 12).
+
 So extending shields alone is just about enough, and driving harriers off is what makes it comfortable. What a real crew manages, with a card that costs 3 power and a helm that has to keep within 4 units, is the thing to playtest.
 
 ### Still to check, by playing it
@@ -456,7 +462,7 @@ The platform stands down for one specific deflector combination: a modifier, a s
 |---|---|---|
 | **Substance** | Science | Scanning the platform's science system shows the platform's own deflector card. Its substance is the answer's |
 | **Modifier** | Engineer | Every 15 seconds the platform pings the ship, and a status effect lands on a random crew system for 8 seconds: **Phased Ping**, **Coherent Ping** or **Inverted Ping**. No ping at all means Modulated |
-| **Delivery** | Whoever is watching the viewscreen | The platform "answers in kind". It fires only phasers: Beam. Only torpedoes: Pulse. Both: Burst |
+| **Delivery** | Whoever is watching the viewscreen | The platform "answers in kind". It fires only lasers: Beam. Only torpedoes: Pulse. Both: Burst |
 
 With a captain, the third clue is the captain's, and it's the one clue in the slice that a captain holds personally. With four, tactical is the natural watcher.
 
@@ -483,7 +489,7 @@ Then configure the platform to match:
 
 - **Substance:** set the platform's substance slot directly, so its deflector card shows it. Give it no substance scan cards of its own that could change it.
 - **Modifier:** the ping uses the matching effect, or doesn't run for Modulated.
-- **Delivery:** its tactical deck is phasers only, torpedoes only, or both.
+- **Delivery:** its tactical deck is lasers only, torpedoes only, or both.
 
 ### New engine pieces
 
@@ -576,10 +582,10 @@ The platform **re-keys**. Each time its shields take a hit after reaching 0, and
 
 Both forms are built, on `encounter-standing-orders`.
 
-- **The platform turns, but never moves.** Its weapons have narrow arcs (a phaser cannon covers a radian, a torpedo half that), so a platform that couldn't turn would never fire at a ship off its nose. Its helm deck is nothing but Face Target. A test with the real AI confirms it stays put, turns and fires.
-- **It has 60 plating under its 90 shield**, not "a lot of health" in the abstract. A torpedo does 34 to 40 and a phaser cannon 20, so that's one or two stray hits after its shields go. Without it, the shot that follows the one that breaks its shields would destroy it.
+- **The platform turns, but never moves.** Its weapons have narrow arcs (a laser cannon covers a radian, a torpedo half that), so a platform that couldn't turn would never fire at a ship off its nose. Its helm deck is nothing but Face Target. A test with the real AI confirms it stays put, turns and fires.
+- **It has 60 plating under its 90 shield**, not "a lot of health" in the abstract. A torpedo does 34 to 40 and a laser cannon 20, so that's one or two stray hits after its shields go. Without it, the shot that follows the one that breaks its shields would destroy it.
 - **The platform's deflector is set directly**, to the substance alone, and reasserted every tick, so nothing its own science officer does can change what a scan shows.
-- **It's armed with phaser cannons for a beam, photon torpedoes for a pulse, and both for a burst.**
+- **It's armed with laser cannons for a beam, fusion torpedoes for a pulse, and both for a burst.**
 - **The signal is chosen from what the science deck can build**, needing at least two cards. If the deck can't build any signal with a delivery, the platform picks a simple one anyway, and science is kept supplied with the scan cards they lack, with `keepInHand` (see G). Each kit card comes back to science's hand once the deflector has used it. When the elite form re-keys, the kit is worked out again from science's own cards: kit cards the new signal doesn't need are taken away, and any it does are dealt.
 - **Each part of the signal has its own kit card**, so a kit never needs two of the same. The modifier's are the modifier-and-substance scans (Phased Polaron, Coherent Tetryon, Inverted Antiproton), as the modifier-and-delivery ones are the only source of each delivery. A kept card can't come back to a hand that already holds a copy, so a duplicate would be lost after one use.
 - **The briefing is read in full, then the platform speaks.** Its replies to a signal ("Signal not received.", "Inspection signal invalid.") are urgent, so they cut the briefing short after 3 seconds if science fires that early.

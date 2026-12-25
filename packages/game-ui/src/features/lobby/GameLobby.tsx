@@ -1,17 +1,18 @@
 import { useRoomState } from '@colyseus/react';
-import { getStateCallbacks, Room } from '@colyseus/sdk';
+import { getStateCallbacks } from '@colyseus/sdk';
+import { defaultPlayerShip, type PlayerShipType } from 'common-data/features/ships/utils/playerShips';
 import { type ServerAddress } from 'common-data/types/ServerAddress';
 import { ScreenFade } from 'common-ui/components/ScreenFade';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { GameLobbyDisplay, type SystemState } from './components/GameLobbyDisplay';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = {
     serverAddress: ServerAddress;
     allowMultipleCrews: boolean;
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
     crewId: string;
     disconnect: () => void;
 };
@@ -108,6 +109,11 @@ export const GameLobby: FC<Props> = (props) => {
         room.send('difficulty', chosen);
     }, [room]);
 
+    const shipType = useRoomState(room, state => state.crews.get(crewId)?.shipType) ?? defaultPlayerShip;
+    const setShipType = useCallback((chosen: PlayerShipType) => {
+        room.send('shipType', chosen);
+    }, [room]);
+
     return (
         <>
             <GameLobbyDisplay
@@ -123,6 +129,8 @@ export const GameLobby: FC<Props> = (props) => {
                 isFull={isFull}
                 difficulty={difficulty}
                 setDifficulty={setDifficulty}
+                shipType={shipType}
+                setShipType={setShipType}
                 startCountdown={startCountdown}
                 launching={sceneChange === 'start'}
             />

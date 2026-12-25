@@ -23,7 +23,7 @@ function createEngineer() {
 
     /** Puts a card of the given type into the hand, with these extra traits. */
     const deal = (...traits: [Parameters<CardState['addTrait']>[0], ExtraTraitType][]) => {
-        const card = new CardState(ship.getCardId(), 'exampleNoTarget');
+        const card = new CardState(ship.getCardId(), 'patternAlpha');
         for (const [trait, type] of traits) {
             card.addTrait(trait, type);
         }
@@ -39,11 +39,11 @@ function createEngineer() {
 describe('SystemState playing a card', () => {
     it('removes only the extra traits that are meant to go when it is played', () => {
         const { deal, play } = createEngineer();
-        const card = deal(['unstable', ExtraTraitType.RemoveOnPlay], ['stabilised', ExtraTraitType.Normal], ['disrupting', ExtraTraitType.Negative]);
+        const card = deal(['unstable', ExtraTraitType.RemoveOnPlay], ['stabilised', ExtraTraitType.Normal], ['glitching', ExtraTraitType.Negative]);
 
         expect(play(card)).not.toBeNull();
 
-        expect([...card.extraTraits.keys()].sort()).toEqual(['disrupting', 'stabilised']);
+        expect([...card.extraTraits.keys()].sort()).toEqual(['glitching', 'stabilised']);
     });
 
     it('returns a primary card to the hand, every time it is played', () => {

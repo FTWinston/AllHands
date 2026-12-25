@@ -2,17 +2,21 @@ import { ClientArray } from '@colyseus/core';
 import { Schema, type, view, ArraySchema } from '@colyseus/schema';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { CardPlayed } from 'common-data/features/ships/types/CardPlayed';
-import { CrewRole, ownHelmClientRole, ownScienceClientRole as scienceClientRole, ownTacticalClientRole, ownEngineerClientRole, ownShipClientRole, otherShipClientRole, otherHelmClientRole, otherTacticalClientRole, otherScienceClientRole } from 'common-data/features/ships/types/CrewRole';
+import { CrewRole, ownHelmClientRole, ownScienceClientRole as scienceClientRole, ownTacticalClientRole, ownEngineerClientRole, ownShipClientRole, otherShipClientRole, otherHelmClientRole, otherTacticalClientRole, otherScienceClientRole, knowsGhostClientRole } from 'common-data/features/ships/types/CrewRole';
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
+import { defaultPlayerShip, type PlayerShipType } from 'common-data/features/ships/utils/playerShips';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { GameObject } from './GameObject';
 import { GameState } from './GameState';
 import { PlayerShip } from './PlayerShip';
 import { PromptState } from './PromptState';
+import { SensorGhost } from './SensorGhost';
 import { Ship } from './Ship';
+import type { GameClient } from '../types/GameClient';
+import type { ServerMessages } from 'common-data/types/ServerMessages';
 
 export class CrewState extends Schema {
-    constructor(clients: ClientArray, shipClientId: string, crewId: string) {
+    constructor(clients: ClientArray<GameClient>, shipClientId: string, crewId: string) {
         super();
         this.clients = clients;
         this.shipClientId = shipClientId;
@@ -21,7 +25,7 @@ export class CrewState extends Schema {
 
     crewId: string; // unique ID of this crew
 
-    private clients: ClientArray;
+    private clients: ClientArray<GameClient>;
 
     // Tracks which clients currently have the ship in their view, and under what role.
     // Used by assignToShip to do same-tick remove→add when a role changes, keeping both
@@ -40,6 +44,9 @@ export class CrewState extends Schema {
             this.shipViewRoles.clear();
         }
     }
+
+    /** The kind of ship this crew has chosen to start with. */
+    @type('string') shipType: PlayerShipType = defaultPlayerShip;
 
     ship: PlayerShip | null = null;
 
@@ -175,29 +182,36 @@ export class CrewState extends Schema {
     /**
      * Add a game object to the viewscreen, helm and tactical clients' views.
      * (Only add to tactical & science if it's a ship, since that's currently the only thing that can be targeted.)
+     *
+     * A sensor ghost is the exception to that: ships it fools are sent it as they are a ship, in every view, with nothing to tell it apart.
+     * Everyone else is sent it as a ghost, to the viewscreen and helm only, so it can be drawn, and isn't offered as a target.
      */
     addObjectToViews(object: GameObject): void {
         if (!this.clients || object === this.ship) {
             return;
         }
 
+        const fooled = !(object instanceof SensorGhost) || (this.ship !== null && object.isTakenForShipBy(this.ship));
+        const ghostTag = fooled ? 0 : knowsGhostClientRole;
+        const targetable = fooled && (object instanceof Ship || object instanceof SensorGhost);
+
         const shipClient = this.clients.getById(this.shipClientId);
         if (shipClient?.view && !shipClient.view.has(object)) {
-            shipClient.view.add(object, otherShipClientRole);
+            shipClient.view.add(object, otherShipClientRole | ghostTag);
         }
 
         const helmClient = this.clients.getById(this.helmClientId);
         if (helmClient?.view && !helmClient.view.has(object)) {
-            helmClient.view.add(object, otherHelmClientRole);
+            helmClient.view.add(object, otherHelmClientRole | ghostTag);
         }
 
         const tacticalClient = this.clients.getById(this.tacticalClientId);
-        if (tacticalClient?.view && !tacticalClient.view.has(object) && object instanceof Ship) {
+        if (tacticalClient?.view && !tacticalClient.view.has(object) && targetable) {
             tacticalClient.view.add(object, otherTacticalClientRole);
         }
 
         const scienceClient = this.clients.getById(this.scienceClientId);
-        if (scienceClient?.view && !scienceClient.view.has(object) && object instanceof Ship) {
+        if (scienceClient?.view && !scienceClient.view.has(object) && targetable) {
             scienceClient.view.add(object, otherScienceClientRole);
         }
     }
@@ -272,36 +286,15 @@ export class CrewState extends Schema {
 
         this.shipViewRoles = newShipViewRoles;
 
-        // Add all game objects to the viewscreen, helm and tactical clients' views.
+        // Add every object the ship knows of to the clients' views. The ship adds the rest as it detects them.
         for (const object of state.objects.values()) {
-            this.addObjectToViews(object);
+            if (this.ship.knownObjects.has(object.id)) {
+                this.addObjectToViews(object);
+            }
         }
 
         // Notify all clients about the ship assignment.
-        this.sendShipMessage(this.ship!.id);
-    }
-
-    /** Signal clients that the ship is unassigned (pause). Does not touch views.
-     *
-     * The ship is intentionally kept in every client's view during pause to avoid
-     * Colyseus 'refId not found' errors. Those errors occur when an object is removed
-     * from a view in one state patch and then re-added in a later patch: the client
-     * discards the refId tracking on removal, so the subsequent delta is undecodable.
-     *
-     * Role changes during pause are handled atomically in assignToShip on resume —
-     * the old-role remove and the new-role add both land in the same state patch.
-     */
-    unassignFromShip() {
-        if (this.ship === null) {
-            throw new Error(`Crew ${this.crewId} has no ship to unassign from`);
-        }
-
-        this.sendShipMessage(null);
-    }
-
-    /** Send a 'ship' message with the given ship ID to all clients on this crew. */
-    private sendShipMessage(shipId: string | null) {
-        this.sendToAllClients('ship', { shipId });
+        this.sendToAllClients('ship', { shipId: this.ship.id });
     }
 
     /** Tell every client on this crew that their ship has been hit. */
@@ -314,7 +307,7 @@ export class CrewState extends Schema {
         this.sendToAllClients('cardPlayed', played);
     }
 
-    private sendToAllClients(type: string, message: unknown) {
+    private sendToAllClients<TType extends keyof ServerMessages>(type: TType, message: ServerMessages[TType]) {
         if (!this.clients) {
             return;
         }

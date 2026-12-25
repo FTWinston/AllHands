@@ -1,3 +1,4 @@
+import { FieldInfo } from 'common-data/features/space/types/FieldInfo';
 import { GameObjectInfo, RelationshipViewer, ShipInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { ReadonlyKeyframes } from 'common-data/features/space/types/Keyframes';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
@@ -5,6 +6,10 @@ import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { interpolatePosition, interpolateVector } from 'common-data/features/space/utils/interpolate';
 import { Screen } from 'common-ui/components/Screen';
 import { SpaceMap } from 'common-ui/features/spacemap/components/SpaceMap';
+import { Rectangle } from 'common-ui/features/spacemap/types/Rectangle';
+import { ContactLabels, drawContactLabels } from 'common-ui/features/spacemap/utils/drawContactLabels';
+import { drawFields } from 'common-ui/features/spacemap/utils/drawFields';
+import { drawOffscreenTargetArrows, drawTargetReticles } from 'common-ui/features/spacemap/utils/drawTargetReticles';
 import { drawWeaponArcs, ENEMY_WEAPON_ARC_COLORS, OWN_WEAPON_ARC_COLORS } from 'common-ui/features/spacemap/utils/drawWeaponArcs';
 import { useTimeProvider } from 'common-ui/hooks/useTimeProvider';
 import { FC, RefObject, PropsWithChildren, useCallback, useRef } from 'react';
@@ -14,6 +19,7 @@ import { drawSpaceBackground } from '../effects/drawSpaceBackground';
 import { getWarpedAwayIds } from '../effects/drawWarpAway';
 import { ObjectTracker, trackObjects } from '../effects/objectTracker';
 import { useCombatLabels, useShakeAndFlashes } from '../utils/combatEffectSettings';
+import { maxCanvasPixels } from '../utils/maxCanvasPixels';
 import styles from './ViewscreenDisplay.module.css';
 import { ViewscreenMenuButton } from './ViewscreenMenuButton';
 import type { Snapshot } from '@colyseus/react';
@@ -22,9 +28,19 @@ type Props = PropsWithChildren<{
     /** What to keep centered on. If null (e.g. the ship was destroyed), the view stays where it last was. */
     center: ReadonlyKeyframes<Vector2D> | null;
     objects: Record<string, GameObjectInfo>;
+    /** The lingering zones in space, drawn under the ships. */
+    fields?: Record<string, FieldInfo>;
     viewer: RelationshipViewer;
+    /** What this ship's crew calls each contact, by object id. Written beside each contact, whether or not combat labels are on. */
+    contactLabels?: ContactLabels;
+    /** The id of the object tactical is aiming at, marked with tactical's reticle. */
+    tacticalTargetId?: string;
+    /** The id of the ship science is scanning, marked with science's reticle. */
+    scienceTargetId?: string;
     weaponEffectsRef: RefObject<WeaponEffect[]>;
     showMenu: () => void;
+    /** Stop drawing every frame, as something else is hiding this. */
+    covered?: boolean;
 }>;
 
 /** Quiet, so the instruments stay in the background of a fight, which has plenty of its own light. */
@@ -35,7 +51,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
 
     const cellRadius = 32; // TODO: make this controllable? automatic?
 
-    const { center, objects: allObjects, weaponEffectsRef, viewer } = props;
+    const { center, objects: allObjects, weaponEffectsRef, viewer, fields, contactLabels, tacticalTargetId, scienceTargetId } = props;
 
     const showLabels = useCombatLabels();
     const shakeAndFlashes = useShakeAndFlashes();
@@ -82,11 +98,15 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
     );
 
     const drawExtraBackground = useCallback(
-        (ctx: CanvasRenderingContext2D, _bounds: unknown, pixelSize: number) => {
+        (ctx: CanvasRenderingContext2D, _bounds: unknown, pixelSize: number, pixelRatio: number) => {
             const drawTime = timeProvider.getServerTime();
             const { centerVector, objects } = frame.current;
 
-            drawSpaceBackground(ctx, centerVector, cellRadius, drawTime);
+            drawSpaceBackground(ctx, centerVector, cellRadius, drawTime, pixelRatio);
+
+            if (fields) {
+                drawFields(ctx, Object.values(fields), drawTime, pixelSize);
+            }
 
             const localShip = viewer.shipId ? (objects[viewer.shipId] as unknown as Snapshot<ShipInfo> | undefined) : undefined;
             const ownWeaponSlots = localShip?.tacticalState?.slots;
@@ -103,17 +123,27 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 drawWeaponArcs(ctx, interpolatePosition(scannedTarget.motion, drawTime), scannedWeaponSlots, ENEMY_WEAPON_ARC_COLORS, pixelSize);
             }
         },
-        [timeProvider, viewer.shipId]
+        [timeProvider, viewer.shipId, fields]
     );
 
     const drawExtraForeground = useCallback(
-        (ctx: CanvasRenderingContext2D) => {
-            drawCombatEffects(ctx, weaponEffectsRef.current, tracker, timeProvider.getServerTime(), {
+        (ctx: CanvasRenderingContext2D, bounds: Rectangle, pixelSize: number, pixelRatio: number) => {
+            const drawTime = timeProvider.getServerTime();
+            const { objects } = frame.current;
+
+            if (contactLabels) {
+                drawContactLabels(ctx, Object.values(objects), contactLabels, viewer, drawTime, pixelSize);
+            }
+            drawTargetReticles(ctx, objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize);
+            drawOffscreenTargetArrows(ctx, bounds, objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize, contactLabels);
+
+            drawCombatEffects(ctx, weaponEffectsRef.current, tracker, drawTime, {
                 showLabels,
                 allowFlashes: shakeAndFlashes,
+                pixelRatio,
             });
         },
-        [weaponEffectsRef, tracker, timeProvider, showLabels, shakeAndFlashes]
+        [weaponEffectsRef, tracker, timeProvider, showLabels, shakeAndFlashes, contactLabels, viewer, tacticalTargetId, scienceTargetId]
     );
 
     return (
@@ -124,7 +154,8 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 className={styles.spaceMap}
                 center={getCenter}
                 objects={getObjects}
-                animate
+                animate={!props.covered}
+                maxPixels={maxCanvasPixels}
                 viewer={props.viewer}
                 cellRadius={cellRadius}
                 gridColor={gridColor}

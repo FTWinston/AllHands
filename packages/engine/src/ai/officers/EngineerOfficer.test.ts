@@ -1,26 +1,15 @@
-import { IRandom } from 'common-data/types/IRandom';
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { AiShip } from 'src/state/AiShip';
-import { shipSetup, setupGameRoom } from 'src/testUtils';
+import { EngineerState } from 'src/state/systems/engineer/EngineerState';
+import { shipSetup, setupGameRoom, TestRandom } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
 import { createBlackboard, resolveAiConfig } from '../types';
 import { EngineerOfficer } from './EngineerOfficer';
 
-function fixedRandom(): IRandom {
-    return {
-        getFloat: () => 0, getBoolean: () => false, getInt: () => 0,
-        pick: values => values[0],
-        insert: (array, value) => {
-            (array as unknown as unknown[]).push(value);
-        },
-        delete: values => (values as unknown as unknown[]).pop() as never,
-        shuffle: () => {},
-    };
-}
-
 const rooms = setupGameRoom();
 
 function createWorld(engineerCards: string[]) {
-    const state = rooms.createState(fixedRandom());
+    const state = rooms.createState(new TestRandom());
     state.initFactions([{ id: 'raiders' }], 'raiders');
     const setup = { ...shipSetup('raiders'), goal: { type: 'search-and-destroy' as const }, skill: 1 };
     setup.engineer = { ...setup.engineer, cards: engineerCards as never, initialHandSize: engineerCards.length };
@@ -116,13 +105,31 @@ describe('EngineerOfficer', () => {
 
     it('cycles the worst card into the repair meter under hand pressure', () => {
         // Fill the hand (maxHandSize is 5). sustain has no registered evaluator (best score 0)
-        // and is not expendable, so it is the cyclable "worst" card. auxPower is expendable —
-        // both the evaluator-side filter and the engine (EngineerState repair-target play) exclude it.
+        // so it is the cyclable "worst" card.
         const { ship, officer, bb } = createWorld(['sustain', 'sustain', 'sustain', 'sustain', 'auxPower']);
-        ship.engineerState.repairCapacity = 20; // drained: cycling has somewhere to put value
+        ship.engineerState.repairCapacity = 4; // drained: cycling has somewhere to put value
         const before = ship.engineerState.repairCapacity;
         officer.think(bb, 0);
-        expect(ship.engineerState.repairCapacity).toBe(before + 10);
+        expect(ship.engineerState.repairCapacity).toBe(before + 2 * EngineerState.repairCapacityPerCost); // sustain costs 2
         expect(ship.engineerState.hand.length).toBe(4);
+    });
+
+    it('never cycles a card that costs nothing, as it would add no repair capacity', () => {
+        const { ship, officer, bb } = createWorld(['auxPower', 'auxPower', 'auxPower', 'auxPower', 'auxPower']);
+        ship.engineerState.repairCapacity = 4;
+        const playSpy = vi.spyOn(ship.engineerState, 'playCard');
+        officer.think(bb, 0);
+        expect(playSpy).not.toHaveBeenCalledWith(expect.any(Number), 'auxPower', 'system', 'repair');
+        expect(ship.engineerState.repairCapacity).toBe(4);
+    });
+
+    it('never cycles a card that has become priority', () => {
+        const { ship, officer, bb } = createWorld(['sustain', 'sustain', 'sustain', 'sustain', 'sustain']);
+        const { hand } = ship.engineerState;
+        hand.forEach(card => card.addTrait('priority', ExtraTraitType.Normal));
+        ship.engineerState.repairCapacity = 4;
+        officer.think(bb, 0);
+        expect(ship.engineerState.repairCapacity).toBe(4);
+        expect(hand.length).toBe(5);
     });
 });

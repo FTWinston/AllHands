@@ -1,31 +1,35 @@
 .indicatorRoot {
     display: flex;
     align-items: center;
-    gap: 0.4em;
+    /* Headers can tighten these up. */
+    gap: calc(0.4em * var(--indicator-tightness, 1));
     position: relative;
-}
 
-.separator {
-    z-index: 1;
+    /* Can be tapped anywhere in the height of the header. */
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -0.3125em 0;
+    }
 }
 
 .indicator {
     z-index: 1;
     display: flex;
     align-items: center;
-    gap: 0.25em;
+    gap: calc(0.25em * var(--indicator-tightness, 1));
 }
 
 .value {
     font-family: var(--readout-font-family);
     font-size: 1.125em;
     color: var(--grey-lightest);
-    min-width: 1.25em;
+    min-width: var(--indicator-value-width, 1.25em);
 }
 
 .icon {
-    width: 2em;
-    height: 2em;
+    width: var(--indicator-icon-size, 2em);
+    height: var(--indicator-icon-size, 2em);
     flex-shrink: 0;
     color: var(--color-light);
 }
@@ -33,12 +37,4 @@
 .progress {
     z-index: 0;
     color: var(--color-lightest);
-}
-
-.separator {
-    width: 1px;
-    background-color: var(--color-mid);
-    height: 1.5em;
-    opacity: 0.5;
-    transform: rotate(10deg);
 }

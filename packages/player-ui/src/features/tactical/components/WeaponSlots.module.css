@@ -1,4 +1,8 @@
 .weaponSlots {
     display: flex;
     justify-content: space-evenly;
+    /* Each slot is about 10.9em wide and 15em tall, so this fits them all across the screen, and leaves room for the target above them. */
+    font-size: min(1.15rem, (var(--frame-width) - 1rem) / (10.9 * var(--slotCount)), 1.15rem * var(--frame-shortness, 1));
+    flex-shrink: 0;
+    margin-bottom: 0.875rem;
 }

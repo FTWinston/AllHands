@@ -7,6 +7,7 @@ import colorPalettes from 'common-ui/ColorPalette.module.css';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { SystemIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
+import { ContactLabel } from 'src/components/ContactLabel';
 import { TargetReadout } from 'src/components/TargetReadout';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ScannedShieldReadout } from 'src/features/shields/components/ScannedShieldReadout';
@@ -20,6 +21,8 @@ import styles from './ScienceTarget.module.css';
 
 type Props = GameObjectInfo & {
     relationship: RelationshipType;
+    /** What the crew calls this contact, such as "Alpha": shown beside the name, which other contacts may share. */
+    contactLabel?: string;
     targetNumber: number;
     totalTargets: number;
     systemOrder: IArray<number> | null;
@@ -35,6 +38,7 @@ type Props = GameObjectInfo & {
 
 type SystemSelectorProps = {
     targetId: ObjectId;
+    targetName: string;
     systemIndex: number;
     system?: ShipSystem;
 };
@@ -52,7 +56,7 @@ const SelectableSystem = (props: SystemSelectorProps) => {
             <>
                 <span className={styles.unknownSystem}>?</span>
                 <span className={styles.unknownLabel}>Unknown</span>
-                <span className={styles.dropLabel}>Drop to scan</span>
+                <span className={styles.dropLabel}>Scan this</span>
             </>
         );
 
@@ -60,6 +64,7 @@ const SelectableSystem = (props: SystemSelectorProps) => {
         <CardDropTarget
             targetType="scan"
             id={id}
+            label={`${props.system ?? `Unknown system ${props.systemIndex + 1}`}, on ${props.targetName}`}
             className={classNames(styles.selectableSystem, props.system ? crewStyles[props.system] : styles.unknown)}
             couldDropClassName={styles.selectableSystemCouldDrop}
             droppingClassName={styles.selectableSystemDropping}
@@ -69,13 +74,24 @@ const SelectableSystem = (props: SystemSelectorProps) => {
     );
 };
 
-type NonRevealedProps = Pick<Props, 'id' | 'name' | 'appearance' | 'targetNumber' | 'totalTargets' | 'systemOrder' | 'scannedHull'>;
+const systemSlots = [0, 1, 2, 3];
+
+/** The system identified in a slot of a target's scan order, if any. A slot that hasn't been identified holds 0, which would otherwise read as the hull. */
+const identifiedSystem = (systemOrder: IArray<number> | null, systemIndex: number): ShipSystem | undefined => {
+    const systemId = systemOrder?.[systemIndex];
+    return systemId ? shipSystems[systemId] : undefined;
+};
+
+type NonRevealedProps = Pick<Props, 'id' | 'name' | 'contactLabel' | 'appearance' | 'targetNumber' | 'totalTargets' | 'systemOrder' | 'scannedHull'>;
 
 const NonRevealedContent = (props: NonRevealedProps) => (
     <div className={styles.notRevealedContent}>
         <div className={styles.name}>
             <span className={styles.label}>Target</span>
-            <h2 className={styles.nameText}>{props.name}</h2>
+            <h2 className={styles.nameText}>
+                <ContactLabel label={props.contactLabel} />
+                {props.name}
+            </h2>
         </div>
 
         <div className={styles.count}>
@@ -103,14 +119,19 @@ const NonRevealedContent = (props: NonRevealedProps) => (
             </>
         )}
 
-        <p className={styles.prompt}>Drag a scan card onto this ship</p>
+        <p className={styles.prompt}>Play a scan card on this ship</p>
 
-        <ul className={styles.systemSelector}>
-            <SelectableSystem systemIndex={0} targetId={props.id} system={props.systemOrder?.[0] === undefined ? undefined : shipSystems[props.systemOrder[0]]} />
-            <SelectableSystem systemIndex={1} targetId={props.id} system={props.systemOrder?.[1] === undefined ? undefined : shipSystems[props.systemOrder[1]]} />
-            <SelectableSystem systemIndex={2} targetId={props.id} system={props.systemOrder?.[2] === undefined ? undefined : shipSystems[props.systemOrder[2]]} />
-            <SelectableSystem systemIndex={3} targetId={props.id} system={props.systemOrder?.[3] === undefined ? undefined : shipSystems[props.systemOrder[3]]} />
-        </ul>
+        <div className={styles.systemSelector}>
+            {systemSlots.map(systemIndex => (
+                <SelectableSystem
+                    key={systemIndex}
+                    systemIndex={systemIndex}
+                    targetId={props.id}
+                    targetName={props.contactLabel ? `${props.contactLabel} ${props.name}` : props.name}
+                    system={identifiedSystem(props.systemOrder, systemIndex)}
+                />
+            ))}
+        </div>
     </div>
 );
 
@@ -119,17 +140,18 @@ export const ScienceTarget = (props: Props) => {
     // If all are null, we show the non-revealed content: the name and appearance of the target,
     // plus the system selector drop targets that only show when dragging a scan card.
     const content = props.scannedHelm
-        ? <ScanHelmSystem {...props.scannedHelm} name={props.name} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
+        ? <ScanHelmSystem {...props.scannedHelm} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
         : props.scannedTactical
-            ? <ScanTacticalSystem {...props.scannedTactical} name={props.name} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
+            ? <ScanTacticalSystem {...props.scannedTactical} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
             : props.scannedScience
-                ? <ScanScienceSystem {...props.scannedScience} name={props.name} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
+                ? <ScanScienceSystem {...props.scannedScience} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
                 : props.scannedEngineer
-                    ? <ScanEngineerSystem {...props.scannedEngineer} name={props.name} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
+                    ? <ScanEngineerSystem {...props.scannedEngineer} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} vulnerability={props.identifiedVulnerability} />
                     : (
                         <NonRevealedContent
                             id={props.id}
                             name={props.name}
+                            contactLabel={props.contactLabel}
                             appearance={props.appearance}
                             targetNumber={props.targetNumber}
                             totalTargets={props.totalTargets}
@@ -144,6 +166,7 @@ export const ScienceTarget = (props: Props) => {
                 <CardDropTarget
                     targetType="enemy"
                     id={props.id}
+                    label={`${props.contactLabel ?? ''} ${props.name}`.trim()}
                     className={styles.dropTargetOverlay}
                     droppingClassName={styles.dropping}
                     couldDropClassName={styles.couldDrop}

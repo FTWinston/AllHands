@@ -7,6 +7,8 @@ import { classNames } from 'common-ui/utils/classNames';
 import { FC, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import cardGridStyles from 'src/features/cardui/components/CardGrid.module.css';
 import { GridCard } from 'src/features/cardui/components/GridCard';
+import { useInertBehind } from 'src/hooks/useInertBehind';
+import { usePromptFocus } from 'src/hooks/usePromptFocus';
 import styles from './SalvagePrompt.module.css';
 import type { SalvageModel } from '../types/RewardsModel';
 
@@ -17,6 +19,10 @@ import type { SalvageModel } from '../types/RewardsModel';
  * Holding a button hides it, here and on the viewscreen, so the crew can see the sector map behind it.
  */
 export const SalvagePrompt: FC<SalvageModel> = ({ cards, takeSalvage, scrapSalvage, hideSalvage }) => {
+    const [section, setSection] = useState<HTMLElement | null>(null);
+    useInertBehind(section);
+    usePromptFocus(section);
+
     const [held, setHeld] = useState(false);
     // Read when this goes away, to let go if it's still held.
     const heldRef = useRef(false);
@@ -47,10 +53,10 @@ export const SalvagePrompt: FC<SalvageModel> = ({ cards, takeSalvage, scrapSalva
 
     return (
         <div className={classNames(styles.backdrop, held ? styles.peeking : null)}>
-            <section className={classNames(styles.prompt, cardGridStyles.scale)} role="alertdialog" aria-modal="true" aria-labelledby="salvage-title" aria-describedby="salvage-text">
+            <section ref={setSection} tabIndex={-1} className={classNames(styles.prompt, cardGridStyles.scale)} role="alertdialog" aria-modal="true" aria-labelledby="salvage-title" aria-describedby="salvage-text">
                 <h2 id="salvage-title" className={styles.title}>Salvage</h2>
                 <p id="salvage-text" className={styles.text}>
-                    What the ship tractored in at the end of the fight can make one of these cards. Choose which crew member gets it.
+                    What the ship tractored in at the end of the encounter can make one of these cards. Choose which crew member gets it.
                     None of them are for you, so ask the others what they need.
                     <strong className={styles.blocked}>Helm can&apos;t plot a course until you choose.</strong>
                 </p>
@@ -65,7 +71,7 @@ export const SalvagePrompt: FC<SalvageModel> = ({ cards, takeSalvage, scrapSalva
                                 <span className={styles.recipient}>
                                     {name}
                                     <span className={classNames(styles.deckSize, full ? styles.full : null)} title={full ? `${name}'s deck is full, so they'd replace a card` : undefined}>
-                                        {`${deckSize}/${maxDeckSize}`}
+                                        {`${deckSize}/${maxDeckSize}${full ? ' full' : ''}`}
                                     </span>
                                 </span>
                                 <GridCard card={card} action={<Button palette="good" onClick={() => takeSalvage(card.id)}>{`Give to ${name}`}</Button>} />
@@ -94,7 +100,7 @@ export const SalvagePrompt: FC<SalvageModel> = ({ cards, takeSalvage, scrapSalva
                         Hold to see the map
                     </Button>
 
-                    <Button className={styles.scrap} palette="energy" outlined onClick={scrapSalvage} endIcon={<AntimatterIcon />}>
+                    <Button className={styles.scrap} palette="energy" outlined onClick={scrapSalvage} aria-label={`Scrap all for ${cardSellPrice} antimatter`} endIcon={<AntimatterIcon />}>
                         {`Scrap all for ${cardSellPrice}`}
                     </Button>
                 </div>

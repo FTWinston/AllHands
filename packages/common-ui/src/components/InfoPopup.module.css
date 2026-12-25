@@ -1,5 +1,4 @@
 .item {
-    outline: 0;
     border: 0.1em solid var(--color-dark);
     corner-shape: bevel;
     border-radius: 0 1em 0 1em;
@@ -21,7 +20,7 @@
     }
 
     &:focus-visible {
-        outline: 2px solid var(--color-light);
-        outline-offset: -1px;
+        /* So that whatever is beside it doesn't cover the ring. */
+        z-index: 1;
     }
 }

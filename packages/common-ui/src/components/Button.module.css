@@ -1,3 +1,8 @@
+/* Without specificity, so a className can place a button some other way. */
+:where(.button) {
+  position: relative;
+}
+
 .button {
   display: inline-flex;
   gap: 0.5em;
@@ -23,11 +28,6 @@
 .button:active, .button[aria-expanded="true"] {
   background-color: var(--color-light);
   color: var(--lightest-contrast-dark);
-}
-
-.button:focus {
-  outline: none;
-  box-shadow: rgba(255, 255, 255, 0.5) 0px 0px 0px 1px inset;
 }
 
 .button:disabled, .button[aria-disabled="true"] {
@@ -64,7 +64,6 @@
 
 /* Square, with its corners and icon in proportion to its size, so icon buttons look alike whatever their size. */
 .iconOnly {
-  position: relative;
   flex-shrink: 0;
   justify-content: center;
   padding: 0;
@@ -90,11 +89,21 @@
   height: 50%;
 }
 
-/* A small button is as easy to tap as one 2.75em across. */
-.iconOnly::after {
+/* A small button is as easy to tap as one 2.75em tall, whatever size the text around it is. An icon button is as wide as that, too. */
+.button::after {
   content: '';
   position: absolute;
-  inset: min(0em, (100% - 2.75em) / 2);
+  inset: 0;
+}
+
+@media (pointer: coarse) {
+  .button::after {
+    inset: min(0em, (100% - 2.75rem) / 2) 0;
+  }
+}
+
+.iconOnly::after {
+  inset: min(0em, (100% - max(2.75em, 2.75rem)) / 2);
 }
 
 .outlined:not(:disabled,[aria-disabled="true"]) {

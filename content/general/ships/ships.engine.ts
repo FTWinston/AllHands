@@ -11,7 +11,7 @@ export const fighterTemplate: DesignTemplate = {
     reactor: system(reactorCards(2, 'reactorPowerTactical'), 0),
     helm: system(['slowAndSteady', 'zigZag', 'strafe', 'slowAndSteady']),
     science: system(['passiveScan', 'passiveScan', 'passiveScan', 'passiveScan', 'passiveScan']),
-    tactical: { ...system(['photonTorpedo', 'lowYield', 'fullSpread']), numSlots: 1 },
+    tactical: { ...system(['fusionTorpedo', 'lowYield', 'fullSpread']), numSlots: 1 },
     engineer: system(['auxPower', 'auxPower', 'distributePower']),
 };
 
@@ -25,10 +25,15 @@ export const designs = defineDesigns({
         hull: system(['hullShieldEmitter', 'hullShieldTuningEnergy', 'hullBare', 'hullShieldEmitter', 'hullBare'], 0),
         reactor: system(reactorCards(2, 'reactorPowerTactical', 'reactorPowerHelm'), 0),
         helm: system(['zigZag', 'strafe', 'zigZag', 'slowAndSteady']),
-        tactical: { ...system(['lowYield', 'lowYield', 'photonTorpedo']), numSlots: 1 },
+        tactical: { ...system(['lowYield', 'lowYield', 'fusionTorpedo']), numSlots: 1 },
         fleeThreshold: 0.4,
     },
-    fighter: { name: 'Fighter', ...fighterTemplate },
+    fighter: {
+        name: 'Fighter',
+        ...fighterTemplate,
+        // A Plasma Torpedo rather than a Fusion Torpedo: less damage, but it irradiates the system it hits.
+        tactical: { ...system(['plasmaTorpedo', 'lowYield', 'fullSpread']), numSlots: 1 },
+    },
     bulwark: {
         name: 'Heavy Cruiser',
         ...fighterTemplate,
@@ -39,7 +44,8 @@ export const designs = defineDesigns({
             'hullBare', 'hullShieldEmitter', 'hullBare', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter',
         ], 0),
         reactor: system(reactorCards(2, 'reactorPowerTactical', 'reactorPowerHull', 'reactorPowerEngineer'), 0),
-        tactical: { ...system(['photonTorpedo', 'lowYield', 'fullSpread', 'photonTorpedo', 'lowYield']), numSlots: 2 },
+        // A Tetryon Pulse marks a system for its torpedoes, and a Viral Torpedo hacks the crew system it hits.
+        tactical: { ...system(['fusionTorpedo', 'tetryonPulse', 'fullSpread', 'viralTorpedo', 'lowYield']), numSlots: 2 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower']),
         fleeThreshold: 0,
     },
@@ -53,7 +59,9 @@ export const designs = defineDesigns({
             'hullShieldTuningTorpedo', 'hullBare', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter',
         ], 0),
         reactor: system(reactorCards(3, 'reactorPowerTactical', 'reactorPowerHull'), 0),
-        tactical: { ...system(['photonTorpedo', 'lowYield', 'fullSpread', 'photonTorpedo', 'lowYield', 'fullSpread']), numSlots: 3 },
+        // A Disruptor Cannon stops the system it hits drawing, and an Antiproton Beam leaves it taking more damage, for its torpedo to finish.
+        // A Logic Bomb leaves trouble in a system's cards for later.
+        tactical: { ...system(['fusionTorpedo', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'logicBomb', 'fullSpread']), numSlots: 3 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower', 'distributePower']),
         fleeThreshold: 0,
     },
@@ -65,7 +73,8 @@ export const designs = defineDesigns({
         hull: system(['hullShieldEmitter', 'hullBare', 'hullBare'], 0),
         reactor: system(reactorCards(2, 'reactorPowerTactical', 'reactorPowerHelm'), 0),
         helm: system(['zigZag', 'strafe', 'zigZag', 'slowAndSteady']),
-        tactical: { ...system(['lowYield', 'lowYield', 'photonTorpedo']), numSlots: 1 },
+        // More of a nuisance than a threat: a Scrambler does little damage, but shuffles the deck of the system it hits.
+        tactical: { ...system(['scrambler', 'lowYield', 'fusionTorpedo']), numSlots: 1 },
         fleeThreshold: 0,
     },
 });

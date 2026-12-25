@@ -10,6 +10,7 @@ type Props = {
     className?: string;
     subTargets: IArray<SubTargetInfo>;
     targetId: string;
+    targetName: string;
     targetAspect?: number;
 };
 
@@ -21,7 +22,6 @@ export const SubTargetList = (props: Props) => {
     return (
         <div
             className={classNames(styles.list, props.className)}
-            // @ts-expect-error CSS custom property
             style={{ '--count': knownItems.length }}
         >
             {knownItems.map((subTarget, index) => {
@@ -33,6 +33,7 @@ export const SubTargetList = (props: Props) => {
                         key={subTarget.id}
                         index={index}
                         targetId={props.targetId}
+                        targetName={props.targetName}
                         subTarget={subTarget}
                         disabled={invalidAngle}
                         hidden={removingItemIds.has(subTarget.id) || !currentItemIds.has(subTarget.id)}

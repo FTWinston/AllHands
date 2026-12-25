@@ -4,16 +4,19 @@
     inset: 0;
     z-index: 10;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    /* All of it scrolls if the prompt doesn't fit, rather than the prompt, which would cut off a card that's zoomed in beyond it. */
+    overflow-x: hidden;
+    overflow-y: auto;
     background-color: color-mix(in srgb, var(--space) 70%, transparent);
 }
 
 .prompt {
-    width: min(40em, 94vw);
-    max-height: 92dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
+    /* Focused as it appears, which it's plain enough to see. */
+    outline: 0;
+    width: min(40em, 0.94 * var(--frame-width));
+    box-sizing: border-box;
+    margin: auto;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -55,14 +58,14 @@
     flex-direction: column;
     align-items: center;
     font-family: var(--readout-font-family);
-    font-size: 1.5em;
+    font-size: max(1.5em, 0.75rem);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--primary-light);
 }
 
 .deckSize {
-    font-size: 0.8em;
+    font-size: max(0.8em, 0.75rem);
     color: var(--text-muted);
 }
 

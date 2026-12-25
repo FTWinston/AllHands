@@ -10,8 +10,10 @@ type Props = {
     className?: string;
     slotted?: boolean;
     disabled?: boolean;
+    blocked?: boolean;
     damaged?: boolean;
     highlighted?: boolean;
+    sufficientPower?: boolean;
     modifiers?: Partial<Record<string, number>>;
     extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
     showTraitDescriptions?: boolean;

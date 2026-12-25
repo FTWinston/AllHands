@@ -6,6 +6,7 @@ import { classNames } from 'common-ui/utils/classNames';
 import { FC, useMemo } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { DragCardProvider } from 'src/features/cardui/components/DragCardProvider';
+import { HandSpace } from 'src/features/cardui/components/HandSpace';
 import styles from './GameLobbyDisplay.module.css';
 import { lobbyCards } from './lobbyCards';
 import { LobbyHand } from './LobbyHand';
@@ -70,11 +71,13 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
 
                 <p className={styles.instructions}>
                     {role === null
-                        ? 'Drag a card from your hand to claim a role.'
-                        : 'When every role is claimed, the game will start.'}
+                        ? 'Tap a card to read it and claim that role, or drag it up from your hand.'
+                        : 'When every role is taken, the game will start. To swap, press Change role.'}
                 </p>
 
                 <RoleSlot role={role} onRelease={() => onRoleChange('')} isOccupied={isOccupied} />
+
+                <HandSpace />
 
                 <LobbyHand cards={handCards} isOccupied={isOccupied} hasRole={role !== null} />
             </DragCardProvider>

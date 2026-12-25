@@ -17,7 +17,7 @@ const nodeKindLabels: Record<SectorNodeKind, string> = {
     outfitting: 'Outfitting station',
     navigationBeacon: 'Navigation beacon',
     armsDealer: 'Arms dealer',
-    salvageYard: 'Salvage yard',
+    machineShop: 'Machine shop',
     researchOutpost: 'Research outpost',
     boss: 'Boss',
 };

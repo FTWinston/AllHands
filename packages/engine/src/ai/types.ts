@@ -10,7 +10,7 @@ import type { CrewSystemState } from 'src/state/systems/CrewSystemState';
 import type { World } from 'src/state/World';
 
 export type AiRole = 'helm' | 'tactical' | 'science' | 'engineer';
-/** How the helm should fly. A ship that's travelling keeps to its route, and one that's withdrawing runs: neither manoeuvres against its target. */
+/** How the helm should fly. A ship that's travelling keeps to its route, and one that's withdrawing runs: neither maneuvers against its target. */
 export type AiStance = 'aggressive' | 'evasive' | 'withdrawing' | 'holding' | 'travelling';
 
 export interface PowerRequest {
@@ -41,7 +41,6 @@ export interface Blackboard {
 
 export type CandidateAction
     = | { kind: 'playCard'; cardId: number; cardType: CardType; targetType: CardTargetType; targetId: string }
-        | { kind: 'discardCard'; cardId: number }
         | { kind: 'repair'; system: ShipSystem }
         | { kind: 'chargeWeaponSlot'; cardId: number; slotId: string }
         | { kind: 'ejectWeapon'; slotId: string };

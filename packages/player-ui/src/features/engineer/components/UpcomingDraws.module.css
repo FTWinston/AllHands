@@ -1,0 +1,78 @@
+/* Taps go through it, to the button beneath (see System.module.css). */
+.draws {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 0.2em;
+    height: 1.6em;
+    /* They slide in and out from beyond its ends (see useQueueAnimation). */
+    position: relative;
+    overflow: clip;
+    pointer-events: none;
+}
+
+/* A box for each reactor card, so the systems that share a split one are clearly together. */
+.draw {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    box-sizing: border-box;
+    border: 0.08em solid var(--primary-dark);
+    border-radius: 0.1em;
+    background-color: black;
+    color: var(--primary-light);
+}
+
+/* These shrink to fit, when a card has been split several ways. */
+.icon {
+    flex: 0 1 1.3em;
+    min-width: 0;
+    height: 1.3em;
+}
+
+/*
+ * One that's becoming the next one changes colour halfway through sliding there, when it's moving fastest.
+ * That's in a single step, as fading any of these would mean styling and painting every frame, where the slide alone doesn't.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    .draw {
+        transition: color 0s var(--halfway), border-color 0s var(--halfway);
+    }
+
+    .icon {
+        transition: filter 0s var(--halfway);
+    }
+}
+
+/* The next one glows, as does the cards icon on the tile of the system that it's for. */
+.next:not(.damaged) {
+    border-color: var(--energy-light);
+    color: var(--energy-lightest);
+
+    & .icon {
+        filter: drop-shadow(0 0 0.15em var(--energy-light));
+    }
+}
+
+/* Underlined, as it isn't for the system it would usually be. */
+.rerouted::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 0.15em;
+    background-color: currentColor;
+}
+
+/* Crossed out, as the system it's for won't draw. */
+.damaged {
+    border-color: var(--danger-mid);
+    color: var(--grey-mid);
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top right, transparent calc(50% - 0.08em), var(--danger-light) calc(50% - 0.08em) calc(50% + 0.08em), transparent calc(50% + 0.08em));
+    }
+}

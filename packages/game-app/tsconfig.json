@@ -3,6 +3,8 @@
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./src",
+    // In dist, as it would otherwise go beside it, and say that nothing needs building when dist has been deleted.
+    "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
     "paths": {
       "common-data/*": ["../common-data/src/*"],
       "common-ui/*": ["../common-ui/src/*"],

@@ -16,16 +16,19 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         super();
         this.system = system;
         this.power = systemState.powerLevel;
-        this.health = systemState.health;
-        this.maxHealth = systemState.maxHealth;
+        this.setHealthFromSystem(systemState);
         systemState.linkEngineerSystem(this);
         this.mirrorSystemCards();
     }
 
     @type('string') system: ShipSystem;
     @type('number') readonly power: number;
-    @type('number') readonly health: number;
-    @type('number') readonly maxHealth: number;
+    // All set from the system by setHealthFromSystem.
+    @type('number') readonly health: number = 0;
+    @type('number') readonly maxHealth: number = 0;
+    @type('number') readonly stabilised: number = 0;
+    @type('number') readonly damaged: number = 0;
+    @type('number') readonly critical: number = 0;
     @type([SystemEffect]) effects = new ArraySchema<SystemEffect>();
 
     // Copies of the system's own cards, so the engineer can see every system's cards. Kept up to date by mirrorSystemCards.
@@ -39,6 +42,7 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         mirrorCards(this.systemState.deck, this.deck);
     }
 
+    /** Whether the next card the reactor draws will make this system draw one. */
     @type('boolean') generating = false;
 
     /** Emitted when health, power or effects change. */
@@ -48,8 +52,13 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
     shieldPassThroughModifier: number = 100;
 
     setHealthFromSystem(systemState: SystemState) {
-        (this as { health: number }).health = systemState.health;
-        (this as { maxHealth: number }).maxHealth = systemState.maxHealth;
+        const breakdown = systemState.getDamageBreakdown();
+        const self = this as { health: number; maxHealth: number; stabilised: number; damaged: number; critical: number };
+        self.health = systemState.health;
+        self.maxHealth = systemState.maxHealth;
+        self.stabilised = breakdown.stabilised;
+        self.damaged = breakdown.damaged;
+        self.critical = breakdown.critical;
         this.scienceScanDataChanged.invoke();
     }
 
@@ -66,15 +75,27 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         this.systemState.adjustPowerLevel(value);
     }
 
+    /** Whether this system is one that can have the given effect. */
+    canHaveEffect(effectType: SystemEffectType): boolean {
+        return getSystemEffectDefinition(effectType).systems?.includes(this.system) ?? true;
+    }
+
     /**
      * Add an effect to this system, or reset its duration if already present.
+     * It lasts for the duration given, in ms, or the effect's own if none is.
+     * Returns false if this system can't have it.
      */
-    addEffect(effectType: SystemEffectType, level: number = 1): boolean {
+    addEffect(effectType: SystemEffectType, level: number = 1, duration?: number): boolean {
+        if (!this.canHaveEffect(effectType)) {
+            return false;
+        }
+
         const startTime = this.systemState.getWorld().currentTime;
 
         const definition = getSystemEffectDefinition(effectType);
 
-        const cooldown = definition.duration ? new CooldownState(startTime, startTime + definition.duration) : null;
+        const lastsFor = duration ?? definition.duration;
+        const cooldown = lastsFor ? new CooldownState(startTime, startTime + lastsFor) : null;
 
         let effect = this.effects.find(e => e.type === effectType);
         if (effect) {
@@ -116,15 +137,13 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
         return true;
     }
 
-    /** Remove every effect from this system early, as a reset does. Each does what it would if removed early, so this isn't for clearing them away: see `clearEffects`. */
+    /** Remove every effect from this system early, as a reset does, other than any that can't be removed. Each does what it would if removed early, so this isn't for clearing them away: see `clearEffects`. */
     removeAllEffects() {
-        for (const effect of this.effects) {
-            getSystemEffectDefinition(effect.type)
-                .remove(this, 'early', effect.level);
+        // Removing one end of a power transfer removes the other, which looks for the first in turn. So each has to be gone before it's undone, or it would be undone twice.
+        const removable = this.effects.map(effect => effect.type).filter(type => !getSystemEffectDefinition(type).unremovable);
+        for (const type of removable) {
+            this.removeEffect(type, 'early');
         }
-
-        this.effects.clear();
-        this.scienceScanDataChanged.invoke();
     }
 
     /**
@@ -160,7 +179,7 @@ export class EngineerSystemTile extends Schema implements EngineerSystemTileInfo
      * Adds the effect at the adjustment's level if positive, and it is not already present.
      * Returns true if no more levels can be added after the increment.
      */
-    adjustEffectLevel(effectType: LeveledSystemEffectType, adjustment: number | undefined) {
+    adjustEffectLevel(effectType: LeveledSystemEffectType, adjustment: number) {
         if (!adjustment) {
             return false;
         }

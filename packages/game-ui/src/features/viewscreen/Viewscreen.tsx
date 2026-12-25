@@ -1,6 +1,7 @@
 import { useRoomState, type Snapshot } from '@colyseus/react';
 import { isStationKind } from 'common-data/features/sectors/utils/isStationKind';
 import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { FieldInfo } from 'common-data/features/space/types/FieldInfo';
 import { FactionRelationshipMap, GameObjectInfo, PlayerShipInfo, RelationshipViewer, ShipInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Screen } from 'common-ui/components/Screen';
 import { ScreenFade } from 'common-ui/components/ScreenFade';
@@ -20,7 +21,6 @@ import { ViewscreenDisplay } from './components/ViewscreenDisplay';
 import { ViewscreenPhaseDisplay } from './components/ViewscreenPhaseDisplay';
 import { useShowOutcome } from './hooks/useShowOutcome';
 import { useViewscreenEffects } from './hooks/useViewscreenEffects';
-import type { Room } from '@colyseus/sdk';
 import type { OutfitBundleInfo, RoleCardInfo, SalvageCardInfo } from 'common-data/features/cards/types/CardRewardInfo';
 import type { GameOutcome, GamePhase } from 'common-data/features/sectors/types/GamePhase';
 import type { HailInfo } from 'common-data/features/sectors/types/HailInfo';
@@ -28,12 +28,16 @@ import type { EncounterOutcome, ObjectiveInfo } from 'common-data/features/secto
 import type { SectorMapInfo } from 'common-data/features/sectors/types/SectorMapInfo';
 import type { SectorMessageInfo } from 'common-data/features/sectors/types/SectorMessageInfo';
 import type { SectorNodeKind } from 'common-data/features/sectors/types/SectorNodeInfo';
-import type { GameState } from 'engine/state/GameState';
+import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 type Props = PropsWithChildren<{
-    room: Room<unknown, GameState>;
+    room: ClientRoom;
     shipId: string;
     showMenu: () => void;
+    /** Set while the pause menu hides this, so there's no use in drawing it. */
+    covered: boolean;
+    /** Omitted in a multi-crew game. */
+    newGame?: () => void;
 }>;
 
 /** The main screen, fading out and back in around scene changes. */
@@ -58,6 +62,7 @@ export const Viewscreen: FC<Props> = (props) => {
 const ViewscreenScene: FC<Props> = (props) => {
     const objects = useRoomState(props.room, state => state.objects) as Record<string, GameObjectInfo>;
     const factions = useRoomState(props.room, state => state.factions) as Record<string, { relations: FactionRelationshipMap }>;
+    const fields = useRoomState(props.room, state => state.fields) as Record<string, FieldInfo> | undefined;
     const localShip = objects[props.shipId];
     const weaponEffectsRef = useWeaponEffects(props.room);
 
@@ -66,7 +71,8 @@ const ViewscreenScene: FC<Props> = (props) => {
     viewerFaction.current = localShip?.faction ?? viewerFaction.current;
 
     const phase = (useRoomState(props.room, state => state.phase) ?? null) as GamePhase | null;
-    const isEnded = useRoomState(props.room, state => state.gameStatus) === 'ended';
+    const gameStatus = useRoomState(props.room, state => state.gameStatus);
+    const isEnded = gameStatus === 'ended';
     const outcome = (useRoomState(props.room, state => state.outcome) ?? null) as GameOutcome | null;
     const runDifficulty = useRoomState(props.room, state => state.runDifficulty);
     // Snapshots are plain objects, so the shared info interfaces describe them.
@@ -77,8 +83,8 @@ const ViewscreenScene: FC<Props> = (props) => {
     const hail = (useRoomState(props.room, state => state.hail) ?? null) as unknown as HailInfo | null;
 
     useViewscreenEffects(props.room, props.shipId, phase, isEnded ? outcome : null);
-    useBridgeChatter(!isEnded && phase !== null);
-    useWakeLock();
+    useBridgeChatter(gameStatus === 'active' && phase !== null);
+    useWakeLock(!props.covered);
     const showOutcome = useShowOutcome(isEnded, outcome);
 
     const encounterKind = (useRoomState(props.room, state => state.encounterKind) ?? null) as SectorNodeKind | null;
@@ -115,6 +121,7 @@ const ViewscreenScene: FC<Props> = (props) => {
                 message={message}
                 antimatter={antimatter}
                 showMenu={props.showMenu}
+                newGame={props.newGame}
             >
                 {props.children}
                 {/* Over the sector map, unless the chooser is holding it out of the way. */}
@@ -152,9 +159,14 @@ const ViewscreenScene: FC<Props> = (props) => {
         <ViewscreenDisplay
             center={localShip ? localShip.motion : null}
             objects={objects}
+            fields={fields}
             viewer={viewer}
+            contactLabels={(localShip as PlayerShipInfo | undefined)?.contactLabels as Partial<Record<string, string>> | undefined}
+            tacticalTargetId={(localShip as PlayerShipInfo | undefined)?.tacticalTargetId}
+            scienceTargetId={(localShip as PlayerShipInfo | undefined)?.scienceTargetId}
             weaponEffectsRef={weaponEffectsRef}
             showMenu={props.showMenu}
+            covered={props.covered}
         >
             {props.children}
             {objective && <ObjectiveDisplay objective={objective} outcome={encounterOutcome} />}

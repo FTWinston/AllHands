@@ -1,0 +1,56 @@
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { getSystemsFedByReactorCard } from 'common-data/features/cards/utils/getSystemsFedByReactorCard';
+import { getReactorFeedTrait, isReactorFeedTrait, ReactorFeedKind } from 'common-data/features/cards/utils/reactorFeedTraits';
+import { ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
+import type { CardState } from 'src/state/CardState';
+import type { Ship } from 'src/state/Ship';
+
+/** Every system that draws a card when this reactor card is played: its own, unless it's been rerouted to another, and any it's been split to. */
+export function getSystemsFedBy(card: CardState): ShipSystem[] {
+    return getSystemsFedByReactorCard(card.type, card.extraTraits.keys());
+}
+
+/** Every system that will draw a card when the reactor next draws this one, as things stand: those it feeds, or none if it's damaged, as then it isn't played. */
+export function getSystemsDueToDraw(card: CardState): ShipSystem[] {
+    return card.isDamaged ? [] : getSystemsFedBy(card);
+}
+
+/** Put a reactor card back to feeding only its own system. */
+export function clearReactorFeeds(card: CardState) {
+    for (const trait of [...card.extraTraits.keys()].filter(isReactorFeedTrait)) {
+        card.removeTrait(trait);
+    }
+}
+
+/**
+ * Have the next cards the reactor draws feed the given system: instead of the system each would have fed, or as well as it.
+ * It lasts until each card is drawn. Rerouting a card replaces any earlier reroute, but leaves it split.
+ * Returns false if that changes nothing, as they all do already.
+ */
+export function feedNextReactorCards(ship: Ship, kind: ReactorFeedKind, system: ShipSystem, count: number): boolean {
+    const trait = getReactorFeedTrait(kind, system);
+    let changed = false;
+
+    for (const card of ship.reactorState.deck.slice(0, count)) {
+        if (kind === 'split' ? card.hasTrait(trait) : getSystemsFedBy(card)[0] === system) {
+            continue;
+        }
+
+        if (kind === 'rerouted') {
+            for (const other of shipSystems) {
+                card.removeTrait(getReactorFeedTrait('rerouted', other));
+            }
+        }
+
+        // A card that's back to feeding its own system needs no trait to say so.
+        if (kind === 'split' || getSystemsFedBy(card)[0] !== system) {
+            card.addTrait(trait, ExtraTraitType.RemoveOnPlay);
+        }
+        changed = true;
+    }
+
+    if (changed) {
+        ship.updateCardGeneration();
+    }
+    return changed;
+}

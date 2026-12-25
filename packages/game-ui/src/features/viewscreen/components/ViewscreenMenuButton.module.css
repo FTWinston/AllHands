@@ -12,7 +12,10 @@
 }
 
 .menuButton.inBar {
-    position: static;
+    /* Not static, as the button's tap area is placed relative to it, and would otherwise fill the bar. */
+    position: relative;
+    top: auto;
+    left: auto;
     width: 3.25em;
     height: 3.25em;
     justify-content: center;

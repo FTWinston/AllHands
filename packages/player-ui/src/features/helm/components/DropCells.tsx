@@ -1,11 +1,15 @@
 import { LocationTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
+import { Position } from 'common-data/features/space/types/Position';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
-import { distance, serializeVector } from 'common-data/features/space/utils/vectors';
+import { clampAngle, determineAngle, distance, parseVector, serializeVector } from 'common-data/features/space/utils/vectors';
 import { classNames } from 'common-ui/utils/classNames';
-import { FC, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { FC, KeyboardEvent, memo, MouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
-import { useActiveCard } from 'src/features/cardui/components/DragCardProvider';
+import { canPlayOn, useActiveCard, useIsHeld, useOverTargetId, useTapToPlay } from 'src/features/cardui/components/DragCardProvider';
+import { describeCell } from '../utils/describeCell';
+import { findCellTowards } from '../utils/findCellTowards';
+import { findCellAt, hexToWorld, horizontalHexSpacing, verticalHexSpacing, worldToHex } from '../utils/hexCells';
 import styles from './DropCells.module.css';
 
 type CellInfo = {
@@ -14,16 +18,16 @@ type CellInfo = {
 };
 
 type Props = {
+    /** What kind of card the cells take: a location card is played on the cell it's dropped on, and a ship card on the eligible ship nearest that cell. */
+    targetType: 'location' | 'ship';
+    /** Whether no cell can take the card. */
+    disabled?: boolean;
     center: Vector2D;
-    shipPosition: Vector2D;
+    /** Where the ship is, and which way it faces, which some cards limit where they can be dropped by. */
+    shipPosition: Position;
     cellRadius: number;
     className?: string;
 };
-
-// Hexagon geometry constants (flat-top hex)
-// These match the SpaceMap's hex grid exactly
-const horizontalHexSpacing = 1.5;
-const verticalHexSpacing = Math.sqrt(3); // 1.7320508075688772
 
 // Cell dimensions relative to cellRadius (flat-top hex)
 // Width = 2 * cellRadius (flat-top hex, point-to-point width)
@@ -31,43 +35,38 @@ const verticalHexSpacing = Math.sqrt(3); // 1.7320508075688772
 const getCellWidthPx = (cellRadius: number) => 2 * cellRadius;
 const getCellHeightPx = (cellRadius: number) => verticalHexSpacing * cellRadius;
 
-// Convert axial hex coordinates (col, row) to world position
-// This matches getClosestCellCenter in drawHexGrid.ts
-function hexToWorld(col: number, row: number): Vector2D {
-    return {
-        x: horizontalHexSpacing * col,
-        y: verticalHexSpacing * (row + col / 2),
-    };
-}
+type DropCellProps = {
+    id: string;
+    left: number;
+    top: number;
+    disabled: boolean;
+    /** Whether this is the one that the card would be played on. */
+    isChosen: boolean;
+};
 
-// Convert world position to axial hex coordinates (col, row)
-// This is the inverse of hexToWorld, matching getClosestCellCenter logic
-function worldToHex(worldX: number, worldY: number): { col: number; row: number } {
-    // Using cube coordinates for accurate hex picking
-    const fCol = worldX * 2 / 3;
-    const fRow = (worldX - Math.sqrt(3) * worldY) / -3;
-    const fThirdCoord = -fCol - fRow;
+/**
+ * One cell, which only re-renders when something it shows changes. The cells as a whole are worked out again whenever the ship moves,
+ * which while it's flying is every frame, but re-rendering hundreds of them that often is slow enough to drag the whole page down.
+ */
+const DropCell = memo((props: DropCellProps) => (
+    <div
+        data-cell={props.id}
+        className={classNames(styles.cell, props.disabled ? null : props.isChosen ? styles.dropping : styles.couldDrop)}
+        style={{
+            left: props.left,
+            top: props.top,
+        }}
+    />
+));
 
-    let iCol = Math.round(fCol);
-    let iRow = Math.round(fRow);
-    const iThird = Math.round(fThirdCoord);
+const arrowKeys: Partial<Record<string, Vector2D>> = {
+    ArrowUp: { x: 0, y: -1 },
+    ArrowDown: { x: 0, y: 1 },
+    ArrowLeft: { x: -1, y: 0 },
+    ArrowRight: { x: 1, y: 0 },
+};
 
-    const colDiff = Math.abs(iCol - fCol);
-    const rowDiff = Math.abs(iRow - fRow);
-    const thirdDiff = Math.abs(iThird - fThirdCoord);
-
-    if (colDiff >= rowDiff) {
-        if (colDiff >= thirdDiff) {
-            iCol = -iRow - iThird;
-        }
-    } else if (rowDiff >= colDiff && rowDiff >= thirdDiff) {
-        iRow = -iCol - iThird;
-    }
-
-    return { col: iCol, row: iRow };
-}
-
-export const DropCells: FC<Props> = (props) => {
+const DropCellsInner: FC<Props> = (props) => {
     const ref = useRef<HTMLDivElement>(null);
 
     const { center, shipPosition, cellRadius } = props;
@@ -75,9 +74,10 @@ export const DropCells: FC<Props> = (props) => {
     const activeCard = useActiveCard();
 
     // Get distance constraints from the active card's definition
-    const cardDef = activeCard ? cardDefinitions[activeCard.cardType] : null;
+    const cardDef = activeCard && !activeCard.isAlternateDrag ? cardDefinitions[activeCard.cardType] : null;
     const minDistance = cardDef?.targetType === 'location' ? (cardDef as LocationTargetCardDefinition).minDistance : undefined;
     const maxDistance = cardDef?.targetType === 'location' ? (cardDef as LocationTargetCardDefinition).maxDistance : undefined;
+    const maxBearing = cardDef?.targetType === 'location' ? (cardDef as LocationTargetCardDefinition).maxBearing : undefined;
 
     const [containerInfo, setContainerInfo] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
 
@@ -157,16 +157,81 @@ export const DropCells: FC<Props> = (props) => {
         return result;
     }, [centerHex.col, centerHex.row, halfCols, halfRows, center.x, center.y, cellRadius, cellWidthPx, cellHeightPx, containerInfo.width, containerInfo.height]);
 
-    const renderCell = (cell: CellInfo) => {
-        // Get world position of this hex center
-        const worldPos = hexToWorld(cell.col, cell.row);
-        const cellId = serializeVector(worldPos);
+    // A damaged card can be dragged, but only to discard it.
+    const canPlayCard = props.disabled !== true && activeCard !== null && canPlayOn(activeCard, { targetType: props.targetType });
 
+    const canDropOn = (worldPos: Vector2D) => {
         // Check if cell is within valid distance range (in world units, not pixels)
         const cellDistance = distance(worldPos, shipPosition);
         const isTooClose = minDistance !== undefined && cellDistance < minDistance;
         const isTooFar = maxDistance !== undefined && cellDistance > maxDistance;
-        const isDisabled = isTooClose || isTooFar;
+        const isOffBearing = maxBearing !== undefined && cellDistance > 0.001
+            && Math.abs(clampAngle(determineAngle(shipPosition, worldPos) - shipPosition.angle)) > maxBearing + 1e-6;
+        return canPlayCard && !isTooClose && !isTooFar && !isOffBearing;
+    };
+
+    const findTargetAt = (point: Vector2D) => {
+        const cell = ref.current && findCellAt(point, { bounds: ref.current.getBoundingClientRect(), center, cellRadius });
+        return cell && canDropOn(cell) ? serializeVector(cell) : null;
+    };
+
+    // A card that was picked up by tapping is played on the chosen cell by pressing that again, so what it'd do there can be seen first.
+    const isHeld = useIsHeld();
+    const chosenId = useOverTargetId();
+    const { chooseTarget, playOn } = useTapToPlay();
+    const chosenPosition = isHeld && chosenId ? parseVector(chosenId) : null;
+    const canPlayThere = chosenPosition !== null && canDropOn(chosenPosition);
+
+    // The ship may have moved so that the card can't be played there any more, or zooming in may have put it off the screen.
+    const isChoiceLost = chosenPosition !== null
+        && !(canPlayThere && cells.some(cell => serializeVector(hexToWorld(cell.col, cell.row)) === chosenId));
+    useEffect(() => {
+        if (isChoiceLost) {
+            chooseTarget(null);
+        }
+    }, [isChoiceLost, chooseTarget]);
+
+    const playOnChosen = () => {
+        const element = ref.current?.querySelector(`[data-cell="${chosenId}"]`);
+        if (activeCard && chosenId && canPlayThere) {
+            playOn(activeCard, chosenId, { targetType: props.targetType }, element ?? ref.current!);
+        }
+    };
+
+    const onClick = (event: MouseEvent) => {
+        const cellId = (event.target as Element).closest<HTMLElement>('[data-cell]')?.dataset.cell;
+        const position = cellId && parseVector(cellId);
+        if (!cellId || !position || !canDropOn(position)) {
+            return;
+        }
+
+        if (cellId === chosenId) {
+            playOnChosen();
+        } else {
+            chooseTarget(cellId);
+        }
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+        const direction = arrowKeys[event.key];
+        if (direction) {
+            event.preventDefault();
+            const available = cells.map(cell => hexToWorld(cell.col, cell.row)).filter(canDropOn);
+            const next = findCellTowards(chosenPosition ?? shipPosition, direction, available);
+            if (next) {
+                chooseTarget(serializeVector(next));
+            }
+        } else if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            playOnChosen();
+        }
+    };
+
+    const renderCell = (cell: CellInfo) => {
+        // Get world position of this hex center
+        const worldPos = hexToWorld(cell.col, cell.row);
+        const cellId = serializeVector(worldPos);
+        const isDisabled = !canDropOn(worldPos);
 
         // Convert to screen position relative to view center
         // The view center (in world coords) is at the screen center
@@ -178,33 +243,60 @@ export const DropCells: FC<Props> = (props) => {
         const top = containerInfo.height / 2 + screenY - cellHeightPx / 2;
 
         return (
-            <CardDropTarget
+            <DropCell
                 key={cellId}
                 id={cellId}
-                targetType="location"
-                className={styles.cell}
-                style={{
-                    left,
-                    top,
-                }}
-                couldDropClassName={styles.couldDrop}
-                droppingClassName={styles.dropping}
+                left={left}
+                top={top}
                 disabled={isDisabled}
+                isChosen={cellId === chosenId}
             />
         );
     };
 
     return (
-        <div
+        // All the cells are one target, as dnd-kit is slow with hundreds of them, both to pick a card up and each time the one it's over changes.
+        <CardDropTarget
+            id="map-cells"
+            targetType={props.targetType}
+            findTargetAt={findTargetAt}
+            // They're pressed as a whole too, to choose one before playing a card there.
+            ignoreTaps
             className={classNames(styles.cells, props.className)}
             ref={ref}
             style={{
-                // @ts-expect-error CSS custom property
                 '--cellWidth': `${cellWidthPx}px`,
                 '--cellHeight': `${cellHeightPx}px`,
             }}
+            {...(isHeld
+                ? {
+                    'role': 'application',
+                    'aria-label': 'Map. Choose a hexagon with the arrow keys, then press Enter to play the card there.',
+                    'tabIndex': 0,
+                    onClick,
+                    onKeyDown,
+                }
+                : undefined)}
         >
             {cells.map(renderCell)}
-        </div>
+            {isHeld && <div role="status" className={styles.chosen}>{chosenPosition && describeCell(shipPosition, chosenPosition)}</div>}
+        </CardDropTarget>
     );
 };
+
+/** Whether two positions are the same, though they're different objects. */
+function samePosition(a: Vector2D, b: Vector2D) {
+    return a.x === b.x && a.y === b.y;
+}
+
+/**
+ * While a card is being aimed, the helm map re-renders on every animation frame, and hands these cells new position objects each time even when the ship hasn't moved.
+ * They're only worked out again when something they show has actually changed: which way the ship faces counts, as some cards can only be dropped ahead of it.
+ */
+export const DropCells = memo(DropCellsInner, (previous, next) => previous.targetType === next.targetType
+    && previous.disabled === next.disabled
+    && previous.cellRadius === next.cellRadius
+    && previous.className === next.className
+    && samePosition(previous.center, next.center)
+    && samePosition(previous.shipPosition, next.shipPosition)
+    && previous.shipPosition.angle === next.shipPosition.angle);

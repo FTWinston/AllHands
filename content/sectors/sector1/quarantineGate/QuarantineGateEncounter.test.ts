@@ -2,20 +2,18 @@ import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/typ
 import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { sectorThemes } from 'engine/campaign/sectorThemes';
-import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { hearFromNow, place, play, positionOf, rangeBetween, startEncounter, wait } from 'engine/encounterTestUtils';
+import { listenToHails, setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import {
     boardingMs, boatLaunchDistance, boatObjective, copyDelayMs, dockRadius, droneIntervalMs, gateDistance, gateObjective, keyRange, maxDrones, modeIntervalMs,
     reseatDelayMs, secondBoatDelayMs, squareSide,
     type QuarantineGateEncounter,
 } from './QuarantineGateEncounter.engine';
-import type { Position } from 'common-data/features/space/types/Position';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
 import type { PlayerShip } from 'engine/state/PlayerShip';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
@@ -24,55 +22,29 @@ const keeperTeam = 'Keeper Team';
 const briefing = 'Four pylons, one master. The other three copy its shield setting a moment late. Find the one that changes first and take its shields down. Only its shields. We need it working.';
 
 function createRun({ seed = 3, shipCount = 1, briefed = true } = {}) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state, shipCount);
-    campaign.devLoadEncounter('quarantineGate');
-    const encounter = campaign.activeEncounter as QuarantineGateEncounter;
+    const run = startEncounter<QuarantineGateEncounter>(rooms, 'quarantineGate', { seed, shipCount });
 
     // Most tests start once the opening lines are over, so that what they listen for isn't queued behind them.
     if (briefed) {
-        listenToHails(state, 30_000);
+        listenToHails(run.state, 30_000);
     }
 
-    return { state, campaign, ships, ship: ships[0], encounter };
+    return run;
 }
 
 type Run = ReturnType<typeof createRun>;
 
-const at = (state: GameState, object: { getPosition(time: number): Position }) => object.getPosition(state.currentTime);
-const hullTile = (ship: AiShip | PlayerShip) => ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile;
 const copies = ({ encounter }: Run) => encounter.pylons.filter(pylon => pylon !== encounter.master);
-
-/** Puts a ship where it's wanted, holding still. */
-function place(state: GameState, ship: PlayerShip, { x, y }: Vector2D) {
-    ship.setMotion(new MotionKeyframe(state.currentTime, x, y, 0));
-}
 
 /** A point this far beyond a pylon, on the line out from the middle of the square through it. */
 function beyond(state: GameState, pylon: AiShip, offset: number): Vector2D {
-    const p = at(state, pylon);
+    const p = positionOf(state, pylon);
     const length = Math.hypot(p.x - gateDistance, p.y);
     return { x: p.x + (p.x - gateDistance) / length * offset, y: p.y + p.y / length * offset };
 }
 
-/** Moves the campaign on, without moving anything in the game. */
-function wait({ state, campaign }: Run, ms: number) {
-    for (let elapsed = 0; elapsed < ms; elapsed += 100) {
-        state.currentTime += 100;
-        campaign.tick(100);
-    }
-}
-
-/** Plays the game on, AI and all. */
-function playOut({ state }: Run, ms: number, each?: () => void) {
-    for (let elapsed = 0; elapsed < ms; elapsed += 100) {
-        state.tick(100);
-        each?.();
-    }
-}
-
 function takeShieldsDown(pylon: AiShip) {
-    hullTile(pylon).setShield(0);
+    pylon.hullState.setShield(0);
 }
 
 /** The engineer plays Key Power on each of these stations' systems, and each then turns its key. Says whether every card was played. */
@@ -128,23 +100,22 @@ describe('QuarantineGateEncounter', () => {
         const half = squareSide / 2;
 
         expect(encounter.pylons.map(pylon => pylon.name)).toEqual(['Pylon One', 'Pylon Two', 'Pylon Three', 'Pylon Four']);
-        expect(encounter.pylons.map(pylon => at(state, pylon)).map(({ x, y }) => ({ x, y }))).toEqual([
+        expect(encounter.pylons.map(pylon => positionOf(state, pylon)).map(({ x, y }) => ({ x, y }))).toEqual([
             { x: gateDistance - half, y: -half }, { x: gateDistance + half, y: -half }, { x: gateDistance + half, y: half }, { x: gateDistance - half, y: half },
         ]);
         expect(encounter.pylons).toContain(encounter.master);
         // The crew starts out of reach of every pylon's torpedoes.
         for (const pylon of encounter.pylons) {
-            expect(distance(at(state, pylon), { x: 0, y: 0 })).toBeGreaterThan(20);
+            expect(distance(positionOf(state, pylon), { x: 0, y: 0 })).toBeGreaterThan(20);
         }
     });
 
     it('reads the briefing first, then the gate speaks', () => {
         const run = createRun({ briefed: false });
-        const heard = [run.state.hail ? { speaker: run.state.hail.speaker, text: run.state.hail.text } : null, ...listenToHails(run.state, 30_000)];
 
-        expect(heard.slice(0, 2)).toEqual([
-            { speaker: keeperTeam, text: briefing },
-            { speaker: gate, text: 'QUARANTINE IN EFFECT. DAY TEN THOUSAND NINE HUNDRED AND FIFTY-EIGHT. TURN BACK.' },
+        expect(hearFromNow(run.state, 30_000).slice(0, 2)).toEqual([
+            `${keeperTeam}: ${briefing}`,
+            `${gate}: QUARANTINE IN EFFECT. DAY TEN THOUSAND NINE HUNDRED AND FIFTY-EIGHT. TURN BACK.`,
         ]);
     });
 
@@ -170,7 +141,7 @@ describe('QuarantineGateEncounter', () => {
             for (const [system] of pulsed()) {
                 expect(crewRoleNames).toContain(system);
             }
-            expect(hullTile(master).hasEffect(encounter.tuningOf(master))).toBe(true);
+            expect(master.hullState.hasEffect(encounter.tuningOf(master))).toBe(true);
             for (const copy of copies(run)) {
                 expect(encounter.tuningOf(copy)).toBe(before);
             }
@@ -180,7 +151,7 @@ describe('QuarantineGateEncounter', () => {
             wait(run, 200);
             for (const copy of copies(run)) {
                 expect(encounter.tuningOf(copy)).toBe(encounter.tuningOf(master));
-                expect(hullTile(copy).hasEffect(encounter.tuningOf(master))).toBe(true);
+                expect(copy.hullState.hasEffect(encounter.tuningOf(master))).toBe(true);
             }
         });
 
@@ -190,10 +161,12 @@ describe('QuarantineGateEncounter', () => {
             run.ship.scienceState.subscribeToSystem(pylon, 'helm');
             const readings = new Set<string | null>();
 
-            playOut(run, 60_000, () => {
-                const scanned = run.ship.scannedHull.shieldTuning;
-                readings.add(scanned);
-                expect(scanned).toBe(run.encounter.tuningOf(pylon));
+            play(run.state, 60_000, {
+                eachTick: () => {
+                    const scanned = run.ship.scannedHull.shieldTuning;
+                    readings.add(scanned);
+                    expect(scanned).toBe(run.encounter.tuningOf(pylon));
+                },
             });
 
             // It did change, so this saw more than one tuning, and never anything else.
@@ -280,7 +253,7 @@ describe('QuarantineGateEncounter', () => {
         it('four keys turned inside the window, close to the master: the door opens, the keys are taken back, and the objective is the boat', () => {
             const run = createRun();
             toKeys(run);
-            expect(distance(at(run.state, run.ship), at(run.state, run.encounter.master!))).toBeLessThanOrEqual(keyRange);
+            expect(rangeBetween(run.state, run.ship, run.encounter.master!)).toBeLessThanOrEqual(keyRange);
 
             expect(turnKeys(run.ship)).toBe(true);
             wait(run, 100);
@@ -329,12 +302,12 @@ describe('QuarantineGateEncounter', () => {
         it('the boat sets out on the far side of the master from the other pylons', () => {
             const run = createRun();
             toDoor(run);
-            const master = at(run.state, run.encounter.master!);
-            const boat = at(run.state, run.encounter.keepersBoat!);
+            const master = positionOf(run.state, run.encounter.master!);
+            const boat = positionOf(run.state, run.encounter.keepersBoat!);
 
             expect(distance(boat, master)).toBeCloseTo(boatLaunchDistance);
             for (const copy of copies(run)) {
-                expect(distance(boat, at(run.state, copy))).toBeGreaterThan(boatLaunchDistance);
+                expect(distance(boat, positionOf(run.state, copy))).toBeGreaterThan(boatLaunchDistance);
             }
         });
 
@@ -345,7 +318,7 @@ describe('QuarantineGateEncounter', () => {
             expect(run.encounter.dronesOut.length).toBeGreaterThan(0);
             const drones = [...run.encounter.dronesOut];
 
-            run.encounter.keepersBoat!.setMotion(new MotionKeyframe(run.state.currentTime, ...Object.values(beyond(run.state, run.encounter.master!, 1)) as [number, number], 0));
+            place(run.state, run.encounter.keepersBoat!, beyond(run.state, run.encounter.master!, 1));
             wait(run, 100);
             expect(run.encounter.dockedSince).not.toBeNull();
             expect(run.state.hail?.text).toBe('Docked. Ninety seconds.');
@@ -361,11 +334,35 @@ describe('QuarantineGateEncounter', () => {
             expect(run.ship.helmState.hand.some(card => card.type === 'warpAway')).toBe(true);
         });
 
+        it('once the quarantine is lifted it stays lifted, with nothing more said, whatever happens to the boat or the pylons', () => {
+            const run = createRun();
+            toDoor(run);
+            const boat = run.encounter.keepersBoat!;
+            place(run.state, boat, beyond(run.state, run.encounter.master!, 1));
+            wait(run, boardingMs + 200);
+            expect(run.encounter.outcome).toBe('success');
+            listenToHails(run.state, 30_000);
+
+            boat.hullState.setShield(1);
+            expect(listenToHails(run.state, 5000)).toEqual([]);
+            boat.destroy();
+            expect(listenToHails(run.state, 5000)).toEqual([]);
+            run.encounter.master!.destroy();
+            for (const pylon of [...run.encounter.pylons]) {
+                pylon.destroy();
+            }
+            expect(listenToHails(run.state, 5000)).toEqual([]);
+
+            expect(run.encounter.outcome).toBe('success');
+            expect(run.encounter.score).toBe(1);
+            expect({ type: run.state.objective?.type, subject: run.state.objective?.subject }).toEqual(boatObjective);
+        });
+
         it('the boat destroyed: another sets out after the delay, and the count starts again', () => {
             const run = createRun();
             toDoor(run);
             const first = run.encounter.keepersBoat!;
-            first.setMotion(new MotionKeyframe(run.state.currentTime, ...Object.values(beyond(run.state, run.encounter.master!, 1)) as [number, number], 0));
+            place(run.state, first, beyond(run.state, run.encounter.master!, 1));
             wait(run, 60_000);
             expect(run.encounter.dockedSince).not.toBeNull();
 
@@ -390,9 +387,9 @@ describe('QuarantineGateEncounter', () => {
             toDoor(run);
             const boat = run.encounter.keepersBoat!;
 
-            hullTile(boat).setShield(boat.hullState.maxShield * 0.45);
+            boat.hullState.setShield(boat.hullState.maxShield * 0.45);
             const half = listenToHails(run.state, 30_000).filter(({ speaker }) => speaker === 'Keeper Boat Tally');
-            hullTile(boat).setShield(1);
+            boat.hullState.setShield(1);
             const nearly = listenToHails(run.state, 15_000).filter(({ speaker }) => speaker === 'Keeper Boat Tally');
 
             expect(half).toEqual([{ speaker: 'Keeper Boat Tally', text: 'Shields at half.' }]);
@@ -427,14 +424,14 @@ describe('QuarantineGateEncounter', () => {
         it('a pylon stays exactly where it is, turns to face the player ship, and fires on it', () => {
             const run = createRun();
             const pylon = run.encounter.pylons[0];
-            const start = at(run.state, pylon);
+            const start = positionOf(run.state, pylon);
             const shield = run.ship.hullState.shield;
             // Off to one side of where it faces, outside the square, so only this one reaches.
             place(run.state, run.ship, { x: start.x - 2, y: start.y - 14 });
 
-            playOut(run, 120_000);
+            play(run.state, 120_000);
 
-            const end = at(run.state, pylon);
+            const end = positionOf(run.state, pylon);
             expect(end.x).toBeCloseTo(start.x);
             expect(end.y).toBeCloseTo(start.y);
             expect(end.angle).not.toBeCloseTo(start.angle);
@@ -445,13 +442,13 @@ describe('QuarantineGateEncounter', () => {
             const run = createRun();
             const master = run.encounter.master!;
             // Halfway along a side, in reach of the master's torpedoes and one other pylon's.
-            const neighbour = copies(run).find(copy => distance(at(run.state, copy), at(run.state, master)) === squareSide)!;
+            const neighbour = copies(run).find(copy => rangeBetween(run.state, copy, master) === squareSide)!;
             toDoor(run);
-            const between = { x: (at(run.state, master).x + at(run.state, neighbour).x) / 2, y: (at(run.state, master).y + at(run.state, neighbour).y) / 2 };
+            const between = { x: (positionOf(run.state, master).x + positionOf(run.state, neighbour).x) / 2, y: (positionOf(run.state, master).y + positionOf(run.state, neighbour).y) / 2 };
             place(run.state, run.ship, between);
             const shots = vi.spyOn(run.state, 'broadcastWeaponEffect');
 
-            playOut(run, 120_000, () => place(run.state, run.ship, between));
+            play(run.state, 120_000, { eachTick: () => place(run.state, run.ship, between) });
 
             const sources = shots.mock.calls.map(([effect]) => effect.sourceId);
             expect(sources).not.toContain(master.id);
@@ -459,14 +456,14 @@ describe('QuarantineGateEncounter', () => {
         });
 
         it('the boat flies in and docks, and the drones go after it', () => {
-            const run = createRun({ seed: 4 });
+            const run = createRun();
             toDoor(run);
             const boat = run.encounter.keepersBoat!;
             // Where a crew covering the boat would wait for it: the drones prefer the boat, though the crew is nearer.
             const waiting = beyond(run.state, run.encounter.master!, 5);
             place(run.state, run.ship, waiting);
 
-            playOut(run, droneIntervalMs + 2000, () => place(run.state, run.ship, waiting));
+            play(run.state, droneIntervalMs + 2000, { eachTick: () => place(run.state, run.ship, waiting) });
             const drones = run.encounter.dronesOut;
             expect(drones.length).toBeGreaterThan(0);
             for (const drone of drones) {
@@ -478,9 +475,9 @@ describe('QuarantineGateEncounter', () => {
             for (const drone of drones) {
                 drone.destroy();
             }
-            playOut(run, 60_000, () => run.encounter.dronesOut.forEach(drone => drone.destroy()));
+            play(run.state, 60_000, { eachTick: () => run.encounter.dronesOut.forEach(drone => drone.destroy()) });
             expect(run.state.objects.has(boat.id)).toBe(true);
-            expect(distance(at(run.state, boat), at(run.state, run.encounter.master!))).toBeLessThanOrEqual(dockRadius);
+            expect(rangeBetween(run.state, boat, run.encounter.master!)).toBeLessThanOrEqual(dockRadius);
             expect(run.encounter.dockedSince).not.toBeNull();
         });
     });

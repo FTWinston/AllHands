@@ -69,10 +69,10 @@ export const OrderDialog: FC<Props> = (props) => {
                                 palette="good"
                                 disabled={!canAfford}
                                 onClick={() => props.placeOrder(spec.id)}
-                                aria-label={`Order for ${props.price} antimatter`}
+                                aria-label={`Place order for ${props.price} antimatter`}
                                 endIcon={<AntimatterIcon />}
                             >
-                                {`Order ${props.price}`}
+                                {`Place order for ${props.price}`}
                             </Button>
                         </div>
 
@@ -84,7 +84,7 @@ export const OrderDialog: FC<Props> = (props) => {
                                             <li key={card.type ?? `unknown${index}`} className={cardGridStyles.item}>
                                                 {card.type
                                                     ? <GridCard card={{ id: index, type: card.type }} />
-                                                    : <CardBack system={props.crew} className={styles.unknown} />}
+                                                    : <CardBack system={props.crew} />}
 
                                                 <span className={classNames(styles.label, card.owned ? styles.owned : null)}>
                                                     {!card.type ? 'Unknown card' : card.owned ? 'In your deck' : 'New'}

@@ -27,6 +27,12 @@ input, button, textarea, select {
     font: inherit;
 }
 
+/* The one ring that shows what the keyboard is on. It has no specificity, so anything can still draw its own, or move this one inwards where it would be clipped. */
+:where(:focus-visible) {
+    outline: 0.125rem solid var(--text);
+    outline-offset: 0.125rem;
+}
+
 button {
     cursor: pointer;
     border: none;
@@ -53,6 +59,14 @@ ul, ol {
 
 :root {
     user-select: none;
+
+    /*
+     * How much room a screen has. That's the whole window, unless something confines screens to part of it, as player-ui's frame.css does,
+     * so anything it might show should use these rather than vw and dvh.
+     */
+    --frame-width: 100vw;
+    --frame-height: 100dvh;
+
     --grey-darkest: oklch(0.322 0 0);
     --grey-dark: oklch(0.4 0 0);
     --grey-mid: oklch(0.7 0 0);
@@ -74,14 +88,14 @@ ul, ol {
     /* Outside a crew station, the primary palette is a bright neutral: the main action, the boss, where you are. */
     --primary-darkest: oklch(0.27 0.014 250);
     --primary-dark: oklch(0.36 0.016 250);
-    --primary-mid: oklch(0.6 0.015 250);
+    --primary-mid: oklch(0.56 0.015 250);
     --primary-light: oklch(0.86 0.01 250);
     --primary-lightest: oklch(0.95 0.008 250);
    
     --danger-darkest: oklch(0.18 0.25 10);
     --danger-dark: oklch(0.3 0.25 10);
     --danger-mid: oklch(0.5 0.147 10);
-    --danger-light: oklch(0.715 0.25 10);
+    --danger-light: oklch(0.72 0.18 8);
     --danger-lightest: oklch(0.9 0.2 10);
 
     --good-darkest: oklch(0.25 0.25 148);

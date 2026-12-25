@@ -3,8 +3,8 @@ import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/typ
 import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { createShipSetup } from 'engine/campaign/shipDesigns';
-import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { hear, hearFromNow, hearOpening, place, play, startEncounter } from 'engine/encounterTestUtils';
+import { setupGameRoom } from 'engine/testUtils';
 import { getHostileShips } from 'engine/utils/shipQueries';
 import { describe, expect, it, vi } from 'vitest';
 import { digInPower, infectedPowerBoost, ostlerScenarioId, rerouteMs, warshipDecks, type FeverShipEncounter } from './FeverShipEncounter.engine';
@@ -20,17 +20,17 @@ const ostlerCrew = 'Ostler\'s Crew';
 
 /** A campaign running Fever Ship, with Ostler picked out. If a system is given, the encounter is loaded again until the update is in that one. */
 function createFeverShip({ infected, elite = false, seed = 3 }: { infected?: CrewRoleName; elite?: boolean; seed?: number } = {}) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
+    const { state, campaign, ship } = startEncounter<FeverShipEncounter>(rooms, 'feverShip', { elite, seed });
 
     for (let attempt = 0; attempt < 50; attempt++) {
-        campaign.devLoadEncounter('feverShip', elite);
         const encounter = campaign.activeEncounter as FeverShipEncounter;
 
         if (!infected || encounter.infectedSystem === infected) {
             const ostler = state.getObjectByScenarioId(ostlerScenarioId) as AiShip;
-            return { state, campaign, encounter, ship: ships[0], ostler };
+            return { state, campaign, encounter, ship, ostler };
         }
+
+        campaign.devLoadEncounter('feverShip', elite);
     }
 
     throw new Error(`Fever Ship never infected ${infected}`);
@@ -44,29 +44,6 @@ function putOut(ostler: AiShip, role: CrewRoleName) {
 
 function powers(ostler: AiShip) {
     return Object.fromEntries(crewRoleNames.map(role => [role, ostler.getCrewSystem(role).powerLevel]));
-}
-
-/** What's said over the next few seconds: long enough for anything urgent to have been said, and what follows it. */
-function hear(state: GameState, ms = minHailDuration * 4) {
-    return listenToHails(state, ms).map(({ speaker, text }) => `${speaker}: ${text}`);
-}
-
-/** What's just been said, if it's still up, and what's said after it. */
-function hearFromNow(state: GameState) {
-    const current = state.hail ? [`${state.hail.speaker}: ${state.hail.text}`] : [];
-    return [...current, ...hear(state)];
-}
-
-/** Lets the opening lines be read, so whatever's said next is said straight away. */
-function hearOpening(state: GameState) {
-    hear(state, 30_000);
-}
-
-/** Plays the game on, AI and all. */
-function play(state: GameState, ms: number) {
-    for (let elapsed = 0; elapsed < ms && state.encounter?.outcome === null; elapsed += 100) {
-        state.tick(100);
-    }
 }
 
 const haulerCards = (role: CrewRoleName): readonly CardType[] => createShipSetup('hauler', 'any', { x: 0, y: 0, angle: 0 })[role].cards;
@@ -136,12 +113,12 @@ describe('FeverShipEncounter', () => {
     it('lets nothing be played from a system that has been put out', () => {
         const { ostler } = createFeverShip({ infected: 'helm' });
         const tactical = ostler.tacticalState;
-        const [strip] = tactical.hand;
+        const [laserArray] = tactical.hand;
 
         putOut(ostler, 'tactical');
 
         expect(tactical.health).toBe(0);
-        expect(tactical.playCard(strip.id, strip.type, 'weapon-slot', tactical.slots[0].id)).toBeNull();
+        expect(tactical.playCard(laserArray.id, laserArray.type, 'weapon-slot', tactical.slots[0].id)).toBeNull();
     });
 
     describe('putting out the system running the update', () => {
@@ -167,6 +144,39 @@ describe('FeverShipEncounter', () => {
 
             expect(state.hail).toMatchObject({ speaker: ostlerName, text: 'DOCTRINE... NINE...' });
             expect(hear(state, 20_000)).toEqual([`${ostlerCrew}: She's stopped. We've got the engine room. Thank you, and sorry about your paintwork.`]);
+        });
+
+        it('is still a success if a healthy one goes out at the same moment, with nothing said about that', () => {
+            const { state, campaign, ostler } = createFeverShip({ infected: 'helm' });
+
+            putOut(ostler, 'helm');
+            putOut(ostler, 'tactical');
+            campaign.tick(0);
+
+            expect(state.encounter!.outcome).toBe('success');
+            expect(powers(ostler)).toMatchObject({ science: 2, engineer: 2 });
+            expect(hearFromNow(state, 20_000)).toEqual([
+                `${ostlerName}: DOCTRINE... NINE...`,
+                `${ostlerCrew}: She's stopped. We've got the engine room. Thank you, and sorry about your paintwork.`,
+            ]);
+        });
+
+        it('is the end of it: whatever happens to her afterwards, the update doesn\'t dig in, nothing is said, and it\'s still a success', () => {
+            const { state, campaign, ostler } = createFeverShip({ infected: 'helm' });
+            putOut(ostler, 'helm');
+            campaign.tick(0);
+            hear(state, 20_000);
+            const before = powers(ostler);
+
+            putOut(ostler, 'tactical');
+            ostler.hullState.adjustHealth(-(ostler.hullState.health - 1));
+            campaign.tick(0);
+            expect(powers(ostler)).toEqual(before);
+            expect(hearFromNow(state)).toEqual([]);
+
+            ostler.destroy();
+            expect(state.encounter!.outcome).toBe('success');
+            expect(hearFromNow(state)).toEqual([]);
         });
     });
 
@@ -340,16 +350,16 @@ describe('FeverShipEncounter', () => {
         it('fires torpedoes with the update in her tactical system', () => {
             const { state, ostler } = createFeverShip({ infected: 'tactical' });
 
-            expect(watchHerFire(state, ostler, 60_000)).toContain('photonTorpedo');
+            expect(watchHerFire(state, ostler, 60_000)).toContain('fusionTorpedo');
         });
 
-        it.each(['helm', 'science', 'engineer'] as const)('fires nothing but her strip with a healthy tactical system (%s infected)', (infected) => {
+        it.each(['helm', 'science', 'engineer'] as const)('fires nothing but her array with a healthy tactical system (%s infected)', (infected) => {
             const { state, ostler } = createFeverShip({ infected });
 
             const weapons = watchHerFire(state, ostler, 90_000);
 
             expect(weapons.length).toBeGreaterThan(0);
-            expect(new Set(weapons)).toEqual(new Set(['phaserStrip']));
+            expect(new Set(weapons)).toEqual(new Set(['laserArray']));
         });
 
         it('leaves marks on the crew\'s systems with the update in her science system, as it scans them', () => {
@@ -369,7 +379,7 @@ describe('FeverShipEncounter', () => {
         });
 
         it('flies like a fighter with the update in her helm, and like a hauler without', () => {
-            const manoeuvres = (infected: CrewRoleName) => {
+            const maneuvers = (infected: CrewRoleName) => {
                 const { state, ostler } = createFeverShip({ infected });
                 const played = new Set<string>();
 
@@ -384,21 +394,19 @@ describe('FeverShipEncounter', () => {
                 return played;
             };
 
-            expect([...manoeuvres('helm')].some(card => card === 'zigZag' || card.startsWith('sweep'))).toBe(true);
-            expect([...manoeuvres('tactical')].some(card => card === 'zigZag' || card.startsWith('sweep'))).toBe(false);
+            expect([...maneuvers('helm')].some(card => card === 'zigZag' || card.startsWith('sweep'))).toBe(true);
+            expect([...maneuvers('tactical')].some(card => card === 'zigZag' || card.startsWith('sweep'))).toBe(false);
         });
 
-        it('holds her fire once she\'s stopped, even with the crew in reach of her strip', () => {
+        it('holds her fire once she\'s stopped, even with the crew in reach of her array', () => {
             const { state, campaign, ship, ostler, encounter } = createFeverShip({ infected: 'engineer' });
-            ship.setMotion(new MotionKeyframe(state.currentTime, 6, 0, 0));
+            place(state, ship, { x: 6, y: 0 });
             const shield = ship.hullState.shield;
 
             putOut(ostler, encounter.infectedSystem);
             campaign.tick(0);
 
-            for (let elapsed = 0; elapsed < 30_000; elapsed += 100) {
-                state.tick(100);
-            }
+            play(state, 30_000);
 
             expect(ship.hullState.shield).toBe(shield);
         });

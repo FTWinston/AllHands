@@ -11,6 +11,7 @@ import { default as CloseIcon } from 'common-ui/icons/close.svg?react';
 import { SystemIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
 import { PropsWithChildren, ReactNode } from 'react';
+import { ContactLabel } from 'src/components/ContactLabel';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { default as PowerIcon } from 'src/features/header/assets/power.svg?react';
 import styles from './ScanBase.module.css';
@@ -19,6 +20,8 @@ import { ScanHand } from './ScanHand';
 type Props = PropsWithChildren<{
     contentClassName?: string;
     targetName?: string;
+    /** What the crew calls the scanned ship, such as "Alpha". */
+    targetLabel?: string;
     targetId: ObjectId;
     system: CrewRoleName;
     /** The scanned system's current power level. */
@@ -49,6 +52,7 @@ const SecondScan = (props: SecondScanProps) => (
     <CardDropTarget
         targetType="scan"
         id={props.id}
+        label={props.name}
         disabled={props.disabled}
         className={styles.secondScan}
         couldDropClassName={styles.secondScanCouldDrop}
@@ -72,14 +76,15 @@ export const ScanBase = (props: Props) => {
 
                 <div className={styles.titles}>
                     <span className={styles.targetName}>
-                        Scan ·
-                        {' '}
+                        {/* A small phone only has room for one or the other, and the label matters more. */}
+                        {!props.targetLabel && 'Scan · '}
+                        <ContactLabel label={props.targetLabel} className={styles.targetLabel} />
                         {props.targetName}
                     </span>
                     <h2 className={styles.systemName}>{props.system}</h2>
                 </div>
 
-                <span className={styles.power} title="Power">
+                <span className={styles.power} role="img" aria-label={`Power ${props.power}`} title="Power">
                     <PowerIcon className={styles.powerIcon} aria-hidden={true} />
                     {props.power}
                 </span>

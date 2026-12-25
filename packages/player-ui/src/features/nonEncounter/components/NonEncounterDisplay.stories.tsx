@@ -1,4 +1,5 @@
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { setViewport } from 'src/utils/setViewport';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { NonEncounterDisplay as Component } from './NonEncounterDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { DeckViewModel } from 'src/features/deck/types/DeckViewModel';
@@ -6,7 +7,7 @@ import type { OrdersModel } from 'src/features/orders/types/OrdersModel';
 
 function createDeckView(atStation: boolean): DeckViewModel {
     return {
-        cards: [{ id: 1, type: 'photonTorpedo' }, { id: 2, type: 'phaserStrip' }],
+        cards: [{ id: 1, type: 'fusionTorpedo' }, { id: 2, type: 'laserArray' }],
         isOpen: false,
         setOpen: fn(),
         atStation,
@@ -22,7 +23,7 @@ const tacticalOrders = {
     canOrder: true,
     price: 45,
     antimatter: 30,
-    deckCards: [{ id: 1, type: 'photonTorpedo' }, { id: 2, type: 'phaserStrip' }],
+    deckCards: [{ id: 1, type: 'fusionTorpedo' }, { id: 2, type: 'laserArray' }],
     orderableCardIds: [1, 2],
     pendingOrder: null,
     previewCardId: null,
@@ -57,7 +58,7 @@ export const AtShopStation: Story = {
         deckView: createDeckView(true),
         shop: {
             stationKind: 'navigationBeacon',
-            cards: [{ id: 101, type: 'fullReverse' }, { id: 102, type: 'strafe' }, { id: 103, type: 'sweep' }],
+            cards: [{ id: 101, type: 'backAway' }, { id: 102, type: 'strafe' }, { id: 103, type: 'sweep' }],
             antimatter: 40,
             buyCard: fn(),
         },
@@ -88,7 +89,7 @@ export const OrderingElsewhere: Story = {
         await expect(canvas.getByText('30')).toBeInTheDocument();
         await expect(canvas.getByRole('region', { name: 'Order a card' })).toHaveTextContent(/You need 15 more/);
 
-        await userEvent.click(canvas.getByRole('button', { name: /Place order/ }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Choose a card to order' }));
         await expect(await page.findByRole('dialog', { name: 'Order a card' })).toBeInTheDocument();
     },
 };
@@ -104,5 +105,21 @@ export const AwayFromStation: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('button', { name: /My deck/ })).toBeInTheDocument();
         await expect(canvas.queryByText('30')).not.toBeInTheDocument();
+    },
+};
+
+/** On a small phone, picking out a card scrolls its button into view, above the hand. */
+export const BuyingOnSmallPhone: Story = {
+    args: AtShopStation.args,
+    play: async ({ canvasElement }) => {
+        await setViewport(320, 568);
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByText('Back Away'));
+        const buy = canvas.getByRole('button', { name: /Buy/ });
+
+        await waitFor(() => {
+            const rect = buy.getBoundingClientRect();
+            return expect(buy).toContainElement(canvasElement.ownerDocument.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 3) as HTMLElement);
+        }, { timeout: 3000 });
     },
 };

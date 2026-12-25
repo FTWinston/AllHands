@@ -32,7 +32,7 @@ export const SectorMessageDisplay: FC<Props> = ({ message }) => {
                     <span className={styles.untyped}>{message.text.slice(typed)}</span>
                 </span>
             </p>
-            <p className={styles.hint} role="status">Waiting for tactical to continue...</p>
+            <p className={styles.hint} role="status">Waiting for tactical to continue…</p>
             <ChaseLights />
         </section>
     );

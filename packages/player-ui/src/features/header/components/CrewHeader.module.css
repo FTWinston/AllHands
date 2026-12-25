@@ -9,10 +9,11 @@
     transition: background-color 1s, border-color 1s;
     font-size: 1em;
     gap: 1em;
-    padding: 0.25em 1em 0.25em 0.25em;
+    padding: calc(0.25em + var(--safe-top, 0px)) 1em 0.25em 0.25em;
     box-sizing: border-box;
     height: headerHeight;
     flex-shrink: 0;
+    container-type: inline-size;
 }
 
 /* Set by SystemDamageOverlay while this station's system is badly damaged, with --system-damage going from 0 up to 1 when wrecked. */
@@ -36,26 +37,60 @@
 .titleText {
     font-family: var(--title-font-family);
     font-size: 1.125em;
+    font-weight: 400;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     line-height: 1em;
 }
 
-@media (max-width: 650px) {
+/* A phone only has room for the icon, so screen readers are all that get the name. */
+@container (width < 28rem) {
     .titleText {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* A narrow phone doesn't have room even for that beside three indicators, and it's the station's colour throughout. */
+@container (width < 23rem) {
+    .title:has(+ .indicators > :nth-child(3)) .titleIcon {
         display: none;
+    }
+
+    /* Nor for those, at their usual size. */
+    .indicators:has(> :nth-child(3)) {
+        --indicator-icon-size: 1.5em;
+        --indicator-tightness: 0.4;
+        --indicator-value-width: 1em;
+        margin-right: -0.5em;
     }
 }
 
 .indicators {
     display: flex;
-    gap: 1em;
+    /* Closer together on narrow phones. */
+    gap: clamp(0.25em, 10cqw - 2.25em, 1em);
     align-items: center;
 }
 
 .deckIndicator {
     corner-shape: bevel;
     border-radius: 0 1em 0 1em;
+}
+
+/* While a card can be discarded here, it can be pressed anywhere in the header's height. */
+.deckIndicator[role="button"] {
+    position: relative;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -0.25rem 0;
+    }
 }
 
 /* As tall as the deck indicator it replaces. */
@@ -73,6 +108,7 @@ button.deckButton > span {
 }
 
 /* Filled in while its deck view is open, like an open menu's button, as it's what closes it again. */
+button.deckButton:active,
 button.deckButtonPressed {
     background-color: var(--color-light);
 

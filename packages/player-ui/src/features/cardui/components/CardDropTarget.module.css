@@ -14,10 +14,20 @@
     outline: solid var(--primary-mid) var(--drop-outline-width, 0.25em);
 }
 
+.button {
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: solid var(--text) var(--drop-outline-width, 0.25em) !important;
+        outline-offset: 0.125em;
+    }
+}
+
 .noSpecificTarget {
     position: absolute;
     left: 0;
     top: 0;
     right: 0;
-    height: calc(100dvh - 24em);
+    /* Down to near the top of a focused card, so dropping it where it already is doesn't play it. */
+    height: calc(var(--frame-height) - var(--hand-height) - 12.75em);
 }

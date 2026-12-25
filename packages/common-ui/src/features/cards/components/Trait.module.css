@@ -3,7 +3,8 @@
   color: var(--primary-lightest);
   border-radius: 0.5em;
   corner-shape: squircle;
-  padding: 0.1em 0.4em;
+  /* No taller than a line of a description, so that those on adjacent lines stay apart. */
+  padding: 0 0.4em;
   white-space: nowrap;
 
   &:not(.external) {

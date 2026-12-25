@@ -1,7 +1,7 @@
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { PlayerShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { IRandom } from 'common-data/types/IRandom';
-import { seededRandom, setupGameRoom, shipSetup } from 'src/testUtils';
+import { seededRandom, setupGameRoom, shipSetup, TestRandom } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
 import { AiShip } from '../AiShip';
 import { CardState } from '../CardState';
@@ -9,7 +9,7 @@ import { PlayerShip } from '../PlayerShip';
 
 const rooms = setupGameRoom();
 
-const cards: CardType[] = ['phaserStrip', 'phaserCannon', 'photonTorpedo', 'lowYield', 'highYield'];
+const cards: CardType[] = ['laserArray', 'laserCannon', 'fusionTorpedo', 'lowYield', 'highYield'];
 
 function createDeck(random?: IRandom) {
     const gameState = rooms.createState(random);
@@ -34,7 +34,7 @@ describe('SystemState moveDeckCard', () => {
 
         expect(system.moveDeckCard(system.deck[0].id, 3)).toBe(true);
 
-        expect(deckTypes(system.deck)).toEqual(['phaserCannon', 'photonTorpedo', 'lowYield', 'phaserStrip', 'highYield']);
+        expect(deckTypes(system.deck)).toEqual(['laserCannon', 'fusionTorpedo', 'lowYield', 'laserArray', 'highYield']);
     });
 
     it('moves a card earlier in the deck', () => {
@@ -42,7 +42,7 @@ describe('SystemState moveDeckCard', () => {
 
         expect(system.moveDeckCard(system.deck[4].id, 0)).toBe(true);
 
-        expect(deckTypes(system.deck)).toEqual(['highYield', 'phaserStrip', 'phaserCannon', 'photonTorpedo', 'lowYield']);
+        expect(deckTypes(system.deck)).toEqual(['highYield', 'laserArray', 'laserCannon', 'fusionTorpedo', 'lowYield']);
     });
 
     it('keeps the new order once the deck is restored after an encounter', () => {
@@ -79,7 +79,7 @@ describe('SystemState removeDeckCard', () => {
 
         expect(system.removeDeckCard(card.id)).toBe(card);
 
-        expect(deckTypes(system.deck)).toEqual(['phaserStrip', 'photonTorpedo', 'lowYield', 'highYield']);
+        expect(deckTypes(system.deck)).toEqual(['laserArray', 'fusionTorpedo', 'lowYield', 'highYield']);
         expect(system.maxHealth).toBe(4);
         expect(system.health).toBe(4);
     });
@@ -90,7 +90,7 @@ describe('SystemState removeDeckCard', () => {
 
         ship.cleanupAfterEncounter();
 
-        expect(deckTypes(system.deck)).toEqual(['phaserCannon', 'photonTorpedo', 'lowYield', 'highYield']);
+        expect(deckTypes(system.deck)).toEqual(['laserCannon', 'fusionTorpedo', 'lowYield', 'highYield']);
     });
 
     it('removes a damaged card without changing health', () => {
@@ -121,20 +121,20 @@ describe('SystemState addDeckCard', () => {
     it('adds the card to the bottom of the deck, raising health and max health', () => {
         const { ship, system } = createDeck();
 
-        system.addDeckCard(new CardState(ship.getCardId(), 'rapidFire'));
+        system.addDeckCard(new CardState(ship.getCardId(), 'fullSpread'));
 
-        expect(deckTypes(system.deck)).toEqual([...cards, 'rapidFire']);
+        expect(deckTypes(system.deck)).toEqual([...cards, 'fullSpread']);
         expect(system.maxHealth).toBe(6);
         expect(system.health).toBe(6);
 
         ship.cleanupAfterEncounter();
-        expect(deckTypes(system.deck)).toEqual([...cards, 'rapidFire']);
+        expect(deckTypes(system.deck)).toEqual([...cards, 'fullSpread']);
     });
 
     it('does not add expendable cards to the pool', () => {
         const { ship, system } = createDeck();
 
-        system.addDeckCard(CardState.createExpendable('rapidFire', ship.getCardId()));
+        system.addDeckCard(CardState.createExpendable('fullSpread', ship.getCardId()));
 
         expect(system.deck.length).toBe(6);
         expect(system.maxHealth).toBe(5);
@@ -198,6 +198,37 @@ describe('SystemState between encounters', () => {
     });
 });
 
+describe('The engineer\'s tile for a system', () => {
+    function tileCounts(ship: PlayerShip) {
+        const tile = ship.engineerState.systems.find(tile => tile.system === 'tactical')!;
+        const { health, maxHealth, stabilised, damaged, critical } = tile;
+        return { health, maxHealth, stabilised, damaged, critical };
+    }
+
+    it('counts the system\'s stabilised, damaged and critically damaged cards as they change', () => {
+        const { ship, system } = createDeck();
+        expect(tileCounts(ship)).toEqual({ health: 5, maxHealth: 5, stabilised: 0, damaged: 0, critical: 0 });
+
+        system.adjustHealth(-2);
+        expect(tileCounts(ship)).toEqual({ health: 3, maxHealth: 5, stabilised: 0, damaged: 2, critical: 0 });
+
+        // Damaged cards are stabilised between encounters.
+        ship.cleanupAfterEncounter();
+        expect(tileCounts(ship)).toEqual({ health: 5, maxHealth: 5, stabilised: 2, damaged: 0, critical: 0 });
+
+        // Once every card is damaged, the stabilised ones are critically damaged, and the others can be repaired.
+        system.adjustHealth(-5);
+        expect(tileCounts(ship)).toEqual({ health: 0, maxHealth: 5, stabilised: 0, damaged: 3, critical: 2 });
+
+        // Repairing a damaged card stabilises it.
+        system.adjustHealth(1);
+        expect(tileCounts(ship)).toEqual({ health: 1, maxHealth: 5, stabilised: 1, damaged: 2, critical: 2 });
+
+        system.fullyRepair();
+        expect(tileCounts(ship)).toEqual({ health: 5, maxHealth: 5, stabilised: 0, damaged: 0, critical: 0 });
+    });
+});
+
 describe('SystemState damage', () => {
     function damageOrder(random: IRandom) {
         const { system } = createDeck(random);
@@ -210,7 +241,7 @@ describe('SystemState damage', () => {
     }
 
     it('damages cards in an order the game\'s random picks, not the order they\'re listed and drawn in', () => {
-        const reversing = Object.assign(seededRandom(1), { shuffle: (items: unknown[]) => items.reverse() });
+        const reversing = new TestRandom().shuffling(items => items.reverse());
 
         expect(damageOrder(reversing)).toEqual([...cards].reverse());
     });
@@ -220,5 +251,27 @@ describe('SystemState damage', () => {
 
         expect(orders.size).toBeGreaterThan(1);
         expect(orders.has(cards.join())).toBe(false);
+    });
+
+    it.each([0, 1, 2])('damages a loaded weapon only once every other card is damaged, with %i full repairs beforehand', (fullRepairs) => {
+        for (let seed = 1; seed <= 20; seed++) {
+            const { system } = createDeck(seededRandom(seed));
+            for (let i = 0; i < fullRepairs; i++) {
+                system.fullyRepair();
+            }
+
+            system.adjustPowerLevel(5);
+            system.drawFromTop();
+            const [weapon] = system.hand;
+            expect(system.playCard(weapon.id, weapon.type, 'weapon-slot', system.slots[0].id)).not.toBeNull();
+
+            // Cards that are damaged and repaired go back in line, but still ahead of the weapon.
+            system.adjustHealth(-3);
+            system.adjustHealth(3);
+            system.adjustHealth(1 - system.health);
+
+            expect(system.slots[0].card).toBe(weapon);
+            expect(weapon.isDamaged).toBe(false);
+        }
     });
 });

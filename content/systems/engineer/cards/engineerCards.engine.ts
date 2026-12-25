@@ -1,22 +1,47 @@
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { LeveledSystemEffectType, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { distributePowerEvaluator, powerBoostEvaluator } from 'engine/ai/evaluators/engineer';
-import { getReactorCardTypeForSystem } from 'engine/cards/getReactorCardTypeForSystem';
+import { feedNextReactorCards } from 'engine/cards/reactorFeed';
 import { defineEngineCards } from 'engine/content/EngineContent';
 import { getSystemEffectDefinition } from 'engine/effects/getEngineSystemEffectDefinition';
-import { CardState } from 'engine/state/CardState';
 import { CooldownState } from 'engine/state/CooldownState';
+import { CrewSystemState } from 'engine/state/systems/CrewSystemState';
 import { EngineerSystemTile } from 'engine/state/systems/engineer/EngineerSystemTile';
-import { transferPowerRange, cards as sharedCards } from './engineerCards.shared';
+import { autoDestructConfirmationsNeeded, chargeMaxLevel, transferPowerRange, cards as sharedCards } from './engineerCards.shared';
+
+type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownState | null; lastTickTime: number };
+
+/**
+ * The effects that no card can move or copy to another system, as well as any that can't be removed: banking power, emergency power and burning out do something when they're removed,
+ * Ground Out would do away with an auto-destruct request or countdown, as the hull can't have one, and a cannibalised system is where its parts came from.
+ */
+const untransferable: ReadonlySet<SystemEffectType> = new Set([
+    'resetting', 'relocating', 'bankingPower', 'burningOut', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower',
+]);
+
+/** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so they aren't moved or copied either. */
+const powerLinked: ReadonlySet<SystemEffectType> = new Set([
+    'distributePowerLoss', 'distributePowerGain', 'drawPowerGain', 'drawPowerLoss', 'divertAllPowerGain', 'divertAllPowerLoss',
+    'divertHelmGain', 'divertHelmLoss', 'divertScienceGain', 'divertScienceLoss', 'divertTacticalGain', 'divertTacticalLoss',
+]);
+
+/** Whether the Shunt, Daisy Chain and Ground Out cards can move or copy an effect to another system, if that system can have it. */
+function isTransferable(type: SystemEffectType): boolean {
+    return !untransferable.has(type) && !powerLinked.has(type) && !getSystemEffectDefinition(type).unremovable;
+}
+
+/** Note the type, level, cooldown and last tick of each of a system's effects that the filter accepts. */
+function saveEffects(system: EngineerSystemTile, filter: (effect: EngineerSystemTile['effects'][number]) => boolean): SavedEffect[] {
+    return system.effects
+        .filter(filter)
+        .map(e => ({ type: e.type, level: e.level, progress: e.progress, lastTickTime: e.lastTickTime }));
+}
 
 /**
  * Apply a set of saved effects onto a system, consolidating leveled effects where they already exist.
- * Used by the Shunt card to transfer effects between systems while preserving cooldowns.
+ * Used by the cards that transfer effects between systems while preserving cooldowns.
  */
-function applySwappedEffects(
-    system: EngineerSystemTile,
-    effects: Array<{ type: SystemEffectType; level: number; progress: CooldownState | null }>
-) {
+function applySwappedEffects(system: EngineerSystemTile, effects: SavedEffect[]) {
     for (const saved of effects) {
         if (system.hasEffect(saved.type)) {
             // Consolidate: increase level of existing effect.
@@ -33,26 +58,54 @@ function applySwappedEffects(
             }
         } else {
             system.addEffect(saved.type, saved.level);
-            // Override cooldown with preserved one.
+            // Override cooldown with preserved one, and keep to when it was due to tick.
             const added = system.effects.find(e => e.type === saved.type);
-            if (added && saved.progress) {
-                added.progress = saved.progress;
+            if (added) {
+                added.lastTickTime = saved.lastTickTime;
+                if (saved.progress) {
+                    added.progress = saved.progress;
+                }
             }
         }
     }
 }
 
+/** Take all the Charge from a system, and return how much there was. */
+function spendAllCharge(system: EngineerSystemTile): number {
+    const level = system.getEffectLevel('charge');
+    system.removeEffect('charge', 'expired');
+    return level;
+}
+
+/** Take all the Flux from a system, and return how much there was. */
+function spendAllFlux(system: EngineerSystemTile): number {
+    const level = system.getEffectLevel('flux');
+    system.removeEffect('flux', 'expired');
+    return level;
+}
+
+/** Have a system draw that many cards from its deck, as it does when the reactor powers it. */
+function drawCards(system: EngineerSystemTile, count: number) {
+    for (let i = 0; i < count; i++) {
+        system.systemState.scheduledDraw.invoke();
+    }
+}
+
+/** Give the engineer Feedback, the price of making other systems draw more. Adds to any that's already there, and starts its time over. */
+function gainFeedback(engineer: EngineerSystemTile, level: number) {
+    engineer.adjustEffectLevel('feedback', level);
+    engineer.addEffect('feedback');
+}
+
 export const cards = defineEngineCards(sharedCards, {
-    smokeScreen: {
-        play: (_ship) => {
-            console.log('played smokeScreen'); return true;
-        },
-    },
     auxPower: {
         aiEvaluator: powerBoostEvaluator('auxPower', 30, 'auxPower'),
         play: (_world, _ship, system) => {
             return system.addEffect('auxPower');
         },
+    },
+    swapSystems: {
+        synergy: { provides: ['layout'] },
     },
     swapHorizontal: {
         play: (_world, ship, system) => {
@@ -93,10 +146,12 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     purge: {
+        synergy: { wants: ['flux'] },
         play: (_world, _ship, system) => {
-            const negativeEffect = system.effects.find(
-                e => getSystemEffectDefinition(e.type).category === SystemEffectCategory.Negative
-            );
+            const negativeEffect = system.effects.find((e) => {
+                const { category, unremovable } = getSystemEffectDefinition(e.type);
+                return category === SystemEffectCategory.Negative && !unremovable;
+            });
 
             if (!negativeEffect) {
                 return false;
@@ -107,6 +162,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     reset: {
+        synergy: { wants: ['flux'] },
         play: (_world, _ship, system) => {
             system.addEffect('resetting');
             return true;
@@ -114,29 +170,25 @@ export const cards = defineEngineCards(sharedCards, {
     },
     extendShields: {
         play: (_world, ship) => {
-            const hull = ship.engineerState.systems.find(tile => tile.system === 'hull');
-            if (!hull) {
-                return false;
-            }
-
             // Playing it again while it's running starts its time over, as adding an effect that's already there does.
-            hull.addEffect('shieldsExtended');
+            ship.engineerState.getTile('hull').addEffect('shieldsExtended');
             return true;
         },
     },
     transferPower: {
         play: (_world, ship) => {
-            const hull = ship.nearestFriendlyShip(transferPowerRange)?.engineerState.systems.find(tile => tile.system === 'hull');
-            if (!hull) {
+            const receiver = ship.nearestFriendlyShip(transferPowerRange);
+            if (!receiver) {
                 return false;
             }
 
             // Playing it again while it's running starts its time over, as adding an effect that's already there does.
-            hull.addEffect('powerReceived');
+            receiver.engineerState.getTile('hull').addEffect('powerReceived');
             return true;
         },
     },
     runQuiet: {
+        synergy: { provides: ['charge'] },
         play: (_world, _ship, system) => {
             // The same card brings it back.
             return system.hasEffect('runningQuiet')
@@ -161,6 +213,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     relocateSystem: {
+        synergy: { provides: ['layout'] },
         play: (_world, ship, system) => {
             const alreadyRelocating = ship.engineerState.systems.some(s => s.effects.some(e => e.type === 'relocating'));
             if (alreadyRelocating) {
@@ -168,7 +221,7 @@ export const cards = defineEngineCards(sharedCards, {
             }
 
             system.addEffect('relocating');
-            ship.engineerState.addCard('relocateHere');
+            ship.engineerState.addFollowUpCard('relocateHere');
             return true;
         },
     },
@@ -196,8 +249,8 @@ export const cards = defineEngineCards(sharedCards, {
             const currentTime = world.currentTime;
             let restarted = false;
             for (const effect of system.effects) {
-                if (effect.progress) {
-                    const def = getSystemEffectDefinition(effect.type);
+                const def = getSystemEffectDefinition(effect.type);
+                if (effect.progress && !def.unremovable) {
                     const duration = def.duration ?? (effect.progress.endTime - effect.progress.startTime);
                     effect.progress = new CooldownState(currentTime, currentTime + duration);
                     if (def.tickInterval) {
@@ -214,7 +267,7 @@ export const cards = defineEngineCards(sharedCards, {
         play: (_world, ship, system, parameters) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const adjacent = ship.engineerState.getAdjacentSystems(systemIndex);
-            const powerChange = parameters['powerChange'] ?? 1;
+            const powerChange = parameters.powerChange;
             system.addEffect('distributePowerLoss', powerChange * adjacent.length);
 
             // Increase each adjacent system's power by powerChange.
@@ -229,7 +282,7 @@ export const cards = defineEngineCards(sharedCards, {
         play: (_world, ship, system, parameters) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const adjacent = ship.engineerState.getAdjacentSystems(systemIndex);
-            const powerChange = parameters['powerChange'] ?? 1;
+            const powerChange = parameters.powerChange;
             system.addEffect('drawPowerGain', powerChange * adjacent.length);
 
             // Decrease each adjacent system's power by powerChange.
@@ -241,8 +294,8 @@ export const cards = defineEngineCards(sharedCards, {
     },
     divertAllPower: {
         play: (_world, ship, system, parameters) => {
-            const lossPerSystem = parameters['lossPerSystem'] ?? 1;
-            const targetGain = parameters['targetGain'] ?? 5;
+            const lossPerSystem = parameters.lossPerSystem;
+            const targetGain = parameters.targetGain;
 
             // All other systems lose power.
             for (const otherSystem of ship.engineerState.systems) {
@@ -261,8 +314,8 @@ export const cards = defineEngineCards(sharedCards, {
             if (system.system === 'helm') {
                 return false;
             }
-            const helmTile = ship.engineerState.systems.find(s => s.system === 'helm')!;
-            const maxAmount = parameters['maxAmount'] ?? 3;
+            const helmTile = ship.engineerState.getTile('helm');
+            const maxAmount = parameters.maxAmount;
             const amount = Math.min(maxAmount, helmTile.power);
             if (amount <= 0) {
                 return false;
@@ -277,8 +330,8 @@ export const cards = defineEngineCards(sharedCards, {
             if (system.system === 'science') {
                 return false;
             }
-            const scienceTile = ship.engineerState.systems.find(s => s.system === 'science')!;
-            const maxAmount = parameters['maxAmount'] ?? 3;
+            const scienceTile = ship.engineerState.getTile('science');
+            const maxAmount = parameters.maxAmount;
             const amount = Math.min(maxAmount, scienceTile.power);
             if (amount <= 0) {
                 return false;
@@ -293,8 +346,8 @@ export const cards = defineEngineCards(sharedCards, {
             if (system.system === 'tactical') {
                 return false;
             }
-            const tacticalTile = ship.engineerState.systems.find(s => s.system === 'tactical')!;
-            const maxAmount = parameters['maxAmount'] ?? 3;
+            const tacticalTile = ship.engineerState.getTile('tactical');
+            const maxAmount = parameters.maxAmount;
             const amount = Math.min(maxAmount, tacticalTile.power);
             if (amount <= 0) {
                 return false;
@@ -304,42 +357,23 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    overcharge: {
-        aiEvaluator: powerBoostEvaluator('overcharge', 35, 'overcharge'),
-        play: (_world, _ship, system) => {
-            return system.addEffect('overcharge');
-        },
-    },
     shunt: {
         play: (_world, ship, system) => {
             const systemIndex = ship.engineerState.systems.indexOf(system);
             const neighborIndex = systemIndex ^ 1;
             const neighbor = ship.engineerState.systems[neighborIndex];
 
-            const UNTRANSFERABLE: ReadonlySet<SystemEffectType> = new Set(['resetting', 'reactorBreach', 'relocating']);
+            // Save transferable effects from both systems. Any that the other one can't have stay where they are.
+            const canMove = (type: SystemEffectType) => isTransferable(type) && system.canHaveEffect(type) && neighbor.canHaveEffect(type);
+            const systemEffects = saveEffects(system, e => canMove(e.type));
+            const neighborEffects = saveEffects(neighbor, e => canMove(e.type));
 
-            // Save transferable effects from both systems.
-            type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownState | null };
-            const systemEffects: SavedEffect[] = [];
-            const neighborEffects: SavedEffect[] = [];
-
-            for (const e of system.effects) {
-                if (!UNTRANSFERABLE.has(e.type)) {
-                    systemEffects.push({ type: e.type, level: e.level, progress: e.progress });
-                }
-            }
-            for (const e of neighbor.effects) {
-                if (!UNTRANSFERABLE.has(e.type)) {
-                    neighborEffects.push({ type: e.type, level: e.level, progress: e.progress });
-                }
-            }
-
-            // Remove transferable effects from both systems (properly undoes power adjustments etc.)
+            // Remove transferable effects from both systems. This undoes power adjustments etc., but they haven't ended, so nothing else they'd do then happens.
             for (const e of systemEffects) {
-                system.removeEffect(e.type, 'expired');
+                system.removeEffect(e.type, 'cleared');
             }
             for (const e of neighborEffects) {
-                neighbor.removeEffect(e.type, 'expired');
+                neighbor.removeEffect(e.type, 'cleared');
             }
 
             // Add neighbor's old effects to system (and vice versa), consolidating leveled effects.
@@ -349,23 +383,399 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    drawPriority: {
-        play: (_world, ship, system) => {
-            const cardType = getReactorCardTypeForSystem(system.system);
-
-            // Before every non-expendable card in the reactor deck, add an expendable copy of this system's corresponding reactor card.
-            for (let index = 0; index < ship.reactorState.deck.length; index++) {
-                const destinationCard = ship.reactorState.deck[index];
-                if (!destinationCard.hasTrait('expendable')) {
-                    const newCard = CardState.createExpendable(cardType, ship.getCardId());
-                    ship.reactorState.deck.splice(index, 0, newCard);
-                    index++;
-                }
+    reroute: {
+        synergy: { provides: ['feed'] },
+        play: (_world, ship, system, parameters) => {
+            return feedNextReactorCards(ship, 'rerouted', system.system, parameters.cards);
+        },
+    },
+    splitFeed: {
+        synergy: { provides: ['feed'] },
+        play: (_world, ship, system, parameters) => {
+            if (!feedNextReactorCards(ship, 'split', system.system, parameters.cards)) {
+                return false;
             }
 
-            // Recalculate each system's card generation cooldowns after modifying the reactor deck.
-            ship.updateCardGeneration();
+            // The engineer pays for it, whichever system it was for.
+            gainFeedback(ship.engineerState.getTile('engineer'), parameters.feedback);
+            return true;
+        },
+    },
+    flood: {
+        synergy: { provides: ['feed'] },
+        play: (_world, ship, system, parameters) => {
+            const crew = system.systemState;
+            // Hull and reactor cards are played as they're drawn, so their hands never fill.
+            if (!(crew instanceof CrewSystemState)) {
+                return false;
+            }
 
+            const handSize = crew.hand.length;
+            // An effect can stop a system from drawing, so it only gets as many tries as it has room for.
+            drawCards(system, crew.maxHandSize - handSize);
+            if (crew.hand.length <= handSize) {
+                return false;
+            }
+
+            // Only once it has drawn, so that flooding the engineer itself isn't also what sets it off.
+            gainFeedback(ship.engineerState.getTile('engineer'), parameters.feedback);
+            return true;
+        },
+    },
+    manualOverride: {
+        synergy: { wants: ['feed'] },
+        play: (_world, ship) => {
+            const reactor = ship.engineerState.getTile('reactor');
+
+            // The same card goes back to Aux Power.
+            return reactor.hasEffect('manualOverride')
+                ? reactor.removeEffect('manualOverride', 'early')
+                : reactor.addEffect('manualOverride');
+        },
+    },
+    expedite: {
+        play: (_world, ship, system, _parameters, chosenCard) => {
+            // Putting a damaged card next would only waste the draw.
+            if (!chosenCard || chosenCard.isDamaged || !system.systemState.moveToTopOfDeck(chosenCard.id)) {
+                return false;
+            }
+
+            // A reactor card that's drawn sooner changes when its system next draws.
+            ship.updateCardGeneration();
+            return true;
+        },
+    },
+    trickleCharge: {
+        synergy: { provides: ['charge'] },
+        play: (_world, _ship, system, parameters) => {
+            // A system that's already full has no room for more.
+            if (system.getEffectLevel('charge') >= chargeMaxLevel) {
+                return false;
+            }
+
+            system.adjustEffectLevel('charge', parameters.charge);
+            return true;
+        },
+    },
+    bankPower: {
+        synergy: { provides: ['charge'] },
+        play: (_world, _ship, system) => {
+            // Playing it again while it's running would only start its time over.
+            if (system.hasEffect('bankingPower')) {
+                return false;
+            }
+
+            return system.addEffect('bankingPower');
+        },
+    },
+    discharge: {
+        synergy: { wants: ['charge'] },
+        play: (_world, _ship, system) => {
+            const level = spendAllCharge(system);
+            if (level <= 0) {
+                return false;
+            }
+
+            // Adds to a discharge that's already running, and starts its time over.
+            system.adjustEffectLevel('discharging', level);
+            system.addEffect('discharging');
+            return true;
+        },
+    },
+    surgeDraw: {
+        synergy: { wants: ['charge'] },
+        play: (_world, _ship, system, parameters) => {
+            const level = spendAllCharge(system);
+            if (level <= 0) {
+                return false;
+            }
+
+            drawCards(system, level * parameters.cardsPerLevel);
+            return true;
+        },
+    },
+    redline: {
+        synergy: { provides: ['flux'] },
+        play: (_world, _ship, system) => {
+            // The same card stops it.
+            return system.hasEffect('redlining')
+                ? system.removeEffect('redlining', 'early')
+                : system.addEffect('redlining');
+        },
+    },
+    vent: {
+        synergy: { wants: ['flux'] },
+        play: (_world, ship) => {
+            const fluxedSystems = ship.engineerState.systems.filter(tile => tile.hasEffect('flux'));
+
+            // With no Flux anywhere, there's nothing to vent.
+            if (fluxedSystems.length === 0) {
+                return false;
+            }
+
+            for (const system of fluxedSystems) {
+                system.removeEffect('flux', 'early');
+            }
+
+            ship.engineerState.getTile('hull').addEffect('shieldsVented');
+            return true;
+        },
+    },
+    braceForImpact: {
+        play: (_world, ship) => {
+            const hull = ship.engineerState.getTile('hull');
+
+            // Bracing again starts the time over.
+            hull.removeEffect('braced', 'expired');
+            hull.addEffect('braced');
+            return true;
+        },
+    },
+    railFeed: {
+        synergy: { wants: ['layout'] },
+        play: (_world, ship, system) => {
+            // The grid is 2 wide and 3 tall, numbered along each row in turn, so a column is every system whose index has the same parity as this one's.
+            const column = ship.engineerState.systems.indexOf(system) % 2;
+
+            ship.engineerState.systems
+                .filter((_tile, index) => index % 2 === column)
+                .forEach(tile => tile.addEffect('railFeed'));
+            return true;
+        },
+    },
+    coolantFlush: {
+        synergy: { wants: ['flux'] },
+        play: (_world, ship, system) => {
+            const hull = ship.engineerState.getTile('hull');
+            const level = system.getEffectLevel('flux');
+
+            // The hull is a system like any other, so Flux on it overloads it at the same limit, damaging one of its cards.
+            if (system === hull || level <= 0) {
+                return false;
+            }
+
+            system.removeEffect('flux', 'expired');
+            hull.adjustEffectLevel('flux', level);
+            return true;
+        },
+    },
+    burnout: {
+        synergy: { wants: ['flux'] },
+        play: (_world, _ship, system) => {
+            const level = spendAllFlux(system);
+            if (level <= 0) {
+                return false;
+            }
+
+            // Adds to a burnout that's already running, and starts its time over.
+            system.adjustEffectLevel('burningOut', level);
+            system.addEffect('burningOut');
+            return true;
+        },
+    },
+    busLink: {
+        synergy: { wants: ['layout'] },
+        play: (_world, ship, system) => {
+            const neighbor = ship.engineerState.systems[ship.engineerState.systems.indexOf(system) ^ 1];
+            const difference = Math.abs(system.power - neighbor.power);
+            if (difference === 0) {
+                return false;
+            }
+
+            // The power the lower one is given is fixed when this is played, and doesn't follow later changes to either's power.
+            const lower = system.power < neighbor.power ? system : neighbor;
+            lower.adjustEffectLevel('busLinked', difference);
+            lower.addEffect('busLinked');
+            return true;
+        },
+    },
+    daisyChain: {
+        synergy: { wants: ['layout'] },
+        play: (world, ship, system) => {
+            const systemIndex = ship.engineerState.systems.indexOf(system);
+            if (systemIndex >= 4) {
+                return false;
+            }
+
+            const below = ship.engineerState.systems[systemIndex + 2];
+
+            // Charge would be made from nothing, and Aux Power moves from system to system rather than adding up.
+            const copied = saveEffects(system, e => getSystemEffectDefinition(e.type).category === SystemEffectCategory.Positive
+                && isTransferable(e.type) && below.canHaveEffect(e.type) && e.type !== 'charge' && e.type !== 'auxPower');
+            if (copied.length === 0) {
+                return false;
+            }
+
+            // The copies run out when the originals do, but any that tick start doing so now.
+            applySwappedEffects(
+                below,
+                copied.map(e => ({ ...e, progress: e.progress && new CooldownState(e.progress.startTime, e.progress.endTime), lastTickTime: world.currentTime }))
+            );
+            return true;
+        },
+    },
+    groundOut: {
+        play: (_world, ship, system) => {
+            const hull = ship.engineerState.getTile('hull');
+            if (system === hull) {
+                return false;
+            }
+
+            const moved = saveEffects(system, e => getSystemEffectDefinition(e.type).category === SystemEffectCategory.Negative
+                && isTransferable(e.type));
+            if (moved.length === 0) {
+                return false;
+            }
+
+            // Any that the hull can't have are grounded out of existence. None of them has run out, so they don't do what they would then.
+            for (const e of moved) {
+                system.removeEffect(e.type, 'cleared');
+            }
+            applySwappedEffects(hull, moved);
+            return true;
+        },
+    },
+    juryRig: {
+        play: (_world, _ship, system, parameters) => {
+            const health = system.systemState.health;
+            system.adjustSystemHealth(parameters.cards);
+
+            // Stabilises a damaged card, if there is one: critically damaged cards can't be.
+            return system.systemState.health > health;
+        },
+    },
+    triage: {
+        play: (_world, _ship, system, _parameters, chosenCard) => {
+            return chosenCard !== undefined && system.systemState.moveDamage(chosenCard.id);
+        },
+    },
+    fabricate: {
+        synergy: { wants: ['feed'] },
+        play: (_world, ship, system) => {
+            const crew = system.systemState;
+            const topCard = crew instanceof CrewSystemState ? crew.deck[0] : undefined;
+            if (!(crew instanceof CrewSystemState) || !topCard || crew.hand.length >= crew.maxHandSize) {
+                return false;
+            }
+
+            // The copy is made new, whatever has happened to the card it's copied from.
+            const copy = topCard.createExpendableCopy(ship.getCardId());
+            for (const trait of ['damaged', 'stabilised', 'critical'] as const) {
+                copy.removeTrait(trait);
+            }
+            crew.addCardToHand(copy);
+            return true;
+        },
+    },
+    priorityFeed: {
+        synergy: { provides: ['feed'] },
+        play: (_world, _ship, system, parameters) => {
+            drawCards(system, parameters.cards);
+            return true;
+        },
+    },
+    buffer: {
+        synergy: { wants: ['charge'] },
+        play: (_world, _ship, system) => {
+            if (system.hasEffect('buffered')) {
+                return false;
+            }
+
+            return system.addEffect('buffered');
+        },
+    },
+    hotStart: {
+        synergy: { provides: ['flux'] },
+        play: (_world, _ship, system, parameters) => {
+            drawCards(system, parameters.cards);
+            system.adjustEffectLevel('flux', parameters.flux);
+            return true;
+        },
+    },
+    extremeMeasures: {
+        synergy: { provides: ['flux'] },
+    },
+    autoDestruct: {
+        play: (_world, ship) => {
+            const engineer = ship.engineerState.getTile('engineer');
+            // Only one request or countdown at a time.
+            if (engineer.hasEffect('autoDestructRequested') || engineer.hasEffect('autoDestructing')) {
+                return false;
+            }
+
+            engineer.addEffect('autoDestructRequested', autoDestructConfirmationsNeeded);
+
+            // Each of the other crew members is given a card to confirm it with, making room for it in a full hand.
+            for (const crewState of [ship.helmState, ship.scienceState, ship.tacticalState]) {
+                crewState.addCard('confirmAutoDestruct', true);
+            }
+            return true;
+        },
+    },
+    confirmAutoDestruct: {
+        play: (_world, ship) => {
+            const engineer = ship.engineerState.getTile('engineer');
+            const needed = engineer.getEffectLevel('autoDestructRequested');
+            if (needed <= 0) {
+                return false;
+            }
+
+            if (needed > 1) {
+                engineer.adjustEffectLevel('autoDestructRequested', -1);
+                return true;
+            }
+
+            // The last confirmation needed starts the countdown. Ending the request takes the other Confirm cards away.
+            engineer.removeEffect('autoDestructRequested', 'expired');
+            engineer.addEffect('autoDestructing');
+
+            // Room is made for it, so the countdown can always be stopped.
+            ship.engineerState.addCard('abortAutoDestruct', true);
+            return true;
+        },
+    },
+    abortAutoDestruct: {
+        play: (_world, ship) => {
+            return ship.engineerState.getTile('engineer').removeEffect('autoDestructing', 'early');
+        },
+    },
+    cannibalise: {
+        play: (_world, ship, system) => {
+            // The hull can't be stripped: with every card of it damaged, the ship is destroyed.
+            const alreadyCannibalised = ship.engineerState.systems.some(tile => tile.hasEffect('cannibalised'));
+            const damaged = system.systemState.health;
+            // Nor can a ship that has warped away, as its cards can't be damaged, so the parts would come from nothing.
+            if (system.system === 'hull' || alreadyCannibalised || damaged <= 0 || ship.isBeyondReach) {
+                return false;
+            }
+
+            system.adjustSystemHealth(-damaged);
+            system.adjustEffectLevel('cannibalised', damaged);
+            ship.engineerState.addFollowUpCard('graft');
+            return true;
+        },
+    },
+    graft: {
+        play: (_world, ship, system) => {
+            if (system.hasEffect('cannibalised')) {
+                return false;
+            }
+
+            const cannibalisedSystem = ship.engineerState.systems.find(tile => tile.hasEffect('cannibalised'));
+            if (!cannibalisedSystem || system.systemState.health >= system.systemState.maxHealth) {
+                return false;
+            }
+
+            system.systemState.fullyRepairCards(cannibalisedSystem.getEffectLevel('cannibalised'));
+            cannibalisedSystem.removeEffect('cannibalised', 'early');
+            return true;
+        },
+    },
+    emergencyPower: {
+        play: (_world, ship) => {
+            for (const tile of ship.engineerState.systems) {
+                tile.addEffect('emergencyPower');
+            }
             return true;
         },
     },

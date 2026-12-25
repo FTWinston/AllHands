@@ -25,11 +25,11 @@ export const effectsUi = defineUiContent({
         disruptGeneration: {
             name: 'Disrupted',
             description: <>
-                This system is being disrupted, and will not generate for the next
+                This system is being disrupted, and will skip its next
                 {' '}
                 <EffectLevel />
                 {' '}
-                attempts.
+                card draws.
             </>,
             image: ExampleIcon,
         },
@@ -40,13 +40,13 @@ export const effectsUi = defineUiContent({
                 {' '}
                 <EffectLevel />
                 {' '}
-                damage every time it generates.
+                damage every time it draws a card.
             </>,
             image: ExampleIcon,
         },
         reactorBreach: {
             name: 'Reactor Breach',
-            description: <>The reactor has breached. The ship will be destroyed.</>,
+            description: <>The reactor has breached, and the ship will be destroyed. This can't be removed or delayed.</>,
             image: ExampleIcon,
         },
     },

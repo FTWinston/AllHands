@@ -8,6 +8,7 @@ import { ComponentProps, ReactNode } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { CardHand } from 'src/features/cardui/components/CardHand';
 import { DragCardProvider } from 'src/features/cardui/components/DragCardProvider';
+import { HandSpace } from 'src/features/cardui/components/HandSpace';
 import { useRootClassName } from 'src/hooks/useRootClassName';
 import { CrewHeader } from '../../header';
 import { DeliveryPanel } from '../../orders/components/DeliveryPanel';
@@ -86,6 +87,8 @@ export const NonEncounterDisplay = (props: Props) => {
                         {shop && <ShopPanel {...shop} />}
                     </div>
                 )}
+
+                {(cards.length > 0 || hand.length > 0) && <HandSpace />}
 
                 <NonEncounterHand cards={cards} system={headerProps.crew} />
 

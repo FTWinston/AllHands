@@ -3,7 +3,26 @@
     position: relative;
     display: flex;
     flex-direction: column;
+    min-height: 0;
+    /*
+     * Where the controls start from: high enough to stay clear of a card that's been picked out of the hand, and for the zoom buttons to be above the ship's row,
+     * where whatever is ahead of it at first is shown, if there's the height for that.
+     */
+    --controls-bottom: min(max(13.75em, 50% - 1.5em), 100% - 12em);
+}
+
+/* The map and the cells to drop cards on. */
+.map {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
     background-color: black;
+}
+
+/* They carry on behind the hand, though the ship is kept in the middle of what's above it. */
+.behindHand {
+    bottom: calc(-1 * var(--hand-height));
 }
 
 .spaceMap {
@@ -22,33 +41,34 @@
 .zoomIn, .zoomOut {
     position: absolute;
     right: 1em;
-    padding: 1em;
-    min-width: 3em;
+    padding: 1em 0;
+    width: 3.25em;
+    justify-content: center;
     box-sizing: border-box;
 }
 
 .zoomIn {
-    bottom: 33em;
+    bottom: calc(var(--controls-bottom) + 8em);
 }
 
 .zoomOut {
-    bottom: 29em;
+    bottom: calc(var(--controls-bottom) + 4em);
 }
 
-.zoomDisabled {
-  box-shadow: none !important;
-  color: transparent !important;
-  pointer-events: none;
+/* Out of the way of the cells beneath, and of a keyboard. */
+.zoomHidden {
+    visibility: hidden;
 }
 
 .activeManeuver {
     position: absolute;
-    bottom: 25em;
+    bottom: var(--controls-bottom);
     right: 1em;
-    padding: 1em;
-    min-width: 3em;
+    padding: 0.5em 0;
+    width: 3.25em;
+    min-height: 3em;
+    justify-content: center;
     box-sizing: border-box;
-    aspect-ratio: 1 / 1;
     transition: transform 0.2s ease-out, opacity 0.2s ease-out;
     transform: scale(1);
     opacity: 1;
@@ -67,13 +87,20 @@
     }
 }
 
-.activeManeuverIcon {
-    position: absolute;
-    top: 0;
-    bottom: 0.25em;
-    left: 0;
-    right: 0;
+/* All the button shows: small enough to leave it as wide as the ones above it. */
+.activeManeuverEvasion {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.1em;
+    font-size: 0.9em;
+    font-family: monospace;
+    font-weight: bold;
+    line-height: 1;
+}
+
+.activeManeuverEvasionIcon {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
 }

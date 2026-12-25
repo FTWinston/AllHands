@@ -1,7 +1,9 @@
 import { MapSchema, Schema, type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { WeaponModifierRules, weaponTakesModifier } from 'common-data/features/cards/utils/weaponTakesModifier';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { CardState } from 'src/state/CardState';
 import { CooldownState } from 'src/state/CooldownState';
 
@@ -10,6 +12,9 @@ const parameterMinimumValues: Readonly<Record<string, number>> = {
     damage: 1,
     accuracy: -100,
 };
+
+/** How long a weapon that has been fully charged takes to lose each point of charge, in ms. */
+export const chargeDecayInterval = 30000;
 
 export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     constructor(id: string) {
@@ -25,16 +30,54 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     @type('boolean') modified = false;
     /** The modifier card played onto this weapon. Not synced to tactical, as only science scans show it. */
     modifierCard: CardType | null = null;
+    /** That modifier card itself, which has gone back to the deck, and may since have been drawn again. Not synced. */
+    modifierCardState: CardState | null = null;
     @type('boolean') hasBeenFullyCharged = false;
+    @type('number') expendedCharge = 0;
     @type(CooldownState) decay: CooldownState | null = null;
     decayDuration = 0;
+    /** How often an autocharging weapon gains a point of charge by itself, until it's fully charged, or 0 if it doesn't (see `startAutocharging`). */
+    private autochargeInterval = 0;
+    /** When an autocharging weapon next gains a point of charge, once it has started. */
+    private autochargeDue: number | null = null;
+    /** Whether a reloadable weapon has been reloaded, which only happens once. */
+    private reloaded = false;
+    /** The id of the target the weapon is active on, if it stays active once fired (see `staysActive`). Empty while it isn't active. */
+    @type('string') activeTargetId = '';
+    /** For a cumbersome weapon: when each ship was last brought into its firing arc and range, and has stayed there since. Updated by the tactical system, which has the ships. */
+    @type({ map: 'number' }) readonly aimStartTimes = new MapSchema<number>();
+
+    /**
+     * Called as an active weapon stops being active, for whatever reason, with its card and the id of the target it was active on.
+     * The slot has already been emptied by then. Not synced: the tactical system that holds the slot sets it.
+     */
+    onDeactivated: ((card: CardState, targetId: string) => void) | null = null;
+
+    /** Whether the weapon has been loaded, so can fire as long as it has charge for a shot: once it has been fully charged, or before that if it has a hair trigger. */
+    get isLoaded(): boolean {
+        return this.hasBeenFullyCharged || !!this.card?.hasTrait('hairTrigger');
+    }
+
+    /** Whether the weapon in this slot has been fired, and is still active on its target. */
+    get isActive(): boolean {
+        return this.activeTargetId !== '';
+    }
+
+    /**
+     * Whether the weapon stays active on its target once fired, rather than spending a use's charge: one with a `drainPerSecond` parameter,
+     * which it then loses that much charge each second, until it runs out.
+     */
+    get staysActive(): boolean {
+        return this.getParameter('drainPerSecond') > 0;
+    }
 
     getParameters(): CardParameters {
         if (!this.card) {
             return { cost: 0 };
         }
 
-        const resolved = this.card.getParameters(this.modifiers);
+        // A copy, as with nothing modifying them, these are the card definition's own.
+        const resolved = { ...this.card.getParameters(this.modifiers) };
 
         for (const [key, value] of Object.entries(resolved)) {
             const min = parameterMinimumValues[key] ?? 0;
@@ -61,7 +104,66 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.modifiers.set(parameter, current + adjustment);
     }
 
-    /** Until first full charge a weapon takes charge freely; afterwards only a rechargeable weapon can be topped up. */
+    /** The part of the weapon's accuracy that comes from the tactical system's steady aim (see `setSteadyAccuracy`). */
+    private steadyAccuracy = 0;
+
+    /** Set how much accuracy the tactical system's steady aim gives the weapon, in place of what it gave before. An empty slot, or a weapon that holds its target rather than shooting it, gets none. */
+    setSteadyAccuracy(accuracy: number) {
+        if (!this.card || this.staysActive || accuracy === this.steadyAccuracy) {
+            return;
+        }
+
+        this.adjustParameter('accuracy', accuracy - this.steadyAccuracy);
+        this.steadyAccuracy = accuracy;
+    }
+
+    /** What has been added to each parameter for the next shot only (see `adjustParameterForNextShot`). */
+    private readonly nextShotAdjustments = new Map<string, number>();
+
+    /** Adjust a parameter until the weapon's next shot is fired (see `endNextShot`). */
+    adjustParameterForNextShot(parameter: string, adjustment: number) {
+        this.adjustParameter(parameter, adjustment);
+        this.nextShotAdjustments.set(parameter, (this.nextShotAdjustments.get(parameter) ?? 0) + adjustment);
+    }
+
+    /** Called as a shot is fired: takes back what was added for the next shot only. */
+    endNextShot() {
+        for (const [parameter, adjustment] of this.nextShotAdjustments) {
+            this.adjustParameter(parameter, -adjustment);
+        }
+        this.nextShotAdjustments.clear();
+    }
+
+    /** Put a weapon card into this empty slot. An `energised` weapon comes in fully charged, so its charge starts to decay straight away. */
+    insertCard(card: CardState, currentTime: number) {
+        this.card = card;
+
+        if (card.hasTrait('energised')) {
+            this.receiveCharge(this.getParameter('totalCharge'), currentTime);
+        }
+    }
+
+    /**
+     * Whether a modifier card can be played on this weapon: it needs one loaded, without a modifier yet, and not yet given any charge,
+     * so its modifier is chosen before it's charged. An `energised` weapon comes in charged, so never takes one.
+     */
+    canBeModified(): boolean {
+        return !!this.card && !this.modified && this.charge === 0 && !this.hasBeenFullyCharged && !this.card.hasTrait('energised');
+    }
+
+    /** Whether this modifier card can be played on this weapon: the weapon can take one (see `canBeModified`), and it's a kind of weapon that this one goes on. */
+    canTakeModifier(modifier: WeaponModifierRules): boolean {
+        const { card } = this;
+        return !!card && this.canBeModified() && weaponTakesModifier(modifier, { hasTrait: trait => card.hasTrait(trait), parameters: this.getParameters() });
+    }
+
+    /** Have the weapon gain a point of charge each interval, by itself, until it's fully charged. */
+    startAutocharging(interval: number, currentTime: number) {
+        this.autochargeInterval = interval;
+        this.autochargeDue = currentTime + interval;
+    }
+
+    /** Until first full charge a weapon takes charge freely. After that, only a rechargeable weapon can be charged, as many times as there's room, even while active. */
     canBeCharged(): boolean {
         if (!this.card || this.charge >= this.getParameter('totalCharge')) {
             return false;
@@ -76,59 +178,160 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
             return;
         }
 
-        // Any top-up uses up the trait, so a recharge is a single card.
-        if (this.hasBeenFullyCharged) {
-            this.card.removeTrait('rechargeable');
+        this.receiveCharge(amount, currentTime);
+    }
+
+    /**
+     * Take in charge from another weapon or a modifier (up to the weapon's total charge), and return how much of it fitted.
+     * Unlike charging with a card, this works on a weapon that has been fully charged, whether it's rechargeable or not.
+     */
+    receiveCharge(amount: number, currentTime: number): number {
+        if (!this.card) {
+            return 0;
         }
 
         const totalCharge = this.getParameter('totalCharge');
-        this.charge = Math.min(this.charge + amount, totalCharge);
+        const received = Math.max(0, Math.min(amount, totalCharge - this.charge));
+        this.charge += received;
 
         if (!this.hasBeenFullyCharged && this.charge >= totalCharge) {
             this.hasBeenFullyCharged = true;
-            this.decayDuration = 30000;
+            this.decayDuration = chargeDecayInterval;
             this.decay = new CooldownState(currentTime, currentTime + this.decayDuration);
         }
+
+        return received;
     }
 
-    /** Consume one use's charge & reset charge decay. Return true if the weapon was discarded for running out of charge. */
+    /**
+     * Consume one shot's charge & reset charge decay. Return true if the weapon was discarded for having no shots left.
+     * A hair-trigger weapon fired before it's full goes on charging, but that shot's charge comes off its total, so it can't be charged again.
+     */
     afterFiring(currentTime: number): boolean {
-        this.charge -= this.getParameter('chargePerUse');
+        const chargePerShot = getChargePerShot(this.getParameters());
+        this.charge -= chargePerShot;
+
+        if (!this.hasBeenFullyCharged) {
+            this.expendedCharge += chargePerShot;
+            this.adjustParameter('totalCharge', -chargePerShot);
+
+            // With too little of its load left for another shot, it's used up.
+            const totalCharge = this.getParameter('totalCharge');
+            if (totalCharge < chargePerShot) {
+                return this.useUp();
+            }
+
+            if (this.charge < totalCharge) {
+                return false;
+            }
+
+            this.hasBeenFullyCharged = true;
+            this.decayDuration = chargeDecayInterval;
+        }
 
         if (this.discardIfEmpty()) {
             return true;
         }
 
-        this.decay = new CooldownState(currentTime, currentTime + this.decayDuration);
+        // Unless it has been reloaded, and is charging again.
+        if (this.hasBeenFullyCharged) {
+            this.decay = new CooldownState(currentTime, currentTime + this.decayDuration);
+        }
         return false;
     }
 
-    /** Decay charge when due. Return true if the weapon was discarded for running out of charge. */
-    update(currentTime: number): boolean {
-        if (!this.card || !this.decay || this.decay.endTime > currentTime) {
-            return false;
-        }
-
-        this.decay = new CooldownState(this.decay.endTime, this.decay.endTime + this.decayDuration);
-        this.charge -= 1;
-        return this.discardIfEmpty();
+    /**
+     * Make a weapon that stays active once fired (see `staysActive`) active on the target it has just been fired at.
+     * Rather than spending a use's charge, it then loses its `drainPerSecond` in charge each second, a point at a time, until it runs out or is otherwise ended.
+     */
+    activate(targetId: string, currentTime: number) {
+        this.activeTargetId = targetId;
+        this.decayDuration = 1000 / this.getParameter('drainPerSecond');
+        this.decay = new CooldownState(currentTime, currentTime + this.decayDuration);
     }
 
-    /** Empty the slot, losing its charge and any modifier. Return the card that was in it. */
+    /** Decay charge when due, a point for each interval that has passed. Return true if the weapon was discarded for running out of charge. */
+    update(currentTime: number): boolean {
+        // An autocharging weapon gains charge by itself until it's full, which starts its decay. A reloaded one starts again.
+        if (this.card && this.autochargeInterval > 0 && !this.hasBeenFullyCharged) {
+            this.autochargeDue ??= currentTime + this.autochargeInterval;
+            while (!this.hasBeenFullyCharged && this.autochargeDue <= currentTime) {
+                this.receiveCharge(1, this.autochargeDue);
+                this.autochargeDue += this.autochargeInterval;
+            }
+        }
+        if (this.hasBeenFullyCharged) {
+            this.autochargeDue = null;
+        }
+
+        while (this.card && this.decay && this.decayDuration > 0 && this.decay.endTime <= currentTime) {
+            this.decay = new CooldownState(this.decay.endTime, this.decay.endTime + this.decayDuration);
+            this.charge -= 1;
+
+            if (this.discardIfEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Empty the slot, losing its charge and any modifier, and ending an active weapon. Return the card that was in it. */
     clear(): CardState | null {
         const card = this.card;
+        const activeTargetId = this.activeTargetId;
         this.charge = 0;
         this.modified = false;
         this.modifierCard = null;
+        this.modifierCardState = null;
         this.hasBeenFullyCharged = false;
+        this.expendedCharge = 0;
+        this.autochargeInterval = 0;
+        this.autochargeDue = null;
+        this.reloaded = false;
         this.decay = null;
+        this.activeTargetId = '';
         this.modifiers.clear();
+        this.nextShotAdjustments.clear();
+        this.steadyAccuracy = 0;
+        this.aimStartTimes.clear();
         this.card = null;
+
+        if (card && activeTargetId) {
+            this.onDeactivated?.(card, activeTargetId);
+        }
+
         return card;
     }
 
+    /**
+     * Empty the slot once its weapon is used up: when it has no charge left, or, once loaded, not enough for another shot,
+     * which is lost with it as it could never be fired. A rechargeable weapon stays until its charge is gone, as it can still be topped up,
+     * and a reloadable one stays to be charged again (see `useUp`). Return whether the slot was emptied.
+     */
     private discardIfEmpty(): boolean {
-        if (this.charge > 0) {
+        const spent = this.hasBeenFullyCharged && !this.staysActive && !this.card?.hasTrait('rechargeable') && getShotsLeft(this.charge, this.getParameters()) === 0;
+        if (this.charge > 0 && !spent) {
+            return false;
+        }
+
+        return this.useUp();
+    }
+
+    /**
+     * Called once the weapon is used up. A reloadable one goes back to being charged, along with any charge it has left, but won't a second time.
+     * Any other leaves its slot. Return whether it did.
+     */
+    useUp(): boolean {
+        if (this.card?.hasTrait('reloadable') && !this.reloaded) {
+            this.reloaded = true;
+            // A trait the Reload card gave goes, but a Photonic Cannon's own stays, so this flag is what stops a second reload.
+            this.card.removeTrait('reloadable');
+            this.hasBeenFullyCharged = false;
+            // A new load, which shots fired early haven't taken anything off.
+            this.adjustParameter('totalCharge', this.expendedCharge);
+            this.expendedCharge = 0;
+            this.decay = null;
             return false;
         }
 

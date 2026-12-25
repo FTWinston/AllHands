@@ -15,11 +15,11 @@ export const designs = defineDesigns({
         hull: system(['hullBare', 'hullBare', 'hullBare', 'hullShieldEmitter'], 0),
         reactor: system(reactorCards(2, 'reactorPowerHull', 'reactorPowerHull'), 0),
         helm: system(['slowAndSteady', 'slowAndSteady', 'slowAndSteady', 'slowAndSteady']),
-        tactical: { ...system(['phaserStrip']), numSlots: 1 },
+        tactical: { ...system(['laserArray']), numSlots: 1 },
         fleeThreshold: 0,
         priorities: { tactical: 0, science: 0 },
     },
-    // A piece of an old defence grid, with a cannon. Its shields (15) are over 2 bare hull. Its reactor gives tactical 3, which a cannon needs.
+    // A piece of an old defence grid, with a cannon of its own (see `gridCannon`). Its shields (15) are over 2 bare hull. Its reactor gives tactical 3, which a cannon needs.
     // Whoever spawns one decides whether its gun still works, by switching its tactical officer off. It never runs.
     gridFragment: {
         name: 'Grid Fragment',
@@ -27,7 +27,7 @@ export const designs = defineDesigns({
         appearance: 'sentry-drone',
         hull: system(['hullBare', 'hullBare', 'hullShieldEmitter'], 0),
         helm: system(['zigZag', 'strafe', 'slowAndSteady', 'slowAndSteady']),
-        tactical: { ...system(['phaserCannon', 'phaserCannon', 'phaserCannon']), numSlots: 1 },
+        tactical: { ...system(['gridCannon', 'gridCannon', 'gridCannon']), numSlots: 1 },
         fleeThreshold: 0,
     },
 });

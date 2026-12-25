@@ -1,9 +1,26 @@
+/* Older browsers ignore units inside atan2, so need it given lengths that are already in pixels, as these are by being registered. */
+@property --slotsHeight {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
+@property --fullCardHeight {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+}
+
 .deflectorDisplay {
     display: flex;
     flex-direction: column;
-    gap: 0.625em;
+    gap: 0.5em;
     padding: 0.75em;
-    margin: 0 0.75em;
+    margin: 0 0.75em 0.875rem;
+    flex-shrink: 0;
+    /* Three slots with gaps between them, which the wires and card match the height of. Shorter screens have shorter slots. */
+    --slotHeight: clamp(2.375em, 4.75em * var(--frame-shortness, 1) - 0.8em, 3.875em);
+    --slotsHeight: calc(3 * var(--slotHeight) + 1em);
     background-color: var(--panel);
     border: 0.094em solid color-mix(in oklch, var(--primary-light) 45%, transparent);
     border-radius: 0 1.375em 0 1.375em;
@@ -11,11 +28,18 @@
 }
 
 .title {
-    font-size: 0.6875em;
-    letter-spacing: 0.14em;
+    font-size: 0.75em;
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--label);
+}
+
+/* Its slots make plain what it is, where there's no height to spare. */
+@media (max-height: 620px) {
+    .title {
+        display: none;
+    }
 }
 
 .body {
@@ -31,11 +55,10 @@
     gap: 0.5em;
 }
 
-/* Matches the slots' height: three 3.875em slots with 0.5em gaps. */
 .wires {
     flex-shrink: 0;
     width: 1.625em;
-    height: 12.625em;
+    height: var(--slotsHeight);
     fill: none;
     stroke-width: 2.5;
     stroke-linecap: round;
@@ -56,9 +79,24 @@
     display: grid;
     align-items: center;
     justify-items: center;
-    font-size: 0.8em;
+    /* A card is 16em tall. */
+    font-size: calc(var(--slotsHeight) / 15.8);
+    --fullCardHeight: 15.8rem;
+}
+
+/* Lets screen readers skip the copy without affecting where it goes. */
+.copy {
+    display: contents;
 }
 
 .card {
     grid-area: 1 / 1;
+    transition: transform 0.33s ease-in-out;
+    transform-origin: bottom right;
+
+    /* Zooms to full size over the slots, like a focused card in a hand. */
+    &:focus-within {
+        z-index: 10;
+        transform: scale(tan(atan2(var(--fullCardHeight), var(--slotsHeight))));
+    }
 }

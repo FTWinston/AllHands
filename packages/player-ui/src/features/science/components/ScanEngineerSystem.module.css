@@ -8,6 +8,11 @@
 }
 
 .system.system {
+    /* Inside, as it would be clipped otherwise. */
+    &:focus-visible {
+        outline-offset: -0.125rem;
+    }
+
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -38,7 +43,7 @@
 }
 
 .systemName {
-    font-size: 0.8125em;
+    font-size: max(0.8125em, 0.75rem);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;

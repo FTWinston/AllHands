@@ -9,14 +9,14 @@ type Props = {
 
 const tuningNotes: Record<ShieldTuningEffect, string> = {
     shieldReinforced: 'Reinforced',
-    shieldTunedEnergy: 'Tuned vs energy',
-    shieldTunedTorpedo: 'Tuned vs torpedoes',
+    shieldTunedEnergy: 'Tuned: Energy',
+    shieldTunedTorpedo: 'Tuned: Torpedoes',
 };
 
 /** A scanned target's shields, and their current tuning, if any. */
 export const ScannedShieldReadout = ({ scannedHull, className }: Props) => (
     <TargetReadout
-        label="Shield"
+        label="Shields"
         side="start"
         note={scannedHull.shieldTuning ? tuningNotes[scannedHull.shieldTuning] : undefined}
         className={className}

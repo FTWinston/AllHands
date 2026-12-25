@@ -18,23 +18,23 @@ type Props = {
     pickers: readonly CrewRoleName[];
 };
 
-/** In the first sector, each crew member picks a card for their own station on their console. This shows who the crew is still waiting on. */
+/** In the first sector, each crew member chooses a card for their own station on their console. This shows who the crew is still waiting on. */
 const PickProgress: FC<{ pickers: readonly CrewRoleName[] }> = ({ pickers }) => (
-    <section className={styles.root} aria-label="Outfitting picks">
+    <section className={styles.root} aria-label="Outfitting choices">
         <p className={styles.instructions}>
             {pickers.length > 0
-                ? 'Each crew member picks a new card for their station, on their console.'
-                : 'Every crew member has picked a new card.'}
+                ? 'Each crew member chooses a new card for their deck, on their phone.'
+                : 'Every crew member has chosen a new card.'}
         </p>
 
         <ul className={styles.pickers}>
             {crewRoleNames.map((role) => {
-                const picking = pickers.includes(role);
+                const choosing = pickers.includes(role);
 
                 return (
-                    <li key={role} className={classNames(styles.picker, crewStyles[role], picking ? styles.stillPicking : styles.picked)}>
+                    <li key={role} className={classNames(styles.picker, crewStyles[role], choosing ? styles.choosing : styles.chosen)}>
                         <span className={styles.pickerName}>{crewRoleLabels[role].name}</span>
-                        <span className={styles.pickerStatus}>{picking ? 'Choosing' : 'Picked'}</span>
+                        <span className={styles.pickerStatus}>{choosing ? 'Choosing' : 'Chosen'}</span>
                     </li>
                 );
             })}
@@ -43,7 +43,7 @@ const PickProgress: FC<{ pickers: readonly CrewRoleName[] }> = ({ pickers }) => 
 );
 
 /**
- * What an outfitting station offers the crew. In the first sector, that's a card each, which every crew member picks on their own console. After the first sector, that's a few bundles, each a two-by-two grid of a card for every crew member,
+ * What an outfitting station offers the crew. In the first sector, that's a card each, which every crew member chooses on their own console. After the first sector, that's a few bundles, each a two-by-two grid of a card for every crew member,
  * with one standout card, for the crew to weigh up and vote on. Each crew member reads their own card in full on their console.
  */
 export const OutfittingDisplay: FC<Props> = ({ bundles, votes, pickers }) => {
@@ -53,7 +53,7 @@ export const OutfittingDisplay: FC<Props> = ({ bundles, votes, pickers }) => {
 
     return (
         <section className={styles.root} aria-label="Outfitting bundles">
-            <p className={styles.instructions}>{`Each bundle has a card for every crew member. Vote on your console: once ${bundleVotesNeeded} of you agree, everyone gets their card from it.`}</p>
+            <p className={styles.instructions}>{`Each bundle has a card for every crew member. Vote on your phone: once ${bundleVotesNeeded} of you agree, everyone gets their card from it.`}</p>
 
             <ul className={styles.bundles}>
                 {bundles.map((bundle, index) => {

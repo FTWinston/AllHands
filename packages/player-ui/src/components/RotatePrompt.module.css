@@ -1,0 +1,54 @@
+.rotatePrompt {
+    display: none;
+    position: fixed;
+    top: 0;
+    /* The whole window, not just the frame (see frame.css). */
+    left: calc(-1 * var(--frame-left, 0px));
+    width: 100vw;
+    height: 100dvh;
+    z-index: 10000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1em;
+    background-color: var(--space);
+    color: var(--text);
+    font-size: 1.25rem;
+    text-align: center;
+}
+
+.phone {
+    width: 5rem;
+    height: 5rem;
+    fill: none;
+    stroke: var(--primary-light);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    transform: rotate(-90deg);
+    animation: turnUpright 3s ease-in-out infinite;
+}
+
+@keyframes turnUpright {
+    0%, 25% { transform: rotate(-90deg); }
+    55%, 85% { transform: none; }
+    100% { transform: rotate(-90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .phone {
+        animation: none;
+        transform: none;
+    }
+}
+
+/*
+ * A phone on its side: worked mainly by touch, and too short for the frame to be any use. Only phones are this short, even with a browser's bars showing:
+ * tablets and foldables have room for the frame, and computers aren't worked mainly by touch.
+ * Some phones claim to be able to hover, so that isn't asked about. The width leaves out an upright phone whose keyboard is showing,
+ * which can leave less height than width.
+ */
+@media (orientation: landscape) and (max-height: 450px) and (min-width: 480px) and (pointer: coarse) {
+    .rotatePrompt {
+        display: flex;
+    }
+}

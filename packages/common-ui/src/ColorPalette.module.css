@@ -33,7 +33,8 @@
 .grey {
     --color-darkest: var(--grey-darkest);
     --color-dark: var(--grey-dark);
-    --color-mid: var(--grey-mid);
+    /* Darker than --grey-mid, which is for text, so that white can be read on it. */
+    --color-mid: oklch(0.56 0 0);
     --color-light: var(--grey-light);
     --color-lightest: var(--grey-lightest);
 }

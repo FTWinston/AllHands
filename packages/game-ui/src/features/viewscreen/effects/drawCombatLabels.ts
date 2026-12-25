@@ -1,5 +1,6 @@
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
+import { contactLabelOffsetX } from 'common-ui/features/spacemap/utils/drawContactLabels';
 import { getColors } from 'common-ui/features/spacemap/utils/relationshipColors';
 import { getWeaponVisual } from 'common-ui/features/spacemap/utils/weaponVisuals';
 import { ObjectTracker } from './objectTracker';
@@ -13,42 +14,49 @@ const missColor = '#9fb4bf';
 const shieldColor = '#7fe3ff';
 const damageColor = '#ff5a4a';
 
-/** Where tags go relative to the ship they're about, in world units, and how far apart they stack, in pixels. */
+/** Where tags go relative to the ship they're about, in world units, and how far apart they stack, in CSS pixels. */
 const tagOffset = { x: 1.6, y: -1.5 };
 const tagSpacing = 22;
 
-const nameOffset = { x: 1.35, y: 1.15 };
+/** A ship's name starts in line with its contact label above it (see `drawContactLabels`), so clear of tactical's reticle too. */
+const nameOffset = { x: contactLabelOffsetX.world, y: 1.15 };
 
 const backgroundColor = '#02070c';
 
-/** Draw short text labels saying what's going on: which ship is which, what each shot did, and what torpedoes have left to fly. */
-export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number) {
+/**
+ * Draw short text labels saying what's going on: which ship is which, what each shot did, and what torpedoes have left to fly.
+ * The context should be in world units. `pixelRatio` is how many of the canvas's own pixels there are to each CSS pixel.
+ */
+export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, pixelRatio: number) {
     const transform = ctx.getTransform();
 
-    const draw = (x: number, y: number, text: string, color: string, alpha: number, size: number, stackIndex = 0) => {
+    /** `x` and `y` are in world units, and `offsetX` is then in CSS pixels. */
+    const draw = (x: number, y: number, text: string, color: string, alpha: number, size: number, stackIndex = 0, offsetX = 0) => {
         if (alpha <= 0) {
             return;
         }
 
         const point = transform.transformPoint({ x, y });
-        const screenY = point.y - stackIndex * tagSpacing;
+        const screenX = point.x / pixelRatio + offsetX;
+        const screenY = point.y / pixelRatio - stackIndex * tagSpacing;
 
         ctx.globalAlpha = Math.min(1, alpha);
         ctx.font = `${size}px "Share Tech Mono", monospace`;
         ctx.fillStyle = backgroundColor;
-        ctx.fillRect(point.x - 3, screenY - size * 0.7, ctx.measureText(text).width + 6, size * 1.4);
+        ctx.fillRect(screenX - 3, screenY - size * 0.7, ctx.measureText(text).width + 6, size * 1.4);
         ctx.fillStyle = color;
-        ctx.fillText(text, point.x, screenY);
+        ctx.fillText(text, screenX, screenY);
     };
 
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
 
     for (const tracked of tracker.values()) {
         if (tracked.isPresent && tracked.isShip) {
-            draw(tracked.x + nameOffset.x, tracked.y + nameOffset.y, tracked.name.toUpperCase(), getColors(tracked.relationship)[1], 0.75, 13);
+            // Below the contact's label (see `drawContactLabels`), which sits just above this.
+            draw(tracked.x + nameOffset.x, tracked.y + nameOffset.y, tracked.name.toUpperCase(), getColors(tracked.relationship)[1], 0.75, 13, -0.8, contactLabelOffsetX.pixels);
         }
     }
 

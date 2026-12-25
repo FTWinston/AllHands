@@ -1,3 +1,4 @@
+import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { defineUiCards } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { cards as sharedCards } from './reactorCards.shared';
@@ -5,32 +6,32 @@ import { cards as sharedCards } from './reactorCards.shared';
 export const cards = defineUiCards(sharedCards, {
     reactorPowerHull: {
         name: 'Hull Power',
-        description: 'Provide power to the hull system.',
+        description: 'Provides power to the hull system, and has it draw a card when played.',
         image: <ExampleIcon />,
     },
     reactorPowerReactor: {
         name: 'Reactor Power',
-        description: 'Provide power to the reactor system.',
+        description: 'Provides power to the reactor system, and gives the engineer an Aux Power card when played.',
         image: <ExampleIcon />,
     },
     reactorPowerHelm: {
         name: 'Helm Power',
-        description: 'Provide power to the helm system.',
+        description: `Provides power to the helm system, and has it draw a card when played. Each level above a maneuver's cost makes it ${helmSpeedPerSparePower}% faster.`,
         image: <ExampleIcon />,
     },
     reactorPowerScience: {
         name: 'Science Power',
-        description: 'Provide power to the science system.',
+        description: 'Provides power to the science system, and has it draw a card when played.',
         image: <ExampleIcon />,
     },
     reactorPowerTactical: {
         name: 'Tactical Power',
-        description: 'Provide power to the tactical system.',
+        description: 'Provides power to the tactical system, and has it draw a card when played.',
         image: <ExampleIcon />,
     },
     reactorPowerEngineer: {
         name: 'Engineer Power',
-        description: 'Provide power to the engineer system.',
+        description: 'Provides power to the engineer system, and has it draw a card when played.',
         image: <ExampleIcon />,
     },
 });

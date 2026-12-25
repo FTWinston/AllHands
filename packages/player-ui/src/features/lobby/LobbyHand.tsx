@@ -4,6 +4,7 @@ import { CrewRole } from 'common-data/features/ships/types/CrewRole';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
 import cardHandStyles from 'src/features/cardui/components/CardHand.module.css';
+import { handAttributes } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
 import { useArrayChanges } from 'src/hooks/useArrayChanges';
 import { getLobbyCardDefinition, LobbyCard, lobbyCards } from './lobbyCards';
@@ -31,11 +32,9 @@ export const LobbyHand: FC<Props> = ({ cards, isOccupied, hasRole }) => {
 
     return (
         <div
+            {...handAttributes}
             className={cardHandStyles.hand}
-            style={{
-                // @ts-expect-error CSS custom property
-                '--numCards': knownCards.length,
-            }}
+            style={{ '--numCards': knownCards.length }}
         >
             {knownCards.map((card, index) => (
                 <DraggableCard
@@ -46,7 +45,9 @@ export const LobbyHand: FC<Props> = ({ cards, isOccupied, hasRole }) => {
                     definition={getLobbyCardDefinition(card.system, isOccupied(card.id))}
                     extraTraits={hasRole ? damagedTraits : undefined}
                     availablePower={0}
+                    playLabel="Claim"
                     index={index}
+                    leaving={removingCardIds.has(card.id)}
                     className={classNames(
                         cardHandStyles.card,
                         removingCardIds.has(card.id) ? cardHandStyles.removing : inHandCardIds.has(card.id) ? null : cardHandStyles.adding

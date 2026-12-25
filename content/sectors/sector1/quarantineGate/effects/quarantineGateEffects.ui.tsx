@@ -5,7 +5,7 @@ import { effects as sharedEffects } from './quarantineGateEffects.shared';
 export const effects = defineUiEffects(sharedEffects, {
     keyPower: {
         name: 'Key Power',
-        description: <>This system is running a level higher for a while, enough to turn its Shutdown Key.</>,
+        description: <>This system is running 2 power higher for a while, enough to turn its Shutdown Key.</>,
         image: ExampleIcon,
     },
     gatePulse: {
@@ -15,7 +15,7 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     keyTurned: {
         name: 'Key Turned',
-        description: <>This station's Shutdown Key is turned. It turns back on its own.</>,
+        description: <>This system's Shutdown Key is turned. It turns back on its own.</>,
         image: ExampleIcon,
     },
 });

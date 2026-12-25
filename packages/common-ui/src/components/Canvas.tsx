@@ -1,16 +1,28 @@
 import { useRef, useEffect, forwardRef, useState, CSSProperties, useLayoutEffect, PropsWithChildren, RefObject } from 'react';
 import { classNames } from '../utils/classNames';
+import { getSharpCanvasSize, watchPixelRatio } from '../utils/sharpCanvas';
 import styles from './Canvas.module.css';
 
 type Props = {
     className?: string;
+    /** Says what the picture is, for anyone who can't see it. */
+    ariaLabel?: string;
     style?: CSSProperties;
     animate?: boolean;
+    /**
+     * Draw this at the display's own resolution, so that it's sharp on one that has several pixels for each CSS pixel, with up to this many pixels altogether.
+     * Otherwise, it has one for each CSS pixel, however many the display has.
+     */
+    maxPixels?: number;
     boundsChanged?: (bounds: DOMRect) => void;
-    draw: (context: CanvasRenderingContext2D, bounds: DOMRect) => void;
+    /** The context is in CSS pixels, as `bounds` is. `pixelRatio` is how many of the canvas's own pixels there are to each of those, for anything that has to work in them. */
+    draw: (context: CanvasRenderingContext2D, bounds: DOMRect, pixelRatio: number) => void;
 };
 
-const defaultBounds = new DOMRect(0, 0, 1, 1);
+/** What there is to draw on: its size in CSS pixels, and how many of the canvas's own pixels there are to each of those. */
+type View = { bounds: DOMRect; pixelRatio: number };
+
+const defaultView: View = { bounds: new DOMRect(0, 0, 1, 1), pixelRatio: 1 };
 
 export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((props, ref) => {
     const outerRef = useRef<HTMLDivElement>(null);
@@ -20,17 +32,25 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
         canvasRef = ref as RefObject<HTMLCanvasElement>;
     }
 
-    const [bounds, setBounds] = useState<DOMRect>(defaultBounds);
+    const [view, setView] = useState(defaultView);
+
+    /** The same, but up to date with the canvas even before this has re-rendered, as a frame drawn in between would otherwise be the wrong size. */
+    const latestView = useRef(view);
 
     const [context, setContext] = useState<CanvasRenderingContext2D>();
 
     const {
         className,
+        ariaLabel,
         style,
         animate,
+        maxPixels,
         boundsChanged,
         draw,
     } = props;
+
+    /** Whether the last frame couldn't be drawn. */
+    const isFailing = useRef(false);
 
     useLayoutEffect(
         () => {
@@ -43,12 +63,37 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
 
             const performDraw = () => {
                 identifier = undefined;
+
+                if (isFailing.current) {
+                    // That frame may have been cut short before it restored everything it saved. Setting the size clears all of that, and unlike `context.reset()`, works on older iPhones.
+                    const { width } = context.canvas;
+                    context.canvas.width = width;
+                }
+
+                const { bounds, pixelRatio } = latestView.current;
+
                 context.save();
 
+                context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+                context.scale(pixelRatio, pixelRatio);
                 context.translate(-bounds.x, -bounds.y);
-                context.clearRect(bounds.x, bounds.y, bounds.width, bounds.height);
 
-                draw(context, bounds);
+                try {
+                    draw(context, bounds, pixelRatio);
+                    isFailing.current = false;
+                } catch (error) {
+                    if (!animate) {
+                        // This is part of rendering, so an error boundary will show it.
+                        throw error;
+                    }
+
+                    // Later frames might be fine, so carry on. If they aren't, once is enough to say so.
+                    if (!isFailing.current) {
+                        console.error('Error while drawing:', error);
+                    }
+
+                    isFailing.current = true;
+                }
 
                 context.restore();
 
@@ -69,7 +114,7 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
                 }
             };
         },
-        [draw, animate, context, bounds]
+        [draw, animate, context, view]
     );
 
     const [displaySizeStyle, setDisplaySizeStyle] = useState<CSSProperties>();
@@ -87,9 +132,14 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
                 const displayWidth = outer.clientWidth;
                 const displayHeight = outer.clientHeight;
 
-                if (display.width !== displayWidth || display.height !== displayHeight) {
-                    display.width = displayWidth;
-                    display.height = displayHeight;
+                const { width, height, pixelRatio } = maxPixels === undefined
+                    ? { width: displayWidth, height: displayHeight, pixelRatio: 1 }
+                    : getSharpCanvasSize(displayWidth, displayHeight, window.devicePixelRatio, maxPixels);
+
+                // Zooming a window can leave it with just as many pixels, but a different ratio.
+                if (display.width !== width || display.height !== height || latestView.current.pixelRatio !== pixelRatio) {
+                    display.width = width;
+                    display.height = height;
 
                     setDisplaySizeStyle({
                         width: `${displayWidth}px`,
@@ -105,7 +155,8 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
 
                     boundsChanged?.(bounds);
 
-                    setBounds(bounds);
+                    latestView.current = { bounds, pixelRatio };
+                    setView(latestView.current);
                 }
             };
 
@@ -114,9 +165,14 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
             const resizeObserver = new ResizeObserver(() => updateCanvasSize());
             resizeObserver.observe(outer);
 
-            return () => resizeObserver.disconnect();
+            const stopWatchingPixelRatio = maxPixels === undefined ? undefined : watchPixelRatio(updateCanvasSize);
+
+            return () => {
+                resizeObserver.disconnect();
+                stopWatchingPixelRatio?.();
+            };
         },
-        [boundsChanged]
+        [boundsChanged, maxPixels]
     );
 
     return (
@@ -127,6 +183,8 @@ export const Canvas = forwardRef<HTMLCanvasElement, PropsWithChildren<Props>>((p
         >
             <canvas
                 className={styles.display}
+                role={ariaLabel ? 'img' : undefined}
+                aria-label={ariaLabel}
                 style={displaySizeStyle}
                 ref={canvasRef}
             />

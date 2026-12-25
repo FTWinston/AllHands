@@ -17,13 +17,15 @@ export const LongRangeSensorList = (props: Props) => {
 
     return (
         <section className={styles.root}>
-            <h2 id={headingId} className={styles.title}>Long Range Sensors</h2>
+            <h2 id={headingId} className={styles.title}>Long range sensors</h2>
 
             <HorizontalScroll
                 className={targetListStyles.scrollArea}
                 contentClassName={targetListStyles.content}
                 contentRender={<ul aria-labelledby={headingId} />}
                 snap={true}
+                ariaLabel="Destinations"
+                itemName="destination"
             >
                 {destinations.map((destination, index) => (
                     <li className={targetListStyles.itemWrapper} key={destination.id}>

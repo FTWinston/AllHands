@@ -21,11 +21,13 @@ export const EffectList = (props: Props) => {
         return <p className={classNames(styles.empty, props.className)}>Status nominal</p>;
     }
 
+    // Worked out here rather than in the CSS, as only newer browsers can round numbers there.
+    const columnsInTwoRows = Math.ceil(knownItems.length / 2);
+
     return (
         <ul
             className={classNames(styles.effects, props.className)}
-            // @ts-expect-error CSS custom property
-            style={{ '--count': knownItems.length }}
+            style={{ '--count': knownItems.length, '--columns-in-two-rows': columnsInTwoRows }}
         >
             {knownItems.map((effect, index) => {
                 const definition = getSystemEffectDefinition(effect.type);
@@ -34,8 +36,7 @@ export const EffectList = (props: Props) => {
                     <li
                         key={effect.type}
                         className={styles.effectItem}
-                        // @ts-expect-error CSS custom property
-                        style={{ '--index': index }}
+                        style={{ '--index': index, '--row-of-two': index < columnsInTwoRows ? 0 : 1 }}
                     >
                         <EffectIndicator
                             image={definition.image}

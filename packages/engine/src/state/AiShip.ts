@@ -26,6 +26,12 @@ export class AiShip extends Ship {
 
     public override tick(deltaTime: number, currentTime: number): void {
         super.tick(deltaTime, currentTime);
+
+        // An effect on one of its systems can have destroyed it just now.
+        if (!this.isInGame) {
+            return;
+        }
+
         this.ai.update(currentTime);
         this.departIfClear(currentTime);
     }

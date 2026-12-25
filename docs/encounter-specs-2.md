@@ -36,7 +36,7 @@ Tactical can aim at a system once science has identified it, and the aim does no
 - `fireShot` passes it on as `Damage.targetSystem`, which `Ship.damage` already honours: 60% of what gets through (rounded up) to that system, the rest to the hull.
 - `Damage` gains `sourceId?: string`, the firing ship's id, set by `fireShot`. Groundwork I needs it.
 
-This changes every fight. AI tactical officers already aim at their commander's focus system, tactical first and then helm, whenever their science has found it, so the crew will lose weapons and manoeuvres faster than now. It also makes Focus Shields mean something, as `HullState.damageShields` already scales what gets through by the aimed system's pass-through. Run Slow Boat's balance tests before and after, and note the difference.
+This changes every fight. AI tactical officers already aim at their commander's focus system, tactical first and then helm, whenever their science has found it, so the crew will lose weapons and maneuvers faster than now. It also makes Focus Shields mean something, as `HullState.damageShields` already scales what gets through by the aimed system's pass-through. Run Slow Boat's balance tests before and after, and note the difference.
 
 Tests: an aimed shot damages the system aimed at and the hull in a 60 to 40 split. An unaimed one still picks at random. Each shot of a spread carries the aim.
 
@@ -59,14 +59,14 @@ Tests: an aimed shot damages the system aimed at and the hull in a 60 to 40 spli
 An AI ship's goal is fixed when it spawns. Two additions to `Commander`:
 
 - `setGoal(goal: AiGoalInfo)`: replaces the goal, starts any route from its first waypoint, forgets the wander point, and resolves scenario ids as at spawn. A ship that's withdrawing keeps withdrawing.
-- `standDown()`: from its next update the ship has no target and holds where it is, so it neither shoots nor manoeuvres. `rally()` undoes it, as it does a withdrawal. This is for one ship of a faction going quiet while the rest fight on. Where a whole faction stops, change the relationship, as Standing Orders does.
+- `standDown()`: from its next update the ship has no target and holds where it is, so it neither shoots nor maneuvers. `rally()` undoes it, as it does a withdrawal. This is for one ship of a faction going quiet while the rest fight on. Where a whole faction stops, change the relationship, as Standing Orders does.
 
 Tests: a guard given `search-and-destroy` hunts. A ship told to stand down doesn't fire at a hostile in its arc, and does again after `rally()`.
 
 **As built:**
 
 - As specified, with `Commander.goal` to read the goal a ship has now, and `isStandingDown`.
-- **A ship that stands down calls off any manoeuvre under way**, so it stops within a second rather than flying on to wherever it was going. Its officers still play cards on their own systems: tactical still loads and charges, with nothing to fire at.
+- **A ship that stands down calls off any maneuver under way**, so it stops within a second rather than flying on to wherever it was going. Its officers still play cards on their own systems: tactical still loads and charges, with nothing to fire at.
 - **Fleeing wins over standing down.** A ship that's withdrawing, or fleeing from damage, goes on fleeing, and stands down if it comes back.
 - **A new goal takes effect on the ship's next update** (every half second, or longer at low skill), as the blackboard is the commander's to write. A target outside the new goal's scope is dropped then.
 
@@ -84,7 +84,7 @@ Objectives need objects: a module, a station, a relay. The engine's only objects
 **As built:**
 
 - **Officers switched off aren't enough.** A ship's reactor and hull play their own cards without any officer, so an inert ship with a working reactor still draws, tunes its shields and gets Aux Power. `inertTemplate(appearance, hullCards)` in `shipDesigns.ts` makes the whole design: `inertPriorities` (all four at 0), an empty reactor deck, so every system's power is 0 and nothing is ever drawn, and `fleeThreshold` 0.
-- **Its one card per crew system starts in the deck, not the hand** (initial hand size 0), so a hand read from it is empty. The cards are Slow and Steady, Passive Scan, Phaser Strip and Distribute Power. Not Aux Power: an expendable card isn't in a system's card pool, so it doesn't count towards health, and an engineer system holding only that has a health of 0.
+- **Its one card per crew system starts in the deck, not the hand** (initial hand size 0), so a hand read from it is empty. The cards are Slow and Steady, Passive Scan, Laser Array and Distribute Power. Not Aux Power: an expendable card isn't in a system's card pool, so it doesn't count towards health, and an engineer system holding only that has a health of 0.
 - `priorities` on `ShipSpawn` and `ShipSetupOptions` is merged over the design's, so switching one officer off leaves the others as the design had them.
 
 ### L. Objectives
@@ -162,7 +162,7 @@ On success the encounter calls `factionRegistry.setRelationship('ostler', player
 - Hull: 4 shield emitters and 12 bare, so 60 shield over a hull of 16.
 - Reactor: `reactorCards(2)`, so every system at 2. At hull power 2 her shields absorb 70% of each hit.
 - Helm: `slowAndSteady` × 3, `strafe`, `faceTarget`.
-- Tactical: `phaserStrip` × 5, one slot.
+- Tactical: `laserArray` × 5, one slot.
 - Science: `passiveScan` × 5.
 - Engineer: `distributePower` × 3, `drawPower` × 2. No `auxPower` in the deck: it's expendable, so it wouldn't count towards the system's health.
 
@@ -175,11 +175,11 @@ At `populate()`, pick one of the four crew systems at random. Build the ship by 
 | Infected | Its deck | What the crew notices | Who notices |
 |---|---|---|---|
 | Helm | `zigZag` × 2, `sweep` × 2, `strafe` | A hauler flying like a fighter, and their shots missing | Helm, the viewscreen |
-| Tactical | `photonTorpedo` × 2, `phaserCannon`, `fullSpread`, `highYield`, two slots | Torpedoes from a ship that had a cutting beam | The viewscreen, and whoever's hit |
+| Tactical | `fusionTorpedo` × 2, `laserCannon`, `fullSpread`, `highYield`, two slots | Torpedoes from a ship that had a cutting beam | The viewscreen, and whoever's hit |
 | Science | `tetryonScan` × 2, `antiprotonScan`, `polaronScan`, `chronitonScan` | Status effects landing on their own systems | The engineer |
-| Engineer | `overcharge` × 3, `distributePower`, `drawPower` | Other systems' power jumping to 5 for a few seconds at a time | Science |
+| Engineer | `redline` × 3, `distributePower`, `drawPower` | Other systems' power jumping to 5 for a few seconds at a time | Science |
 
-The last is the hard case, and it's deliberate. With the update in her engineering, science sees fives come and go on healthy systems. The rule is "five, and stays five", and that takes watching. Reading a hand settles it at once: three Overcharges in an engineer's hand, torpedoes in a hauler's tactical. But a hand costs a second card on a system science may be about to rule out, and it's lost the moment they scan another.
+The last is the hard case, and it's deliberate. With the update in her engineering, science sees fives come and go on healthy systems. The rule is "five, and stays five", and that takes watching. Reading a hand settles it at once: three Redlines in an engineer's hand, torpedoes in a hauler's tactical. But a hand costs a second card on a system science may be about to rule out, and it's lost the moment they scan another.
 
 ### Ships
 
@@ -196,9 +196,9 @@ What an aimed hit costs her, at her usual hull power of 2:
 
 | Weapon | Shields up: to the system / to the hull | Shields down |
 |---|---|---|
-| Phaser strip (10) | 2 / 1 | 6 / 4 |
-| Phaser cannon (20) | 4 / 2 | 12 / 8 |
-| Photon torpedo (40) | 8 / 4 | 24 / 16, which destroys her |
+| Laser array (10) | 2 / 1 | 6 / 4 |
+| Laser cannon (20) | 4 / 2 | 12 / 8 |
+| Fusion torpedo (40) | 8 / 4 | 24 / 16, which destroys her |
 
 Her 60 shield lasts four or five cannon hits. So the first system costs about 4 hull, the second about the same with her shields nearly gone, and a third is taken out with her shields down, at 8 hull a hit from what's left of 16. A shot that isn't aimed lands on a system at random, and one time in six all of it lands on her hull.
 
@@ -208,7 +208,7 @@ Her 60 shield lasts four or five cannon hits. So the first system costs about 4 
 |---|---|---|
 | Science | One system's power at a time, live, after finding which of four scan slots it is. That system's hand, for a second card. *Ostler*'s hull and shields | Reads each system, calls the one that's at five and staying there, and decides whether a hand is worth a card. Says when her hull is getting short |
 | Tactical | The systems science has identified, as targets. The same hull science sees | Puts one system out with the smallest weapon that will, and stops. Never fires unaimed |
-| Helm | The flight picture | Holds inside 10 units for the cannon, or 6 for the strips, of a ship that's hunting them |
+| Helm | The flight picture | Holds inside 10 units for the cannon, or 6 for the arrays, of a ship that's hunting them |
 | Engineer | Effects arriving on their own systems. Power | Calls it when *Ostler*'s science is what's hitting them. Feeds science for the scans, then tactical |
 
 **Captain's call:** how sure to be before shooting. There are three levels, each slower than the last: the hint, which arrives in seconds; a power reading, which takes finding the right scan slot; and the hand, which takes another card after that. A wrong shot costs a quarter of her hull and makes her hit harder.
@@ -235,7 +235,7 @@ Her 60 shield lasts four or five cannon hits. So the first system costs about 4 
 > **Science:** "I've found her tactical and it's at two. Helm's the next slot, I need a card."
 > **Tactical:** "Tell me which one before I shoot anything."
 > **Science:** "Helm's at five. Still five."
-> **Captain:** "Helm it is. Strips only, and count them."
+> **Captain:** "Helm it is. Arrays only, and count them."
 > **Tactical:** "Two hits. Third one puts it out. How's her hull?"
 > **Science:** "Fourteen of sixteen."
 
@@ -286,17 +286,17 @@ Only the power moves, not the deck, so the second time there's no hint, and a ha
 Both forms are built, on `fever-ship`. The design held, but the clock and three of the four tells needed changing to work with the real AI. Only the helm's is as planned.
 
 - **The update raises its system's power by 3 directly, rather than with three reactor cards**, so it draws no faster than the rest. With the cards, an infected tactical drew four times as often, and destroyed a crew that did nothing at 90 and 110 seconds. In the elite form only the power moves anyway.
-- ***Ostler*'s reactor runs at 3, not 2** (`reactorCards(2, 'reactorPowerReactor')`). At 2 a healthy tactical drew a card every 15 seconds, needed four to load and charge a strip, and took 10 of the crew's 120 shield a minute: no clock at all. At 3 it takes about 22 a minute. Her crew systems still run at 2. The reactor isn't a crew system, though a scan of her engineer system shows it.
+- ***Ostler*'s reactor runs at 3, not 2** (`reactorCards(2, 'reactorPowerReactor')`). At 2 a healthy tactical drew a card every 15 seconds, needed four to load and charge an array, and took 10 of the crew's 120 shield a minute: no clock at all. At 3 it takes about 22 a minute. Her crew systems still run at 2. The reactor isn't a crew system, though a scan of her engineer system shows it.
 - **Her hull lists its 12 bare cards before its 4 emitters.** A hull takes damage in the order its design lists the cards, and a damaged emitter takes its 15 off the shields' capacity, so with emitters first her first few hull hits would have taken her shields with them. (Since the review, cards are damaged in a random order, so this listing no longer protects them.)
-- **Her engineer can't repair anything** (`repairCapacity` and `maxRepairCapacity` set to 0). An AI engineer repairs without a card, on every think (one a second), whenever a system is a fifth damaged. It would undo each strip hit before the next landed, so no system could be put out with small weapons, and her hull would count double. With nothing repairing her, the encounter can check each system's health in `tick`, as nothing can bring it back within a tick.
+- **Her engineer can't repair anything** (`repairCapacity` and `maxRepairCapacity` set to 0). An AI engineer repairs without a card, on every think (one a second), whenever a system is a fifth damaged. It would undo each array hit before the next landed, so no system could be put out with small weapons, and her hull would count double. With nothing repairing her, the encounter can check each system's health in `tick`, as nothing can bring it back within a tick.
 - **A healthy system that's put out comes back 20 seconds later** (`rerouteMs`): the update reroutes around it. With nothing repairing her, a healthy tactical put out would disarm her for good, and "shoot tactical first" would cost a few hull and end the clock. Coming back repairs its cards, which leaves them stabilised, so a system put out twice stays out.
 - **The infected tactical is torpedo, cannon, torpedo, cannon, torpedo, in one slot**, with no Full Spread or High Yield. The spec's deck in two slots destroyed an idle crew at 74 and 110 seconds. This one does it at 85. The AI also tried to put the torpedo modifiers on the cannon, as `weaponModifierEvaluator` ignores `requiredWeaponTrait`.
 - **The infected science is Antiproton Scan × 3 and Chroniton Scan × 2.** The AI only ever scans to reveal a system, and only those two leave a mark when they reveal (Antiproton Residue, Chroniton Saturation). It stops once it has found all four of the crew's systems, so the marks land in the first minute and are gone by the second.
 - **The AI couldn't play any scan card but Passive Scan.** `scanEvaluator` named every card it scored as `passiveScan`, and `playCard` refuses a type that doesn't match. It now names the card itself. No other design carries any other scan card, so nothing else plays differently.
-- **The infected engineer gives no hint.** An AI engineer only plays power cards on a system that has asked for power, and none of a hauler's cards cost more than 2, so nothing asks. If one did (say a crew shot to her reactor lowered its power), Overcharge would answer it, and Overcharge burns a card of its target every second for 15 seconds: the update would put out its own system, and that counts as a healthy one put out. So engineering is the case with only the two readings, power and hand. Its hand is still three Overcharges.
+- **The infected engineer gives no hint.** An AI engineer only plays power cards on a system that has asked for power, and none of a hauler's cards cost more than 2, so nothing asks. The AI never plays Redline, as it has no evaluator, so the three in the infected engineer's hand stay there, and engineering is the case with only the two readings, power and hand: the hand is the only tell beyond the power readings.
 - **Digging in doesn't make her hit harder.** Her healthy cards all cost 2 or less, so more power changes nothing they do. What it changes is the reading: healthy systems read 3 after one wrong guess and 4 after two, and an Aux Power from her reactor can then make one read 5.
 - **A scan of her engineer system shows every system's power at once**, which ENGINE-NUMBERS says and this spec didn't. So the quick reading is "find the infected slot or the engineer slot", one card in two on average.
-- **A put-out system can't play, load or charge anything from its hand.** As built, it still fired a weapon that was already loaded and charged. That was changed on `tactical-out-holds-fire`: a tactical system with every card damaged fires nothing until one is repaired, and keeps what it had loaded. None of this encounter's tests or measurements moved. When this was built a manoeuvre under way also ran to its end. A ship whose helm is put out now slows to a stop (see Dead Weight's "As built").
+- **A put-out system can't play, load or charge anything from its hand.** As built, it still fired a weapon that was already loaded and charged. That was changed on `tactical-out-holds-fire`: a tactical system with every card damaged fires nothing until one is repaired, and keeps what it had loaded. None of this encounter's tests or measurements moved. When this was built a maneuver under way also ran to its end. A ship whose helm is put out now slows to a stop (see Dead Weight's "As built").
 - **Elite: the system the update leaves stays out**, so nothing it does afterwards points back at it. Its power drops by 3 from wherever digging in had taken it, so after two wrong guesses it reads 4, not 2.
 - ***Ostler*'s opening line isn't urgent**, so the briefing is read in full first. Every other line of hers is urgent, and so is her crew's reply to each.
 - She's called "Hauler Ostler", which is also how she's heard. The objective's subject is "Ostler".
@@ -306,19 +306,25 @@ Both forms are built, on `fever-ship`. The design held, but the clock and three 
 From `FeverShipEncounter.balance.test.ts` (`npm run test:balance`), one seed for most cases, with the crew's shots landed directly on the system aimed at, every one a hit. So these are rough, and they say nothing about aiming or about her evasion.
 
 - **A crew that does nothing**, with her tactical healthy: 120 shield down to 32 after four minutes, hull untouched, the same with the update in helm, science or engineering. With it in her tactical: destroyed at 85 seconds, on two seeds.
-- **A crew that knows the answer** and lands a strip on it every 10 seconds: success at 30 seconds (three hits), with *Ostler* at 13 of 16 hull and 42 of 60 shield. The same in all four cases.
+- **A crew that knows the answer** and lands an array on it every 10 seconds: success at 30 seconds (three hits), with *Ostler* at 13 of 16 hull and 42 of 60 shield. The same in all four cases.
 - **One wrong guess first:** success at 60 seconds, with 10 hull left. The wrong system's loss raised the other two healthy ones to 3.
 - **Torpedoes only:** two wrong systems put out with one torpedo each, and the third torpedo, on the right system, destroys her.
 - **Elite, a crew that follows the update:** success at 60 seconds, with 10 hull left.
 - **Science gets a card every six seconds**, after the one it starts with. So the power reading takes 0 to 17 seconds, and a hand reading another 6. That's inside the five-to-twenty window.
 - **Her healthy systems read 2 throughout**, in all eight idle runs of four minutes. Nothing ever asked for power, so her engineer never played anything.
 
-So once the crew knows, strips win with room to spare. The question is how long knowing takes against a clock of about four minutes, or 85 seconds under torpedoes, and a wrong guess costs about 3 hull of 16 with her shields up.
+So once the crew knows, arrays win with room to spare. The question is how long knowing takes against a clock of about four minutes, or 85 seconds under torpedoes, and a wrong guess costs about 3 hull of 16 with her shields up.
 
 **Since the review changes** (an AI goes for its target's hull about half the time, cards are damaged in a random order, a damaged weapon leaves its slot, an AI unloads a weapon it can't use), on seeds 3, 7, 11, 13 and 17:
 
-- **A crew that does nothing no longer always lives.** With her tactical healthy it's destroyed in 4 runs of 15, at 150 to 226 seconds (two with the update in helm, one each in science and engineering). Those are the runs where she goes for its hull: her strips land on every system, the reactor and hull among them, so the crew's shields weaken as they go. Where she goes for its tactical system it ends at 30 to 32 of 120 shield, as before. With the update in her tactical: destroyed at 38 to 103 seconds.
+- **A crew that does nothing no longer always lives.** With her tactical healthy it's destroyed in 4 runs of 15, at 150 to 226 seconds (two with the update in helm, one each in science and engineering). Those are the runs where she goes for its hull: her arrays land on every system, the reactor and hull among them, so the crew's shields weaken as they go. Where she goes for its tactical system it ends at 30 to 32 of 120 shield, as before. With the update in her tactical: destroyed at 38 to 103 seconds.
 - **Knowing the answer:** success at 30 seconds with 13 of 16 hull, every seed and case, with 15 to 42 of her 60 shield. **One wrong guess first:** 60 seconds and 10 hull, every time. **Torpedoes only:** a failure at 30 seconds, every time. **Elite:** success at 60 seconds, with 10 or 13 hull.
+
+**Why the idle count kept flipping** (December 2026), on seeds 1 to 20 with the update in helm, science and engineering, played to the end rather than for four minutes:
+
+- **An idle crew is always destroyed in the end**, at 97 to 330 seconds. Four minutes cuts through the middle of that.
+- **Which side of four minutes it falls is a coin.** On taking the crew as its target, she goes for its hull or its systems, an even chance (`HULL_FOCUS_CHANCE`). Going for its hull, 23 runs of 27 were over inside four minutes, at 97 to 278 seconds. Going for its systems, 6 of 33, at 174 to 330. So of the test's 15 runs, the number destroyed is about the number of times the coin came up hull: 7.5 on average, with the test's "fewer than half" sitting right on it. Any change that moves the random numbers by one draw re-flips every coin, which is why it passed and failed as unrelated changes went in.
+- **Nothing was retuned.** Where she goes for its systems the crew still ends at 25 to 33 of its 120 shield at four minutes, as first measured. The test now checks each run against its coin: more than half of those where she went for the hull are destroyed inside four minutes, and fewer than half of those where she went for its systems.
 
 ### Still to check, by playing it
 
@@ -327,7 +333,7 @@ So once the crew knows, strips win with room to spare. The question is how long 
 - Whether the engineer case, with no hint, feels like the hard case or just an unfair one.
 - Whether 20 seconds back is right for a healthy system put out, and whether crews start knocking out her tactical on purpose to buy quiet.
 - Whether a crew under torpedoes reacts in time. Idle, it's dead at 85 seconds, and losing the crew ends the run.
-- Whether the hull budget is too generous: with strips her shields last about ten hits, so two or three wrong guesses fit before they go, against the plan's "about two".
+- Whether the hull budget is too generous: with arrays her shields last about ten hits, so two or three wrong guesses fit before they go, against the plan's "about two".
 - Each clue on its screen. It hasn't been run in the game yet: the dev build only serves the game once Start is pressed in the Electron main menu.
 
 ---
@@ -366,7 +372,7 @@ The module is the ring's. Nothing declares how the ring and the Receivership rel
 
 - Hull: 2 shield emitters and 18 bare, so 30 shield over a hull of 20. Hull power 2.
 - Helm: `slowAndSteady` × 12. Twelve cards is what makes the engines a three-hit job.
-- Tactical: `phaserStrip` × 2, one slot.
+- Tactical: `laserArray` × 2, one slot.
 
 **A ship design, `waterModule`.** Inert (groundwork K). Appearance `mining-barge`. A hull of 40 bare cards and no shields.
 
@@ -396,9 +402,9 @@ What an aimed hit on the engines costs the tug, at hull power 2:
 
 | Weapon | Shields up: engines / hull | Shields down | To the module |
 |---|---|---|---|
-| Phaser strip (10) | 2 / 1 | 6 / 4 | nothing |
-| Phaser cannon (20) | 4 / 2 | 12 / 8 | nothing |
-| Photon torpedo (40) | 8 / 4 | 24 / 16 | 20 of its 40 |
+| Laser array (10) | 2 / 1 | 6 / 4 | nothing |
+| Laser cannon (20) | 4 / 2 | 12 / 8 | nothing |
+| Fusion torpedo (40) | 8 / 4 | 24 / 16 | 20 of its 40 |
 
 Its 30 shield is gone by the third cannon hit, which is also the one that finishes the engines: 4, 4, then 10. That leaves it 10 hull of 20, which is one stray shot. A torpedo and one cannon hit does the same job a cannon cycle sooner, for half the module.
 
@@ -484,7 +490,7 @@ Halden Ring's opening line gains: "Her coolant's going too. If you can spare her
 
 ### Check first
 
-- **That putting the helm out stops the ship.** A manoeuvre already under way runs to its end, and one `slowAndSteady` may reach all the way to the waypoint. Rule 1 has the encounter stop the tug by setting its motion for that reason. Check the bailiffs don't have the same problem when they're meant to turn.
+- **That putting the helm out stops the ship.** A maneuver already under way runs to its end, and one `slowAndSteady` may reach all the way to the waypoint. Rule 1 has the encounter stop the tug by setting its motion for that reason. Check the bailiffs don't have the same problem when they're meant to turn.
 - How motion keyframes interpolate between headings, which decides whether shifting each keyframe astern keeps the module behind the tug through a turn. The route is straight, so it only matters if the tug dodges.
 - That tactical's target list leaves out friendly ships, so the module can't be shot at directly. If it doesn't, that's a second way to lose it, which may be no bad thing.
 - That a tactical deck of two cards and an inert ship's one-card decks work at all.
@@ -495,25 +501,25 @@ Halden Ring's opening line gains: "Her coolant's going too. If you can spare her
 
 Both forms are built, on `dead-weight`. The question held: the tug gets away on its own clock, the engines are a three-hit cannon job, and a torpedo on the tug costs half the module. What changed was the pace of the tow, and how the bailiffs fight.
 
-- **The tow is 130 units, not 150, and its pace isn't steady.** The AI flies the whole route on one Slow and Steady, which has no maximum distance, and motion between two keyframes eases in and out. So the tug covers its first 5 units in about 20 seconds, does 1.1 a second halfway, and averages 0.76. At 150 the tow took 197 seconds. At 130 it takes 161, with Halden Ring's third at about 70 seconds and two thirds at about 110.
+- **The tow is 122 units (130 at first, see "Since helm power counts" under Measured), not 150, and its pace isn't steady.** The AI flies the whole route on one Slow and Steady, which has no maximum distance, and motion between two keyframes eases in and out. So the tug covers its first 5 units in about 20 seconds, does 1.1 a second halfway, and averages 0.76. At 150 the tow took 197 seconds. At 130 it takes 161, with Halden Ring's third at about 70 seconds and two thirds at about 110.
 - **The crew's speeds:** Slow and Steady averages 0.75, and Zig-zag and Sweep go forward at 1 unit a second, as their sideways steps cost no time. As the tug starts slowly, a crew that goes straight after it is in cannon range for the first minute, even at 0.75.
-- **Putting a helm out now stops the ship, for every ship.** As first built, a manoeuvre under way ran to its end: one Slow and Steady goes all the way to the marker, so the encounter had to stop the tug itself. That was the engine's accident, not a rule anyone chose, so it was changed on `helm-out-stops-ship`: a ship with every helm card damaged slows to a stop, as it does when a manoeuvre is cancelled or it loses the power for one. The crew's own ship does the same. The encounter's own stopping is gone.
+- **Putting a helm out now stops the ship, for every ship.** As first built, a maneuver under way ran to its end: one Slow and Steady goes all the way to the marker, so the encounter had to stop the tug itself. That was the engine's accident, not a rule anyone chose, so it was changed on `helm-out-stops-ship`: a ship with every helm card damaged slows to a stop, as it does when a maneuver is cancelled or it loses the power for one. The crew's own ship does the same. The encounter's own stopping is gone.
 - **The tow line is exact on a straight course** (Check first). Each keyframe is moved back along its own heading, so through a quarter turn over 14 units the line goes from 1.8 to 2.7. The tug only turns once it has let go.
 - **Tactical can shoot the module** (Check first). Its target list is every object but its own ship, friendly ones included, and firing doesn't check whose a target is. Left in, as a second way to lose it. Science can scan the module too, which is the only way to see its hull.
 - **Three aimed cannon hits are one load** (Check first). The cannon is the fourth card of the starting tactical deck, which draws about every 6 seconds, so it's loaded at about 18 seconds and charged at about 30. A full charge is four shots. They land as the spec's table says: engines 12, 8, 4, 0, and the tug's hull 20, 18, 16, 10.
-- **A tactical deck of two strips, and an inert ship's one-card decks, work** (Check first). The strips load. Nobody has watched the tug fire them.
+- **A tactical deck of two arrays, and an inert ship's one-card decks, work** (Check first). The arrays load. Nobody has watched the tug fire them.
 - **The bailiffs come out to fight.** A guard goes for any hostile within 30 of what it guards, and flies at it, not beside its ward, so they leave the tug for a crew that's close. That's the spec's "trying to make it turn".
 - **The bailiffs can only be driven off with torpedoes.** With a torpedo loaded they hold 12 to 20 units from a crew that chases them, outside cannon range, and their engineers repair what does land. One torpedo takes a bailiff's shields and all but one hull card, and it flees. The crew's deck has one torpedo, back round in about a minute. So "bailiffs first" is two torpedoes, and is the slow way, not the safe one.
 - **A bailiff that flees is gone for good:** the encounter has it withdraw, and the first one says its line. "Both gone" is each one destroyed, departed or withdrawing. Otherwise a fleeing bailiff would come back once its engineer had repaired it, and leaving takes about 20 seconds.
 - **With both bailiffs gone the tug cuts the line at once**, and withdraws.
-- **The tug jumps away 5 seconds after the line is cut, from `tick`**, as the outcome comes with the cut and `complete()` cancels every timer.
+- **The tug jumps away 5 seconds after the line is cut, with `afterOutcome`**, as the outcome comes with the cut and `complete()` cancels every other timer.
 - **The tug destroyed while towing destroys the module**, so it's the module's failure, with its line, "...That was the water.". The spec had no line for it.
 - **Spill is a hit on the module's hull** through `Ship.damage`, half the torpedo's amount, rounded, so shields extended over the module would take it.
 - **The tug is called "Tug Lien"**, as a ship and as a speaker: "Receivership Tug Lien" is long on the target lists. The module is "Water Module", in the ring's faction, spawned in its own batch. The bailiffs are "Bailiff One" and "Bailiff Two".
-- **The tug's design:** 18 bare hull cards then 2 emitters, reactor `reactorCards(2)`, 12 Slow and Steady, 2 strips in one slot, science and engineer as a fighter's, `priorities: { engineer: 0 }`. Its skill, 0.7, comes from the encounter. The water module is `inertTemplate('mining-barge', 40 bare)`.
+- **The tug's design:** 18 bare hull cards then 2 emitters, reactor `reactorCards(2)`, 12 Slow and Steady, 2 arrays in one slot, science and engineer as a fighter's, `priorities: { engineer: 0 }`. Its skill, 0.7, comes from the encounter. The water module is `inertTemplate('mining-barge', 40 bare)`.
 - **Transfer Power** is an engineer card with no target, cost 4, 20 seconds, 6 units. It puts Power Received on the nearest friendly ship's hull tile (`Ship.nearestFriendlyShip`), and won't play with none in range. It's in the engineer's shop pool, as Extend Shields is, where it does nothing.
 - **Elite: the coolant fails whether or not the line is attached**, until the outcome. The briefing is five sentences, about 17 seconds to read.
-- **Adding Dead Weight to the pool shifts every seeded test** that starts a campaign, as the sector is generated from the same random numbers. Standing Orders' played-out test now uses seed 2: with seed 3 its platform is armed with a strip, whose arc is so wide that it never has to turn.
+- **Adding Dead Weight to the pool shifts every seeded test** that starts a campaign, as the sector is generated from the same random numbers. Standing Orders' played-out test now uses seed 2: with seed 3 its platform is armed with an array, whose arc is so wide that it never has to turn.
 
 ### Measured
 
@@ -522,7 +528,7 @@ From `deadWeight/DeadWeightEncounter.balance.test.ts` (`npm run test:balance`), 
 - **A crew that does nothing:** towed away at 161 seconds on both seeds, with its shields untouched: once the tug is 30 away, the bailiffs go back to it.
 - **Engines, at 1 unit a second, 7 behind the tug, a cannon hit every 8 seconds from 35:** success at 54 seconds, the tug at 10 of 20 hull, the module untouched, the crew at 90 to 120 shield.
 - **The same at 0.75:** success at 54 seconds, but the crew down to 30 to 75 shield, as it's slower to leave the bailiffs behind.
-- **Sitting at strip range (4) for the whole tow, shooting nothing:** half the crew's shields or more, and on one seed the ship.
+- **Sitting at array range (4) for the whole tow, shooting nothing:** half the crew's shields or more, and on one seed the ship.
 - **One torpedo on a bailiff, then the cannon on the other:** a gamble, since a helm that's put out now stops its ship. On seeds 3, 11 and 13 it's a failure: the second never comes within 10, and the tug is away at 161 seconds. On seeds 7 and 17 a cannon hit lands on the second bailiff's helm, it stops where the next shots reach, gives up, and the tug lets go at 56 seconds, as quick as the engines route. A bailiff that has given up with its engines out counts as gone, though it sits there. Before the change this plan failed on every seed. With Quiet Running in the pool the random numbers moved, and over seeds 3 to 23 it goes either way about half the time: failure on 3, 5, 9 and 13, success on 7, 11, 17, 19 and 23. The test now uses 3, 9 and 13.
 - **A torpedo on each bailiff, a minute apart, chasing them:** success at about 100 seconds, the tug untouched.
 - **A torpedo on the tug at 25 seconds, then the cannon:** success inside 50 seconds, with the module at 20 of 40.
@@ -534,10 +540,15 @@ So engines is the faster plan, at about a third of the clock, and the bailiffs a
 
 - **Doing nothing:** towed away at 161 to 163 seconds, every time, but no longer always untouched: 30 to 60 of the crew's shield lost on four seeds.
 - **Engines at 1 unit a second:** success at 54 seconds every time, the tug at 9 or 10 of 20 (a hit that takes one of its emitters lets more through), and the crew at 45 to 90 shield, down from 90 to 120. **At 0.75:** success at 54 seconds, the crew at 11 to 101.
-- **Sitting at strip range:** the ship destroyed at 84 seconds on five seeds of nine; towed away on the rest, with 0 to 75 shield.
+- **Sitting at array range:** the ship destroyed at 84 seconds on five seeds of nine; towed away on the rest, with 0 to 75 shield.
 - **One torpedo on a bailiff, then the cannon:** success on 7, 11 and 19 only, three of nine, where it was five; 17 and 23 now fail. The test uses 7 and 19.
 - **Two torpedoes:** success at 100 seconds every time. **A torpedo on the tug, then the cannon:** success at 38 seconds with the module at 20 of 40, every time.
 - **Elite:** unchanged. One torpedo on the tug and nothing else loses the module every time; one torpedo then the cannon wins at 38 seconds with the module at 16.
+
+**Since helm power counts** (December 2026: each level of helm power above a card's cost makes a maneuver 10% faster, and cost-1 cards were slowed by a tenth to match):
+
+- **The tow is 122 units, not 130.** The tow had come to take 172 seconds (172 to 179 on seeds 1 to 12), not 161, so an elite crew that did nothing lost 21 of the module's 40 to its coolant, not half. The tug's helm runs at 2, so the helm change alone doesn't account for it. At 122 the tow takes 162 seconds again, and the idle elite module ends at 20 of 40 on all twelve seeds. Every other plan stays inside its measured bounds.
+- **Finding: chasing the bailiffs always works now, and that weakens the captain's call.** One torpedo on a bailiff, then the cannon on the other, succeeds on 23 seeds of 24 (1 to 24), at 40 to 128 seconds, most at about a minute, with the tug untouched and the crew at 90 to 120 shield. Going for the engines takes 54 seconds and leaves 45 to 90. The second bailiff never keeps its distance. A crew holding 7 behind it backs off as it closes, dragging the fight more than 30 units from the tug, the guard's leash, so the bailiff drops its target and flies back to the tug past the crew, its torpedo loaded and never fired, and three cannon hits destroy it. The "sometimes stops it in its tracks" premise is wrong too: on seeds 16 and 19 the second is destroyed, not stopped. Nothing the encounter sets changes this. Bailiff skill 1 or 0.4, engineer or helm priority 3, helm power 4 or 5, and a bailiff that turns on whoever shot it each still lost the second bailiff on 20 seeds of 20. What would change it is in the AI: a guard that's shot while past its leash should fight back, and a ship being chased with only a torpedo loaded should keep out of the chaser's reach. That, or a redesign of the call, is the designer's. The test now says the plan works (seeds 3, 9 and 13, inside 90 seconds), and its companion (16 and 19) that it's often as quick as the engines.
 
 ### Still to check, by playing it
 
@@ -547,7 +558,7 @@ So engines is the faster plan, at about a third of the clock, and the bailiffs a
 - The viewscreen draws the module's and tug's labels over each other at 2.5 units, and the `tug-and-tow` shape may already show a tow, so the module looks doubled.
 - Elite: whether the engineer finds Transfer Power's 6 units and its cost of 4 (Aux Power first), and whether anyone watches the module's hull, which costs science the tug's.
 - Whether the elite briefing, at about 17 seconds, gets read.
-- The tug firing its strips.
+- The tug firing its arrays.
 - It has been run in the game, both forms, built with dev tools, with four crew pages joined and nobody playing: the briefing, the objective "Recover the water module", the module towed astern, the bailiffs leaving the tug for an idle crew, the module on tactical's and science's target lists, and Transfer Power in the elite engineer's hand all reach their screens.
 
 ---
@@ -587,7 +598,7 @@ The station is in a faction of its own so that nothing shoots at it.
 
 - **`miningStation`:** inert. Appearance `drydock-tender`. Hull of 30 bare.
 - **`shuttle`:** appearance `ring-courier`. One shield emitter and 3 bare, so 15 shield over a hull of 4. Reactor `reactorCards(2)` plus two more hull cards, so hull power 4. Helm `slowAndSteady` × 4. `priorities: { tactical: 0, science: 0 }`. `fleeThreshold: 0`. Skill 1, so it flies straight.
-- **`gridFragment`:** appearance `sentry-drone`. One emitter and 2 bare, so 15 shield over a hull of 3. Helm `zigZag`, `strafe`, `slowAndSteady` × 2. Tactical `phaserCannon` × 3, one slot. `fleeThreshold: 0`. Skill 0.6.
+- **`gridFragment`:** appearance `sentry-drone`. One emitter and 2 bare, so 15 shield over a hull of 3. Helm `zigZag`, `strafe`, `slowAndSteady` × 2. Tactical `gridCannon` × 3, one slot: the encounter's own cannon, the Laser Cannon as it was when this was tuned (57° either side, where the Laser Cannon now has 34°), so a fragment gets its shot at a shuttle crossing its bow. `fleeThreshold: 0`. Skill 0.6.
 
 A fragment is spawned **live** or **dead**. A live one hunts: `search-and-destroy`, preferring the shuttle it arrived with. A dead one drifts: `travel-route` straight across the lane and out the other side, with `priorities: { tactical: 0 }`, so it never loads its gun. They're the same design, with the same shape and the same kind of name.
 
@@ -597,7 +608,7 @@ That's the clue. Scanning a fragment's tactical system shows its weapon slot: a 
 
 ### What a hit does
 
-A fragment's cannon does 20 and reaches 10 units.
+A fragment's Grid Cannon does 20 and reaches 10 units.
 
 - **A shuttle alone** survives one hit and dies to the second.
 - **A shuttle under the crew's extended shields**, at their usual hull power of 3, takes nothing to its hull, and loses 3 of its own 15 shield. Each hit costs the crew 13 of their 120. That's nine covered hits across the whole evacuation, and ten with the hull at full power, which also spares the shuttle's own shields.
@@ -611,7 +622,7 @@ The station is 8 units to port of where the crew starts. The three lanes run 35 
 |---|---|
 | 0 s | The station's briefing |
 | 5 s before each launch | The station calls the shuttle and its lane. Never the same lane twice running |
-| 10, 50, 90, 130, 170, 210 s | Shuttle One to Six launches. Its fragments spawn 30 units from the middle of its lane, spread around it: `fragmentWaves[n]` of them, of which `liveInWave[n]` are live |
+| 10, 50, 90, 130, 170, 210 s | Shuttle One to Six launches. Its fragments spawn 29 units from the middle of its lane, spread around it: `fragmentWaves[n]` of them, of which `liveInWave[n]` are live |
 | 135 s | The station's question (see below) |
 | A shuttle reaches the end of its lane | It jumps away, and counts as saved |
 | A dead fragment reaches the end of its drift | It leaves |
@@ -694,7 +705,7 @@ The later question isn't asked.
 | `laneLength` / `laneSpread` | 35 / 40 degrees |
 | `fragmentWaves` | 3, 3, 4, 4, 4, 5 |
 | `liveInWave` | 1, 1, 2, 2, 2, 3 |
-| `fragmentSpawnDistance` | 30 |
+| `fragmentSpawnDistance` | 29 (was 30: see below) |
 | `launchWarningMs` | 5 000 |
 | `questionTimeoutMs` | 15 000 |
 | `coldLaunchIntervalMs` / `reactorFailsAtMs` (elite) | 25 000 / 200 000 |
@@ -731,14 +742,15 @@ The later question isn't asked.
 Both forms are built, on `last-shuttle-out`. The schedule, the lanes, the waves and the grading are as specified. What changed is who the grid shoots, and when.
 
 - **The grid never fires on the crew.** As specified, hostile to the crew, a live fragment whose shuttle had gone hunted the nearest hostile, which was usually the crew, and each one takes four shots a load. A crew that did nothing was destroyed at 105 to 110 seconds on seeds 3, 7 and 11, and one that covered and killed was destroyed on two seeds of three, at 100 and 170 seconds. Losing the ship ends the run, and the shields went on the crew's own defence, not on covering anyone. So the grid is a faction of its own, `{ id: 'grid' }`, and the shuttles declare it hostile: its targeting only knows what's launching from the station. The crew can still fire on it, as firing doesn't check whose a target is. Nothing in the game is hostile to the crew, so the crew's shields go only on Extend Shields, which is the spec's economy.
-- **A live fragment first fires 40 to 50 seconds after it arrives**, and a shuttle takes 41 seconds to fly its lane. So it almost never reaches its own shuttle: it fires on the next one. Its gun isn't what's slow: arriving with its cannon loaded and five of its eight charge made no difference. It's the approach from 30 units, at a helm card every 13 seconds, onto a shuttle that's leaving. So Shuttle One is almost always saved for nothing, and each wave's live fragments are the threat to the shuttles after it, "still there for the next launch" as the spec says. Science has a whole lane, about seven of its cards, to find a wave's live ones before they fire.
+- **A live fragment first fires 40 to 50 seconds after it arrives**, and a shuttle takes 41 seconds to fly its lane. So it almost never reaches its own shuttle: it fires on the next one. Its gun isn't what's slow: arriving with its cannon loaded and five of its eight charge made no difference. It's the approach from 29 or 30 units, at a helm card every 13 seconds, onto a shuttle that's leaving. So Shuttle One is almost always saved for nothing, and each wave's live fragments are the threat to the shuttles after it, "still there for the next launch" as the spec says. Science has a whole lane, about seven of its cards, to find a wave's live ones before they fire.
 - **A live fragment's slot holds a cannon from its first second** (it starts with one in hand, and loads it at once), and has one about 98% of the time after that. A dead one's never does. The tell works.
 - **Helm can guess, science is sure.** A live fragment jinks and turns after its shuttle; a dead one drifts in straight legs. With one waypoint, every dead fragment in a wave flew the same single Zig-zag in lockstep, which gave them away at a glance. So a dead fragment's drift is five legs, each up to 4 units off a straight line at random (`driftWander`), through its crossing point and out to twice as far. Its course still settles into straight legs after about 15 seconds, while a live one's keeps turning 70 to 110 degrees.
 - **The first launch is at 20 seconds, not 10**, so every time in the timeline is 10 seconds later: launches at 20, 60, 100, 140, 180 and 220, the question at 145, and in the elite form the question at 105, cold launches at 125, 150 and 175, and the reactor failing at 210. The briefing takes 13 seconds to read, and the first launch call is urgent, so at 5 seconds it would have cut it short.
-- **The designs.** `shuttle`: `ring-courier`, 3 bare hull cards then one emitter (the emitter first would lose its 15 shield with the first hull damage), reactor `reactorCards(2)` plus two hull, so hull power 4, four Slow and Steady, one strip it never loads, a fighter's science and engineer, `priorities: { tactical: 0, science: 0 }`, skill 1. `gridFragment`: `sentry-drone`, 2 bare then one emitter (since the review, cards are damaged in a random order, so neither listing protects the emitter any more), a fighter's reactor (`reactorCards(2, 'reactorPowerTactical')`), as the cannon costs 3 and two reactor sets give tactical 2, the spec's helm, three cannons in one slot, skill 0.6. `miningStation`: `inertTemplate('drydock-tender', 30 bare)`.
+- **The designs.** `shuttle`: `ring-courier`, 3 bare hull cards then one emitter (the emitter first would lose its 15 shield with the first hull damage), reactor `reactorCards(2)` plus two hull, so hull power 4, four Slow and Steady, one array it never loads, a fighter's science and engineer, `priorities: { tactical: 0, science: 0 }`, skill 1. `gridFragment`: `sentry-drone`, 2 bare then one emitter (since the review, cards are damaged in a random order, so neither listing protects the emitter any more), a fighter's reactor (`reactorCards(2, 'reactorPowerTactical')`), as the cannon costs 3 and two reactor sets give tactical 2, the spec's helm, three cannons in one slot, skill 0.6. `miningStation`: `inertTemplate('drydock-tender', 30 bare)`.
 - **What a hit does, checked** (Check first): a shuttle alone keeps its hull through one cannon hit (2 of 4 cards gone if it lands on the hull) and is destroyed by the second. Under extended shields, a cannon hit costs the crew 10 to 13 of their 120 (10 while reinforced) and the shuttle at most 3 of its 15, and nothing reaches its hull. A fragment dies to one torpedo, or to two cannon hits, though one in six cannon hits that lands on its hull destroys it outright.
 - **A hunter whose shuttle has gone goes after the next shuttle** (Check first): with no hostile in reach it has no target, and once the next launches it's the only one there is.
 - **Extend Shields covers a shuttle** (Check first). It's kept in the engineer's hand.
+- **Fragments spawn 29 units out, not 30.** Once helm power above a card's cost sped maneuvers up (and cheap cards were slowed to match on 2 power), a crew that did nothing saved three on seed 11, where the spec wants fewer than three. A unit closer brings every plan back within its bounds.
 - **Thirty ships** in all (six shuttles, 23 fragments, the station) play out in about half a second of computer time per four minutes of game time, in a test with nothing drawing it.
 - **Lines.** The launch call is urgent with a `maxDelayMs` of 3 seconds. "Away" and "lost" both queue: the station's count is the only score, so neither is ever dropped. For two together it's "Shuttles Five and Six, port and centre lanes, in five." The shuttle that settles it gets the closing line in place of its own. With none saved nothing is said, and the last "lost" is dropped with it. The elite reactor failing, with a shuttle still unlaunched, is a line the spec didn't have: "Reactor's gone. Six won't be launching." (urgent).
 - **Sending both** cancels the schedule and calls both at once, launching 5 seconds later. **Launching cold** sets each later shuttle's shields to 0 as it launches. In the elite form the reactor fails at 210 seconds whichever was answered, and anything not yet launched counts as lost.
@@ -812,7 +824,7 @@ Being seen is `setRelationship('wardens', playerFactionId, RelationshipType.Host
 
 **Groundwork I, J, K and L** (`reach`).
 
-**Two ship designs.** `picket`: appearance `wedge-destroyer`, the `fighter`'s hull and decks with two weapon slots and `phaserCannon` added, `fleeThreshold: 0`, skill 0.7. `relay`: inert, appearance `ring-vessel`, hull of 30 bare.
+**Two ship designs.** `picket`: appearance `wedge-destroyer`, the `fighter`'s hull and decks with two weapon slots and `laserCannon` added, `fleeThreshold: 0`, skill 0.7. `relay`: inert, appearance `ring-vessel`, hull of 30 bare.
 
 **An engineer card, `runQuiet`.** Targets a system. Cost 1. "This system runs 2 power lower. Play it again to bring it back." It puts a `runningQuiet` effect on the system, with no time limit, which takes 2 power while it's there. Played on a system that has it, it removes it. The encounter keeps one in the engineer's hand.
 
@@ -871,7 +883,7 @@ The keeper can hold the relay's door for `windowMs` (180 seconds), and says so a
 | Helm | The flight picture | Gets the ship to the chosen gap out of sight, and crosses its middle line on the call, as fast as its power allows. On 1 power that's `slowAndSteady` and `strafe` and nothing else |
 | Tactical | Its weapons, and a flare | Holds fire. Keeps tactical lit for the flare (2 to launch), or gives it up to the engineer |
 
-What running quiet costs each system: helm loses every manoeuvre that costs 2, so it crosses at 0.75 in place of 1. Science keeps only the basic scan. Tactical can't load anything, or light a flare. The hull's shields absorb 60% in place of 80%, which matters if the crossing goes wrong. The reactor deals every system its cards four times slower. The engineer can still play Run Quiet, and little else.
+What running quiet costs each system: helm loses every maneuver that costs 2, so it crosses at 0.75 in place of 1. Science keeps only the basic scan. Tactical can't load anything, or light a flare. The hull's shields absorb 60% in place of 80%, which matters if the crossing goes wrong. The reactor deals every system its cards four times slower. The engineer can still play Run Quiet, and little else.
 
 **Captain's call:** the tight gap in front of us now, with helm lit and a second or two to spare, or the in-step gap a minute's flying round the ring, with time to spare in the gap and less on the door. And whether to keep tactical lit, for a flare that can rescue a crossing that's going wrong.
 
@@ -952,7 +964,7 @@ The keeper's opening line gains: "One of them's stopped answering roll-call. I d
 
 The first version's list, all answered in its "As built":
 
-- **What power does to a manoeuvre.** I've assumed it only decides which cards can be played. If speed scales with helm power too, running helm quiet costs more than the spec says, which is fine, but the 180 seconds needs checking against it.
+- **What power does to a maneuver.** I've assumed it only decides which cards can be played. If speed scales with helm power too, running helm quiet costs more than the spec says, which is fine, but the 180 seconds needs checking against it.
 - That a system's power can be pushed below what Run Quiet leaves and come back right. `adjustPowerLevel` keeps an underlying value for this. Test it with a boost and Run Quiet together.
 - That mirroring the sensor level onto a picket's science power every tick doesn't fight its engineer in a way a scan can see flicker.
 - That neutral ships don't shoot and aren't shot at by the AI, and how a neutral ship looks on the crew's screens. Standing Orders ends neutral. Nothing has started that way.
@@ -963,10 +975,10 @@ The first version's list, all answered in its "As built":
 
 Both forms were built, on `quiet-running`, as the first version specified, except that the pickets carry only a cannon, and its captain's call didn't hold: see "Measured, first version". The first build's notes follow, and still hold except where "Redesigned", after them, says otherwise.
 
-- **Power doesn't change a manoeuvre's speed** (Check first): `applyMotionCard` leaves that as a TODO. But a manoeuvre under way stops, the ship slowing to a halt within a second, as soon as helm's power drops below the card's cost (`HelmState.update`). So running helm quiet in the middle of a Zig-zag or Sweep stops the ship where it is. On 1 power helm has Slow and Steady (0.75 a second on average, one card to the relay), Strafe (4 units at most) and Face Target.
+- **Power doesn't change a maneuver's speed** (Check first): `applyMotionCard` leaves that as a TODO. But a maneuver under way stops, the ship slowing to a halt within a second, as soon as helm's power drops below the card's cost (`HelmState.update`). So running helm quiet in the middle of a Zig-zag or Sweep stops the ship where it is. On 1 power helm has Slow and Steady (0.75 a second on average, one card to the relay), Strafe (4 units at most) and Face Target.
 - **Run Quiet and a boost together work, either way round, and below nothing** (Check first). `adjustPowerLevel`'s underlying value carries them: Aux Power then Run Quiet on 3 reads 2, and Run Quiet on a system pushed to 1 reads 0 and gives back exactly what it took.
 - **Effects were dropped at the end of an encounter without undoing their power**, so a system left running quiet would have stayed 2 down for the rest of the game, and an Aux Power running at warp left its system 1 up for good. Fixed for every effect: each system's power goes back to what its reactor cards give it when an encounter ends, and on a station's full repair (`SystemState.clearEffects`). A reactor card damaged for good still costs its system a level, now as a visible Reduced Power. (Since then, critically damaged cards are stabilised when an encounter ends, like damaged ones, so no reactor card stays damaged into the next encounter.)
-- **The mirror doesn't flicker** (Check first). The encounter sets each picket's science power to its sensor level on every campaign tick, which runs after the ships in the same game tick, so the state the phones are sent never shows the picket's own value. Power pushed past either end of its range takes more than one step to show, so it steps until it does. Tested with Aux Power, Overcharge and Reduced Power 5 on a picket's science, read through the crew's own scan.
+- **The mirror doesn't flicker** (Check first). The encounter sets each picket's science power to its sensor level on every campaign tick, which runs after the ships in the same game tick, so the state the phones are sent never shows the picket's own value. Power pushed past either end of its range takes more than one step to show, so it steps until it does. Tested with Aux Power, a level 3 Divert All Power gain and Reduced Power 5 on a picket's science, read through the crew's own scan.
 - **Neutral pickets sit still and hold fire** (Check first): a crew 6 units from the relay, inside every picket's reach, was untouched for a minute and no picket moved a unit. Nothing else in the game raises the crew's power unasked (Check first): Aux Power is the engineer's to play, and the crew's own scans only change their target's power.
 - **The pickets carry two cannons in one slot, not the fighter's torpedo, Low Yield and Full Spread with a cannon added.** As specified, being seen killed the crew in 23 of 27 played-out runs where it happened, as six pickets with Full Spread torpedoes converged; and the fighter's torpedo modifiers can't go on a cannon. With only a cannon, being seen is the run the spec meant: a crew at full power is seen 45 to 52 units out and reaches the relay every time, with 45 to 120 of its shield left. A crew seen with its hull running quiet (shields absorbing 60%) was destroyed in 4 of 14 such runs.
 - **The sensor cycle is 1, 3, 5, 3 and round again**, 40 seconds, each picket starting at a random point in it, to the millisecond, so no two step together. The spec's "1, 3, 5, 3, 1" read as five steps would have held 1 for twenty seconds.
@@ -1089,7 +1101,7 @@ factions = [
 
 **Groundwork J and L** (`setObjective`).
 
-**A ship design, `gatePylon`.** The customs platform again, with a shape of its own: appearance `outrigger-pod-cruiser`, helm of nothing but `faceTarget`, 6 emitters and 60 bare for 90 shield over a hull of 66, hull at full power, tactical `phaserCannon` × 2 and `photonTorpedo` × 2 in one slot, `fleeThreshold: 0`, skill 0.5. Its hull deck has no tuning cards, as the gate sets its tuning.
+**A ship design, `gatePylon`.** The customs platform again, with a shape of its own: appearance `outrigger-pod-cruiser`, helm of nothing but `faceTarget`, 6 emitters and 60 bare for 90 shield over a hull of 66, hull at full power, tactical `laserCannon` × 2 and `fusionTorpedo` × 2 in one slot, `fleeThreshold: 0`, skill 0.5. Its hull deck has no tuning cards, as the gate sets its tuning.
 
 **A ship design, `keeperBoat`.** Appearance `trimaran-cutter`. *Marrow*'s hull: 5 emitters at full hull power, 75 shield, and almost nothing under it. Helm `slowAndSteady` × 4. `priorities: { tactical: 0 }`. `fleeThreshold: 0`. Skill 1.
 
@@ -1187,7 +1199,7 @@ The gate's lines are urgent.
 > **Captain:** "Two down. Science, take Four."
 > **Engineer:** "Pulse."
 > **Tactical:** "Four changed. Same moment. It's on torpedo."
-> **Captain:** "Four's the master. Phasers, then. Helm, take us in."
+> **Captain:** "Four's the master. Lasers, then. Helm, take us in."
 
 > **Engineer:** "Helm's at four. Science at four. Tactical, you're next, and then me. You've got about ten seconds once I say."
 > **Helm:** "Seven units. I can hold this for one pass."
@@ -1221,7 +1233,7 @@ For when legacies are built. This is the list the boss reads, in one place:
 | `reseatDelayMs` | 5 000 |
 | Key cost / `keyWindowMs` / `keyRange` | 4 / 5 000 / 8 |
 | `boardingMs` | 90 000 |
-| `droneIntervalMs` / `maxDrones` | 20 000 / 4 |
+| `droneIntervalMs` / `maxDrones` | 22 000 (was 20 000: see below) / 4 |
 | `secondBoatDelayMs` | 10 000 |
 | Pylon skill | 0.5 |
 
@@ -1263,8 +1275,8 @@ For when legacies are built. This is the list the boss reads, in one place:
 
 Built, on `quarantine-gate`, and registered as Sector 1's boss in place of `bossA` (which stays registered, for the dev tools). The three phases and their lines are as specified. What changed, and the Check first list:
 
-- **Phase 2 couldn't be done with Aux Power** (Check first). Aux Power takes itself off every other system of the ship as it's played (`auxPower`'s `apply` in `getEngineSystemEffectDefinition.ts`; the card's own text says so), so it only ever boosts one system, and four keys at 4 at once can't be had however fast the cards come. The fallback (the engineer's key at 3) still needs three at once. **A fifth card, Key Power**, is kept in the engineer's hand alongside the keys: +1 to a system for 10 seconds, cost 1, on any number of systems at once, played again restarting the time. The engineer powers four systems in turn and calls the count; the keys then have to go inside 5 seconds. It's `priority`, so never on sale. The crew's starting engineer deck has nothing else that could do it: two Distribute Powers with hull and reactor swapped into the middle row would, but the crew doesn't own them.
-- **The pylons carry two photon torpedoes in one slot, no cannons, start with nothing in hand, and fire about every 45 seconds.** As specified (2 cannons, 2 torpedoes, one slot, the customs platform's reactor), a pylon that had loaded a cannon held it, and an AI ship never unloads a weapon it can't fire, so beyond 10 units it never fired at all: a crew with only its torpedo, standing off at 15, took no damage in phase 1 on any seed. Up close, a cannon load (four hits in four seconds, about 50 shield) destroyed a careful crew on two seeds of five. Torpedoes alone reach as far as any crew weapon, which is what "can't be shelled from outside its own reach" needs. With the platform's reactor they killed a crew that flew into the square in 28 seconds, so the reactor feeds helm, science and engineer twice more (22 cards, tactical a card about every 15 seconds), and tactical starts with an empty hand, so the first torpedo comes 30 seconds or more after a crew comes in reach. Two weapon slots were tried: with as many slots as weapon cards nothing is left to charge them, and the pylon never fired.
+- **Phase 2 couldn't be done with Aux Power** (Check first). Aux Power takes itself off every other system of the ship as it's played (`auxPower`'s `apply` in `getEngineSystemEffectDefinition.ts`; the card's own text says so), so it only ever boosts one system, and four keys at 4 at once can't be had however fast the cards come. The fallback (the engineer's key at 3) still needs three at once. **A fifth card, Key Power**, is kept in the engineer's hand alongside the keys: +2 to a system for 10 seconds (+1 at first: see "Since helm power counts" under Measured), cost 1, on any number of systems at once, played again restarting the time. The engineer powers four systems in turn and calls the count; the keys then have to go inside 5 seconds. It's `priority`, so never on sale. The crew's starting engineer deck has nothing else that could do it: two Distribute Powers with hull and reactor swapped into the middle row would, but the crew doesn't own them.
+- **The pylons carry two fusion torpedoes in one slot, no cannons, start with nothing in hand, and fire about every 45 seconds.** As specified (2 cannons, 2 torpedoes, one slot, the customs platform's reactor), a pylon that had loaded a cannon held it, and an AI ship never unloads a weapon it can't fire, so beyond 10 units it never fired at all: a crew with only its torpedo, standing off at 15, took no damage in phase 1 on any seed. Up close, a cannon load (four hits in four seconds, about 50 shield) destroyed a careful crew on two seeds of five. Torpedoes alone reach as far as any crew weapon, which is what "can't be shelled from outside its own reach" needs. With the platform's reactor they killed a crew that flew into the square in 28 seconds, so the reactor feeds helm and engineer twice more, and science three times (23 cards, tactical a card about every 15 seconds), and tactical starts with an empty hand, so the first torpedo comes 30 seconds or more after a crew comes in reach. Two weapon slots were tried: with as many slots as weapon cards nothing is left to charge them, and the pylon never fired.
 - **The pylon's hull lists its 60 bare cards before its 6 emitters**, so damage that gets through doesn't cost it shield capacity before a reseat. (Since the review, cards are damaged in a random order, so it now does, about one hit in eleven.) Its reactor has three extra hull cards (hull 5), so its hull draws emitters, which set Reinforced and clear the tuning; the gate reasserts the tuning on every campaign tick.
 - **The tuning reads steadily through a scan** (Check first). The campaign ticks after the ships in each game tick, so an emitter's Reinforced never reaches a phone. Tested with the real AI for a minute, reading the crew's own `scannedHull.shieldTuning` every tick: it only ever showed the tuning the gate had set. Reinforcement never lasts long enough to count.
 - **Keys on a second player ship** (Check first): each ship gets its own five cards, and each ship's keys are counted on their own. Tested with two ships.
@@ -1277,6 +1289,7 @@ Built, on `quarantine-gate`, and registered as Sector 1's boss in place of `boss
 - **A copy's shields are put back 5 seconds after they reach 0**, by `restoreShields`, so to their capacity then. "PYLON TWO RESEATED." is the gate's, urgent, and the keepers' "Wrong one" follows.
 - **"SEQUENCE INCOMPLETE."** is said when a ship's keys all lapse without four having been turned together; **"NO HANDSHAKE."** once per attempt when four are turned more than 8 units from the master. Four turned out of range that come within range while still turned open the door.
 - **The boat** spawns 30 units out on the line from the square's middle through the master, flies `travel-route` to a point 1.5 out, and is docked within 2. Drones prefer it (`prefer: 'tally'`), and are given the preference again when a new boat launches. Drones are the `drone` design, launched beside each fighting pylon, named "Drone One" onwards.
+- **Drones launch every 22 seconds, not 20.** Once a weapon that can't make another shot was discarded, rather than sitting spent in its slot, a drone whose torpedo had decayed loaded a fresh one, so drones kept firing, and a careful crew got the boat in on three seeds of five. At 22 seconds it's four again, and a crew that does neither still loses boats on three of the four runs that reach the last phase.
 - **Speakers**: "Keeper Team", "Quarantine Gate", "Keeper Boat Tally". The request is from "The Shallows". The briefing isn't urgent; the gate's opening line queues behind it. The gate's other lines, "That's the master", the docking line and the boat-lost line are urgent.
 - `Campaign.test.ts`'s `completeEncounter` met every boss by destroying scenario id `boss`; it now plays the gate through, and `SectorGenerator.test.ts` expects a boss's objective and request from its definition.
 
@@ -1315,8 +1328,18 @@ So: **a careful crew survives**, with between an eighth and three quarters of it
 
 So the last call still doesn't hold, and a careful crew still survives. What changed is the cost of guessing: two wrong pylons used to end the run every time, and now it's three seeds in five.
 
+**Since helm power counts** (December 2026), on seeds 1 to 24:
+
+- **Key Power is +2, not +1: a crew could be locked out of the door.** A hit that damages one of the crew's reactor power cards puts Reduced Power on that card's system, and a card damaged a second time is critical, which repairing doesn't bring back. A key costs exactly one level more than a station has, so a station that had lost one couldn't turn its key with Key Power, and with two stations down (seed 5, science and tactical at 2) nothing in the crew's hands could open the door. The gate's only failure is losing the ship, so the crew sat in the master's reach until it was. That was the "guess" plan's refused key on seeds 3 and 29, where the script assumed a station always has 3. At +2 a station down a level still makes 4. The careful crew now gets the boat in on 21 seeds of 24, where it was 18, and the script waits rather than fails while a station can't afford its key (a breached reactor, or two levels lost).
+- **A third of the crews that fly into the middle die to the first volley.** All four pylons' first torpedoes land within about two seconds of each other, at 35 to 39 seconds. Three drain the 120 shield, which doesn't recharge, so the fourth gets 8 to 40 through, onto a system picked at random. On the hull or the reactor (a breach) the ship is destroyed: 8 seeds of 24. The rest die to the second volley, at 78 to 79 seconds. That's this spec's own finding, that four torpedoes can kill through shields that are up. The 78 to 80 seconds above came from five seeds that happened to survive the first. Nothing was retuned: the plan dies inside a minute and a half every time, which is what the test now asks.
+- **A careful crew is destroyed about one time in five.** 5 seeds of 24 (2, 4, 8, 9 and 21), as retuned for torpedoes' spare charge (below). It was 3 of 24 when first built, every one with the master at a far corner, the longest way round. Working the master at 9 units it takes three or four of its torpedoes before the door, and once one lands on the reactor and costs the hull a level, the shields absorb less and drain faster, and the next gets 12 to 40 through. The test now asks for success on most seeds, not every one. Pylons with 75 shield, not 90, were tried: the careful crew got through on 23 of 24, but guessing then survived two times in three and working the master from inside the square on 3 seeds of 24, which loses the first question. Left at 90.
+- **Retuned when fusion torpedoes got a point of charge to spare.** Once weapons used a whole number of charge per shot, a fusion torpedo became 4 charge at 3 a shot, so a loaded one waits a minute for its shot before decay uses it up, not half a minute. A pylon then got off a torpedo it would have lost, and the careful crew's successes over 24 seeds fell from 18 to 16 (guessing stayed at 8). The pylon's reactor gained a science card, so tactical comes round a little less often (a hull card did the same, but put the hull's power above full): 19 of 24 careful crews succeed, 8 of 24 guessing ones, and every crew that flies into the square is destroyed. The balance tests' seeds became 3, 7, 13, 17 and 21, as the old five (with 11) had become kinder than the whole: every careful crew and three guessing ones got through.
+- **The last phase is judged on the runs that reach it.** A careful crew destroyed before the door made "drones only" 4 boats of 5. Every run that reached the door, 21 of 24, got the boat in by shooting drones. On 19 of them the crew ended with the shield it had at the door; on seeds 4 and 19 it lost 30. Covering only ended at 0 shield on 20 of the 24, and destroyed the crew on 6.
+- **The rest:** doing nothing untouched on all 24. Inside the square and standing off with the torpedo, destroyed on all 24. Guessing, destroyed on 12 of 24.
+
 ### Still to check, by playing it
 
+- Whether a real crew finds itself unable to turn a key, and whether "your station's down a level" ever gets said aloud. The script only waits.
 - Whether a real crew lands anything like the script's hits. It's a ceiling, and the worst seeds already reach phase 3 with 15 shield and 1 or 2 hull.
 - Whether a crew finds the master before guessing. Two wrong guesses kill it.
 - **The pulse on the engineer's screen** is the generic round icon with a 4-second ring on one tile, like any neutral effect, with no name until it's tapped. The game was run, built with dev tools, with four crew pages and nobody playing: it showed on tactical at 13 seconds and science at 22, nine seconds apart. Whether an engineer notices it and says it in time for science to watch a pylon, and whether 3 seconds is enough to say "pulse" and look (Check first), needs people.

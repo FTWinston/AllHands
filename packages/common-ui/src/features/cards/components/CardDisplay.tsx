@@ -2,9 +2,11 @@ import { CardParametersBase } from 'common-data/features/cards/types/CardParamet
 import { CardRarity } from 'common-data/features/cards/types/CardRarity';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
-import { FC, Fragment, useCallback, useMemo, useState } from 'react';
+import { FC, Fragment, useCallback, useContext, useMemo } from 'react';
 import { RestrictedHeightText } from '../../../components/RestrictedHeightText';
 import crewStyles from '../../../CrewColors.module.css';
+import { default as EvasionIcon } from '../../../icons/evasion.svg?react';
+import { resolveParameter } from '../../../types/resolveParameters';
 import { classNames } from '../../../utils/classNames';
 import { CardTargetIcon } from '../assets/cardTargetTypes';
 import { UICardDefinition } from '../types/UICardDefinition';
@@ -18,6 +20,8 @@ type Props = UICardDefinition & {
     className?: string;
     slotted?: boolean;
     disabled?: boolean;
+    /** A card that can't be played just now, for a reason other than its cost: shown as normal, but with a glowing red outline. */
+    blocked?: boolean;
     highlighted?: boolean;
     sufficientPower?: boolean;
     modifiers?: CardParametersBase;
@@ -40,6 +44,7 @@ export const CardDisplay: FC<Props> = (props) => {
                 styles.card,
                 crewStyles[props.system],
                 props.disabled ? styles.disabled : undefined,
+                props.blocked && !props.disabled ? styles.blocked : undefined,
                 props.sufficientPower === false ? styles.insufficientPower : undefined,
                 props.highlighted ? styles.highlighted : undefined,
                 isDamaged ? styles.damaged : undefined,
@@ -50,13 +55,19 @@ export const CardDisplay: FC<Props> = (props) => {
                     {props.name}
                 </RestrictedHeightText>
 
-                {props.slotted ? null : <div className={styles.cost}><Parameter name="cost" /></div>}
+                {props.slotted ? null : <CostStat costLabel={props.costLabel} sufficientPower={props.sufficientPower} blocked={props.blocked} />}
+
+                {props.slotted || props.parameters['insightCost'] === undefined ? null : <InsightCost />}
+
+                {props.slotted || props.parameters['evasion'] === undefined ? null : <EvasionStat />}
+
+                {props.slotted ? <AccuracyStat /> : null}
 
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 
-                {props.slotted || !props.rarity || props.rarity === 'common' ? null : <RarityMarker rarity={props.rarity} />}
+                {props.slotted || props.enemyOnly || props.encounterOnly ? null : <RarityMarker rarity={props.rarity ?? 'common'} />}
 
-                <RestrictedHeightText className={styles.description}>
+                <RestrictedHeightText className={styles.description} fitWidth>
                     {descriptionContent}
                 </RestrictedHeightText>
 
@@ -66,15 +77,100 @@ export const CardDisplay: FC<Props> = (props) => {
     );
 };
 
-const rarityLabels: Record<Exclude<CardRarity, 'common'>, string> = {
+type CostStatProps = Pick<Props, 'costLabel' | 'sufficientPower' | 'blocked'>;
+
+/** The power a card costs. How the card looks shows whether it can be played, so for a screen reader, this says so. */
+const CostStat: FC<CostStatProps> = ({ costLabel, sufficientPower, blocked }) => {
+    const { parameters, modifiers } = useContext(CardParametersContext);
+    const cost = resolveParameter('cost', parameters as CardParametersBase, modifiers);
+    const label = costLabel ?? `Costs ${cost} power${sufficientPower === false ? ', more than you have' : ''}${blocked ? ', can\'t be played now' : ''}`;
+
+    return (
+        <div className={styles.cost} role="img" aria-label={label}>
+            <Parameter name="cost" />
+        </div>
+    );
+};
+
+/**
+ * The Insight a card spends when played, as well as its power cost, shown on the left border just below that cost.
+ * It's a lit pip like those of science's Insight meter, so the two read as the same thing.
+ */
+const InsightCost: FC = () => {
+    const { parameters, modifiers } = useContext(CardParametersContext);
+    const base = parameters?.['insightCost'];
+    const insightCost = (typeof base === 'number' ? base : 0) + (modifiers?.['insightCost'] ?? 0);
+
+    return (
+        <div className={styles.insightCost} role="img" aria-label={`Costs ${insightCost} Insight`} title={`Costs ${insightCost} Insight`}>
+            <Parameter name="insightCost" />
+        </div>
+    );
+};
+
+/** Reads a numeric card parameter, with any modifier on it, or undefined if the card doesn't have it. */
+function useParameterValue(name: string): number | undefined {
+    const { parameters, modifiers } = useContext(CardParametersContext);
+    const base = parameters?.[name];
+    return typeof base === 'number' ? base + (modifiers?.[name] ?? 0) : undefined;
+}
+
+/**
+ * The evasion of a maneuver, at the foot of the left of its picture: how much less likely an enemy's shots are to hit the ship while it's flown.
+ * It's shown even when it's 0, as that's what tells a card that doesn't dodge from one that does.
+ */
+const EvasionStat: FC = () => {
+    const evasion = useParameterValue('evasion') ?? 0;
+    const label = `Evasion ${evasion}%`;
+
+    return (
+        <div className={styles.evasion} role="img" aria-label={label} title={label}>
+            <EvasionIcon className={styles.evasionIcon} aria-hidden="true" />
+            <span>
+                <Parameter name="evasion" />
+                %
+            </span>
+        </div>
+    );
+};
+
+/**
+ * What a slotted weapon's modifiers do to its accuracy, at the foot of its picture, as nothing in its text says. Not shown if they don't change it.
+ * This is only the weapon's own part of its chance to hit: the target's evasion isn't in it, as that's for science to find out.
+ */
+const AccuracyStat: FC = () => {
+    const { parameters, modifiers } = useContext(CardParametersContext);
+    const base = parameters?.['accuracy'];
+    const accuracy = (typeof base === 'number' ? base : 0) + (modifiers?.['accuracy'] ?? 0);
+    if (accuracy === 0) {
+        return null;
+    }
+
+    return (
+        <div className={classNames(styles.accuracy, accuracy > 0 ? styles.accuracyIncreased : styles.accuracyDecreased)}>
+            {`${accuracy > 0 ? '+' : '−'}${Math.abs(accuracy)}% accuracy`}
+        </div>
+    );
+};
+
+const rarityLabels: Record<CardRarity, string> = {
+    common: 'Common',
     uncommon: 'Uncommon',
     rare: 'Rare',
 };
 
-/** Marks an uncommon card with one diamond, and a rare one with two, at the foot of its picture. Common cards have no marker. */
-const RarityMarker: FC<{ rarity: Exclude<CardRarity, 'common'> }> = ({ rarity }) => (
+const rarityPips: Record<CardRarity, number> = {
+    common: 1,
+    uncommon: 2,
+    rare: 3,
+};
+
+/** Three pips on the card's top border: one bronze one lit for a common card, two silver for an uncommon one, three gold for a rare one. */
+const RarityMarker: FC<{ rarity: CardRarity }> = ({ rarity }) => (
     <div className={classNames(styles.rarity, styles[rarity])} role="img" aria-label={rarityLabels[rarity]} title={rarityLabels[rarity]}>
-        {rarity === 'rare' ? '◆◆' : '◆'}
+        {[1, 2, 3].map(pip => (
+            <span key={pip} className={classNames(styles.pip, pip <= rarityPips[rarity] ? styles.lit : undefined)} />
+        ))}
     </div>
 );
 
@@ -129,16 +225,56 @@ function useCardTraitDescriptions(
     traits: Props['traits'],
     extraTraits: Props['extraTraits']
 ) {
-    const [traitsOnLeft, setTraitsOnLeft] = useState(false);
     const traitsRef = useCallback((node: HTMLDivElement | null) => {
-        if (node) {
-            const rect = node.parentElement!.getBoundingClientRect();
-            setTraitsOnLeft(rect.right + node.offsetWidth + 8 > window.innerWidth);
+        if (!node) {
+            return;
         }
+
+        const updateSide = () => {
+            const card = node.parentElement!.getBoundingClientRect();
+            // The body rather than the window, as that's what screens are confined to (see player-ui's frame.css).
+            const screen = document.body.getBoundingClientRect();
+            // They're as zoomed in as the card is.
+            const zoom = card.width / node.parentElement!.offsetWidth;
+
+            node.dataset.side = 'right';
+            node.style.translate = '';
+            const width = node.offsetWidth * zoom + 8;
+
+            if (card.right + width <= screen.right) {
+                return;
+            }
+
+            if (card.left - width >= screen.left) {
+                node.dataset.side = 'left';
+                return;
+            }
+
+            // Most phones have no room for them on either side of a card in the middle. If there isn't enough above it, they cover some of its picture.
+            node.dataset.side = 'above';
+            const traits = node.getBoundingClientRect();
+            const margin = 4;
+            const x = Math.max(screen.left + margin - traits.left, Math.min(0, screen.right - margin - traits.right));
+            const y = Math.max(screen.top + margin - traits.top, 0);
+            node.style.translate = `${x / zoom}px ${y / zoom}px`;
+        };
+
+        updateSide();
+
+        // A card that's just been picked out may still be on its way to where it'll be shown, however long that takes. They've barely begun to fade in by the time it arrives.
+        const handleTransitionEnd = (event: TransitionEvent) => {
+            if ((event.target as Node).contains(node)) {
+                updateSide();
+            }
+        };
+
+        document.addEventListener('transitionend', handleTransitionEnd);
+
+        return () => document.removeEventListener('transitionend', handleTransitionEnd);
     }, []);
 
     return showTraitDescriptions && (
-        <div ref={traitsRef} className={classNames(styles.traits, traitsOnLeft ? styles.traitsLeft : undefined)}>
+        <div ref={traitsRef} className={styles.traits}>
             {traits?.map(trait => (
                 <TraitDescription key={trait} trait={trait} type={ExtraTraitType.Normal} />
             ))}

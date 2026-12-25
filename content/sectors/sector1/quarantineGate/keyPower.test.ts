@@ -6,7 +6,7 @@ import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
 import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
-import { keyPowerDuration } from './quarantineGate.shared';
+import { keyPowerDuration, keyPowerGain } from './quarantineGate.shared';
 import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 
 const rooms = setupGameRoom();
@@ -30,18 +30,19 @@ function createShip() {
 
 describe('Key Power', () => {
     it('costs 1, and is an engineer card that targets a system', () => {
-        expect(cardDefinitions.keyPower).toMatchObject({ targetType: 'system', system: 'engineer', parameters: { cost: 1, powerGain: 1, duration: keyPowerDuration / 1000 } });
+        expect(cardDefinitions.keyPower).toMatchObject({ targetType: 'system', system: 'engineer', parameters: { cost: 1, powerGain: keyPowerGain, duration: keyPowerDuration / 1000 } });
         expect(keyPowerDuration).toBe(10_000);
+        expect(keyPowerGain).toBe(2);
     });
 
-    it('raises a system a level, for 10 seconds', () => {
+    it('raises a system two levels, for 10 seconds', () => {
         const { state, ship, play } = createShip();
 
         expect(play('keyPower', 'tactical')).toBe(true);
-        expect(ship.tacticalState.powerLevel).toBe(4);
+        expect(ship.tacticalState.powerLevel).toBe(5);
 
         state.tick(keyPowerDuration - 100);
-        expect(ship.tacticalState.powerLevel).toBe(4);
+        expect(ship.tacticalState.powerLevel).toBe(5);
         state.tick(200);
         expect(ship.tacticalState.powerLevel).toBe(3);
     });
@@ -57,7 +58,7 @@ describe('Key Power', () => {
         for (const role of crewRoleNames) {
             key.play('keyPower', role);
         }
-        expect(key.power()).toEqual([4, 4, 4, 4]);
+        expect(key.power()).toEqual([5, 5, 5, 5]);
     });
 
     it('starts its time over if it\'s played again on a system that has it, rather than adding another level', () => {
@@ -66,12 +67,21 @@ describe('Key Power', () => {
         state.tick(6000);
 
         play('keyPower', 'helm');
-        expect(ship.helmState.powerLevel).toBe(4);
+        expect(ship.helmState.powerLevel).toBe(5);
 
         state.tick(keyPowerDuration - 100);
-        expect(ship.helmState.powerLevel).toBe(4);
+        expect(ship.helmState.powerLevel).toBe(5);
         state.tick(200);
         expect(ship.helmState.powerLevel).toBe(3);
+    });
+
+    it('gets a key\'s cost out of a station that has lost a level to a damaged reactor card', () => {
+        const { ship, play } = createShip();
+        ship.scienceState.adjustEffectLevel('reducedPower', 1);
+        expect(ship.scienceState.powerLevel).toBe(2);
+
+        play('keyPower', 'science');
+        expect(ship.scienceState.powerLevel).toBe(cardDefinitions.shutdownKeyScience.parameters.cost);
     });
 
     it('is never on sale, as only the gate\'s keepers hand it out', () => {

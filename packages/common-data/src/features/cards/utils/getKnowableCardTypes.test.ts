@@ -5,13 +5,12 @@ import type { CardDefinition } from '../types/CardDefinition';
 
 describe('knowable card types', () => {
     it('are the non-expendable crew cards that can be in a deck', () => {
-        expect(isKnowableCardType('phaserCannon')).toBe(true);
+        expect(isKnowableCardType('laserCannon')).toBe(true);
         expect(isKnowableCardType('sweep')).toBe(true);
 
         expect(isKnowableCardType('auxPower')).toBe(false); // Expendable
         expect(isKnowableCardType('warpAway')).toBe(false); // Campaign card
         expect(isKnowableCardType('sweepLeft')).toBe(false); // Choice option
-        expect(isKnowableCardType('exampleNoTarget')).toBe(false); // Placeholder
         expect(isKnowableCardType('reactorPowerHelm')).toBe(false); // Not a crew card
         expect(isKnowableCardType('notACard')).toBe(false);
     });

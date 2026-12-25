@@ -2,6 +2,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { distance } from 'common-data/features/space/utils/vectors';
 import { hostileToPlayer, playerFactionId } from 'engine/campaign/factions';
 import { Encounter } from 'engine/encounters/Encounter';
+import { StagedLines, type StagedLine } from 'engine/encounters/StagedLines';
 import { TowLink } from './TowLink.engine';
 import type { Damage } from 'common-data/features/space/types/Damage';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
@@ -28,9 +29,9 @@ export const tugDistance = 10;
 export const towLength = 2.5;
 /**
  * How far the tug has to tow the module to get away with it. It flies there on one Slow and Steady, which starts and ends slowly:
- * it covers the first 5 units in about 20 seconds, then reaches 1 unit a second, the crew's best speed, about halfway.
+ * it covers the first 5 units in about 20 seconds, then reaches 1 unit a second, the crew's best speed, about halfway. The whole tow takes about 162 seconds.
  */
-export const towDistance = 130;
+export const towDistance = 122;
 /** How close to the end of its route the tug has to be to have reached it. */
 const arrivalRadius = 2;
 /** How far to either side of the tug its bailiffs start. */
@@ -44,8 +45,8 @@ export const tugJumpDelayMs = 5000;
 /** Elite: how often the module's failing coolant costs it a hull card, while nothing is powering it. */
 export const coolantIntervalMs = 8000;
 
-/** What Halden Ring says as the tug gets a third and two thirds of the way to the end of its route, worst last. */
-const progressLines: readonly (readonly [fraction: number, line: string])[] = [
+/** What Halden Ring says as the tug gets a third and two thirds of the way to the end of its route. */
+const progressLines: readonly StagedLine[] = [
     [1 / 3, 'They\'re a third of the way to the marker.'],
     [2 / 3, 'Two thirds. Past the marker we can\'t follow.'],
 ];
@@ -82,10 +83,8 @@ export class DeadWeightEncounter extends Encounter {
     private enginesOut = false;
     /** Whether the module is leaving with the tug, so its removal isn't a loss. */
     private towedAway = false;
-    /** Game time at which the tug jumps away, once it's let go of the module and can't fly itself out. */
-    private tugLeavesAt: number | null = null;
 
-    private progressLinesSaid = 0;
+    private readonly towProgress = new StagedLines(progressLines, 'rising');
     private fleeAnnounced = false;
     private torpedoAnnounced = false;
 
@@ -147,15 +146,8 @@ export class DeadWeightEncounter extends Encounter {
 
     protected override tick(): void {
         const tug = this.tug;
-
-        // The tug only jumps away once it has let go, so this happens after the outcome.
-        if (tug && this.tugLeavesAt !== null && this.state.currentTime >= this.tugLeavesAt) {
-            this.tugLeavesAt = null;
-            tug.depart();
-        }
-
         const line = this.line;
-        if (this.isComplete || !tug || !line?.isAttached) {
+        if (!tug || !line?.isAttached) {
             return;
         }
 
@@ -166,7 +158,7 @@ export class DeadWeightEncounter extends Encounter {
         }
 
         if (tug.helmState.health <= 0) {
-            this.stopTug();
+            this.stopTug(tug);
             return;
         }
 
@@ -185,10 +177,6 @@ export class DeadWeightEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        if (this.isComplete) {
-            return;
-        }
-
         if (object === this.tug && reason === 'destroyed' && this.isTowing) {
             // Whatever destroys the tug destroys what it's holding on to.
             this.line?.release(this.state.currentTime);
@@ -213,15 +201,24 @@ export class DeadWeightEncounter extends Encounter {
         }
     }
 
-    /** Its engines are out, so it has stopped where it is (as any ship does), and it lets go a few seconds later. */
-    private stopTug(): void {
+    /**
+     * Its engines are out, so it has stopped where it is (as any ship does), and it lets go a few seconds later.
+     * It can't fly itself out, so a few seconds after that it jumps away.
+     */
+    private stopTug(tug: AiShip): void {
         this.enginesOut = true;
 
         this.hail(tugName, 'Drive\'s dead. Fine. Keep it. Cutting the line.', { urgent: true });
 
         this.after(lineCutDelayMs, () => {
-            this.tugLeavesAt = this.state.currentTime + tugJumpDelayMs;
             this.lineCut();
+
+            this.afterOutcome(tugJumpDelayMs, () => {
+                // The crew may have destroyed it in the meantime.
+                if (this.state.objects.has(tug.id)) {
+                    tug.depart();
+                }
+            });
         });
     }
 
@@ -247,7 +244,6 @@ export class DeadWeightEncounter extends Encounter {
         tug.depart();
         this.module?.depart();
         this.complete('failure');
-        this.silence();
         this.hail(tugName, 'Asset recovered. Good day.');
     }
 
@@ -257,7 +253,6 @@ export class DeadWeightEncounter extends Encounter {
         this.tug?.ai.commander.withdraw();
         this.sendBailiffsAway();
         this.complete('failure');
-        this.silence();
         this.hail(halden, '...That was the water.');
     }
 
@@ -283,16 +278,9 @@ export class DeadWeightEncounter extends Encounter {
         }
     }
 
-    /** Halden Ring says how far the tug has got, as nothing shows it. Only the furthest, if it got past both at once. */
+    /** Halden Ring says how far the tug has got, as nothing shows it. */
     private announceProgress(tug: AiShip): void {
-        const travelled = distance(tug.getPosition(this.state.currentTime), this.routeStart) / towDistance;
-        let line: string | undefined;
-
-        while (this.progressLinesSaid < progressLines.length && travelled >= progressLines[this.progressLinesSaid][0]) {
-            line = progressLines[this.progressLinesSaid][1];
-            this.progressLinesSaid++;
-        }
-
+        const line = this.towProgress.next(distance(tug.getPosition(this.state.currentTime), this.routeStart) / towDistance);
         if (line) {
             this.hail(halden, line);
         }
@@ -301,15 +289,11 @@ export class DeadWeightEncounter extends Encounter {
     /** Elite: the module loses some of its hull to its failing coolant, unless something is powering it. */
     private coolantFails(): void {
         const module = this.module;
-        if (!module || !this.state.objects.has(module.id) || this.isModulePowered(module)) {
+        if (!module || !this.state.objects.has(module.id) || module.hullState.hasEffect('powerReceived')) {
             return;
         }
 
         module.hullState.adjustHealth(-1);
-    }
-
-    private isModulePowered(module: AiShip): boolean {
-        return module.engineerState.systems.some(tile => tile.system === 'hull' && tile.hasEffect('powerReceived'));
     }
 }
 

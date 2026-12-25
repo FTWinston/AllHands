@@ -372,7 +372,7 @@ const roleSymbols: Record<NodeRole, string> = {
     outfitting: 'o',
     navigationBeacon: 'n',
     armsDealer: 'w',
-    salvageYard: 'g',
+    machineShop: 'g',
     researchOutpost: 's',
     combat: 'c',
     elite: 'e',

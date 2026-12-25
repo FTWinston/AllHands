@@ -21,13 +21,19 @@ const meta: Meta<typeof Component> = {
         system: 'tactical',
         isOpen: true,
         setOpen: fn(),
-        hand: createCards(['phaserStrip', 'lowYield'], 1),
+        hand: createCards(['laserArray', 'lowYield'], 1),
         deck: [
-            ...createCards(['photonTorpedo', 'phaserCannon'], 3),
+            { id: 3, type: 'fusionTorpedo', extraTraits: { stabilised: ExtraTraitType.Normal } },
+            ...createCards(['laserCannon'], 4),
             { id: 5, type: 'highYield', extraTraits: { damaged: ExtraTraitType.Normal } },
-            ...createCards(['fullSpread', 'weaponOvercharge', 'subCritical'], 6),
-            { id: 9, type: 'rapidFire', extraTraits: { expendable: ExtraTraitType.Normal } },
+            ...createCards(['fullSpread', 'overcharge'], 6),
+            { id: 8, type: 'capacitorBypass', extraTraits: { critical: ExtraTraitType.Normal } },
+            { id: 9, type: 'fullSpread', extraTraits: { expendable: ExtraTraitType.Normal } },
         ],
+        // The expendable card doesn't count.
+        health: { health: 6, maxHealth: 8, stabilised: 1, damaged: 1, critical: 1 },
+        power: 3,
+        shieldReinforced: false,
     },
     render: (args) => {
         const [isOpen, setOpen] = useState(args.isOpen);
@@ -63,6 +69,63 @@ export const CrewSystem: Story = {
 
         // Only the deck is numbered.
         await expect(page.getAllByText(/^#\d+$/)).toHaveLength(7);
+
+        // Only the hull has shields.
+        await expect(page.queryByRole('button', { name: /^Shields/ })).not.toBeInTheDocument();
+
+        // The health bar opens an explanation of its segments, as the tile has no room for one.
+        await userEvent.click(page.getByRole('button', { name: 'Health 6 of 8' }));
+        const health = await page.findByRole('dialog', { name: 'Health (6/8)' });
+        await expect(health).toHaveTextContent('5 nominal');
+        await expect(health).toHaveTextContent('1 stabilised: critically damaged if damaged again');
+        await expect(health).toHaveTextContent('1 damaged: can be repaired');
+        await expect(health).toHaveTextContent('1 critically damaged: can\'t be repaired');
+    },
+};
+
+/** Choosing which card the system draws next, for the Expedite card. The one that's next already can't be chosen, nor can damaged ones. */
+export const ChoosingNext: Story = {
+    args: {
+        choosing: 'next',
+        onChooseCard: fn(),
+    },
+    play: async ({ args, canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        await expect(await page.findByText('Choose tactical\'s next card')).toBeInTheDocument();
+        await expect(page.queryByRole('list', { name: 'Hand' })).not.toBeInTheDocument();
+
+        // Of the 7 cards, the first is next already, one is damaged, and one is critically damaged.
+        const deck = page.getByRole('list', { name: 'Deck' });
+        await expect(within(deck).getAllByRole('button', { name: 'Draw next', hidden: true })).toHaveLength(4);
+
+        (deck.children[1].querySelector('[tabindex="0"]') as HTMLElement).focus();
+        await userEvent.click(within(deck.children[1] as HTMLElement).getByRole('button', { name: 'Draw next', hidden: true }));
+        await expect(args.onChooseCard).toHaveBeenCalledWith(4);
+    },
+};
+
+/** Choosing which card's damage to move, for the Triage card. Damaged and critically damaged cards can be chosen, in the hand as well as the deck. */
+export const ChoosingDamaged: Story = {
+    args: {
+        choosing: 'damaged',
+        onChooseCard: fn(),
+        hand: [
+            ...createCards(['fullSpread'], 1),
+            { id: 2, type: 'lowYield', extraTraits: { damaged: ExtraTraitType.Normal } },
+        ],
+    },
+    play: async ({ args, canvasElement }) => {
+        const page = within(canvasElement.ownerDocument.body);
+        await expect(await page.findByText('Choose a damaged tactical card')).toBeInTheDocument();
+        await expect(page.getByText('Its damage moves to the last working card in the deck.')).toBeInTheDocument();
+
+        const hand = page.getByRole('list', { name: 'Hand' });
+        await expect(within(hand).getAllByRole('button', { name: 'Move damage', hidden: true })).toHaveLength(1);
+        await expect(within(page.getByRole('list', { name: 'Deck' })).getAllByRole('button', { name: 'Move damage', hidden: true })).toHaveLength(2);
+
+        (hand.children[1].querySelector('[tabindex="0"]') as HTMLElement).focus();
+        await userEvent.click(within(hand.children[1] as HTMLElement).getByRole('button', { name: 'Move damage', hidden: true }));
+        await expect(args.onChooseCard).toHaveBeenCalledWith(2);
     },
 };
 
@@ -72,6 +135,7 @@ export const Reactor: Story = {
         system: 'reactor',
         hand: [],
         deck: createCards(['reactorPowerHull', 'reactorPowerHelm', 'reactorPowerTactical', 'reactorPowerEngineer', 'reactorPowerScience', 'reactorPowerReactor'], 1),
+        health: { health: 6, maxHealth: 6, stabilised: 0, damaged: 0, critical: 0 },
     },
     play: async ({ canvasElement }) => {
         const page = within(canvasElement.ownerDocument.body);
@@ -81,7 +145,7 @@ export const Reactor: Story = {
     },
 };
 
-/** Hull cards are played as they're drawn, so the hull has no hand either. Its shields are shown on its tile, not here. */
+/** Hull cards are played as they're drawn, so the hull has no hand either. It has shields, though, which open a description of what they'd do to a hit. */
 export const Hull: Story = {
     args: {
         system: 'hull',
@@ -91,12 +155,18 @@ export const Hull: Story = {
             { id: 3, type: 'hullShieldEmitter', extraTraits: { damaged: ExtraTraitType.Normal } },
             ...createCards(['hullVolatileEmitter', 'hullBare', 'hullShieldTuningTorpedo'], 4),
         ],
+        health: { health: 5, maxHealth: 6, stabilised: 0, damaged: 1, critical: 0 },
+        shield: { level: 45, max: 60 },
     },
     play: async ({ canvasElement }) => {
         const page = within(canvasElement.ownerDocument.body);
         await expect(await page.findByText('Hull cards')).toBeInTheDocument();
         await expect(page.queryByText('Hand')).not.toBeInTheDocument();
         await expect(page.getByRole('list', { name: 'Deck' }).children).toHaveLength(6);
+
+        await userEvent.click(page.getByRole('button', { name: 'Shields 75%' }));
+        const shields = await page.findByRole('dialog', { name: 'Shields (45/60)' });
+        await expect(shields).toHaveTextContent('At 3 hull power');
     },
 };
 
@@ -160,6 +230,7 @@ export const EmptyDeck: Story = {
         system: 'helm',
         hand: createCards(['zigZag'], 1),
         deck: [],
+        health: { health: 1, maxHealth: 1, stabilised: 0, damaged: 0, critical: 0 },
     },
     play: async ({ canvasElement }) => {
         const page = within(canvasElement.ownerDocument.body);

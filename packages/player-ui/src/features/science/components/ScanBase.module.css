@@ -45,8 +45,8 @@
 }
 
 .targetName {
-    font-size: 0.6875em;
-    letter-spacing: 0.14em;
+    font-size: max(0.6875em, 0.75rem);
+    letter-spacing: 0.06em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     white-space: nowrap;
@@ -160,14 +160,14 @@
     display: flex;
     flex-direction: column;
     gap: 0.0625em;
-    font-size: 0.8125em;
+    font-size: max(0.8125em, 0.75rem);
     line-height: 1.25;
     color: var(--text-muted);
 }
 
 .vulnerabilityHeading {
-    font-size: 0.846em;
-    letter-spacing: 0.14em;
+    font-size: max(0.846em, 0.75rem);
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--danger-light);
@@ -186,11 +186,11 @@
     display: flex;
     gap: 0.5em;
     pointer-events: none;
+}
 
-    /* Hide the readout between the halves while they show. */
-    &:has(.secondScanCouldDrop, .secondScanDropping) {
-        background-color: var(--panel);
-    }
+/* Hide the readout behind the halves while they show, so that its buttons can't take the focus either. */
+.root:has(.secondScanCouldDrop, .secondScanDropping) > :not(.secondScans) {
+    visibility: hidden;
 }
 
 .secondScan {
@@ -240,9 +240,45 @@
 }
 
 .secondScanHint {
-    font-size: 0.75em;
-    letter-spacing: 0.14em;
+    font-size: max(0.75em, 0.75rem);
+    letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
     text-transform: uppercase;
     color: var(--label);
+}
+
+/* The scanned ship's label, which is bigger than the line of small capitals around it, so it stands out. */
+.targetLabel {
+    font-size: 1.3em;
+}
+
+/* With less height, there's less space between things. */
+@container (height < 19em) {
+    .root {
+        gap: 0.375em;
+    }
+}
+
+/* With little height, as on a short phone, there's less still, and the vulnerability has just its icon rather than a heading. */
+@container (height < 17em) {
+    .root {
+        padding: 0.625em 0.875em;
+    }
+
+    .systemChip, .closeButton {
+        width: 2.25em;
+        height: 2.25em;
+    }
+
+    .power {
+        height: 2em;
+    }
+
+    .vulnerability {
+        padding-block: 0.3125em;
+    }
+
+    .vulnerabilityHeading {
+        display: none;
+    }
 }

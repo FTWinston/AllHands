@@ -5,7 +5,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemSetupInfo, EngineerSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { EngineCardDefinition, EngineSystemTargetCardDefinition } from 'src/cards/EngineCardDefinition';
-import { getReactorCardTypeForSystem } from 'src/cards/getReactorCardTypeForSystem';
+import { getSystemsDueToDraw } from 'src/cards/reactorFeed';
 import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { CrewSystemState } from '../CrewSystemState';
 import { EngineerSystemTile } from './EngineerSystemTile';
@@ -30,7 +30,22 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
 
     @type([EngineerSystemTile]) systems = new ArraySchema<EngineerSystemTile>();
 
-    @type('uint8') maxRepairCapacity = 50;
+    /** The tile of one of the ship's systems, wherever that is in the grid. */
+    getTile(system: 'hull'): HullSystemTile;
+    getTile(system: ShipSystem): EngineerSystemTile;
+    getTile(system: ShipSystem): EngineerSystemTile {
+        const tile = this.systems.find(candidate => candidate.system === system);
+        if (!tile) {
+            throw new Error(`Ship ${this.getShip().id} has no ${system} tile`);
+        }
+        return tile;
+    }
+
+    /** Sized against systems' max health (8 for a crew station, 12 for the hull, 18 for the reactor), so a full meter is a lot of repair, but not all of it. */
+    @type('uint8') maxRepairCapacity = 12;
+
+    /** How much capacity a card played onto the "repair" target adds, for each point of power it costs. One that costs nothing can't be spent this way. */
+    static readonly repairCapacityPerCost = 1;
 
     /**
      * How much to repair when repairing a system. Consumed when repairing, and recharged by playing cards onto the "repair" (fake) system target.
@@ -48,15 +63,17 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     override updateCardGeneration() {
         super.updateCardGeneration();
 
-        const topCardType = this.getShip().reactorState.deck[0]?.type;
+        const topCard = this.getShip().reactorState.deck[0];
+        const nextSystems = topCard ? getSystemsDueToDraw(topCard) : [];
         for (const tile of this.systems) {
-            tile.generating = getReactorCardTypeForSystem(tile.system) === topCardType;
+            tile.generating = nextSystems.includes(tile.system);
         }
     }
 
     update(currentTime: number) {
-        this.removeExpiredEffects(currentTime);
+        // Ticks come first, as an effect's last one is due just as it runs out.
         this.processEffectTicks(currentTime);
+        this.removeExpiredEffects(currentTime);
     }
 
     /** Update each tile's copies of its system's cards, which only the engineer of a player ship can see. */
@@ -71,9 +88,12 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
      */
     private removeExpiredEffects(currentTime: number) {
         for (const tile of this.systems) {
-            for (let i = tile.effects.length - 1; i >= 0; i--) {
-                const effect = tile.effects[i];
-                if (effect.progress && currentTime >= effect.progress.endTime) {
+            // Removing one effect can add or remove others on the same tile (e.g. Emergency Power leaves Flux, which can damage a card), so find them all first.
+            const expired = tile.effects.filter(effect => effect.progress && currentTime >= effect.progress.endTime);
+
+            for (let i = expired.length - 1; i >= 0; i--) {
+                const effect = expired[i];
+                if (tile.effects.includes(effect)) {
                     tile.removeEffect(effect.type, 'expired');
                 }
             }
@@ -81,15 +101,19 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     }
 
     /**
-     * Run tick functions for effects that have a tick interval.
+     * Run tick functions for effects that have a tick interval, once for each interval that has passed since they last ran, up to when the effect runs out.
+     * Each is counted from when the last was due, not from when it ran, so an effect ticks as many times however long the game's own ticks are.
      */
     private processEffectTicks(currentTime: number) {
         for (const tile of this.systems) {
-            for (const effect of tile.effects) {
-                const def = getSystemEffectDefinition(effect.type);
-                if (def.tickInterval && def.tick && currentTime >= effect.lastTickTime + def.tickInterval) {
-                    effect.lastTickTime = currentTime;
-                    def.tick(tile, effect.level);
+            // A tick can add or remove effects on the same tile (e.g. a tractor beam can break), so find them all first.
+            for (const effect of tile.effects.filter(({ type }) => getSystemEffectDefinition(type).tickInterval)) {
+                const { tick, tickInterval } = getSystemEffectDefinition(effect.type);
+                const until = Math.min(currentTime, effect.progress?.endTime ?? currentTime);
+
+                while (tick && tickInterval && effect.lastTickTime + tickInterval <= until && tile.effects.includes(effect)) {
+                    effect.lastTickTime += tickInterval;
+                    tick(tile, effect.level);
                 }
             }
         }
@@ -122,11 +146,11 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     override playCard(cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string): EngineCardDefinition | null {
         if (targetType === 'system' && targetId === 'repair') {
             const found = this.findCardForCapacity(cardId);
-            if (!found) {
+            if (!found || found.cost <= 0) {
                 return null;
             }
 
-            this.repairCapacity = Math.min(this.repairCapacity + 10, this.maxRepairCapacity);
+            this.repairCapacity = Math.min(this.repairCapacity + found.cost * EngineerState.repairCapacityPerCost, this.maxRepairCapacity);
 
             this.handlePlayedCard(found.card, found.cardIndex, false);
 
@@ -137,10 +161,13 @@ export class EngineerState extends CrewSystemState implements EngineerSystemInfo
     }
 
     override playSystemCard(cardDefinition: EngineSystemTargetCardDefinition, targetId: string, parameters: CardParameters): boolean {
-        const systemId = targetId as ShipSystem;
+        // A card that chooses one of the system's cards names it after the system. It's found by its id, as the system may have drawn since it was chosen.
+        const [systemId, chosenCardId] = cardDefinition.choosesCard ? targetId.split(':') : [targetId];
         const systemTile = this.systems.find(s => s.system === systemId);
+        const chosenCard = systemTile && [...systemTile.systemState.hand, ...systemTile.systemState.deck].find(card => String(card.id) === chosenCardId);
 
-        if (!systemTile || !cardDefinition.play(this.getWorld(), this.getShip(), systemTile, parameters)) {
+        if (!systemTile || (cardDefinition.choosesCard && !chosenCard)
+            || !cardDefinition.play(this.getWorld(), this.getShip(), systemTile, parameters, chosenCard)) {
             console.log('card refused to play');
             return false;
         }

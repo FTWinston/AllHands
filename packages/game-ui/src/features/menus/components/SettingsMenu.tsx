@@ -1,11 +1,17 @@
 import { toggleSoundEnabled, useSoundEnabled } from 'common-ui/features/sound/soundSettings';
-import { FC } from 'react';
+import { FC, useState } from 'react';
 import { cycleMusicVolume, maxMusicVolume, useMusicVolume } from '../../music/musicSettings';
 import { toggleCombatLabels, toggleShakeAndFlashes, useCombatLabels, useShakeAndFlashes } from '../../viewscreen/utils/combatEffectSettings';
+import { useResolutionState } from '../hooks/useResolutionState';
+import { formatResolution } from '../utils/formatResolution';
 import { Menu } from './Menu';
 import { MenuItem } from './MenuItem';
+import { ResolutionMenu } from './ResolutionMenu';
+import type { ResolutionControls } from 'common-data/types/ResolutionState';
 
 type Props = {
+    /** Missing if this computer's resolution can't be changed. */
+    resolutionControls?: ResolutionControls;
     back: () => void;
 };
 
@@ -14,6 +20,12 @@ export const SettingsMenu: FC<Props> = (props) => {
     const musicVolume = useMusicVolume();
     const combatLabels = useCombatLabels();
     const shakeAndFlashes = useShakeAndFlashes();
+    const resolution = useResolutionState(props.resolutionControls);
+    const [viewingResolution, setViewingResolution] = useState(false);
+
+    if (viewingResolution && resolution) {
+        return <ResolutionMenu state={resolution} controls={props.resolutionControls!} back={() => setViewingResolution(false)} />;
+    }
 
     return (
         <Menu heading="Settings">
@@ -45,9 +57,20 @@ export const SettingsMenu: FC<Props> = (props) => {
                 onClick={toggleShakeAndFlashes}
             />
 
+            {resolution && (
+                <MenuItem
+                    text="Resolution"
+                    value={resolution.isFullscreen
+                        ? { text: formatResolution(resolution.chosen ?? resolution.desktop), on: true }
+                        : { text: 'Fullscreen only', on: false }}
+                    number={5}
+                    onClick={resolution.isFullscreen ? () => setViewingResolution(true) : undefined}
+                />
+            )}
+
             <MenuItem
                 text="Go back"
-                number={5}
+                number={resolution ? 6 : 5}
                 onClick={props.back}
             />
         </Menu>

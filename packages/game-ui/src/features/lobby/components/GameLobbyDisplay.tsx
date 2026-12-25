@@ -6,10 +6,12 @@ import { FC } from 'react';
 import QRCode from 'react-qr-code';
 import { ChaseLights } from 'src/components/ChaseLights';
 import { CrewStripe } from 'src/components/CrewStripe';
-import { DifficultyChoice } from 'src/components/DifficultyChoice';
+import { DifficultySelect } from 'src/components/DifficultySelect';
 import { TopBar } from 'src/components/TopBar';
 import styles from './GameLobbyDisplay.module.css';
 import { LobbyRole } from './LobbyRole';
+import { ShipSelect } from './ShipSelect';
+import type { PlayerShipType } from 'common-data/features/ships/utils/playerShips';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
 
@@ -28,6 +30,8 @@ export type Props = {
     isFull: boolean;
     difficulty: GameDifficulty;
     setDifficulty: (difficulty: GameDifficulty) => void;
+    shipType: PlayerShipType;
+    setShipType: (shipType: PlayerShipType) => void;
     /** Seconds until the game starts, once every role is claimed; 0 when not counting down. */
     startCountdown: number;
     /** The countdown has finished, and the lobby is fading out as the game starts. */
@@ -66,7 +70,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                         outlined
                         startIcon={<PowerIcon />}
                     >
-                        Quit to menu
+                        Quit to main menu
                     </Button>
                 )}
             >
@@ -103,20 +107,20 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                     <p className={styles.label}>Or browse on your phone</p>
                     <p className={styles.url}>{serverUrl}</p>
                     <p className={styles.hint}>
-                        Each crew member joins on their own phone, and assigns themselves a station.
+                        Each crew member joins on their own phone, and chooses a role.
                     </p>
                     <p className={styles.hint}>
                         If you have a captain, they don't use a phone. They play by talking to the rest of the crew.
                     </p>
                 </section>
 
-                <section className={styles.stations} aria-label="Stations">
+                <section className={styles.stations} aria-label="Crew roles">
                     <div className={styles.stationsHeader}>
-                        <h2 className={styles.label}>Stations</h2>
+                        <h2 className={styles.label}>Crew roles</h2>
                         <p className={styles.crewedCount}>
                             {numCrewed}
                             {' '}
-                            of 4 crew assigned
+                            of 4 roles taken
                         </p>
                     </div>
 
@@ -127,8 +131,9 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                         <LobbyRole system="engineer" state={engineerState} />
                     </ul>
 
-                    <div className={styles.difficulty}>
-                        <DifficultyChoice value={props.difficulty} onChange={props.setDifficulty} />
+                    <div className={styles.choices}>
+                        <ShipSelect value={props.shipType} onChange={props.setShipType} startCountdown={startCountdown} />
+                        <DifficultySelect value={props.difficulty} onChange={props.setDifficulty} />
                     </div>
 
                     {startCountdown > 0 || launching
@@ -153,7 +158,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                                 <span className={styles.statusDot} aria-hidden="true" />
                                 <div className={styles.statusText}>
                                     <p className={styles.statusTitle}>{getWaitingText(numCrewed, numUnassigned)}</p>
-                                    <p className={styles.statusDetail}>The game will start when every crew station is occupied.</p>
+                                    <p className={styles.statusDetail}>The game will start when every role is taken.</p>
                                 </div>
                             </div>
                         )}
@@ -166,7 +171,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
 
 function getWaitingText(numCrewed: number, numUnassigned: number) {
     if (numUnassigned > 0) {
-        return `${numUnassigned} crew member${numUnassigned === 1 ? '' : 's'} choosing a station`;
+        return `${numUnassigned} crew member${numUnassigned === 1 ? '' : 's'} choosing a role`;
     }
 
     return numCrewed === 0
