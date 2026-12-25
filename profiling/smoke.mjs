@@ -139,6 +139,8 @@ const becomesFullscreen = isFullscreen => until(() => server.electronApp.evaluat
 const setFullscreen = async (isFullscreen) => {
     await server.electronApp.evaluate(({ BrowserWindow }, isFullscreen) => BrowserWindow.getAllWindows()[0].setFullScreen(isFullscreen), isFullscreen);
     await becomesFullscreen(isFullscreen);
+    // macOS goes on fading from one to the other after saying that it's done, which would be in any picture.
+    await wait(1500);
 };
 
 /** Tries out the Resolution setting, on a Mac, as nobody working on this has one to try it on. */
