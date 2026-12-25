@@ -2,6 +2,7 @@ import { toggleSoundEnabled, useSoundEnabled } from 'common-ui/features/sound/so
 import { FC, useState } from 'react';
 import { cycleMusicVolume, maxMusicVolume, useMusicVolume } from '../../music/musicSettings';
 import { toggleCombatLabels, toggleShakeAndFlashes, useCombatLabels, useShakeAndFlashes } from '../../viewscreen/utils/combatEffectSettings';
+import { toggleAutoZoom, useAutoZoom } from '../../viewscreen/utils/viewSettings';
 import { useResolutionState } from '../hooks/useResolutionState';
 import { formatResolution } from '../utils/formatResolution';
 import { Menu } from './Menu';
@@ -20,6 +21,7 @@ export const SettingsMenu: FC<Props> = (props) => {
     const musicVolume = useMusicVolume();
     const combatLabels = useCombatLabels();
     const shakeAndFlashes = useShakeAndFlashes();
+    const autoZoom = useAutoZoom();
     const resolution = useResolutionState(props.resolutionControls);
     const [viewingResolution, setViewingResolution] = useState(false);
 
@@ -57,20 +59,27 @@ export const SettingsMenu: FC<Props> = (props) => {
                 onClick={toggleShakeAndFlashes}
             />
 
+            <MenuItem
+                text="Auto-zoom"
+                toggledOn={autoZoom}
+                number={5}
+                onClick={toggleAutoZoom}
+            />
+
             {resolution && (
                 <MenuItem
                     text="Resolution"
                     value={resolution.isFullscreen
                         ? { text: formatResolution(resolution.chosen ?? resolution.desktop), on: true }
                         : { text: 'Fullscreen only', on: false }}
-                    number={5}
+                    number={6}
                     onClick={resolution.isFullscreen ? () => setViewingResolution(true) : undefined}
                 />
             )}
 
             <MenuItem
                 text="Go back"
-                number={resolution ? 6 : 5}
+                number={resolution ? 7 : 6}
                 onClick={props.back}
             />
         </Menu>

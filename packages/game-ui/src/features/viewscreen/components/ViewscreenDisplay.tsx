@@ -12,20 +12,22 @@ import { drawFields } from 'common-ui/features/spacemap/utils/drawFields';
 import { drawOffscreenTargetArrows, drawTargetReticles } from 'common-ui/features/spacemap/utils/drawTargetReticles';
 import { drawWeaponArcs, ENEMY_WEAPON_ARC_COLORS, OWN_WEAPON_ARC_COLORS } from 'common-ui/features/spacemap/utils/drawWeaponArcs';
 import { useTimeProvider } from 'common-ui/hooks/useTimeProvider';
-import { FC, RefObject, PropsWithChildren, useCallback, useRef } from 'react';
+import { FC, RefObject, PropsWithChildren, useCallback, useRef, useState } from 'react';
 import { getCombatShake } from '../effects/combatShake';
 import { drawCombatEffects } from '../effects/drawCombatEffects';
 import { drawSpaceBackground } from '../effects/drawSpaceBackground';
 import { getWarpedAwayIds } from '../effects/drawWarpAway';
 import { ObjectTracker, trackObjects } from '../effects/objectTracker';
+import { ActionCamera, normalCellRadius, type CameraView } from '../utils/ActionCamera';
 import { useCombatLabels, useShakeAndFlashes } from '../utils/combatEffectSettings';
 import { maxCanvasPixels } from '../utils/maxCanvasPixels';
+import { useAutoZoom } from '../utils/viewSettings';
 import styles from './ViewscreenDisplay.module.css';
 import { ViewscreenMenuButton } from './ViewscreenMenuButton';
 import type { Snapshot } from '@colyseus/react';
 
 type Props = PropsWithChildren<{
-    /** What to keep centered on. If null (e.g. the ship was destroyed), the view stays where it last was. */
+    /** Where our own ship is, which the view is centered on, unless it has to shift to show what's going on. If null (e.g. the ship was destroyed), the view stays where that last was. */
     center: ReadonlyKeyframes<Vector2D> | null;
     objects: Record<string, GameObjectInfo>;
     /** The lingering zones in space, drawn under the ships. */
@@ -43,24 +45,27 @@ type Props = PropsWithChildren<{
     covered?: boolean;
 }>;
 
+/** How long the view goes on making room for something that's gone, in game milliseconds, so that how it went can be seen. */
+const lingerTime = 2500;
+
 /** Quiet, so the instruments stay in the background of a fight, which has plenty of its own light. */
 const gridColor = 'rgba(127, 176, 200, 0.25)';
 
 export const ViewscreenDisplay: FC<Props> = (props) => {
     const timeProvider = useTimeProvider();
 
-    const cellRadius = 32; // TODO: make this controllable? automatic?
-
     const { center, objects: allObjects, weaponEffectsRef, viewer, fields, contactLabels, tacticalTargetId, scienceTargetId } = props;
 
     const showLabels = useCombatLabels();
     const shakeAndFlashes = useShakeAndFlashes();
+    const autoZoom = useAutoZoom();
 
     const lastCenter = useRef<Vector2D>({ x: 0, y: 0 });
     const tracker = useRef<ObjectTracker>(new Map()).current;
+    const [camera] = useState(() => new ActionCamera());
 
     /** What the frame being drawn is showing. This is worked out as each frame is drawn, so that frames don't need to re-render this component. */
-    const frame = useRef<{ centerVector: Vector2D; objects: Record<string, GameObjectInfo> }>({ centerVector: lastCenter.current, objects: allObjects });
+    const frame = useRef<CameraView & { objects: Record<string, GameObjectInfo> }>({ center: lastCenter.current, cellRadius: normalCellRadius, objects: allObjects });
 
     const getObjects = useCallback(
         (time: number) => {
@@ -78,31 +83,49 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
         [allObjects, weaponEffectsRef, tracker, viewer]
     );
 
-    const getCenter = useCallback(
-        (time: number) => {
+    // This is called after `getObjects`, so the tracker is up to date, and before `getCenter`.
+    const getCellRadius = useCallback(
+        (time: number, bounds: DOMRect) => {
             if (center) {
                 lastCenter.current = interpolateVector(center, time);
             }
 
-            const centerVector = lastCenter.current;
-            frame.current.centerVector = centerVector;
+            let view: CameraView = { center: lastCenter.current, cellRadius: normalCellRadius };
+
+            if (autoZoom) {
+                const contacts = [...tracker.values()].filter(object => time - object.lastSeenTime <= lingerTime);
+                view = camera.update(lastCenter.current, contacts, bounds, performance.now());
+            } else {
+                camera.reset();
+            }
+
+            Object.assign(frame.current, view);
+            return view.cellRadius;
+        },
+        [center, autoZoom, tracker, camera]
+    );
+
+    const getCenter = useCallback(
+        (time: number) => {
+            const { center: viewCenter, cellRadius } = frame.current;
 
             // Shake what's drawn, rather than the canvas itself, so that its edges never show.
             const shake = shakeAndFlashes
-                ? getCombatShake(weaponEffectsRef.current, viewer.shipId, centerVector, time)
+                ? getCombatShake(weaponEffectsRef.current, viewer.shipId, lastCenter.current, time)
                 : { x: 0, y: 0 };
 
-            return { x: centerVector.x + shake.x / cellRadius, y: centerVector.y + shake.y / cellRadius };
+            return { x: viewCenter.x + shake.x / cellRadius, y: viewCenter.y + shake.y / cellRadius };
         },
-        [center, shakeAndFlashes, weaponEffectsRef, viewer.shipId]
+        [shakeAndFlashes, weaponEffectsRef, viewer.shipId]
     );
 
     const drawExtraBackground = useCallback(
         (ctx: CanvasRenderingContext2D, _bounds: unknown, pixelSize: number, pixelRatio: number) => {
             const drawTime = timeProvider.getServerTime();
-            const { centerVector, objects } = frame.current;
+            const { center: viewCenter, objects } = frame.current;
 
-            drawSpaceBackground(ctx, centerVector, cellRadius, drawTime, pixelRatio);
+            // The stars are too far away for zooming to change them. If it did, they'd race across the screen.
+            drawSpaceBackground(ctx, viewCenter, normalCellRadius, drawTime, pixelRatio);
 
             if (fields) {
                 drawFields(ctx, Object.values(fields), drawTime, pixelSize);
@@ -157,7 +180,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 animate={!props.covered}
                 maxPixels={maxCanvasPixels}
                 viewer={props.viewer}
-                cellRadius={cellRadius}
+                cellRadius={getCellRadius}
                 gridColor={gridColor}
                 drawExtraForeground={drawExtraForeground}
                 drawExtraBackground={drawExtraBackground}
