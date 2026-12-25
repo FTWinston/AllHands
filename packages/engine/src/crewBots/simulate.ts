@@ -4,6 +4,7 @@ import { Campaign } from 'src/campaign/Campaign';
 import { playerFactionId } from 'src/campaign/factions';
 import { playerShipSetup } from 'src/campaign/playerShipSetup';
 import { IdPool } from 'src/classes/IdPool';
+import { RunRecorder } from 'src/runLog/RunRecorder';
 import { GameState } from 'src/state/GameState';
 import { PlayerShip } from 'src/state/PlayerShip';
 import { seededRandom } from 'src/utils/seededRandom';
@@ -15,6 +16,7 @@ import { sendCommand } from './sendCommand';
 import { CardTracker } from './tracker';
 import type { RunConfig, RunOutcome, RunResult } from './types';
 import type { PlayerShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
+import type { RunLog } from 'src/runLog/RunLog';
 import type { AiShip } from 'src/state/AiShip';
 
 const tickMs = 50;
@@ -28,8 +30,9 @@ const stallMs = 90_000;
 /**
  * Plays one encounter from start to finish with a bot at every station, on simulated time.
  * The same config always gives the same result. Content must have been registered first.
+ * It can be written to a log as well, just as a real game is.
  */
-export function simulate(config: RunConfig): RunResult {
+export function simulate(config: RunConfig, runLog?: RunLog): RunResult {
     const problems: Record<string, number> = {};
     const report = (problem: string) => {
         problems[problem] = (problems[problem] ?? 0) + 1;
@@ -41,13 +44,13 @@ export function simulate(config: RunConfig): RunResult {
     console.error = (...args: unknown[]) => report(`console.error: ${args.map(arg => (arg instanceof Error ? `${arg.message} ${arg.stack?.split('\n')[1]?.trim() ?? ''}` : String(arg))).join(' ')}`);
 
     try {
-        return run(config, problems, report);
+        return run(config, problems, report, runLog);
     } finally {
         Object.assign(console, { log, warn, error });
     }
 }
 
-function run(config: RunConfig, problems: Record<string, number>, report: (problem: string) => void): RunResult {
+function run(config: RunConfig, problems: Record<string, number>, report: (problem: string) => void, runLog?: RunLog): RunResult {
     // The room's clock only drives delayed calls here, which are moved on by hand, so no real time is involved.
     const clock = new ClockTimer(false);
     const state = new GameState(new IdPool(), clock, 1, seededRandom(config.seed));
@@ -64,10 +67,11 @@ function run(config: RunConfig, problems: Record<string, number>, report: (probl
     state.add(ship);
 
     const campaign = new Campaign(state);
+    const recorder = runLog && new RunRecorder(runLog, campaign, { runId: `${config.encounterId}-${config.seed}`, source: 'dev', seed: config.seed });
     campaign.start();
 
     const tracker = new CardTracker(ship);
-    const bot: BotWorld = { state, campaign, ship, tracker, talk: new CrewTalk(talkDelayMs), random: seededRandom(config.seed + 7919), skill: config.skill, decks: config.decks, tryEverything: config.tryEverything, report };
+    const bot: BotWorld = { state, campaign, ship, tracker, talk: new CrewTalk(talkDelayMs), random: seededRandom(config.seed + 7919), skill: config.skill, decks: config.decks, tryEverything: config.tryEverything, report, recorder };
     const trace: string[] = [];
     if (config.trace) {
         const from = state.currentTime;
@@ -114,6 +118,7 @@ function run(config: RunConfig, problems: Record<string, number>, report: (probl
     }
 
     tracker.finish();
+    recorder?.close();
     result.seconds = (state.currentTime - start) / 1000;
     return result;
 }
@@ -183,7 +188,7 @@ function play(bot: BotWorld, config: RunConfig, result: RunResult, report: (prob
         } else if (asked && config.answers !== 'default' && state.currentTime - asking.since >= answerDelayMs) {
             const options = [...asked.options];
             const option = config.answers === 'first' ? options[0] : bot.random.pick(options);
-            if (sendCommand(state, campaign, ship, 'tactical', 'answerPrompt', { optionId: option.id })) {
+            if (sendCommand(state, campaign, ship, 'tactical', 'answerPrompt', { optionId: option.id }, bot.recorder)) {
                 result.prompts[result.prompts.length - 1].answer = option.id;
             }
         }

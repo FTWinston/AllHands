@@ -1,6 +1,5 @@
 // The crew bots' command line: see docs/crew-bots.md. Built and started by packages/engine/crewBots.mjs.
 import { execFileSync, fork, type ChildProcess } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -9,6 +8,7 @@ import { engineContent } from 'content/content.engine';
 import { sectorThemes } from 'src/campaign/sectorThemes';
 import { registerEngineContent } from 'src/content/registerEngineContent';
 import { getDevEncounterList } from 'src/encounters/EncounterRegistry';
+import { getTimestamp, writeReport } from 'src/reports/reportFiles';
 import { buildDecks } from './decks';
 import { formatReport, summarise } from './report';
 import { simulate } from './simulate';
@@ -156,12 +156,6 @@ function getCodeVersion() {
     }
 }
 
-/** The time now, as part of a file name. */
-function getTimestamp() {
-    const now = new Date();
-    return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '');
-}
-
 async function main() {
     const { values } = parseArgs({
         options: {
@@ -235,9 +229,7 @@ async function main() {
     ].join('\n');
 
     const out = resolve(process.env.INIT_CWD ?? process.cwd(), values.out);
-    mkdirSync(out, { recursive: true });
-    writeFileSync(join(out, 'report.md'), formatReport(report, heading));
-    writeFileSync(join(out, 'report.json'), JSON.stringify({ report, results }, null, 1));
+    writeReport(out, formatReport(report, heading), { report, results });
 
     console.log(formatReport(report, heading));
     for (const result of results.filter(candidate => candidate.trace.length > 0)) {

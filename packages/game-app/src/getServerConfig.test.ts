@@ -1,7 +1,11 @@
 import fs from 'fs';
 import os from 'os';
+import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getServerConfig } from './getServerConfig';
+
+const app = vi.hoisted(() => ({ isPackaged: false, getPath: (name: string) => `/data/${name}` }));
+vi.mock('electron', () => ({ app }));
 
 describe('getServerConfig', () => {
     beforeEach(() => {
@@ -12,6 +16,8 @@ describe('getServerConfig', () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+        app.isPackaged = false;
     });
 
     const read = (config: object) => {
@@ -27,5 +33,18 @@ describe('getServerConfig', () => {
         expect(read({}).ipAddress).toBe('192.168.1.20');
         expect(read({ ipAddress: '' }).ipAddress).toBe('192.168.1.20');
         expect(read({ ipAddress: '  ' }).ipAddress).toBe('192.168.1.20');
+    });
+
+    it('keeps logs of runs in the repository, or once packaged, with the app\'s data', () => {
+        expect(read({}).runLogs).toEqual({ directory: path.resolve(__dirname, '../../../run-logs'), source: 'dev' });
+
+        app.isPackaged = true;
+        expect(read({}).runLogs).toEqual({ directory: path.join('/data/userData', 'run-logs'), source: 'real' });
+    });
+
+    it('can be told where to keep logs, and what a run is for', () => {
+        vi.stubEnv('RUN_LOG_DIR', '/elsewhere');
+        vi.stubEnv('RUN_SOURCE', 'test');
+        expect(read({}).runLogs).toEqual({ directory: path.resolve('/elsewhere'), source: 'test' });
     });
 });

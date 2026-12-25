@@ -1,4 +1,6 @@
-import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
+import { addFates, compareCards, formatCardTable, formatDeflectorTable, ignoredCards } from 'src/reports/cardFates';
+import { formatLikelyRange, formatNumber as format, table } from 'src/reports/markdown';
+import { mean } from 'src/reports/statistics';
 import { getUnderstanding, type Understanding } from './candidates';
 import type { BlockedReason, CardTally, RunResult } from './types';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
@@ -38,11 +40,6 @@ export interface Report {
 
 const encounterName = (result: RunResult) => (result.elite ? `${result.encounterId}:elite` : result.encounterId);
 
-const mean = (values: number[]) => (values.length > 0 ? values.reduce((total, value) => total + value, 0) / values.length : null);
-
-/** Warping away comes after the encounter, so its card, dealt as a run ends, says nothing. */
-const ignoredCards: readonly CardType[] = ['warpAway'];
-
 export function summarise(results: readonly RunResult[]): Report {
     const encounters = [...new Set(results.map(encounterName))].map((encounter): EncounterSummary => {
         const runs = results.filter(result => encounterName(result) === encounter);
@@ -81,9 +78,9 @@ export function summarise(results: readonly RunResult[]): Report {
                 continue;
             }
 
-            for (const key of ['drawn', 'played', 'spent', 'discarded', 'taken', 'held', 'neverPlayable', 'refusals', 'shots', 'playableSeconds'] as const) {
-                total[key] += tally[key];
-            }
+            addFates(total, tally);
+            total.neverPlayable += tally.neverPlayable;
+            total.playableSeconds += tally.playableSeconds;
             for (const [reason, seconds] of Object.entries(tally.blockedSeconds) as [BlockedReason, number][]) {
                 total.blockedSeconds[reason] = (total.blockedSeconds[reason] ?? 0) + seconds;
             }
@@ -104,8 +101,7 @@ export function summarise(results: readonly RunResult[]): Report {
         }
     }
 
-    const sorted = [...cards.values()].sort((a, b) =>
-        crewRoleNames.indexOf(a.role) - crewRoleNames.indexOf(b.role) || a.card.localeCompare(b.card));
+    const sorted = [...cards.values()].sort(compareCards);
 
     return {
         encounters,
@@ -117,38 +113,11 @@ export function summarise(results: readonly RunResult[]): Report {
     };
 }
 
-const table = (headings: string[], rows: (string | number)[][]) => [
-    `| ${headings.join(' | ')} |`,
-    `|${headings.map(() => '---').join('|')}|`,
-    ...rows.map(row => `| ${row.join(' | ')} |`),
-].join('\n');
-
-/**
- * The range that an encounter's true success rate is 95% likely to be in, having seen this many successes (a Wilson score interval).
- * With only a few runs it's very wide, which is the point of showing it.
- */
-export function getSuccessRange(successes: number, runs: number): [low: number, high: number] {
-    const z = 1.96;
-    const rate = successes / runs;
-    const middle = rate + z * z / (2 * runs);
-    const spread = z * Math.sqrt(rate * (1 - rate) / runs + z * z / (4 * runs * runs));
-    const scale = 1 + z * z / runs;
-    return [Math.max(0, (middle - spread) / scale), Math.min(1, (middle + spread) / scale)];
-}
-
 function formatSuccessRange({ outcomes, runs }: EncounterSummary) {
-    const finished = runs - (outcomes.crash ?? 0);
-    if (finished === 0) {
-        return '–';
-    }
-
-    const [low, high] = getSuccessRange(outcomes.success ?? 0, finished);
-    return `${round(low * 100)}–${round(high * 100)}%`;
+    return formatLikelyRange(outcomes.success ?? 0, runs - (outcomes.crash ?? 0));
 }
 
 const round = (value: number) => Math.round(value);
-
-const format = (value: number | null, digits = 0) => value?.toFixed(digits) ?? '–';
 
 function mostBlocked({ blockedSeconds }: CardTally) {
     const total = Object.values(blockedSeconds).reduce((sum, seconds) => sum + seconds, 0);
@@ -157,9 +126,6 @@ function mostBlocked({ blockedSeconds }: CardTally) {
 }
 
 export function formatReport(report: Report, heading: string): string {
-    // What science makes in the deflector is only ever fired, so has nothing to say about being drawn and held.
-    const held = report.cards.filter(card => card.drawn > 0);
-    const fired = report.cards.filter(card => card.drawn === 0 && card.shots > 0).sort((a, b) => b.shots - a.shots);
     const list = (cards: CardType[]) => cards.join(', ') || 'none';
 
     return [
@@ -176,12 +142,9 @@ export function formatReport(report: Report, heading: string): string {
         '"Likely rate" is the range that the true success rate is 95% likely to be in, going by this many runs. "Score" is the mean of how well they went, counting anything but a success as 0: some encounters call it a success to save one shuttle of six, and grade it. Runs that crashed count towards neither, nor the averages.',
         '## Cards',
         '"Never playable" counts copies that were never once playable while in hand. "Judged by" says how the bots decide to play it, so how far to trust its row: judged, aimed, rehearsed or never (see docs/crew-bots.md).',
-        table(
-            ['Card', 'Station', 'Judged by', 'Drawn', 'Played', 'Spent', 'Discarded', 'Taken', 'Held at end', 'Never playable', 'Refused', 'Shots', 'Mostly held because'],
-            held.map(c => [c.card, c.role, c.understanding, c.drawn, c.played, c.spent, c.discarded, c.taken, c.held, c.neverPlayable, c.refusals, c.shots, mostBlocked(c)])
-        ),
+        formatCardTable(report.cards, { 'Never playable': c => c.neverPlayable, 'Mostly held because': mostBlocked, 'Judged by': c => c.understanding }),
         '## Fired from the deflector',
-        fired.length ? table(['Effect', 'Shots', 'Refused'], fired.map(c => [c.card, c.shots, c.refusals])) : 'Nothing.',
+        formatDeflectorTable(report.cards),
         '## Cards the bots can\'t use sensibly',
         'Don\'t read "the bots don\'t play it" as "the card is weak": nothing here says anything about what these are worth to people.',
         `- Seldom played, as they mostly saw no good in it: ${list(report.noUseSeen)}`,

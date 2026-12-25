@@ -7,6 +7,7 @@ import { getSynergyCardTypes } from '../cards/cardSynergies';
 import { CardState } from '../state/CardState';
 import { createOutfitBundles, createOutfitPicks, createSalvage } from './cardRewards';
 import { canOrderFor } from './workOrders';
+import type { CardChoice, CardOffer, OfferedCard, OfferKind } from './CampaignEvent';
 import type { Encounter } from '../encounters/Encounter';
 import type { GameState } from '../state/GameState';
 import type { PlayerShip } from '../state/PlayerShip';
@@ -37,6 +38,12 @@ export class Economy {
      * Whether they still have anything to settle before they can move on (see `PlayerShip.hasUnsettledRewards`) may have changed.
      */
     readonly rewardsChanged = new ListenableEvent<PlayerShip>();
+
+    /** Fired whenever a crew, or one of them, is given cards to choose from. Nothing more is said about any they leave behind. */
+    readonly offered = new ListenableEvent<CardOffer>();
+
+    /** Fired whenever a card or bundle is taken from an offer, or it's scrapped. A shop can have several taken, one at a time. */
+    readonly taken = new ListenableEvent<CardChoice>();
 
     constructor(
         private readonly state: GameState,
@@ -76,11 +83,13 @@ export class Economy {
     /** A crew member buys a card from their shop, at a shop station for their role. It goes to the bottom of their deck. */
     buyShopCard(ship: PlayerShip, system: CrewSystemState, cardId: number): boolean {
         const shopCard = system.shopCards.find(card => card.id === cardId);
-        if (this.context.shopRole !== system.system || !shopCard || !ship.trySpendAntimatter(getShopCardPrice(shopCard.type))) {
+        const { shopRole } = this.context;
+        if (shopRole === null || shopRole !== system.system || !shopCard || !ship.trySpendAntimatter(getShopCardPrice(shopCard.type))) {
             return false;
         }
 
         system.addDeckCard(system.takeShopCard(cardId)!);
+        this.taken.triggerListeners({ ship, kind: 'shop', chooser: shopRole, cards: [{ role: shopRole, type: shopCard.type }] });
         this.rewardsChanged.triggerListeners(ship);
         return true;
     }
@@ -142,6 +151,8 @@ export class Economy {
         }
 
         system.addDeckCard(card);
+        const role = system.system as CrewRoleName;
+        this.taken.triggerListeners({ ship, kind: 'delivery', chooser: role, cards: [{ role, type: card.type }] });
         this.rewardsChanged.triggerListeners(ship);
         return true;
     }
@@ -161,6 +172,7 @@ export class Economy {
         ship.lastSalvageRecipient = role;
         // A fresh card, rather than one that was part of the salvage, which is no longer synced.
         ship.getCrewSystem(role).addDeckCard(new CardState(card.id, card.type));
+        this.taken.triggerListeners({ ship, kind: 'salvage', chooser, cards: [{ role, type: card.type }] });
         this.rewardsChanged.triggerListeners(ship);
         return true;
     }
@@ -174,6 +186,7 @@ export class Economy {
         ship.clearSalvage();
         ship.lastSalvageRecipient = chooser;
         ship.addAntimatter(cardSellPrice);
+        this.taken.triggerListeners({ ship, kind: 'salvage', chooser, cards: [] });
         this.rewardsChanged.triggerListeners(ship);
         return true;
     }
@@ -190,6 +203,7 @@ export class Economy {
         }
 
         ship.getCrewSystem(role).addDeckCard(card);
+        this.taken.triggerListeners({ ship, kind: 'outfitting', chooser: role, cards: [{ role, type: card.type }] });
         this.rewardsChanged.triggerListeners(ship);
         return true;
     }
@@ -215,6 +229,8 @@ export class Economy {
                 ship.getCrewSystem(recipient).addDeckCard(card);
             }
 
+            this.taken.triggerListeners({ ship, kind: 'bundle', chooser: null, cards: cards.map(({ role: recipient, card }) => ({ role: recipient, type: card.type })) });
+
             this.rewardsChanged.triggerListeners(ship);
         }
 
@@ -228,10 +244,29 @@ export class Economy {
     offerOutfitting(ship: PlayerShip): void {
         if (this.context.sectorNumber <= 1) {
             for (const role of crewRoleNames) {
-                ship.offerOutfitPicks(role, createOutfitPicks(this.state.random, ship, role));
+                const picks = createOutfitPicks(this.state.random, ship, role);
+                ship.offerOutfitPicks(role, picks);
+                this.noteOffer(ship, 'outfitting', role, picks.map(({ type }) => [{ role, type }]));
             }
         } else {
-            ship.offerOutfitBundles(createOutfitBundles(this.state.random, ship));
+            const bundles = createOutfitBundles(this.state.random, ship);
+            ship.offerOutfitBundles(bundles);
+            this.noteOffer(ship, 'bundle', null, bundles.map(bundle => bundle.cards.map(({ role, card }) => ({ role, type: card.type }))));
+        }
+    }
+
+    /** Says what a station has for each crew member, once it has stocked its shop and delivered any work orders. */
+    noteStationCards(ship: PlayerShip): void {
+        for (const role of crewRoleNames) {
+            const { shopCards, deliveryCards } = ship.getCrewSystem(role);
+            this.noteOffer(ship, 'shop', role, shopCards.map(({ type }) => [{ role, type }]));
+            this.noteOffer(ship, 'delivery', role, deliveryCards.map(({ type }) => [{ role, type }]));
+        }
+    }
+
+    private noteOffer(ship: PlayerShip, kind: OfferKind, chooser: CrewRoleName | null, options: OfferedCard[][]): void {
+        if (options.length > 0) {
+            this.offered.triggerListeners({ ship, kind, chooser, options });
         }
     }
 
@@ -275,7 +310,9 @@ export class Economy {
 
         this.salvageDue.delete(ship);
         const chooser = ship.lastSalvageRecipient ?? this.state.random.pick(crewRoleNames);
-        ship.offerSalvage(chooser, createSalvage(this.state.random, ship, chooser, elite));
+        const salvage = createSalvage(this.state.random, ship, chooser, elite);
+        ship.offerSalvage(chooser, salvage);
+        this.noteOffer(ship, 'salvage', chooser, salvage.map(({ role, card }) => [{ role, type: card.type }]));
     }
 
     /** Any salvage that the given ships were due, or were offered and haven't settled, is lost. Only dev tools can start an encounter with salvage unsettled. */

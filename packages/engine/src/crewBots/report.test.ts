@@ -1,12 +1,14 @@
 import { playerShipSetup } from 'src/campaign/playerShipSetup';
+import { noFates } from 'src/reports/cardFates';
+import { formatLikelyRange } from 'src/reports/markdown';
 import { describe, expect, it } from 'vitest';
-import { formatReport, getSuccessRange, summarise } from './report';
+import { formatReport, summarise } from './report';
 import type { CardTally, RunResult } from './types';
 
 const [card] = playerShipSetup.helm.cards;
 
 const tally = (overrides: Partial<CardTally>): CardTally => ({
-    role: 'helm', drawn: 0, played: 0, spent: 0, discarded: 0, taken: 0, held: 0, neverPlayable: 0, refusals: 0, shots: 0, playableSeconds: 0, blockedSeconds: {}, ...overrides,
+    ...noFates('helm'), neverPlayable: 0, playableSeconds: 0, blockedSeconds: {}, ...overrides,
 });
 
 const result = (overrides: Partial<RunResult>): RunResult => ({
@@ -29,8 +31,7 @@ describe('the crew bots\' report', () => {
         const report = summarise([result({ score: 0.5 }), result({ outcome: 'lost', score: 0 }), crash]);
 
         expect(report.encounters).toMatchObject([{ runs: 3, seconds: 60, score: 0.25, outcomes: { success: 1, lost: 1, crash: 1 } }]);
-        const [low, high] = getSuccessRange(1, 2);
-        expect(formatReport(report, '')).toContain(`${Math.round(low * 100)}–${Math.round(high * 100)}%`);
+        expect(formatReport(report, '')).toContain(formatLikelyRange(1, 2));
 
         expect(formatReport(summarise([crash]), '')).not.toContain('NaN');
     });
@@ -58,16 +59,5 @@ describe('the crew bots\' report', () => {
 
         expect(report.problems).toEqual([{ problem: 'it broke', count: 3, runs: 2, example: 'skirmish --seed 4' }]);
         expect(formatReport(report, '')).toContain('| it broke | 3 | 2 | skirmish --seed 4 |');
-    });
-
-    it('is honest about how little a few runs say', () => {
-        const [low, high] = getSuccessRange(2, 4);
-        expect(low).toBeLessThan(0.2);
-        expect(high).toBeGreaterThan(0.8);
-
-        const [lowOfMany, highOfMany] = getSuccessRange(200, 400);
-        expect(highOfMany - lowOfMany).toBeLessThan(0.1);
-        expect(getSuccessRange(0, 4)[0]).toBe(0);
-        expect(getSuccessRange(4, 4)[1]).toBe(1);
     });
 });

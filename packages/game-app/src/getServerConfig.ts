@@ -2,9 +2,32 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { app } from 'electron';
+
 import { chooseIpAddress } from './chooseIpAddress';
 
-import type { ServerConfig } from 'common-data/types/ServerConfig';
+import type { RunLogConfig, RunSource, ServerConfig } from 'common-data/types/ServerConfig';
+
+const runSources: readonly RunSource[] = ['dev', 'test', 'real'];
+
+/**
+ * Each run's log goes in the repository's `run-logs` folder, or once packaged, with the rest of the app's data.
+ * RUN_LOG_DIR puts them somewhere else, and RUN_SOURCE says what the run is for, such as `test` for a test game.
+ */
+function getRunLogConfig(): RunLogConfig {
+    const directory = process.env.RUN_LOG_DIR
+        ? path.resolve(process.env.RUN_LOG_DIR)
+        : app.isPackaged
+            ? path.join(app.getPath('userData'), 'run-logs')
+            : path.join(__dirname, '..', '..', '..', 'run-logs');
+
+    const source = runSources.find(candidate => candidate === process.env.RUN_SOURCE);
+    if (process.env.RUN_SOURCE && !source) {
+        console.warn(`RUN_SOURCE should be one of ${runSources.join(', ')}, not ${process.env.RUN_SOURCE}`);
+    }
+
+    return { directory, source: source ?? (app.isPackaged ? 'real' : 'dev') };
+}
 
 export function getServerConfig() {
     const serverConfigFromFile: Partial<ServerConfig> = JSON.parse(
@@ -23,6 +46,7 @@ export function getServerConfig() {
         simulateLatencyMs: 0,
         multiship: false,
         timeScale: 1,
+        runLogs: getRunLogConfig(),
     };
 
     // Only acted on by an engine built with dev tools.
