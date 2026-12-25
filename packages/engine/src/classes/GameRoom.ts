@@ -110,7 +110,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         this.registerCommandHandlers();
 
         if (DEV_TOOLS_ENABLED) {
-            this.registerDevCommandHandlers();
+            this.registerDevCommandHandlers(config.devStart || null);
         }
     }
 
@@ -319,10 +319,10 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         }
     }
 
-    private registerDevCommandHandlers() {
+    private registerDevCommandHandlers(devStart: string | null) {
         console.log('Dev commands are enabled');
 
-        this.devTools = new DevTools(this);
+        this.devTools = new DevTools(this, devStart);
 
         for (const [type, command] of Object.entries(this.devTools.commands)) {
             this.onMessage(type, (client, message: unknown) => this.runDevCommand(type, command, client, message));
@@ -597,6 +597,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
         if (!this.allRolesClaimed()) {
             this.cancelStartCountdown();
+        } else if (this.devTools?.startIfAsked()) {
+            // The dev tools have started the game in the encounter they were told to, without a countdown.
         } else if (this.startCountdownRemaining === null) {
             console.log('All roles are claimed, starting countdown');
             this.startCountdownRemaining = startCountdownDuration;

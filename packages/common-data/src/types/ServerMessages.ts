@@ -1,3 +1,4 @@
+import type { CardRangeInfo } from '../features/cards/types/CardRangeInfo';
 import type { CardRefusal } from '../features/cards/types/CardRefusal';
 import type { OrderPreview } from '../features/cards/types/OrderPreview';
 import type { DevEncounterInfo } from '../features/sectors/types/DevEncounterInfo';
@@ -35,4 +36,6 @@ export interface ServerMessages {
     weaponEffect: WeaponEffect;
     orderPreview: OrderPreview;
     devEncounterList: DevEncounterInfo[];
+    /** How the card range stands, whenever that changes. Only sent when the dev tools are on. */
+    cardRange: CardRangeInfo;
 }
