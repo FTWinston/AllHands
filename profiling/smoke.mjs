@@ -9,6 +9,7 @@ import { execFile } from 'child_process';
 import fs from 'fs';
 import { SourceMap } from 'module';
 import { createServer } from 'net';
+import os from 'os';
 import path from 'path';
 import { promisify, stripVTControlCharacters } from 'util';
 import { chromium } from 'playwright';
@@ -383,6 +384,23 @@ try {
     setTimeout(() => process.exit(), 1000).unref();
 }
 
+/** Keeps what macOS reported about the packaged app crashing, if it did, as the app can't log anything about that itself. */
+async function keepCrashReports() {
+    const reports = path.join(os.homedir(), 'Library', 'Logs', 'DiagnosticReports');
+    const findNew = () => fs.existsSync(reports)
+        ? fs.readdirSync(reports).filter(name => name.startsWith('All Hands') && fs.statSync(path.join(reports, name)).mtimeMs > performance.timeOrigin)
+        : [];
+
+    // They take a few seconds to be written.
+    for (let tries = 0; tries < 20 && findNew().length === 0; tries++) {
+        await wait(1000);
+    }
+    await wait(1000);
+    for (const name of findNew()) {
+        fs.copyFileSync(path.join(reports, name), path.join(failureFolder, name));
+    }
+}
+
 async function reportFailure(error) {
     const lines = [`The smoke test failed, at this step: ${currentStep}`];
     if (problems.size === 0) {
@@ -399,6 +417,10 @@ async function reportFailure(error) {
         fs.writeFileSync(path.join(failureFolder, `${name}.log`), log.join('\n'));
         await page.screenshot({ path: path.join(failureFolder, `${name}.png`), timeout: 5000 }).catch(() => {});
     }));
+
+    if (packagedApp && isMac && server?.hasClosed()) {
+        await keepCrashReports();
+    }
 
     lines.push('', `Screenshots, and everything that was logged, are in ${failureFolder}`);
     console.error(lines.join('\n'));

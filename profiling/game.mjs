@@ -113,8 +113,10 @@ export async function startPackagedApp(executablePath, { onError } = {}) {
     });
 
     let stopping = false;
+    let hasClosed = false;
     const closed = new Promise(resolve => electronApp.on('close', resolve));
     closed.then(() => {
+        hasClosed = true;
         if (!stopping) {
             onError?.(`The app closed: ${log.slice(-2000)}`);
         }
@@ -125,6 +127,7 @@ export async function startPackagedApp(executablePath, { onError } = {}) {
         electronApp,
         page: await electronApp.firstWindow(),
         getLog: () => log,
+        hasClosed: () => hasClosed,
         /** Has the app carry out one of the commands in roomCommands.cjs. The matchmaker has to be the app's own copy, rather than the one in our node_modules. */
         ask: (command, argument) => electronApp.evaluate((_, { file, command, argument }) => {
             const main = process.mainModule;
