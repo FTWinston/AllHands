@@ -14,10 +14,15 @@ export function hasCardTrait(card: CardWithTraits, trait: CardTrait): boolean {
         || card.extraTraits?.[trait] !== undefined;
 }
 
+/** Whether a card is damaged, critically or otherwise, so can't be used. Mirrors the server's `CardState.isDamaged`. */
+export function isCardDamaged(card: CardWithTraits): boolean {
+    return hasCardTrait(card, 'damaged') || hasCardTrait(card, 'critical');
+}
+
 /**
  * Whether a card can be spent on a meter (charge, repair) rather than played: not if it's damaged or priority.
  * Mirrors the server's `CrewSystemState.findCardForCapacity`, apart from the card's cost.
  */
 export function canSpendCard(card: CardWithTraits): boolean {
-    return !hasCardTrait(card, 'damaged') && !hasCardTrait(card, 'critical') && !hasCardTrait(card, 'priority');
+    return !isCardDamaged(card) && !hasCardTrait(card, 'priority');
 }

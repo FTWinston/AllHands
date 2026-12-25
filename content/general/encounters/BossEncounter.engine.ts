@@ -32,6 +32,7 @@ export class BossEncounter extends Encounter {
             { design: 'flagship', scenarioId: bossScenarioId, name: this.config.bossName },
             ...this.config.escorts.map(design => ({ design, guards: bossScenarioId })),
         ]);
+        this.setObjectiveSubject(this.boss);
     }
 
     protected override onObjectRemoved(object: GameObject): void {

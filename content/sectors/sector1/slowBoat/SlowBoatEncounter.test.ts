@@ -1,57 +1,39 @@
 import { getHailDuration, minHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
-import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { listenToHails, seededRandom, settleRewards, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { hearOpening, letCommanderNotice, place, startEncounter } from 'engine/encounterTestUtils';
+import { listenToHails, settleRewards, setupGameRoom } from 'engine/testUtils';
 import { getHostileShips } from 'engine/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
-import { boughtCrossingScore, harrierIntervalMs, marrowScenarioId, maxHarriers, offerAnswers, offerAtMs, offerTimeoutMs } from './SlowBoatEncounter.engine';
+import { boughtCrossingScore, harrierIntervalMs, marrowScenarioId, maxHarriers, offerAnswers, offerAtMs, offerTimeoutMs, type SlowBoatEncounter } from './SlowBoatEncounter.engine';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { Campaign } from 'engine/campaign/Campaign';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameState } from 'engine/state/GameState';
 import type { PlayerShip } from 'engine/state/PlayerShip';
 import type { Ship } from 'engine/state/Ship';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
 /** A campaign running Slow Boat, with the clinic ship and the harriers picked out. */
 function createSlowBoat(seed = 3, elite = false) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('slowBoat', elite);
+    const { state, campaign, encounter, ship } = startEncounter<SlowBoatEncounter>(rooms, 'slowBoat', { seed, elite });
 
     const marrow = state.getObjectByScenarioId(marrowScenarioId) as AiShip;
-    const waypoints = (campaign.activeEncounter as unknown as { waypoints: Vector2D[] }).waypoints;
+    const waypoints = (encounter as unknown as { waypoints: Vector2D[] }).waypoints;
 
-    return { state, campaign, ship: ships[0], marrow, waypoints, harriers: getHostileShips(state) };
-}
-
-function getHullTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile;
+    return { state, campaign, ship, marrow, waypoints, harriers: getHostileShips(state) };
 }
 
 /** Leaves the ship's shields at the given fraction of their capacity. */
 function setShields(ship: Ship, fraction: number) {
-    getHullTile(ship).setShield(ship.hullState.maxShield * fraction);
-}
-
-/** Puts the clinic ship at the given point, without its commander noticing yet. */
-function placeMarrow(state: GameState, marrow: AiShip, point: Vector2D) {
-    marrow.motion.clear();
-    marrow.motion.push(new MotionKeyframe(state.currentTime, point.x, point.y, 0));
+    ship.hullState.setShield(ship.hullState.maxShield * fraction);
 }
 
 /** Puts the clinic ship at the given point, and lets its commander take that in. */
 function moveMarrow(state: GameState, marrow: AiShip, point: Vector2D) {
-    placeMarrow(state, marrow, point);
+    place(state, marrow, point);
     marrow.ai.commander.update(marrow.ai.blackboard, state.currentTime);
-}
-
-/** Lets the clinic ship's opening line be read, so whatever's said next is said straight away. */
-function hearOpening(state: GameState) {
-    listenToHails(state, getHailDuration(state.hail!.text));
 }
 
 function hasExtendShields(ship: PlayerShip) {
@@ -96,11 +78,7 @@ describe('SlowBoatEncounter', () => {
 
         for (const harrier of harriers) {
             harrier.updateKnownObjects(state.currentTime);
-
-            // Its commander doesn't reassess the situation on every update, so give it plenty.
-            for (let i = 0; i < 30; i++) {
-                harrier.ai.commander.update(harrier.ai.blackboard, state.currentTime);
-            }
+            letCommanderNotice(state, harrier);
 
             expect(harrier.ai.blackboard.targetId).toBe(marrow.id);
         }
@@ -161,7 +139,9 @@ describe('SlowBoatEncounter', () => {
         expect(ship.antimatter).toBe(antimatterRewards.combat);
         expect(state.objects.has(marrow.id)).toBe(false);
         expect(harriers.map(harrier => harrier.ai.commander.isWithdrawing)).toEqual([true, true]);
+        // Marrow has the last word, and only says it once.
         expect(listenToHails(state, minHailDuration)).toEqual([{ speaker: 'Clinic Ship Marrow', text: 'Jump point. Forty patients say thank you, and so do I.' }]);
+        expect(listenToHails(state, 30_000)).toEqual([]);
     });
 
     it('is a failure if the clinic ship is destroyed: nothing is earned, nothing is said, and the harriers leave', () => {
@@ -274,18 +254,18 @@ describe('SlowBoatEncounter', () => {
             campaign.tick(0);
             expect(state.hail!.text).toBe('Taking hits. Shields are holding.');
 
-            placeMarrow(state, marrow, waypoints[0]);
+            place(state, marrow, waypoints[0]);
             expect(listenToHails(state, minHailDuration).map(hail => hail.text)).toEqual(['Coming about to port in five.']);
 
             // Then the second, back to starboard, once that's been said.
             listenToHails(state, getHailDuration(state.hail!.text));
             moveMarrow(state, marrow, waypoints[0]);
-            placeMarrow(state, marrow, waypoints[1]);
+            place(state, marrow, waypoints[1]);
             expect(listenToHails(state, 10_000).map(hail => hail.text)).toEqual(['Coming about to starboard in five.']);
 
             // Nothing before the last, which is the jump point.
             moveMarrow(state, marrow, waypoints[1]);
-            placeMarrow(state, marrow, waypoints[2]);
+            place(state, marrow, waypoints[2]);
             expect(listenToHails(state, 100)).toEqual([]);
         });
     });

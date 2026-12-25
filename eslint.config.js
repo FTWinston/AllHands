@@ -14,8 +14,8 @@ export default defineConfig([
     globalIgnores([
         '**/node_modules/**',
         '**/dist/**',
-        'packages/am/src/features/api/types/endpoints.ts', // Do not lint auto-generated endpoint file.
         'packages/engine/src/generated/', // Generated at build time.
+        'packages/game-app/live/', // Bundled by dev-live.mjs.
     ]),
     {
         files: ['packages/*/src/**/*.{js,mjs,cjs,ts,jsx,tsx}', 'content/**/*.{ts,tsx}'],
@@ -28,13 +28,6 @@ export default defineConfig([
                 ecmaFeatures: {
                     jsx: true,
                 },
-                project: [
-                    './tsconfig.json',
-                    './tsconfig.node.json',
-                    './packages/*/tsconfig.json',
-                    './packages/*/tsconfig.node.json',
-                ],
-                tsconfigRootDir: import.meta.dirname,
             },
         },
         plugins: {
@@ -127,6 +120,20 @@ export default defineConfig([
                 __dirname: 'readonly',
                 process: 'readonly',
             },
+        },
+    },
+    // The packaged app doesn't have common-data in it, so would fail to start if it imported any of its code.
+    {
+        files: ['packages/game-app/src/**/*.ts'],
+        ignores: ['**/*.test.ts'],
+        rules: {
+            '@typescript-eslint/no-restricted-imports': ['error', {
+                patterns: [{
+                    group: ['common-data', 'common-data/**'],
+                    allowTypeImports: true,
+                    message: 'The packaged app doesn\'t have common-data in it, so only types can be imported from it.',
+                }],
+            }],
         },
     },
     // Disable react-hooks/rules-of-hooks for story files

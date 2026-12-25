@@ -96,17 +96,16 @@ export function drawSparks(ctx: CanvasRenderingContext2D, x: number, y: number, 
     }
 }
 
-/** Draw damage getting through to a ship: a burst of fire and sparks, then a fire that burns on its hull for a while. */
-export function drawHullHit(ctx: CanvasRenderingContext2D, impact: ImpactEffect, target: Vector2D, isTargetPresent: boolean, contactAngle: number, dt: number) {
+/** Draw damage getting through to a ship, at a point on its hull: a burst of fire and sparks, then a fire that burns on its hull for a while. */
+export function drawHullHit(ctx: CanvasRenderingContext2D, impact: ImpactEffect, target: Vector2D, contact: Vector2D, isTargetPresent: boolean, contactAngle: number, dt: number) {
     if (dt < 0) {
         return;
     }
 
     const seed = getEffectSeed(impact);
-    const offsetX = Math.cos(contactAngle) * 0.55;
-    const offsetY = Math.sin(contactAngle) * 0.55;
-    const x = target.x + offsetX;
-    const y = target.y + offsetY;
+    const { x, y } = contact;
+    const offsetX = x - target.x;
+    const offsetY = y - target.y;
 
     if (dt < 320) {
         const fade = 1 - dt / 320;

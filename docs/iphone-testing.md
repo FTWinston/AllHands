@@ -7,7 +7,7 @@ Nobody working on this has had an iPhone to try it on, and Safari can't be teste
 - [ ] **Turning it off while zoomed in.** It should still be possible to pinch back out, and only then stop zooming.
 - [ ] **The home swipe.** Drag cards up from the very bottom of the screen. It mustn't leave the game. If it does interrupt a drag, the card should go back to the hand without being played.
 - [ ] **Locking the phone mid-game.** Unlock it after a minute. It should get back to its station by itself.
-- [ ] **Staying awake.** Leave it alone in a game for longer than its auto-lock time. The screen should stay on. The game is served over plain HTTP, so this relies on playing a silent video.
+- [ ] **Staying awake.** Leave it alone in a game for longer than its auto-lock time. The screen should stay on. The game is served over plain HTTP, so this relies on playing a silent video. Then lock and unlock it, and leave it alone again, as locking it may have stopped the video.
 - [ ] **On its side.** It should ask to be turned upright, as only Android can be kept that way up.
 
 Vibration won't work, as Safari doesn't support it.

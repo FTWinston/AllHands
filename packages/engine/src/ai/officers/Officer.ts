@@ -52,8 +52,8 @@ export abstract class Officer {
 
         const candidates: CandidatePlay[] = [...this.standingCandidates(ctx)];
         for (const card of system.hand) {
-            // A card can be made unplayable for a while, such as by a disabling weapon.
-            if (card.hasTrait('unplayable')) {
+            // A card can't be played while it's damaged, or when something such as a disabling weapon has made it unplayable for a while.
+            if (card.isDamaged || card.hasTrait('unplayable')) {
                 continue;
             }
 
@@ -106,8 +106,10 @@ export abstract class Officer {
                 continue;
             }
 
-            this.execute(candidate.action);
-            return; // One play per think.
+            // A play that's refused changes nothing, so it would be refused again every think. Go on to the next choice instead.
+            if (this.execute(candidate.action)) {
+                return; // One play per think.
+            }
         }
     }
 
@@ -129,20 +131,18 @@ export abstract class Officer {
         return worst;
     }
 
-    protected execute(action: CandidateAction): void {
+    /** Carry out an action, and return whether it was accepted. */
+    protected execute(action: CandidateAction): boolean {
         switch (action.kind) {
             case 'playCard':
-                this.getSystem().playCard(action.cardId, action.cardType, action.targetType, action.targetId);
-                break;
+                return this.getSystem().playCard(action.cardId, action.cardType, action.targetType, action.targetId) !== null;
             case 'repair':
                 this.ship.engineerState.repair(action.system);
-                break;
+                return true;
             case 'chargeWeaponSlot':
-                this.ship.tacticalState.chargeWeaponSlot(action.cardId, action.slotId);
-                break;
+                return this.ship.tacticalState.chargeWeaponSlot(action.cardId, action.slotId);
             case 'ejectWeapon':
-                this.ship.tacticalState.ejectWeapon(action.slotId);
-                break;
+                return this.ship.tacticalState.ejectWeapon(action.slotId);
         }
     }
 }

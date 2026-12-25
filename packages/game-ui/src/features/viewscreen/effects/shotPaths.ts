@@ -5,12 +5,6 @@ import { ImpactEffect, ShotEffect, WeaponEffect } from 'common-data/features/spa
 /** How far a ship's shields extend from its center, in world units. Ships are all drawn the same size. */
 export const shieldRadius = 1.35;
 
-/** How far from a ship's center a shot stops, when it's reached the hull. */
-const hullRadius = 0.55;
-
-/** How far from a ship's center a shot starts. */
-const muzzleDistance = 0.8;
-
 /** How far off target a shot that misses goes. */
 const missOffset = 1.7;
 
@@ -33,8 +27,6 @@ export type ShotAim = {
     dy: number;
     /** Which way this shot curves or misses by: 1 or -1. */
     side: 1 | -1;
-    startX: number;
-    startY: number;
     /** Where the shot visibly ends. */
     endX: number;
     endY: number;
@@ -61,9 +53,9 @@ export function findBeamImpact(shot: ShotEffect, effects: readonly WeaponEffect[
 
 /**
  * Work out where a shot is going, given where its source and target currently are.
- * If the shot has landed and got through the shields, it goes all the way to the hull. Otherwise it stops at the shields.
+ * If the shot has landed and got through the shields, it goes all the way to the given point on the hull. Otherwise it stops at the shields.
  */
-export function getShotAim(shot: ShotEffect, source: Position, target: Vector2D | undefined, impact?: ImpactEffect): ShotAim {
+export function getShotAim(shot: ShotEffect, source: Position, target: Vector2D | undefined, hullContact?: Vector2D): ShotAim {
     const side = getEffectSeed(shot) % 2 ? 1 : -1;
 
     const targetPoint = target ?? {
@@ -88,8 +80,6 @@ export function getShotAim(shot: ShotEffect, source: Position, target: Vector2D 
         reach = distance + missedBeamOvershoot;
     } else if (!target) {
         reach = distance;
-    } else if (impact && impact.damage > 0) {
-        reach = distance - hullRadius;
     } else {
         reach = distance - shieldRadius;
     }
@@ -101,10 +91,8 @@ export function getShotAim(shot: ShotEffect, source: Position, target: Vector2D 
         dx,
         dy,
         side,
-        startX: source.x + dx * muzzleDistance,
-        startY: source.y + dy * muzzleDistance,
-        endX: source.x + dx * reach,
-        endY: source.y + dy * reach,
+        endX: hullContact?.x ?? source.x + dx * reach,
+        endY: hullContact?.y ?? source.y + dy * reach,
     };
 }
 

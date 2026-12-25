@@ -8,6 +8,7 @@ import { ShieldsIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
 import { FullScreenDialog } from 'src/components/FullScreenDialog';
+import { isCardDamaged } from 'src/features/cardui/utils/cardTraits';
 import { CardChoice, DeckCardList } from 'src/features/deck/components/DeckCardList';
 import { HealthBar, HealthBreakdown, HealthSwatch, SegmentState } from './HealthBar';
 import { getShieldPercent, ShieldBar, ShieldInfo, ShieldPercent } from './ShieldBar';
@@ -35,21 +36,19 @@ type Props = SystemCards & {
     onChooseCard?: (cardId: number) => void;
 };
 
-const isDamaged = (card: Snapshot<CardInstance>) => card.extraTraits?.['damaged'] !== undefined || card.extraTraits?.['critical'] !== undefined;
-
 /** Which cards can be chosen mirrors what the server allows. */
 const choices: Record<SystemCardChoice, Omit<CardChoice, 'onChoose'> & { getTitle: (system: ShipSystem) => string; includesHand: boolean; note?: string }> = {
     next: {
         getTitle: system => `Choose ${system}'s next card`,
         label: 'Draw next',
         includesHand: false,
-        canChoose: (card, index) => index > 0 && !isDamaged(card),
+        canChoose: (card, index) => index > 0 && !isCardDamaged(card),
     },
     damaged: {
         getTitle: system => `Choose a damaged ${system} card`,
         label: 'Move damage',
         includesHand: true,
-        canChoose: isDamaged,
+        canChoose: isCardDamaged,
         note: 'Its damage moves to the last working card in the deck.',
     },
 };

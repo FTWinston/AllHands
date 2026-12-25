@@ -16,12 +16,12 @@ await build({
     outfile,
     bundle: true,
     platform: 'node',
-    target: 'node22',
+    target: 'node24',
     format: 'cjs',
     sourcemap: true,
     keepNames: true,
     define: { 'process.env.DEV_TOOLS': '"false"' },
-    external: ['colyseus', '@colyseus/*', 'express'],
+    external: ['@colyseus/*', 'express'],
     logLevel: 'warning',
 });
 

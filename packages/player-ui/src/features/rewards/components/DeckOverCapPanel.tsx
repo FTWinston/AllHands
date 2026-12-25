@@ -29,7 +29,7 @@ export const DeckOverCapPanel: FC<Props> = ({ deckCards, maxDeckSize, sellDeckCa
             <h2 className={shopStyles.title}>Deck over capacity</h2>
 
             <p className={shopStyles.instructions}>
-                {`Your deck holds ${maxDeckSize} cards. Sell ${excess === 1 ? 'one' : excess} of these, new or old, for ${cardSellPrice} antimatter each. Your newest cards are at the end.`}
+                {`Your deck holds ${maxDeckSize} cards. Sell ${excess === 1 ? 'one' : excess} of these, new or old, for ${cardSellPrice} antimatter each. Your newest cards are at the bottom.`}
                 <strong className={styles.blocked}>The ship can&apos;t move on until you do.</strong>
             </p>
 

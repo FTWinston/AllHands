@@ -39,6 +39,6 @@ describe('a bot\'s commands', () => {
         ship.engineerState.repairCapacity = 0;
 
         expect(sendCommand(state, campaign, ship, 'engineer', 'repair', { system: 'helm' })).toBe(false);
-        expect(sendCommand(state, campaign, ship, 'helm', 'playCard', { cardId: -1, cardType: 'none', targetType: 'no-target', targetId: '' })).toBe(false);
+        expect(sendCommand(state, campaign, ship, 'helm', 'playCard', { cardId: -1, cardType: 'zigZag', targetType: 'no-target', targetId: '' })).toBe(false);
     });
 });

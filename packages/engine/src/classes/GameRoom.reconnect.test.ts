@@ -1,9 +1,12 @@
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
+import { roomIdentifier } from 'common-data/utils/constants';
+import { AiShip } from 'src/state/AiShip';
+import { CardState } from 'src/state/CardState';
 import { PromptState } from 'src/state/PromptState';
-import { setupGameRoom } from 'src/testUtils';
+import { settle, setupGameRoom, shipSetup } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
-import { startCountdownDuration, type GameRoom } from './GameRoom';
+import { GameRoom, startCountdownDuration } from './GameRoom';
 import type { ColyseusTestServer } from '@colyseus/testing';
 import type { GameState } from 'src/state/GameState';
 
@@ -20,8 +23,6 @@ const roleIds: Record<RoleName, number> = {
 };
 
 const roles = Object.keys(roleIds) as RoleName[];
-
-const settle = () => new Promise(resolve => setTimeout(resolve, 30));
 
 async function connect(room: GameRoom, options: object): Promise<TestClient> {
     // The test server's typings only accept a plain Room, not a Room with a typed state.
@@ -206,6 +207,31 @@ describe('GameRoom rejoining mid-game', () => {
         expect(state.objects[crew.shipId!].antimatter).toBe(crew.ship!.antimatter);
     });
 
+    it("doesn't show anyone what's out of sensor range, on resuming or rejoining", async () => {
+        const { room, crew, crewId, shipClient, clients } = await setup();
+        const ship = crew.ship!;
+        const { x, y } = ship.getPosition(room.state.currentTime);
+        const addShip = (distance: number) => {
+            const other = new AiShip(room.state, { ...shipSetup(undefined, x + distance, y), goal: { type: 'search-and-destroy' }, skill: 1 });
+            room.state.add(other);
+            return other.id;
+        };
+        const near = addShip(20);
+        const far = addShip(500);
+        ship.updateKnownObjects(room.state.currentTime);
+
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'resume');
+        await leave(clients.helm);
+        const helm = await rejoin(room, crewId, clients.helm);
+
+        for (const client of [shipClient, helm, clients.tactical, clients.science]) {
+            const { objects } = await stateSeenBy(room, client) as { objects: Record<string, unknown> };
+            expect(Object.keys(objects)).toEqual(expect.arrayContaining([ship.id, near]));
+            expect(Object.keys(objects)).not.toContain(far);
+        }
+    });
+
     it("doesn't let anyone take a station from a connected player, or give up their own", async () => {
         const { room, crew, crewId, clients } = await setup();
         await leave(clients.helm);
@@ -303,6 +329,64 @@ describe('GameRoom rejoining mid-game', () => {
     });
 });
 
+describe('GameRoom rejoining around a maneuver', () => {
+    /** Starts a game with a card in helm's hand that comes back to it after each time it's flown. */
+    async function setupManeuver() {
+        const game = await setup();
+        const ship = game.crew.ship!;
+        const { helmState } = ship;
+        const card = new CardState(ship.getCardId(), 'slowAndSteady');
+        helmState.adjustPowerLevel(5);
+        helmState.addCardToHand(card);
+        await game.room.waitForNextPatch();
+
+        return {
+            ...game,
+            fly() {
+                helmState.playCard(card.id, card.type, 'location', '3,0,0');
+                expect(helmState.activeManeuver?.card).toBe(card);
+            },
+            stop() {
+                helmState.cancelActiveManeuver();
+                helmState.update(game.room.state.currentTime);
+                expect([...helmState.hand]).toContain(card);
+            },
+        };
+    }
+
+    it("doesn't send helm's card to a viewscreen that joins after helm dropped while flying it", async () => {
+        const { room, crewId, shipClient, clients, fly, stop } = await setupManeuver();
+        const logged = vi.spyOn(console, 'error');
+        fly();
+        await room.waitForNextPatch();
+
+        // What a client could see is only forgotten once its view is garbage collected, which is when the next to join can be given the same ID for theirs.
+        const { view } = room.clients.getById(clients.helm.sessionId)!;
+        await leave(clients.helm);
+        view!.dispose();
+        const viewscreen = await connect(room, { type: 'ship', crewId, rejoinToken: shipClient.reconnectionToken });
+
+        stop();
+        await stateSeenBy(room, viewscreen);
+
+        // The client logs being sent something it hasn't been told of.
+        expect(logged).not.toHaveBeenCalled();
+    });
+
+    it('carries on if helm rejoins just as a maneuver ends and its card is played again', async () => {
+        const { room, crewId, clients, fly, stop } = await setupManeuver();
+
+        // All before the next patch is sent.
+        room.setPatchRate(null);
+        fly();
+        stop();
+        fly();
+        await rejoin(room, crewId, clients.helm);
+
+        expect(() => room.broadcastPatch()).not.toThrow();
+    });
+});
+
 describe('GameRoom viewscreen rejoining', () => {
     it.each([
         ['with the crew ID it had', true],
@@ -391,6 +475,50 @@ describe('GameRoom rejoining the lobby', () => {
     });
 });
 
+describe('GameRoom starting a new game', () => {
+    it('closes a finished game when a viewscreen asks, so that everyone rejoins in the lobby of a new one', async () => {
+        const { room, crewId, shipClient, clients } = await setup();
+        room.state.gameStatus = 'ended';
+        const left = vi.fn();
+        shipClient.onLeave(left);
+        clients.helm.onLeave(left);
+
+        await send(room, shipClient, 'newGame');
+        expect(left).toHaveBeenCalledTimes(2);
+
+        const { sdk } = rooms.getServer();
+        const viewscreen = await sdk.joinOrCreate(roomIdentifier, { type: 'ship', crewId, rejoinToken: shipClient.reconnectionToken });
+        viewscreen.onMessage('*', () => {});
+        const player = await sdk.join(roomIdentifier, { type: 'crew', crewId, rejoinToken: clients.helm.reconnectionToken });
+        player.onMessage('*', () => {});
+        await settle();
+
+        expect(viewscreen.roomId).not.toBe(room.roomId);
+        expect(player.roomId).toBe(viewscreen.roomId);
+        expect((viewscreen.state as unknown as GameState).gameStatus).toBe('setup');
+    });
+
+    it('leaves a finished multi-crew game open, as its crews might not all be done with it', async () => {
+        const { room, shipClient } = await setup();
+        Object.assign(room, { allowMultipleCrews: true });
+        room.state.gameStatus = 'ended';
+
+        await send(room, shipClient, 'newGame');
+
+        expect(room.clients).toHaveLength(5);
+    });
+
+    it('ignores crew members, and a game that is still being played', async () => {
+        const { room, shipClient, clients } = await setup();
+        await send(room, shipClient, 'newGame');
+        expect(room.clients).toHaveLength(5);
+
+        room.state.gameStatus = 'ended';
+        await send(room, clients.helm, 'newGame');
+        expect(room.clients).toHaveLength(5);
+    });
+});
+
 describe('GameRoom rejoining a multi-crew game', () => {
     /** Two crews, each with a viewscreen, and a full set of players if the game is to start. */
     async function setupCrews(start: boolean) {
@@ -462,5 +590,74 @@ describe('GameRoom rejoining a multi-crew game', () => {
 
         expect([...room.state.crews.keys()]).toEqual([crewIds[0]]);
         expect(room.state.startCountdown).toBeGreaterThan(0);
+    });
+});
+
+describe('GameRoom faults', () => {
+    /** Runs the room's clock and ticks as a real game does, as they're otherwise left to the tests. */
+    const runForReal = (room: GameRoom) => room.setTimestep(deltaTime => room.update(deltaTime), 5);
+
+    /** Waits until the game has moved on by a few ticks. */
+    async function expectToCarryOn(room: GameRoom) {
+        const time = room.state.currentTime;
+        await vi.waitFor(() => expect(room.state.currentTime).toBeGreaterThan(time + 20));
+    }
+
+    it.each<[string, (state: GameState, fault: () => never) => void]>([
+        ['something waiting on game time', (state, fault) => state.setTimeout(fault, 10)],
+        ['a scene change', (state, fault) => {
+            state.sceneChangeDelay = 10;
+            state.changeScene('travel', fault);
+        }],
+        ["an object's every tick", (state, fault) => {
+            [...state.objects.values()][0].tick = fault;
+        }],
+    ])('logs an error thrown by %s, and carries on', async (_description, arrange) => {
+        const { room, shipClient } = await setup();
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const fault = new Error('faulty card');
+        const thrower = vi.fn(() => {
+            throw fault;
+        });
+
+        arrange(room.state, thrower as () => never);
+        runForReal(room);
+
+        await vi.waitFor(() => expect(logged).toHaveBeenCalledWith(expect.any(String), fault));
+        await expectToCarryOn(room);
+        expect(room.clients.getById(shipClient.sessionId)).toBeDefined();
+        logged.mockRestore();
+    });
+
+    it("doesn't log refusing a client as an error", async () => {
+        const { room } = await setup(false);
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(connect(room, { type: 'crew', crewId: 'none' })).rejects.toMatchObject({ code: joinRefusalCodes.noSuchCrew });
+
+        expect(logged).not.toHaveBeenCalled();
+        logged.mockRestore();
+    });
+});
+
+describe('GameRoom ticks', () => {
+    it("don't play all the time that the host computer was asleep, or go back if its clock is put right", async () => {
+        const setTimestep = vi.spyOn(GameRoom.prototype, 'setTimestep');
+        const room = await rooms.getServer().createRoom<GameRoom>(roomIdentifier);
+        const tick = setTimestep.mock.calls[0][0]!;
+        setTimestep.mockRestore();
+        room.setTimestep();
+
+        const time = room.state.currentTime;
+        tick(50);
+        expect(room.state.currentTime).toBe(time + 50);
+
+        tick(20 * 60_000);
+        const timeOnWaking = room.state.currentTime;
+        expect(timeOnWaking).toBeGreaterThan(time + 50);
+        expect(timeOnWaking).toBeLessThan(time + 1000);
+
+        tick(-5000);
+        expect(room.state.currentTime).toBe(timeOnWaking);
     });
 });

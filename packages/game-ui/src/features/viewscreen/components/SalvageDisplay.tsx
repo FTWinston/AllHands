@@ -28,7 +28,7 @@ export const SalvageDisplay: FC<Props> = ({ cards, chooser }) => (
             </h2>
 
             <p className={styles.text}>
-                What the ship tractored in at the end of the fight can make one of these. Helm can&apos;t plot a course until it&apos;s chosen.
+                What the ship tractored in at the end of the encounter can make one of these. Helm can&apos;t plot a course until it&apos;s chosen.
             </p>
 
             <ul className={styles.cards}>
@@ -47,7 +47,7 @@ export const SalvageDisplay: FC<Props> = ({ cards, chooser }) => (
                 ))}
             </ul>
 
-            <p className={styles.hint}>{`${crewRoleLabels[chooser].name} can hold a button on their console to see the map.`}</p>
+            <p className={styles.hint}>{`${crewRoleLabels[chooser].name} can hold a button on their phone to see the map.`}</p>
         </section>
     </div>
 );

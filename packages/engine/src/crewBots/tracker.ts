@@ -23,7 +23,7 @@ export class CardTracker {
     constructor(private readonly ship: PlayerShip) {
         for (const role of crewRoleNames) {
             const system = ship.getCrewSystem(role);
-            system.cardAddedToHand.addListener('crewBots', card => this.added(role, card.id, card.type));
+            system.cardDrawn.addListener('crewBots', card => this.drawn(role, card.id, card.type));
         }
     }
 
@@ -33,7 +33,7 @@ export class CardTracker {
         };
     }
 
-    private added(role: CrewRoleName, cardId: number, type: CardType) {
+    private drawn(role: CrewRoleName, cardId: number, type: CardType) {
         this.tally(role, type).drawn++;
         this.held.set(cardId, { role, type, seen: false, everPlayable: false, action: null });
     }

@@ -1,5 +1,4 @@
 import { IMap } from '@colyseus/react';
-import { FactionConfig } from '../types/FactionConfig';
 import { FactionRelationshipMap, RelationshipViewer } from '../types/GameObjectInfo';
 import { RelationshipType } from '../types/RelationshipType';
 
@@ -41,23 +40,4 @@ export function getDisplayRelationship(
         ? relations.get(object.faction)
         : relations[object.faction];
     return relationship ?? RelationshipType.Neutral;
-}
-
-/** Resolve a setup-time faction to its relationship with the player faction (for preloading). */
-export function resolveSetupRelationship(config: { playerFaction: string; factions: FactionConfig[] }, faction: string | undefined): RelationshipType {
-    if (!faction) {
-        return RelationshipType.None;
-    }
-    if (faction === config.playerFaction) {
-        return RelationshipType.Friendly;
-    }
-    const declared = [
-        config.factions.find(f => f.id === config.playerFaction)?.relations?.[faction],
-        config.factions.find(f => f.id === faction)?.relations?.[config.playerFaction],
-    ].filter((r): r is RelationshipType => r !== undefined);
-
-    if (declared.includes(RelationshipType.Hostile)) {
-        return RelationshipType.Hostile;
-    }
-    return declared[0] ?? RelationshipType.Neutral;
 }

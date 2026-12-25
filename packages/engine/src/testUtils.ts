@@ -1,5 +1,7 @@
+import { createServer } from 'node:net';
+import { setImmediate } from 'node:timers';
+import { defineRoom } from '@colyseus/core';
 import { boot, type ColyseusTestServer } from '@colyseus/testing';
-import { defineRoom } from 'colyseus';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSetupInfo, NonCrewSystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { roomIdentifier } from 'common-data/utils/constants';
@@ -18,7 +20,7 @@ import type { GameState } from 'src/state/GameState';
 
 export { seededRandom } from 'src/utils/seededRandom';
 
-const testServerConfig: ServerConfig = {
+export const testServerConfig: ServerConfig = {
     ipAddress: '127.0.0.1',
     httpPort: 0,
     pingInterval: 3000,
@@ -28,6 +30,32 @@ const testServerConfig: ServerConfig = {
     multiship: false,
     timeScale: 1,
 };
+
+const isPortFree = (port: number) => new Promise<boolean>((resolve) => {
+    const probe = createServer();
+    probe.on('error', () => resolve(false));
+    probe.listen(port, () => probe.close(() => resolve(true)));
+});
+
+/**
+ * A port that nothing is using, so that tests running at the same time don't collide, whether in this run or another one (in a second worktree, say).
+ * It's below those that the operating system hands out, as one of those could go to another test's client before the server listens on it.
+ */
+export async function getFreePort() {
+    for (;;) {
+        const port = 10_000 + Math.floor(Math.random() * 20_000);
+        if (await isPortFree(port)) {
+            return port;
+        }
+    }
+}
+
+/** Lets messages between the server and its clients, which are all in this process, arrive and be handled. That takes turns of the event loop, rather than time. */
+export async function settle() {
+    for (let i = 0; i < 12; i++) {
+        await new Promise(resolve => setImmediate(resolve));
+    }
+}
 
 /**
  * Registers hooks that boot a Colyseus test server and give each test a fresh `GameRoom`.
@@ -39,11 +67,11 @@ export function setupGameRoom() {
     let room: GameRoom;
 
     beforeAll(async () => {
-        // boot() ignores the port when given a Server instance, so use the config form and pick a
-        // per-worker port so test files running in parallel don't collide.
+        // boot() ignores the port when given a Server instance, so use the config form.
+        // It can't be given port 0 to choose one itself, as test clients connect to the port it was given.
         colyseus = await boot({
             rooms: { [roomIdentifier]: defineRoom(GameRoom, testServerConfig) },
-        } as unknown as Parameters<typeof boot>[0], 3100 + Number(process.env.VITEST_POOL_ID ?? 0));
+        } as unknown as Parameters<typeof boot>[0], await getFreePort());
     });
 
     afterAll(async () => {

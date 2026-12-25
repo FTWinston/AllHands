@@ -70,7 +70,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                         outlined
                         startIcon={<PowerIcon />}
                     >
-                        Quit to menu
+                        Quit to main menu
                     </Button>
                 )}
             >
@@ -107,20 +107,20 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                     <p className={styles.label}>Or browse on your phone</p>
                     <p className={styles.url}>{serverUrl}</p>
                     <p className={styles.hint}>
-                        Each crew member joins on their own phone, and assigns themselves a role.
+                        Each crew member joins on their own phone, and chooses a role.
                     </p>
                     <p className={styles.hint}>
                         If you have a captain, they don't use a phone. They play by talking to the rest of the crew.
                     </p>
                 </section>
 
-                <section className={styles.stations} aria-label="Crew Roles">
+                <section className={styles.stations} aria-label="Crew roles">
                     <div className={styles.stationsHeader}>
-                        <h2 className={styles.label}>Crew Roles</h2>
+                        <h2 className={styles.label}>Crew roles</h2>
                         <p className={styles.crewedCount}>
                             {numCrewed}
                             {' '}
-                            of 4 crew assigned
+                            of 4 roles taken
                         </p>
                     </div>
 
@@ -158,7 +158,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                                 <span className={styles.statusDot} aria-hidden="true" />
                                 <div className={styles.statusText}>
                                     <p className={styles.statusTitle}>{getWaitingText(numCrewed, numUnassigned)}</p>
-                                    <p className={styles.statusDetail}>The game will start when every crew role is occupied.</p>
+                                    <p className={styles.statusDetail}>The game will start when every role is taken.</p>
                                 </div>
                             </div>
                         )}

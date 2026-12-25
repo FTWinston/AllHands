@@ -16,6 +16,8 @@ How crew members gain cards over a run: when, how many, and who decides. A compa
 | In | **Shops** (with work orders) | Planned, heavier investment in one station, chosen with the route |
 | Out | **Selling** or **scrapping** | Every card that leaves a deck is worth 10 antimatter |
 
+**A primary card isn't offered to a crew member who already has it,** by salvage, outfitting or shops. It only returns to the hand when there's no copy there, so a second one would be a wasted offer. Second copies of other cards are fine.
+
 ## Salvage
 
 After each regular or elite fight whose objective is met, the ship salvages one card. It's what the ship tractored in at the end of the fight, made into a card once it has warped away, so it's chosen on the sector map rather than in the fight.
@@ -35,11 +37,11 @@ After each regular or elite fight whose objective is met, the ship salvages one 
 
 Outfitting replaces the repair station at the start of every sector, and the ship docks there as soon as the sector intro is dismissed, before the map. It always repairs the ship too, which does nothing in sector 1 but matters after each boss. Helm doesn't get the warp card until outfitting is settled.
 
-### Sector 1: a pick each
+### Sector 1: a card each
 
-**Every crew member picks 1 of 3 cards for their own station,** on their own phone, all four at the same time. The cards use the shop's rarity weights. The viewscreen shows a tile for each crew member, lit once they've picked, so everyone can see who the ship is waiting on.
+**Every crew member chooses 1 of 3 cards for their own station,** on their own phone, all four at the same time. The cards use the shop's rarity weights, and are never ones already in that station's deck, so everyone gains something new. The viewscreen shows a tile for each crew member, lit once they've chosen, so everyone can see who the ship is waiting on.
 
-This is the first thing the crew does in a run. It teaches the card-pick screen and each player's own station before any fight, and the starter decks immediately split apart from run to run. A choice between crew members would be shallow here: every run starts from the same decks, so it would mean judging cards in a vacuum, and experienced crews would learn the "right" answers.
+This is the first thing the crew does in a run. It teaches the card-choice screen and each player's own station before any fight, and the starter decks immediately split apart from run to run. A choice between crew members would be shallow here: every run starts from the same decks, so it would mean judging cards in a vacuum, and experienced crews would learn the "right" answers.
 
 ### Sectors 2 and 3: bundles
 

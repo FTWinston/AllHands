@@ -31,7 +31,6 @@ export const ShotToasts = (props: Props) => (
                 <div
                     key={result.id}
                     className={classNames(styles.toast, palettes[result.outcome], props.persistent ? styles.persistent : undefined)}
-                    // @ts-expect-error CSS custom property
                     style={{ '--lifetime': `${shotResultLifetime}ms` }}
                 >
                     {describeShotResult(result, props.currentTargetId, props.getTargetName(result.targetId))}

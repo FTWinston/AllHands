@@ -1,4 +1,5 @@
 import { defineEffects } from 'common-data/content/SharedContent';
+import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { extendedShieldsDuration } from 'common-data/features/ships/utils/extendedShields';
 import { MAX_POWER_LEVEL } from 'common-data/features/ships/utils/powerLevel';
@@ -6,6 +7,9 @@ import {
     autoDestructConfirmationsNeeded, autoDestructConfirmWindow, autoDestructDuration, bankPowerDuration, braceDuration, burnoutDuration, busLinkDuration, chargeMaxLevel, dischargeDuration, emergencyPowerDuration, fluxLimit, railFeedDuration, redlineFluxInterval, runQuietChargeInterval,
     transferPowerDuration, ventShieldsDownDuration,
 } from 'content/systems/engineer/cards/engineerCards.shared';
+
+/** The systems that the shields can be focused on: all but the hull, which is what holds them. */
+const shieldedSystems = shipSystems.filter(system => system !== 'hull');
 
 export const effects = defineEffects({
     auxPower: {
@@ -15,17 +19,20 @@ export const effects = defineEffects({
     },
     shieldFocus: {
         category: SystemEffectCategory.Positive,
+        systems: shieldedSystems,
         usesLevels: false,
         duration: 20_000,
     },
     shieldsExtended: {
         category: SystemEffectCategory.Positive,
+        systems: ['hull'],
         usesLevels: false,
         duration: extendedShieldsDuration,
     },
     /** On a ship's hull: another ship is powering this one (see the Transfer Power card). It does nothing itself: an encounter decides what that's worth. */
     powerReceived: {
         category: SystemEffectCategory.Positive,
+        systems: ['hull'],
         usesLevels: false,
         duration: transferPowerDuration,
     },
@@ -37,6 +44,7 @@ export const effects = defineEffects({
     },
     shieldReduced: {
         category: SystemEffectCategory.Negative,
+        systems: shieldedSystems,
         usesLevels: false,
         duration: 20_000,
     },
@@ -155,12 +163,14 @@ export const effects = defineEffects({
     /** On a ship's hull: it's unpowered, so its shields absorb nothing (see the Vent card). */
     shieldsVented: {
         category: SystemEffectCategory.Negative,
+        systems: ['hull'],
         usesLevels: false,
         duration: ventShieldsDownDuration,
     },
     /** On the hull: hits on it do less damage for a while (see the Brace for Impact card). */
     braced: {
         category: SystemEffectCategory.Positive,
+        systems: ['hull'],
         usesLevels: false,
         duration: braceDuration,
     },
@@ -192,6 +202,7 @@ export const effects = defineEffects({
     /** On the engineer's system: an Auto-destruct is waiting for the rest of the crew to confirm it. Its level is how many more confirmations it needs, and it lapses if they don't come in time. */
     autoDestructRequested: {
         category: SystemEffectCategory.Negative,
+        systems: ['engineer'],
         usesLevels: true,
         maxLevel: autoDestructConfirmationsNeeded,
         duration: autoDestructConfirmWindow,
@@ -199,6 +210,7 @@ export const effects = defineEffects({
     /** On the engineer's system: the ship explodes when this runs out, unless the Abort Auto-destruct card is played first (see the Auto-destruct card). */
     autoDestructing: {
         category: SystemEffectCategory.Negative,
+        systems: ['engineer'],
         usesLevels: false,
         duration: autoDestructDuration,
     },
@@ -210,6 +222,7 @@ export const effects = defineEffects({
     /** On the reactor: it gives the engineer Expedite cards rather than Aux Power, until it's stopped (see the Manual Override card). It has no time limit. */
     manualOverride: {
         category: SystemEffectCategory.Neutral,
+        systems: ['reactor'],
         usesLevels: false,
     },
     /** This system runs higher for a while, and gains Flux when that ends (see the Emergency Power card). */

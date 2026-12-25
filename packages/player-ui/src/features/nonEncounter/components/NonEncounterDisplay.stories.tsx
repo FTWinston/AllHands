@@ -89,7 +89,7 @@ export const OrderingElsewhere: Story = {
         await expect(canvas.getByText('30')).toBeInTheDocument();
         await expect(canvas.getByRole('region', { name: 'Order a card' })).toHaveTextContent(/You need 15 more/);
 
-        await userEvent.click(canvas.getByRole('button', { name: /Place order/ }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Choose a card to order' }));
         await expect(await page.findByRole('dialog', { name: 'Order a card' })).toBeInTheDocument();
     },
 };

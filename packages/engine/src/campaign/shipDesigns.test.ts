@@ -3,10 +3,11 @@ import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { MAX_POWER_LEVEL } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { determineAngle, distance } from 'common-data/features/space/utils/vectors';
 import { AiShip } from 'src/state/AiShip';
 import { seededRandom, setupGameRoom } from 'src/testUtils';
 import { describe, expect, it, vi } from 'vitest';
-import { createShipSetup, defaultSkill, getShipDesigns, inertPriorities, inertTemplate, type ShipDesign } from './shipDesigns';
+import { createShipSetup, defaultSkill, getShipDesigns, inertPriorities, inertTemplate, ringPosition, type ShipDesign } from './shipDesigns';
 import type { AiShipSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 
 /** Every design, wherever its content folder is. */
@@ -32,6 +33,16 @@ describe('ship designs', () => {
     it('joins the given side, with the skill and name the encounter chooses', () => {
         expect(createShipSetup('harrier', 'wardens', origin)).toMatchObject({ faction: 'wardens', skill: defaultSkill, name: 'Harrier' });
         expect(createShipSetup('harrier', 'wardens', origin, { skill: 0.5, name: 'Escort One' })).toMatchObject({ skill: 0.5, name: 'Escort One' });
+    });
+});
+
+describe('ringPosition', () => {
+    it.each([0, 45, 90, 180, 250, 330])('puts a ship on bearing %i around the origin, facing it', (bearing) => {
+        const position = ringPosition(seededRandom(1), bearing * Math.PI / 180);
+
+        expect(distance(position, origin)).toBeGreaterThanOrEqual(8);
+        expect(distance(position, origin)).toBeLessThanOrEqual(12);
+        expect(Math.cos(position.angle - determineAngle(position, origin))).toBeCloseTo(1);
     });
 });
 

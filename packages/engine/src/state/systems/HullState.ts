@@ -32,7 +32,7 @@ export class HullState extends SystemState {
 
     /** The shields' max level. */
     get maxShield() {
-        return getShieldCapacity(this.cardPool);
+        return getShieldCapacity(this.cardPool.cards);
     }
 
     get shield() {
@@ -89,6 +89,11 @@ export class HullState extends SystemState {
         }
     }
 
+    /** Set the shields' level, within their capacity, e.g. for a ship that arrives with them down. Unlike draining them, this never damages the volatile hull cards. */
+    setShield(shield: number) {
+        this.hullTile.setShield(shield);
+    }
+
     /** Raise (or, if negative, lower) the shields' level by an amount, within their capacity. Draining them to nothing damages the volatile hull cards, as a hit that does so would. */
     adjustShield(amount: number) {
         this.hullTile.setShield(this.shield + amount);
@@ -99,9 +104,9 @@ export class HullState extends SystemState {
     }
 
     /** Cancel the shields' tuning, and stop hull cards setting another until that many more have tried, e.g. when enemy sensors disrupt the shields. */
-    scrambleShields(cards: number | undefined) {
+    scrambleShields(cards: number) {
         this.clearShieldTuning();
-        this.hullTile.adjustEffectLevel('shieldScrambled', cards ?? 0);
+        this.hullTile.adjustEffectLevel('shieldScrambled', cards);
     }
 
     protected override cardDamaged(card: CardState) {

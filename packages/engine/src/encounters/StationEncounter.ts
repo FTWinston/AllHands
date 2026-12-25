@@ -58,17 +58,17 @@ export const stationEncounterIds: Readonly<Record<StationKind, EncounterId>> = {
     outfitting: 'outfittingStation',
     navigationBeacon: 'navigationBeacon',
     armsDealer: 'armsDealer',
-    salvageYard: 'salvageYard',
+    machineShop: 'machineShop',
     researchOutpost: 'researchOutpost',
 };
 
 const stationNames: Readonly<Record<StationKind, string>> = {
-    repair: 'Repair Station',
-    outfitting: 'Outfitting Station',
-    navigationBeacon: 'Navigation Beacon',
-    armsDealer: 'Arms Dealer',
-    salvageYard: 'Salvage Yard',
-    researchOutpost: 'Research Outpost',
+    repair: 'Repair station',
+    outfitting: 'Outfitting station',
+    navigationBeacon: 'Navigation beacon',
+    armsDealer: 'Arms dealer',
+    machineShop: 'Machine shop',
+    researchOutpost: 'Research outpost',
 };
 
 export const stationDefinitions: readonly EncounterDefinition[] = stationKinds.map(kind => ({

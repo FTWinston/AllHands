@@ -1,9 +1,10 @@
+import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getCardRarity, shopRarityWeights } from 'common-data/features/cards/utils/getCardRarity';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { CardState } from '../state/CardState';
 import type { Ship } from '../state/Ship';
+import type { CardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import type { CardRarity } from 'common-data/features/cards/types/CardRarity';
-import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { IRandom } from 'common-data/types/IRandom';
 
@@ -45,7 +46,17 @@ export function pickShopCardTypes(
     return picked;
 }
 
-/** New cards for a shop to offer the given crew member of the given ship. */
+/**
+ * The types of primary card already in the given crew member's deck, which they shouldn't be offered again:
+ * a primary card only returns to the hand when there's no copy of it there, so a second one is little use.
+ */
+export function getOwnedPrimaryCardTypes(ship: Ship, role: CrewRoleName): Set<CardType> {
+    return new Set(ship.getCrewSystem(role).deck
+        .map(card => card.type)
+        .filter(type => (cardDefinitions[type] as CardDefinition).traits?.includes('primary')));
+}
+
+/** New cards for a shop to offer the given crew member of the given ship, other than primary cards they already have. */
 export function createShopCards(random: IRandom, ship: Ship, role: CrewRoleName): CardState[] {
-    return pickShopCardTypes(random, role).map(type => new CardState(ship.getCardId(), type));
+    return pickShopCardTypes(random, role, shopCardCount, shopRarityWeights, getOwnedPrimaryCardTypes(ship, role)).map(type => new CardState(ship.getCardId(), type));
 }

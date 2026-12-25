@@ -140,11 +140,11 @@ export class Campaign implements Departures, EconomyContext {
             return false;
         }
 
-        this.state.message = null;
-
         if (phase === 'sectorIntro') {
-            this.dockAtStart();
-        } else if (this.sectorNumber < this.themes.length) {
+            return this.dockAtStart();
+        }
+
+        if (this.sectorNumber < this.themes.length) {
             this.enterSector(this.sectorNumber + 1);
         } else {
             this.finish('victory');
@@ -195,6 +195,7 @@ export class Campaign implements Departures, EconomyContext {
         }
 
         this.playerShipsInEncounter.delete(ship);
+        ship.hasWarpedAway = true;
 
         // There's no space view to show it in at a station.
         if (!this.isAtStation) {
@@ -258,11 +259,13 @@ export class Campaign implements Departures, EconomyContext {
     }
 
     /** Every sector starts at an outfitting station, where the crew gains new cards before setting off (see `offerOutfitting`). */
-    private dockAtStart(): void {
+    private dockAtStart(): boolean {
         const start = this.sector!.nodes.find(node => node.id === this.state.map!.startNodeId)!;
 
-        this.state.changeScene('travel', () => {
+        return this.state.changeScene('travel', () => {
             if (!this.isEnded) {
+                // Kept until now, so the viewscreen still shows it while fading out.
+                this.state.message = null;
                 this.startEncounter(start);
             }
         });
@@ -322,6 +325,7 @@ export class Campaign implements Departures, EconomyContext {
         const atStation = isStationKind(node.kind);
 
         for (const ship of getPlayerShips(this.state)) {
+            ship.hasWarpedAway = false;
             ship.helmState.setNonEncounterCards([]);
             ship.scienceState.setDestinations([]);
 
@@ -356,6 +360,7 @@ export class Campaign implements Departures, EconomyContext {
         summary.objective = encounterNode.objective ? encounterNode.objective : undefined;
         this.state.encounter = summary;
         this.state.encounterKind = encounterNode.kind;
+        this.state.encounterId = encounterNode.encounterId;
         this.state.objective = encounterNode.objective ? new ObjectiveState(encounterNode.objective) : null;
 
         // Subscribe before starting, as an encounter may complete immediately.
@@ -426,14 +431,17 @@ export class Campaign implements Departures, EconomyContext {
         this.encounter = null;
         this.state.encounter = null;
         this.state.encounterKind = null;
+        this.state.encounterId = null;
         this.state.objective = null;
         this.state.encounterOutcome = null;
+        this.state.musicProgress = 0;
         this.state.hail = null;
         this.state.prompt = null;
     }
 
     /** Ends the running encounter: removes the warp cards and every non-player object, and resets the player ships' card state. */
     private teardownEncounter(): void {
+        this.encounter?.end();
         this.playerShipsInEncounter.clear();
         this.clearEncounterState();
 
@@ -453,6 +461,7 @@ export class Campaign implements Departures, EconomyContext {
         }
 
         this.state.clearFields();
+        this.state.clearDelayed();
 
         // Nothing relates to anything else from one encounter to the next.
         this.state.factionRegistry.setEncounterFactions([]);

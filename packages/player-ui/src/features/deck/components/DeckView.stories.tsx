@@ -154,7 +154,7 @@ export const MovingByTapping: Story = {
 
         await userEvent.click(page.getByText('Laser Cannon'));
         await userEvent.click(page.getByRole('button', { name: 'Move Laser Cannon' }));
-        await userEvent.click(page.getByRole('button', { name: 'End of deck' }));
+        await userEvent.click(page.getByRole('button', { name: 'Bottom of deck' }));
         await expect(args.moveCard).toHaveBeenLastCalledWith(3, 7);
         await expect(getOrder().at(-1)).toBe('#8, Laser Cannon');
     },

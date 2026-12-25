@@ -1,12 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { FactionConfig } from '../types/FactionConfig';
 import { RelationshipViewer } from '../types/GameObjectInfo';
 import { RelationshipType } from '../types/RelationshipType';
-import { getDisplayRelationship, resolveSetupRelationship } from './getDisplayRelationship';
-
-function config(playerFaction: string, factions: FactionConfig[]) {
-    return { playerFaction, factions };
-}
+import { getDisplayRelationship } from './getDisplayRelationship';
 
 function viewer(shipId: string | null, faction: string | null, relations: RelationshipViewer['relations']): RelationshipViewer {
     return { shipId, faction, relations };
@@ -50,46 +45,5 @@ describe('getDisplayRelationship', () => {
             const relations = new Map([['raiders', RelationshipType.Hostile]]);
             expect(getDisplayRelationship(o, viewer('s1', 'player', relations))).toBe(RelationshipType.Hostile);
         });
-    });
-});
-
-describe('resolveSetupRelationship', () => {
-    it('returns None for an undefined faction', () => {
-        const cfg = config('player', [{ id: 'player' }]);
-        expect(resolveSetupRelationship(cfg, undefined)).toBe(RelationshipType.None);
-    });
-
-    it('returns Friendly when the faction is the player faction', () => {
-        const cfg = config('player', [{ id: 'player' }]);
-        expect(resolveSetupRelationship(cfg, 'player')).toBe(RelationshipType.Friendly);
-    });
-
-    it('honors a declared relation from the player faction side', () => {
-        const cfg = config('player', [
-            { id: 'player', relations: { raiders: RelationshipType.Neutral } },
-            { id: 'raiders' },
-        ]);
-        expect(resolveSetupRelationship(cfg, 'raiders')).toBe(RelationshipType.Neutral);
-    });
-
-    it('honors a declared relation from the other faction side', () => {
-        const cfg = config('player', [
-            { id: 'player' },
-            { id: 'raiders', relations: { player: RelationshipType.Neutral } },
-        ]);
-        expect(resolveSetupRelationship(cfg, 'raiders')).toBe(RelationshipType.Neutral);
-    });
-
-    it('treats Hostile as winning when either direction declares it', () => {
-        const cfg = config('player', [
-            { id: 'player', relations: { raiders: RelationshipType.Neutral } },
-            { id: 'raiders', relations: { player: RelationshipType.Hostile } },
-        ]);
-        expect(resolveSetupRelationship(cfg, 'raiders')).toBe(RelationshipType.Hostile);
-    });
-
-    it('returns Neutral for an undeclared pair', () => {
-        const cfg = config('player', [{ id: 'player' }, { id: 'raiders' }]);
-        expect(resolveSetupRelationship(cfg, 'raiders')).toBe(RelationshipType.Neutral);
     });
 });

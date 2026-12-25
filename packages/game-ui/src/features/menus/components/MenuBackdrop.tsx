@@ -1,5 +1,8 @@
+import { getSharpCanvasSize, watchPixelRatio } from 'common-ui/utils/sharpCanvas';
 import { FC, useEffect, useRef } from 'react';
 import { drawSpaceBackground } from '../../viewscreen/effects/drawSpaceBackground';
+import { watchPaintedLayers } from '../../viewscreen/effects/light';
+import { maxCanvasPixels } from '../../viewscreen/utils/maxCanvasPixels';
 import styles from './MenuBackdrop.module.css';
 
 /** The view doesn't move on the menus. */
@@ -9,20 +12,33 @@ const viewCenter = { x: 0, y: 0 };
 export const MenuBackdrop: FC = () => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
-    // The viewscreen's stars twinkle, but too faintly to notice here, so this is only drawn again when its size changes.
+    // The viewscreen's stars twinkle, but too faintly to notice here, so this is only drawn again when its size or the display's resolution changes, or it's been blanked by the graphics card resetting.
     useEffect(() => {
         const canvas = canvasRef.current!;
         const ctx = canvas.getContext('2d')!;
 
         const draw = () => {
-            canvas.width = canvas.clientWidth;
-            canvas.height = canvas.clientHeight;
-            drawSpaceBackground(ctx, viewCenter, 1, 0);
+            const { width, height, pixelRatio } = getSharpCanvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio, maxCanvasPixels);
+            canvas.width = width;
+            canvas.height = height;
+            drawSpaceBackground(ctx, viewCenter, 1, 0, pixelRatio);
         };
 
         const resizeObserver = new ResizeObserver(draw);
         resizeObserver.observe(canvas);
-        return () => resizeObserver.disconnect();
+
+        const stopWatchingPixelRatio = watchPixelRatio(draw);
+
+        // What it's drawn from is blanked too, and any of them can be the last to be given back.
+        canvas.addEventListener('contextrestored', draw);
+        const stopWatchingLayers = watchPaintedLayers(draw);
+
+        return () => {
+            resizeObserver.disconnect();
+            stopWatchingPixelRatio();
+            canvas.removeEventListener('contextrestored', draw);
+            stopWatchingLayers();
+        };
     }, []);
 
     return (

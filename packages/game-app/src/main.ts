@@ -3,9 +3,14 @@ import path from 'path';
 import { app, BrowserWindow, ipcMain, app as electronApp } from 'electron';
 import { startServer } from 'engine';
 
+import { createResolutionSetting } from './createResolutionSetting';
 import { getClientConfig } from './getClientConfig';
 import { getServerConfig } from './getServerConfig';
+import { keepFillingDisplay } from './keepFillingDisplay';
+import { setMacMenu } from './setMacMenu';
 
+import type { ResolutionSetting } from './ResolutionSetting';
+import type { Resolution } from 'common-data/types/ResolutionState';
 import type { ServerAddress } from 'common-data/types/ServerAddress';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 
@@ -20,34 +25,48 @@ process.on('unhandledRejection', (reason, promise) => {
     // Don't exit the process
 });
 
-// Override process.exit to prevent Colyseus from exiting the process during shutdown.
-// (That's the last action of a call to its gracefullyShutdown method, but we want to control app exit ourselves.)
-// To exit, you must call quitApp.
-const originalExit = process.exit;
-let allowExit = true;
-
-process.exit = ((code?: number) => {
-    if (allowExit) {
-        originalExit(code);
-    }
-}) as typeof process.exit;
-
 const clientConfig = getClientConfig();
 
-let stopServer: undefined | (() => Promise<void>);
+const isMac = process.platform === 'darwin';
 
-async function tryStopServer() {
-    if (!stopServer) {
-        return;
+/** How `npm run dev:live` says where it's serving the screens from. A packaged app ignores this, so that it only ever shows its own files. */
+const { LIVE_GAME_UI_URL, LIVE_PLAYER_UI_PORT }: typeof process.env = electronApp.isPackaged ? {} : process.env;
+
+/** The server that's running, if there is one. */
+let server: undefined | { address: ServerAddress; multiship: boolean; stop: () => Promise<void> };
+
+let lastServerChange: Promise<unknown> = Promise.resolve();
+
+/** Starts or stops the server once any earlier start or stop is done, so that a new server never finds the last one still using its port. */
+function changeServer<T>(change: () => Promise<T>): Promise<T> {
+    const result = lastServerChange.then(change);
+    lastServerChange = result.catch(() => {});
+    return result;
+}
+
+async function stopServer() {
+    const stopping = server;
+    server = undefined;
+    await stopping?.stop();
+}
+
+async function hostServer(configOverride?: Partial<ServerConfig>): Promise<ServerAddress> {
+    const serverConfig: ServerConfig = { ...getServerConfig(), ...configOverride };
+
+    // The window forgets that it was hosting if it's reloaded, so give it back the server that's still running, along with its game.
+    if (server?.multiship === serverConfig.multiship) {
+        return server.address;
     }
 
-    const performStop = stopServer;
-    stopServer = undefined;
+    await stopServer();
 
-    allowExit = false; // Don't allow process.exit to work during server stop.
-    await performStop();
-    allowExit = true;
+    const address = { ip: serverConfig.ipAddress, port: LIVE_PLAYER_UI_PORT ? Number(LIVE_PLAYER_UI_PORT) : serverConfig.httpPort };
+    server = { address, multiship: serverConfig.multiship, stop: await startServer(serverConfig) };
+    return address;
 }
+
+/** What changes the main window's display, if that's possible. */
+let resolutionSetting: Promise<ResolutionSetting | null> = Promise.resolve(null);
 
 function createWindow() {
     const mainWindow = new BrowserWindow({
@@ -55,12 +74,22 @@ function createWindow() {
         height: clientConfig.height,
         fullscreen: clientConfig.fullscreen,
         autoHideMenuBar: true,
-        resizable: !clientConfig.fullscreen,
-        frame: !clientConfig.fullscreen, // Frame off in fullscreen mode, on otherwise.
+        // This has to stay resizable, even in fullscreen mode: on Windows, Electron 45 leaves a window that isn't at its usual size, covering only part of the screen.
+        // Frame off in fullscreen mode, on otherwise. macOS hides it in fullscreen by itself, and it's needed there for when the player leaves that.
+        frame: isMac || !clientConfig.fullscreen,
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
         },
     });
+
+    resolutionSetting = createResolutionSetting(mainWindow);
+    // macOS fits a fullscreen window to its display by itself, leaving out any part beside the camera, so shouldn't be told to cover all of it.
+    keepFillingDisplay(mainWindow, async () => (await resolutionSetting)?.windowSettled(), { fitsByItself: isMac });
+
+    if (LIVE_GAME_UI_URL) {
+        mainWindow.loadURL(LIVE_GAME_UI_URL);
+        return;
+    }
 
     const hostUiIndexPath = electronApp.isPackaged
         ? path.join(process.resourcesPath, 'app', 'game-ui', 'index.html')
@@ -70,36 +99,43 @@ function createWindow() {
 }
 
 async function quitApp() {
-    await tryStopServer();
+    await changeServer(stopServer);
 
     app.quit();
 }
 
 app.on('window-all-closed', quitApp);
 
+if (isMac) {
+    // Quitting from the menu, with Cmd+Q or from the Dock doesn't emit `window-all-closed`, so stop the server before letting that go ahead.
+    app.on('before-quit', (event) => {
+        if (server) {
+            event.preventDefault();
+            quitApp();
+        }
+    });
+}
+
 app.whenReady().then(() => {
     ipcMain.handle('get-client-config', () => clientConfig);
 
-    ipcMain.handle('start-server', async (_event, configOverride?: Partial<ServerConfig>) => {
-        let serverConfig = getServerConfig();
+    ipcMain.handle('start-server', (_event, configOverride?: Partial<ServerConfig>) => changeServer(() => hostServer(configOverride)));
 
-        if (configOverride) {
-            serverConfig = { ...serverConfig, ...configOverride };
-        }
-
-        stopServer = await startServer(serverConfig);
-
-        const result: ServerAddress = {
-            ip: serverConfig.ipAddress,
-            port: serverConfig.httpPort,
-        };
-
-        return result;
-    });
-
-    ipcMain.handle('stop-server', tryStopServer);
+    ipcMain.handle('stop-server', () => changeServer(stopServer));
 
     ipcMain.handle('quit', quitApp);
+
+    ipcMain.handle('get-resolution-state', async () => (await resolutionSetting)?.getState() ?? null);
+
+    ipcMain.handle('try-resolution', async (_event, resolution: Resolution) => (await resolutionSetting)?.try(resolution) ?? false);
+
+    ipcMain.handle('keep-resolution', async () => (await resolutionSetting)?.keep());
+
+    ipcMain.handle('undo-resolution', async () => (await resolutionSetting)?.undo());
+
+    if (isMac) {
+        setMacMenu();
+    }
 
     createWindow();
 

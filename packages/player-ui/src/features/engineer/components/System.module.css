@@ -1,7 +1,7 @@
 /*
     Each tile is laid out to suit its own shape, as tiles are size containers (see SystemList.module.css).
     The font scales with the tile, so its shape decides what fits, more than its size does.
-    The name is above health (and for the hull, shields above that), with effects below. Power is a badge sticking out of its top right corner.
+    The name is above health (and for the hull, shields above that, or for the reactor, its next draws), with effects below. Power is a badge sticking out of its top right corner.
 */
 .system {
     position: relative;
@@ -143,6 +143,12 @@
     & .value {
         color: var(--energy-lightest);
     }
+}
+
+/* There's no number beside these, so they have its column too. They spread into the gaps above and below, so the row is still only as tall as a bar, like the hull's shields. */
+.upcomingDraws {
+    grid-column: 2 / -1;
+    margin-block: -0.35em;
 }
 
 /* Badges stick out of the tile, so taps go through them. */

@@ -11,7 +11,7 @@ import './frame.css';
 
 const reloadSuggestion = (
     <>
-        <p>Reload to get back to your station.</p>
+        <p>Reload to get back to the game.</p>
         <Button onClick={() => window.location.reload()}>Reload</Button>
     </>
 );

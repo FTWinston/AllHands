@@ -186,8 +186,8 @@ export const cards = defineCards({
         rarity: 'common',
         system: 'helm',
         cards: ['patternAlpha', 'patternBeta', 'patternGamma'],
-        // The same as its options have: the evasion of a maneuver is read from the card that was played, which is this one
-        parameters: { cost: 2, evasion: evasivePatternEvasion },
+        // The same as its options have: the evasion of a maneuver is read from the card that was played, which is this one, and its text gives the rest
+        parameters: { cost: 2, evasion: evasivePatternEvasion, accuracyLoss: evasivePatternAccuracyLoss, duration: evasivePatternDuration / 1000 },
     },
     // Each pattern's path is in common-data (`calculatePatternPath`), so that the helm can preview it
     patternAlpha: {

@@ -1,6 +1,7 @@
 import { type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { getSideDirection, SystemSide } from 'common-data/features/ships/types/SystemSide';
+import { momentumDecayInterval, momentumWindow } from 'common-data/features/ships/utils/momentum';
 import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { HelmSystemInfo, SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Position } from 'common-data/features/space/types/Position';
@@ -11,23 +12,11 @@ import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { CardCooldownState } from '../CardCooldownState';
 import { CardState } from '../CardState';
 import { CooldownState } from '../CooldownState';
-import type { World } from '../World';
 import { MotionKeyframe } from '../MotionKeyframe';
 import { CrewSystemState } from './CrewSystemState';
 import type { GameObject } from '../GameObject';
 import type { Ship } from '../Ship';
-
-/**
- * How soon after the last maneuver finished the next one has to start, in milliseconds, to add a level of Momentum.
- * The same as `momentumWindow` in the helm's shared effects, which the helm's description of Momentum quotes.
- */
-export const momentumWindow = 2000;
-
-/**
- * How long a ship has to be still before it loses a level of Momentum, in milliseconds, and then how long it takes to lose each further level.
- * The same as `momentumDecayInterval` in the helm's shared effects, which the helm's description of Momentum quotes.
- */
-export const momentumDecayInterval = 3000;
+import type { World } from '../World';
 
 /** A maneuver shorter than this doesn't count as one to follow on from, so that tiny hops can't build Momentum. */
 export const momentumMinManeuverDuration = 1000;
@@ -177,8 +166,18 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     update(currentTime: number) {
         this.updateManeuver(currentTime);
         this.updateFollowOn(currentTime);
-        this.currentEvasion = Math.round(this.evasion);
+        this.updateEvasion();
         this.loseMomentumIfStill(currentTime);
+    }
+
+    private updateEvasion() {
+        const evasion = Math.round(this.evasion);
+        if (evasion !== this.currentEvasion) {
+            this.currentEvasion = evasion;
+
+            // Scans show it, and the effects that add to it don't announce that.
+            this.scienceScanDataChanged.invoke();
+        }
     }
 
     private updateManeuver(currentTime: number) {
@@ -304,7 +303,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         this.activeManeuver = maneuver;
         this.flyingSteadyPlatform = synergy?.provides?.includes('steadyPlatform') ?? false;
         this.activeManeuverOpensFollowOn = !!options.cutsShort;
-        this.markCardSlotted(maneuver.card);
+        this.cardPool.markSlotted(maneuver.card);
 
         // The ship is under way from now, even if it hasn't had time to get anywhere yet.
         this.lastMovedTime = currentTime;
@@ -338,6 +337,7 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
         }
 
         this.activeManeuver.endTime += duration;
+        this.scienceScanDataChanged.invoke();
         return true;
     }
 
@@ -349,8 +349,12 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
     }
 
     /** A card that has just become the active maneuver stays out of the deck until that ends, however it was played. */
-    protected override handlePlayedCard(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
-        super.handlePlayedCard(card, cardIndex, playedIntoSlot || this.activeManeuver?.card === card);
+    protected override putCardAway(card: CardState, cardIndex: number, playedIntoSlot: boolean): void {
+        super.putCardAway(card, cardIndex, playedIntoSlot || this.activeManeuver?.card === card);
+    }
+
+    protected override getSlotCards(): CardState[] {
+        return this.activeManeuver ? [this.activeManeuver.card] : [];
     }
 
     cancelActiveManeuver() {
@@ -367,8 +371,8 @@ export class HelmState extends CrewSystemState implements HelmSystemInfo {
             this.activeManeuverOpensFollowOn = false;
             this.lastManeuverEndTime = null;
             this.followOn = null;
-            this.markCardUnslotted(maneuver.card);
-            this.handlePlayedCard(maneuver.card, -1, false);
+            this.cardPool.markUnslotted(maneuver.card);
+            this.putCardAway(maneuver.card, -1, false);
 
             this.finishManeuverEnded();
             this.scienceScanDataChanged.invoke();

@@ -34,6 +34,7 @@ export const effects = defineEffects({
     // What science has learned from its scans, which some of its cards spend. It's kept until spent, or the encounter ends.
     insight: {
         category: SystemEffectCategory.Positive,
+        systems: ['science'],
         usesLevels: true,
         maxLevel: 5,
     },
@@ -46,6 +47,7 @@ export const effects = defineEffects({
     // Sits on a ship's science system: scans of the ship by other ships fail (see the Jam card).
     jammed: {
         category: SystemEffectCategory.Positive,
+        systems: ['science'],
         usesLevels: false,
         duration: 10_000,
     },

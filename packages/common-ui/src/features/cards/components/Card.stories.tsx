@@ -156,7 +156,7 @@ export const EvasionHelm: Story = {
         type: 'sharpTurn',
     },
     play: async ({ canvasElement }) => {
-        const stat = within(canvasElement).getByRole('img', { name: /^Evasion \d+$/ });
+        const stat = within(canvasElement).getByRole('img', { name: /^Evasion \d+%$/ });
         const evasion = stat.getAttribute('aria-label')!.replace('Evasion ', '');
         await expect(stat).toHaveTextContent(evasion);
         await expect(stat).toHaveAttribute('title', `Evasion ${evasion}`);
@@ -169,7 +169,7 @@ export const NoEvasionHelm: Story = {
         type: 'slowAndSteady',
     },
     play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getByRole('img', { name: 'Evasion 0' })).toHaveTextContent('0');
+        await expect(within(canvasElement).getByRole('img', { name: 'Evasion 0%' })).toHaveTextContent('0%');
     },
 };
 
@@ -182,7 +182,7 @@ export const EvasionModifiedHelm: Story = {
     play: async ({ canvasElement }) => {
         // Sharp Turn's own evasion, with the modifier's 10 on top.
         const base = Number(getCardDefinition('sharpTurn').parameters['evasion']);
-        await expect(within(canvasElement).getByRole('img', { name: `Evasion ${base + 10}` })).toHaveTextContent(`${base + 10}`);
+        await expect(within(canvasElement).getByRole('img', { name: `Evasion ${base + 10}%` })).toHaveTextContent(`${base + 10}%`);
     },
 };
 
@@ -193,7 +193,7 @@ export const EvasionScience: Story = {
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByRole('img', { name: /^Evasion \d+$/ })).toBeInTheDocument();
+        await expect(canvas.getByRole('img', { name: /^Evasion \d+%$/ })).toBeInTheDocument();
         await expect(canvas.queryByText(/Evasion/)).toBeNull();
     },
 };

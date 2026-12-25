@@ -4,8 +4,12 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
   workflow_dispatch:
+
+# A push to a pull request replaces the run for the push before it. Every push to main is run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   test-stories:
@@ -31,3 +35,42 @@ jobs:
     
     - name: Run story tests
       run: npm run test:stories
+
+  # A job of its own, as it's done before the story tests are, so nobody waits any longer for it. As a further step, it would add to them.
+  smoke-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-15 ]
+
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@v6
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Install Playwright's windowless browser
+      run: npx playwright install --with-deps --only-shell chromium
+    
+    - name: Build the game, and play it
+      run: npm run test:smoke
+    
+    - name: Keep the screenshots and logs of a failure
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: smoke-failure-${{ matrix.os }}
+        path: profiling/dist/smoke-failure
+        if-no-files-found: ignore

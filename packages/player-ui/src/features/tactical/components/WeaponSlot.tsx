@@ -127,8 +127,8 @@ export const WeaponSlot = (props: Props) => {
 
     // While a weapon-target card is being dragged, the weapon only takes it if it can be played here. Otherwise, it takes a modifier until it's modified or charged, unless it's energised.
     const canModify = activeCardDefinition !== null
-        ? canPlayOnWeapon(activeCardDefinition, { card, modified, charge, hasBeenFullyCharged })
-        : canPlayOnWeapon({ targetType: 'weapon' }, { card, modified, charge, hasBeenFullyCharged });
+        ? canPlayOnWeapon(activeCardDefinition, props)
+        : canPlayOnWeapon({ targetType: 'weapon' }, props);
 
     const slotParameters = slotCardDefinition && card ? resolveParameters(slotCardDefinition.parameters, card.modifiers, modifiers) : {} as CardParameters;
 
@@ -167,7 +167,7 @@ export const WeaponSlot = (props: Props) => {
 
     // Only an undamaged weapon-target card can go on the slotted card. Dragging the slotted card itself (to fire it) is left alone.
     const cardTakesActiveCard = activeCard?.targetType === 'weapon' && !activeCard.isDamaged && canTakeModifier;
-    const isDraggingSlottedCard = !!card && activeCard?.id === card.id && activeCard.cardType === card.type;
+    const isDraggingSlottedCard = !!card && !activeCard?.isAlternateDrag && activeCard?.id === card.id && activeCard.cardType === card.type;
     const ignoreCardPointer = !!activeCard && !cardTakesActiveCard && !isDraggingSlottedCard;
 
     let statusTitle: string;
@@ -178,7 +178,7 @@ export const WeaponSlot = (props: Props) => {
     switch (firingState) {
         case FiringState.NoWeapon:
             statusTitle = 'Empty';
-            statusHint = 'Equip a weapon card';
+            statusHint = 'Slot a weapon card';
             mainPallete = 'primary';
             statusClassName = styles.statusEmpty;
             break;
@@ -189,8 +189,8 @@ export const WeaponSlot = (props: Props) => {
                 statusHint = 'Modify or charge';
                 statusClassName = styles.statusUnmodified;
             } else {
-                statusTitle = canBeCharged ? 'Charging' : 'Spent';
-                statusHint = canBeCharged ? 'Needs charging' : 'Can\'t recharge';
+                statusTitle = canBeCharged ? 'Charging' : 'Used up';
+                statusHint = canBeCharged ? 'Needs charging' : 'Can\'t be charged';
                 statusClassName = styles.statusCharging;
             }
             break;

@@ -19,7 +19,7 @@ const kindPalettes: Record<SectorNodeKind, string> = {
     outfitting: colorPalettes.energy,
     navigationBeacon: colorPalettes.energy,
     armsDealer: colorPalettes.energy,
-    salvageYard: colorPalettes.energy,
+    machineShop: colorPalettes.energy,
     researchOutpost: colorPalettes.energy,
     boss: colorPalettes.primary,
 };

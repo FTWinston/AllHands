@@ -1,9 +1,9 @@
+import { momentumDecayInterval, momentumWindow } from 'common-data/features/ships/utils/momentum';
 import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { CardState } from 'src/state/CardState';
 import { PlayerShip } from 'src/state/PlayerShip';
 import { shipSetup, setupGameRoom } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
-import { momentumDecayInterval, momentumWindow } from './HelmState';
 
 const rooms = setupGameRoom();
 

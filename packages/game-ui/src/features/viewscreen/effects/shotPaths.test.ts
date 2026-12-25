@@ -10,11 +10,14 @@ const impact = (damage: number): ImpactEffect => ({ type: 'impact', sourceId: 'a
 
 describe('getShotAim', () => {
     it('stops at the shields if nothing got through them', () => {
-        expect(getShotAim(shot, source, target, impact(0)).endX).toBeCloseTo(10 - shieldRadius);
+        expect(getShotAim(shot, source, target).endX).toBeCloseTo(10 - shieldRadius);
     });
 
-    it('reaches the hull if damage got through the shields', () => {
-        expect(getShotAim(shot, source, target, impact(3)).endX).toBeGreaterThan(10 - shieldRadius);
+    it('reaches the hull where it was hit, if damage got through the shields', () => {
+        const aim = getShotAim(shot, source, target, { x: 9.7, y: 0.1 });
+
+        expect(aim.endX).toBe(9.7);
+        expect(aim.endY).toBe(0.1);
     });
 
     it('goes wide of the target and well past it on a miss', () => {

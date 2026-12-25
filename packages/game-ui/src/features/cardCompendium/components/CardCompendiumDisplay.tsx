@@ -37,7 +37,7 @@ export const CardCompendiumDisplay: FC<Props> = ({ known, back }) => {
             <header className={styles.header}>
                 <h1 className={styles.title}>Card compendium</h1>
                 <span className={styles.count}>{`${countKnown(knowableCardTypes, known)} / ${knowableCardTypes.size}`}</span>
-                <Button onClick={back}>Back</Button>
+                <Button onClick={back}>Go back</Button>
             </header>
 
             <div className={styles.content}>

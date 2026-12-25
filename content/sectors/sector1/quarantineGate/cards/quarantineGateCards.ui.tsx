@@ -30,7 +30,7 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             <Trait trait="priority" />
             {' '}
-            Increase a system's power level by
+            Increase a system's power by
             {' '}
             <Parameter name="powerGain" />
             {' '}

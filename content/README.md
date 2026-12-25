@@ -4,7 +4,7 @@ Everything the game is played with, as opposed to how it's played: cards, status
 Each content folder holds one piece of the game, and everything that piece needs, for every part of the game.
 
 - `systems/<system>/` – one ship system's module (`engineer`, `helm`, `hull`, `reactor`, `science`, `tactical`): its cards, and the status effects they cause. Science's deflector cards have a module of their own, `systems/science/deflectors/`.
-- `general/` – status effects that the engine itself causes, ship designs used by more than one encounter (`general/ships/`, with their drawings), ship drawings that no design uses yet (`general/appearances/`), and the placeholder encounters. `general.<part>.ts` lists its pieces.
+- `general/` – status effects that the engine itself causes, ship designs used by more than one encounter (`general/ships/`, with their drawings), ship drawings that no design uses yet (`general/appearances/`), and the placeholder encounters. (The music isn't content: it only exists on the viewscreen, so it's all in `packages/game-ui/src/features/music/`, including which song each encounter plays.) `general.<part>.ts` lists its pieces.
 - `sectors/sector<n>/` – one sector: `sector.engine.ts` has its theme, and `sector.<part>.ts` lists its content. Each encounter has a module of its own inside it, with anything that only it uses.
 
 Something a second encounter needs moves out of the first one's folder, to `general/` or `systems/`: no encounter's folder imports from another's.
@@ -31,7 +31,7 @@ A `ships/` folder also holds its drawings: an svg for each appearance, named aft
 Run `npm run generate:shield-outlines` after adding or changing a drawing: `shieldOutlines.test.ts` fails until the generated files match.
 A design's appearance is a drawing in its own folder's `ships/`, and every drawing there is some design's appearance: drawings that no design uses yet are in `general/appearances/`, and move to the folder of the first design that does. A drawing that designs in more than one encounter use moves to `general/ships/`, with them.
 
-The engine and UI definers take the shared definitions they're for, so each file has to cover every card or effect in them, and each card's functions get the parameters its target type has:
+The engine and UI definers take the shared definitions they're for, so each file has to cover every card or effect in them, and each card's functions are given what its target type has:
 
 ```ts
 import { defineEngineCards } from 'engine/content/EngineContent';
@@ -45,10 +45,22 @@ export const cards = defineEngineCards(sharedCards, {
 });
 ```
 
+The `parameters` that a card's functions are given (`parameters.momentumCost`) are the ones in its own shared definition, each a number, so there's no need for a fallback, and a misspelt or missing name doesn't compile.
+A function that several cards share says which ones it needs of them, and then only compiles for cards that have those:
+
+```ts
+const playMomentumBuilder: LocationTargetCardFunctionality<{ cost: number; momentum: number }>['play'] = (world, ship, cardInstance, cardDefinition, location, parameters) => {
+    // ...can use parameters.cost and parameters.momentum
+};
+```
+
+One that a weapon only has when a modifier card gives it is optional there (see `ShotParameters` in `tacticalCards.engine.ts`). The names given to `adjustParameter` and `getParameter` aren't checked.
+The names in a card's text (`<Parameter name="duration" />`) are checked by a test, `getUiCardDefinition.test.tsx`, rather than by the compiler.
+
 Other `*.engine.ts` files hold encounter classes and their helpers; `*.test.ts` files are type-checked with the engine, and `*.test.tsx` files with common-ui.
 
 Each part's content is listed in a manifest: `content.shared.ts`, `content.engine.ts` or `content.ui.ts`, which take in `general.<part>.ts` and each sector's `sector.<part>.ts` list.
-common-data builds `cardDefinitions`, `systemEffectDefinitions` and `shipAppearanceDefinitions` (in `ObjectAppearance.ts`) from the shared manifest. The engine (in `index.ts`) and each client (in `main.tsx`) register the other two when they start, as do Storybook and the test setup (`vitest.setup.ts`).
+common-data builds `cardDefinitions`, `systemEffectDefinitions` and `shipAppearanceDefinitions` (in `ObjectAppearance.ts`) from the shared manifest. The engine (in `index.ts`) and game-ui (in `main.tsx`) register the other two when they start, as do Storybook and the test setup (`vitest.setup.ts`). player-ui registers its content when it loads the in-game UI (in `LazyCrewUI.tsx`), as the lobby doesn't need it.
 After that, content is reached through the registries: `getCardDefinition`, `getSystemEffectDefinition`, `createShipSetup`, `getShipDrawing`, `getEncounterDefinition` and `sectorThemes`.
 
 ## How long a card's text can be

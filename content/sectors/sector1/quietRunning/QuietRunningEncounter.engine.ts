@@ -2,6 +2,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { distance } from 'common-data/features/space/utils/vectors';
 import { playerFactionId } from 'engine/campaign/factions';
 import { Encounter } from 'engine/encounters/Encounter';
+import { numberName } from 'engine/utils/numberName';
 import { getPlayerShips } from 'engine/utils/shipQueries';
 import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import type { FactionConfig } from 'common-data/features/space/types/FactionConfig';
@@ -82,8 +83,6 @@ export function allowance(sensor: number): number {
     return allowances[sensor] ?? -Infinity;
 }
 
-const numberNames = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
-
 const briefing = 'They add up all your power. Their sensors breathe: low, middle, high, middle. High sees anything. Middle lets you show ten, low fourteen. Find two breathing together, and go between them as they drop. I can hold the door three minutes.';
 const eliteBriefing = `${briefing} One of them's stopped answering roll-call. I don't know which.`;
 
@@ -151,7 +150,7 @@ export class QuietRunningEncounter extends Encounter {
 
     /** Whether a flare from a player ship is burning, so no picket can see anything. */
     get isFlareBurning(): boolean {
-        return getPlayerShips(this.state).some(ship => ship.engineerState.systems.some(tile => tile.system === 'tactical' && tile.hasEffect('flareBurning')));
+        return getPlayerShips(this.state).some(ship => ship.tacticalState.hasEffect('flareBurning'));
     }
 
     /** How hard a picket's sensors are running just now: 1, 3 or 5, or 0 for a defector. Its science system reads this. */
@@ -217,6 +216,7 @@ export class QuietRunningEncounter extends Encounter {
             position: { ...centre, angle: Math.PI },
         }]);
         this.relay = relay;
+        this.setObjectiveSubject(relay);
 
         // The ring is turned by a random angle, so there may be a gap or a picket straight ahead.
         const count = this.node.elite ? elitePicketCount : picketCount;
@@ -225,13 +225,13 @@ export class QuietRunningEncounter extends Encounter {
         /** How far round the ring from the crew's straight line in a point at this bearing from the relay is. The crew comes from bearing pi. */
         const offLine = (bearing: number) => Math.abs(Math.atan2(Math.sin(bearing - Math.PI), Math.cos(bearing - Math.PI)));
 
-        const spawns = numberNames.slice(0, count).map((number, index) => {
+        const spawns = Array.from({ length: count }, (_, index) => {
             const bearing = turn + index * Math.PI * 2 / count;
             const position = { x: centre.x + Math.cos(bearing) * ringRadius, y: centre.y - Math.sin(bearing) * ringRadius, angle: bearing };
 
             return {
                 design: 'picket' as const,
-                name: `Warden Picket ${number}`,
+                name: `Warden Picket ${numberName(index + 1)}`,
                 position,
                 goal: { type: 'defend-position' as const, position, radius: postRadius },
                 skill: picketSkill,
@@ -272,7 +272,7 @@ export class QuietRunningEncounter extends Encounter {
     }
 
     protected override tick(): void {
-        if (this.isComplete || !this.relay) {
+        if (!this.relay) {
             return;
         }
 
@@ -301,7 +301,7 @@ export class QuietRunningEncounter extends Encounter {
     /** Counts each flare as it's launched, stops giving them out after the last, and has every picket's sensors flare up as each goes out. */
     private followFlares(): void {
         for (const ship of getPlayerShips(this.state)) {
-            const burning = ship.engineerState.systems.find(tile => tile.system === 'tactical')?.effects.find(effect => effect.type === 'flareBurning');
+            const burning = ship.tacticalState.getEffects().find(effect => effect.type === 'flareBurning');
             const launchedAt = burning?.progress?.startTime;
 
             if (launchedAt !== undefined && launchedAt !== this.flareLaunchedAt.get(ship)) {
@@ -398,7 +398,6 @@ export class QuietRunningEncounter extends Encounter {
 
     private doorCloses(): void {
         this.complete('failure');
-        this.silence();
         this.hail(keeper, 'That\'s my window. Going dark. Don\'t lead them here.');
     }
 }

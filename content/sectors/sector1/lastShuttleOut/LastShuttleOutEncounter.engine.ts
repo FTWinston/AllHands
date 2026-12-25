@@ -1,12 +1,12 @@
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { playerFactionId } from 'engine/campaign/factions';
 import { Encounter, type EncounterTimer } from 'engine/encounters/Encounter';
+import { numberName } from 'engine/utils/numberName';
 import type { FactionConfig } from 'common-data/features/space/types/FactionConfig';
 import type { Vector2D } from 'common-data/features/space/types/Vector2D';
 import type { EncounterDefinition } from 'engine/encounters/EncounterDefinition';
 import type { AiShip } from 'engine/state/AiShip';
 import type { GameObject } from 'engine/state/GameObject';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 import type { RemovalReason } from 'engine/types/RemovalReason';
 
 const corrie = 'corrie';
@@ -70,12 +70,6 @@ export const coldLaunchIntervalMs = 25_000;
 export const reactorFailsAtMs = 210_000;
 export const coldAnswers = { cold: 'cold', keepChecks: 'keepChecks' } as const;
 
-const numberNames = [
-    'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen',
-    'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-One', 'Twenty-Two', 'Twenty-Three', 'Twenty-Four', 'Twenty-Five',
-];
-const numberName = (index: number) => numberNames[index] ?? `${index + 1}`;
-
 const briefing = 'Six shuttles, forty seconds apart. I\'ll call each lane before it goes. Most of what\'s drifting out there is dead. Some of it still has a gun, and from here they look the same. Your sensors can tell.';
 
 type Lane = typeof lanes[number];
@@ -83,6 +77,8 @@ type Lane = typeof lanes[number];
 interface Shuttle {
     /** Which shuttle this is: 0 is Shuttle One. */
     index: number;
+    /** Its number, as the station says it. */
+    name: string;
     lane: Lane | null;
     ship: AiShip | null;
     /** Whether it's still waiting to launch, on its way, or done with. */
@@ -113,10 +109,10 @@ export class LastShuttleOutEncounter extends Encounter {
         { id: grid },
     ];
 
-    private readonly shuttles: Shuttle[] = Array.from({ length: shuttleCount }, (_, index) => ({ index, lane: null, ship: null, status: 'waiting' as const }));
+    private readonly shuttles: Shuttle[] = Array.from({ length: shuttleCount }, (_, index) => ({ index, name: numberName(index + 1), lane: null, ship: null, status: 'waiting' as const }));
     private readonly fragments = this.track<AiShip>();
     /** The fragments whose guns still work. */
-    private readonly liveFragments = new Set<AiShip>();
+    private readonly liveFragments = this.track<AiShip>();
     private fragmentsSpawned = 0;
     private lastLane: Lane | null = null;
     /** The calls and launches still to come, which an answer to the station's question replaces. */
@@ -184,10 +180,6 @@ export class LastShuttleOutEncounter extends Encounter {
     }
 
     protected override tick(): void {
-        if (this.isComplete) {
-            return;
-        }
-
         for (const shuttle of this.shuttles) {
             if (shuttle.status === 'flying' && shuttle.ship?.ai.commander.isRouteComplete) {
                 this.shuttleSaved(shuttle, shuttle.ship);
@@ -205,16 +197,14 @@ export class LastShuttleOutEncounter extends Encounter {
     }
 
     protected override onObjectRemoved(object: GameObject, reason: RemovalReason): void {
-        this.liveFragments.delete(object as AiShip);
-
         const shuttle = this.shuttles.find(candidate => candidate.ship === object);
-        if (!shuttle || shuttle.status !== 'flying' || reason !== 'destroyed' || this.isComplete) {
+        if (!shuttle || shuttle.status !== 'flying' || reason !== 'destroyed') {
             return;
         }
 
         shuttle.status = 'lost';
         if (!this.checkAllAccountedFor()) {
-            this.hail(station, `We've lost ${numberName(shuttle.index)}.`);
+            this.hail(station, `We've lost ${shuttle.name}.`);
         }
     }
 
@@ -253,8 +243,8 @@ export class LastShuttleOutEncounter extends Encounter {
         }
 
         const text = waiting.length === 1
-            ? `Shuttle ${numberName(waiting[0].index)}, ${waiting[0].lane!.name} lane, in five.`
-            : `Shuttles ${waiting.map(shuttle => numberName(shuttle.index)).join(' and ')}, ${waiting.map(shuttle => shuttle.lane!.name).join(' and ')} lanes, in five.`;
+            ? `Shuttle ${waiting[0].name}, ${waiting[0].lane!.name} lane, in five.`
+            : `Shuttles ${waiting.map(shuttle => shuttle.name).join(' and ')}, ${waiting.map(shuttle => shuttle.lane!.name).join(' and ')} lanes, in five.`;
 
         this.hail(station, text, { urgent: true, maxDelayMs: launchCallMaxDelayMs });
     }
@@ -286,14 +276,14 @@ export class LastShuttleOutEncounter extends Encounter {
 
         const [ship] = this.spawnShips(evacuees, [{
             design: 'shuttle',
-            name: `Shuttle ${numberName(shuttle.index)}`,
+            name: `Shuttle ${shuttle.name}`,
             position: { ...start, angle: bearing },
             goal: { type: 'travel-route', waypoints: [end], arrivalRadius },
             skill: shuttleSkill,
         }]);
 
         if (this.launchingCold) {
-            (ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile).setShield(0);
+            ship.hullState.setShield(0);
         }
 
         shuttle.ship = ship;
@@ -332,7 +322,7 @@ export class LastShuttleOutEncounter extends Encounter {
                 return { x: position.x + dx * share - Math.sin(heading) * wander, y: position.y + dy * share - Math.cos(heading) * wander };
             });
 
-            const name = `Fragment ${numberName(this.fragmentsSpawned++)}`;
+            const name = `Fragment ${numberName(++this.fragmentsSpawned)}`;
             const isLive = live.has(index);
 
             const [fragment] = this.spawnShips(grid, [isLive
@@ -352,7 +342,7 @@ export class LastShuttleOutEncounter extends Encounter {
         ship.depart();
 
         if (!this.checkAllAccountedFor()) {
-            this.hail(station, `${numberName(shuttle.index)}'s away.`);
+            this.hail(station, `${shuttle.name}'s away.`);
         }
     }
 
@@ -371,13 +361,12 @@ export class LastShuttleOutEncounter extends Encounter {
 
         if (saved === 0) {
             this.complete('failure');
-            this.silence();
         } else if (saved === shuttleCount) {
             this.complete('success');
             this.hail(station, 'All six. Every one of them. Now go, before she blows.');
         } else {
             this.complete('success', saved / shuttleCount);
-            this.hail(station, `${numberName(saved - 1)} away. That's ${numberName(saved - 1).toLowerCase()} more than we'd have managed. Go.`);
+            this.hail(station, `${numberName(saved)} away. That's ${numberName(saved).toLowerCase()} more than we'd have managed. Go.`);
         }
 
         return true;
@@ -436,7 +425,7 @@ export class LastShuttleOutEncounter extends Encounter {
         }
 
         if (stranded.length > 0 && !this.checkAllAccountedFor()) {
-            this.hail(station, `Reactor's gone. ${stranded.map(shuttle => numberName(shuttle.index)).join(' and ')} won't be launching.`, { urgent: true });
+            this.hail(station, `Reactor's gone. ${stranded.map(shuttle => shuttle.name).join(' and ')} won't be launching.`, { urgent: true });
         }
     }
 }
@@ -446,6 +435,8 @@ export const lastShuttleOutDefinition: EncounterDefinition = {
     name: 'Last Shuttle Out',
     kind: 'combat',
     objective: { type: 'protect', subject: 'the shuttles' },
+    // The last shuttle launches after 220 seconds, then has its lane to cross.
+    expectedDurationMs: 240_000,
     defaultEnvironment: 'asteroidField',
     request: {
         from: station,

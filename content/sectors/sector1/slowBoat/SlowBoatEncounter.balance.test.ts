@@ -1,74 +1,58 @@
-import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { seededRandom, setupGameRoom, startCampaign } from 'engine/testUtils';
+import { place, positionOf, runCrew, startEncounter, type Behaviour } from 'engine/encounterTestUtils';
+import { setupGameRoom } from 'engine/testUtils';
 import { getHostileShips } from 'engine/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
-import { marrowScenarioId } from './SlowBoatEncounter.engine';
+import { marrowScenarioId, type SlowBoatEncounter } from './SlowBoatEncounter.engine';
 import type { AiShip } from 'engine/state/AiShip';
-import type { GameState } from 'engine/state/GameState';
-import type { Ship } from 'engine/state/Ship';
-import type { HullSystemTile } from 'engine/state/systems/engineer/HullSystemTile';
 
 const rooms = setupGameRoom();
 
 /** A campaign running Slow Boat, with the clinic ship and the harriers picked out. */
 function createSlowBoat(seed = 3) {
-    const state = rooms.createState(seededRandom(seed));
-    const { campaign, ships } = startCampaign(state);
-    campaign.devLoadEncounter('slowBoat');
-
+    const { state, ship } = startEncounter<SlowBoatEncounter>(rooms, 'slowBoat', { seed });
     const marrow = state.getObjectByScenarioId(marrowScenarioId) as AiShip;
 
-    return { state, ship: ships[0], marrow, harriers: getHostileShips(state) };
+    return {
+        state,
+        ship,
+        marrow,
+        harriers: getHostileShips(state),
+        /** What has been said so far. */
+        hails: [] as string[],
+    };
 }
 
-function getHullTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'hull') as HullSystemTile;
-}
+type Crew = ReturnType<typeof createSlowBoat>;
 
-type CrossingOptions = {
-    /** Called on every tick, before the game moves on, with what has been said so far. */
-    eachTick?: (hails: readonly string[]) => void;
-    /** Stop once this is true, if that's before the encounter is over. */
-    until?: () => boolean;
-};
+/** Plays the encounter out, noting everything that's said. */
+function runCrossing(crew: Crew, ...behaviours: Behaviour<Crew>[]) {
+    const { state, hails } = crew;
 
-/** Plays the encounter out, AI and all, noting everything that's said. */
-function runCrossing(state: GameState, { eachTick, until }: CrossingOptions = {}) {
-    const tick = 100;
-    const start = state.currentTime;
-    const hails: string[] = [];
-
-    for (let elapsed = 0; elapsed < 400_000 && state.encounter!.outcome === null && !until?.(); elapsed += tick) {
-        eachTick?.(hails);
-        state.tick(tick);
-
+    return runCrew(crew, 400_000, behaviours, () => {
         if (state.hail && state.hail.text !== hails[hails.length - 1]) {
             hails.push(state.hail.text);
         }
-    }
-
-    return { hails, seconds: (state.currentTime - start) / 1000 };
+    });
 }
 
 /** How Slow Boat plays out with the real AI, which says whether it's tuned right, rather than whether it works. */
 describe('SlowBoatEncounter balance', () => {
     it('the clinic ship flies its whole route, warning of each turn before it makes it, and is thanked at the end', () => {
-        const { state, marrow, harriers } = createSlowBoat();
+        const crew = createSlowBoat();
+        const { marrow, harriers, hails } = crew;
         const heardAtWaypoint: string[][] = [];
 
         // Its shields are kept up, so this is only about the flying.
-        const { hails, seconds } = runCrossing(state, {
-            eachTick: (heard) => {
-                marrow.hullState.restoreShields();
+        const { outcome, seconds } = runCrossing(crew, () => {
+            marrow.hullState.restoreShields();
 
-                const reached = marrow.ai.commander.waypointsReached;
-                if (reached > heardAtWaypoint.length) {
-                    heardAtWaypoint.push([...heard]);
-                }
-            },
+            const reached = marrow.ai.commander.waypointsReached;
+            if (reached > heardAtWaypoint.length) {
+                heardAtWaypoint.push([...hails]);
+            }
         });
 
-        expect(state.encounter!.outcome).toBe('success');
+        expect(outcome).toBe('success');
         expect(heardAtWaypoint[0]).toContain('Coming about to port in five.');
         expect(heardAtWaypoint[0]).not.toContain('Coming about to starboard in five.');
         expect(heardAtWaypoint[1]).toContain('Coming about to starboard in five.');
@@ -82,32 +66,31 @@ describe('SlowBoatEncounter balance', () => {
     });
 
     it.each([9, 10])('a crew that does nothing loses the clinic ship before it gets there (seed %i)', (seed) => {
-        const { state } = createSlowBoat(seed);
+        const crew = createSlowBoat(seed);
 
-        const { hails } = runCrossing(state);
+        const { outcome } = runCrossing(crew);
 
-        expect(state.encounter!.outcome).toBe('failure');
+        expect(outcome).toBe('failure');
         // It says its shields are going before it's lost. Not always the last of it, though: the end can come faster than that takes to say.
-        expect(hails.some(line => line.startsWith('Shields'))).toBe(true);
+        expect(crew.hails.some(line => line.startsWith('Shields'))).toBe(true);
     });
 
     it.each([9, 10])('a crew that stays close with its shields extended gets it there, at the cost of its own shields (seed %i)', (seed) => {
-        const { state, ship, marrow } = createSlowBoat(seed);
+        const crew = createSlowBoat(seed);
+        const { state, ship, marrow } = crew;
         const ownShield = ship.hullState.shield;
 
-        runCrossing(state, {
-            eachTick: () => {
-                // Helm keeps alongside, and the engineer keeps the shields out.
-                const position = marrow.getPosition(state.currentTime);
-                ship.setMotion(new MotionKeyframe(state.currentTime, position.x, position.y - 2, position.angle));
+        const { outcome } = runCrossing(crew, () => {
+            // Helm keeps alongside, and the engineer keeps the shields out.
+            const { x, y, angle } = positionOf(state, marrow);
+            place(state, ship, { x, y: y - 2 }, angle);
 
-                if (!ship.hasExtendedShields) {
-                    getHullTile(ship).addEffect('shieldsExtended');
-                }
-            },
+            if (!ship.hasExtendedShields) {
+                ship.hullState.addEffect('shieldsExtended');
+            }
         });
 
-        expect(state.encounter!.outcome).toBe('success');
+        expect(outcome).toBe('success');
         // Most of them, as that's all the crew did: nobody fired a shot.
         expect(ship.hullState.shield).toBeLessThan(ownShield / 2);
     });

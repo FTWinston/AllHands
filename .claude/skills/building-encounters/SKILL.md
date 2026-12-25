@@ -84,7 +84,10 @@ Cards, status effects, ship designs and their drawings that only this encounter 
 - **AI goal:** `AiGoalInfo`, then `Commander.ts`, and a stance in `ai/types.ts` if the helm has to fly differently.
 - **A hook on a ship:** a `ListenableEvent` on `Ship`, like `hitReceived`.
 
-A helper goes on the `Encounter` base class at its third use. The second encounter to need something copies it.
+A helper is shared at its third use: on the `Encounter` base class, or beside it in `engine/encounters/`. The second encounter to need something copies it. These have been earned already, besides what's on the class itself:
+
+- `StagedLines` (`engine/encounters/`): lines said as a ship's shields fall, or a route is flown. It gives each once, and only the last if several stages go by at once.
+- `numberName` (`engine/utils/`): One, Two, Three, for naming ships that come in numbers.
 
 Every build has also found a bug in shared behaviour. Fix it where it lives, test it there, give it its own commit, and say what else it changes.
 
@@ -97,11 +100,12 @@ One file, one class, and its definition exported beside it:
 - Names used in more than one place (speakers, the objective's subject, faction and scenario ids) are constants at the top. So are tuning values, each with a comment in the game's terms, exported if a test needs it.
 - `factions` is a field, typed `FactionConfig[]` if none of its entries comes from `hostileToPlayer`. Groups are fields made with `this.track()`.
 - `populate()` only places things. Hails, timers, kept cards and questions start in `start()`, after `super.start()`. There's no constructor: the objective comes from the definition.
-- `tick()` returns early once `this.isComplete`, as the campaign keeps ticking after the outcome so that last words get said.
+- `tick()` and `onObjectRemoved()` are only called until there's an outcome, so neither starts by checking `this.isComplete`. Check it after anything partway through that may have decided it, as `FeverShipEncounter.ts` does in its loop, and in what a ship's own events call (`hitReceived`, `deflectorReceived`), as those carry on after the outcome.
 - Removal arrives synchronously: `depart()` and `destroy()` call `onObjectRemoved` before they return. Set any "this was meant to happen" flag first.
-- Ending has an order: tell the ships what to do, `complete()`, then speak. `complete()` cancels every timer and drops any question, so anything that happens after the outcome has its own due time and is done in `tick`, above the `isComplete` return. A failure calls `silence()` first.
+- Ending has an order: tell the ships what to do, `complete()`, then speak. `complete()` cancels every timer and drops any question, so anything that happens after the outcome, like the tug jumping away in `deadWeight/`, is set with `afterOutcome(delayMs, callback)`, which only counts from the outcome. A failure also silences whatever was being said, so its closing line goes up at once. After a success, what was being said finishes first, unless you call `silence()` before the closing lines.
 - The elite form is `this.node.elite` in the same class. It twists the question, and never just adds ships.
-- Everything is in game time, through `after` and `every`. Loop over `getPlayerShips(this.state)`: there can be more than one.
+- Everything is in game time, through `after`, `every` and `afterOutcome`. Loop over `getPlayerShips(this.state)`: there can be more than one.
+- The music builds with progress towards the objective (`ObjectiveProgress`). A boss, disable or reach objective names its subject in `populate()` with `setObjectiveSubject`, unless damage or distance doesn't measure it, as with a key puzzle. Then, and for protect and recover, the definition gives a rough `expectedDurationMs`. `setMusicProgress` takes over at the encounter's own story beats.
 
 Comments say what happens in the game, as the crew would meet it, not what the code does.
 
@@ -112,7 +116,7 @@ Done when the class reads top to bottom as the spec's Rules section.
 Lines are how the crew learns everything it can't see. Each is one of four kinds:
 
 - **A tell:** `urgent`, with a `maxDelayMs`, because late is worse than never.
-- **Status:** said once per stage, and only the worst if several passed at once. A line that's the crew's only count of something queues, however small.
+- **Status:** said once per stage, and only the worst if several passed at once, which is what `StagedLines` does. A line that's the crew's only count of something queues, however small.
 - **Chatter:** waits for `!this.isHailing`, and is dropped otherwise.
 - **The briefing:** queued first, so it's read in full. It states the rule once, in words a crew can act on. Work out its reading time and start nothing urgent until it's over.
 
@@ -122,7 +126,7 @@ Done when each line in the spec's Hails table has a trigger that fires once.
 
 Unit tests: one per rule in the spec and one per line of its Tests list, and for a failure, no reward, Warp Away still offered, and the run carrying on. The behaviour tests and measurements from step 3 are finished here against the final class. Then run it in the real game and read the screenshots. TESTING.md has how.
 
-Done when the unit tests, `npm run test:balance`, `npm run typecheck` and `npx eslint` on the changed files pass, and the screenshots have been looked at.
+Done when the unit tests, `npm run test:balance`, `npx tsc -b` and `npx eslint` on the changed files pass, and the screenshots have been looked at.
 
 ### 8. Register it
 

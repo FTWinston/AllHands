@@ -74,7 +74,7 @@ export const Selector: Story = {
         // View the card compendium, then go back
         await user.click(canvas.getByText('Card compendium'));
         await expect(canvas.getByRole('heading', { name: 'Card compendium' })).toBeInTheDocument();
-        await user.click(canvas.getByRole('button', { name: 'Back' }));
+        await user.click(canvas.getByRole('button', { name: 'Go back' }));
 
         // View the settings, then go back
         await user.click(canvas.getByText('Settings'));
@@ -121,6 +121,17 @@ export const InGame: Story = {
         await expect(soundEffects.textContent).not.toEqual(initialValue);
         await user.click(soundEffects);
         await expect(soundEffects.textContent).toEqual(initialValue);
+
+        // Music steps through its volumes, then off, and back round. Go all the way round, as it's remembered too.
+        const music = canvas.getByRole('button', { name: /Music/ });
+        const initialMusic = music.textContent;
+        const seen = new Set<string | null>();
+        for (let i = 0; i < 5; i++) {
+            seen.add(music.textContent);
+            await user.click(music);
+        }
+        await expect(seen.size).toBe(5);
+        await expect(music.textContent).toEqual(initialMusic);
 
         // A toggle stays where it is, so unlike "Go back" it has no chevron saying it goes somewhere.
         const goBack = canvas.getByRole('button', { name: /Go back/ });

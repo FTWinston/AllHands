@@ -1,9 +1,12 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { getHailDuration } from 'common-data/features/sectors/types/HailInfo';
 import { ownEngineerClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole } from 'common-data/features/ships/types/CrewRole';
 import { cardSellPrice, minDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { playerShips, playerShipTypes, type PlayerShipDesign } from 'common-data/features/ships/utils/playerShips';
-import { countCrewCards, getBasePower, getDeckLimit, getShipStats } from 'common-data/features/ships/utils/playerShipStats';
+import { getBasePower, getDeckLimit, getShipStats } from 'common-data/features/ships/utils/playerShipStats';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { difficultySpeeds } from 'common-data/types/GameDifficulty';
 import { offerAnswers, offerAtMs } from 'content/sectors/sector1/slowBoat/slowBoat.engine';
@@ -13,15 +16,19 @@ import { DEV_TOOLS_ENABLED } from 'src/devTools';
 import { CardState } from 'src/state/CardState';
 import { CrewState } from 'src/state/CrewState';
 import { SensorGhost } from 'src/state/SensorGhost';
-import { settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
+import { settle, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips, getPlayerShips } from 'src/utils/shipQueries';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startCountdownDuration, type GameRoom } from './GameRoom';
 import type { IArray } from '@colyseus/react';
 import type { ColyseusTestServer } from '@colyseus/testing';
+import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { EngineWeaponSlotCardDefinition } from 'src/cards/EngineCardDefinition';
 import type { PlayerShip } from 'src/state/PlayerShip';
 import type { HullSystemTile } from 'src/state/systems/engineer/HullSystemTile';
+
+// With dev tools, each room keeps the card range's progress in a file, which mustn't be the repository's own.
+process.env.CARD_RANGE_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'card-range-')), 'card-range.json');
 
 const rooms = setupGameRoom();
 
@@ -45,7 +52,7 @@ async function send(room: GameRoom, client: TestClient, type: string, payload?: 
     client.send(type, payload);
     await delivered;
     // Let the server-side handler finish before the test inspects state.
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await settle();
 }
 
 const roles: RoleName[] = ['helm', 'tactical', 'science', 'engineer'];
@@ -84,9 +91,10 @@ async function startGame(shipOptions: object = {}) {
     room.tickStartCountdown(startCountdownDuration);
 
     expect(room.state.gameStatus).toBe('active');
-    const ship = room.state.crews.get(crewId)!.ship!;
+    const crew = room.state.crews.get(crewId)!;
+    const ship = crew.ship!;
 
-    return { room, state: room.state, ship, shipClient, clients };
+    return { room, state: room.state, crew, ship, shipClient, clients };
 }
 
 describe('GameRoom difficulty', () => {
@@ -157,6 +165,32 @@ describe('GameRoom difficulty', () => {
     });
 });
 
+describe('GameRoom malformed messages', () => {
+    it('ignores a ping, or a choice of role, that isn\'t as it should be', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const room = rooms.getRoom();
+        await connect(room, { type: 'ship' });
+        const [crew] = [...room.state.crews.values()];
+        const crewClient = await connect(room, { type: 'crew', crewId: crew.crewId });
+        const pongs: unknown[] = [];
+        crewClient.onMessage('pong', message => pongs.push(message));
+
+        for (const invalid of [undefined, null, 'now', {}, { clientSendTime: '1' }]) {
+            await send(room, crewClient, 'ping', invalid);
+        }
+        for (const invalid of [undefined, null, 'helm', 3, [roleIds.helm]]) {
+            await send(room, crewClient, 'role', invalid);
+        }
+        expect(crew.helmClientId).toBe('');
+
+        // It's still listening.
+        await send(room, crewClient, 'role', roleIds.helm);
+        expect(crew.helmClientId).toBe(crewClient.sessionId);
+        await send(room, crewClient, 'ping', { clientSendTime: 1 });
+        await vi.waitFor(() => expect(pongs).toEqual([expect.objectContaining({ clientSendTime: 1 })]));
+    });
+});
+
 describe('GameRoom ship choice', () => {
     // There's only one real ship to choose, so far.
     const designs = playerShips as Record<string, PlayerShipDesign>;
@@ -199,14 +233,12 @@ describe('GameRoom ship choice', () => {
         expect(ship.hullState.maxShield).toBe(stats.shields);
         expect(ship.hullState.maxHealth).toBe(stats.hull);
 
-        let cards = 0;
         for (const role of roles) {
             const system = ship.getCrewSystem(role);
             expect(system.maxDeckSize).toBe(getDeckLimit(designs[type][role]));
             expect(system.powerLevel).toBe(getBasePower(designs[type], role));
-            cards += system.maxHealth;
+            expect(system.maxHealth).toBe(designs[type][role].cards.length);
         }
-        expect(cards).toBe(countCrewCards(designs[type]).cards);
     });
 
     it('can\'t be made by a crew member, or be anything unknown', async () => {
@@ -350,6 +382,31 @@ describe('GameRoom campaign messages', () => {
         expect(ship.helmState.hand.some(card => card.type === 'warpAway')).toBe(false);
     });
 
+    it('tells every client on the crew when one of them plays a card in an encounter, but not when they discard one', async () => {
+        const { room, ship, shipClient, clients } = await startGame();
+        room.campaign!.devLoadEncounter('skirmish');
+
+        const toShip: unknown[] = [];
+        const toHelm: unknown[] = [];
+        shipClient.onMessage('cardPlayed', message => toShip.push(message));
+        clients.helm.onMessage('cardPlayed', message => toHelm.push(message));
+
+        const science = ship.scienceState;
+        science.adjustPowerLevel(science.maxPowerLevel);
+        const [played, discarded] = [new CardState(ship.getCardId(), 'jam'), new CardState(ship.getCardId(), 'jam')];
+        science.addCardToHand(played);
+        science.addCardToHand(discarded);
+
+        await send(room, clients.science, 'playCard', { cardId: played.id, cardType: 'jam', targetType: 'no-target', targetId: '' });
+        await send(room, clients.science, 'playCard', { cardId: discarded.id, cardType: 'jam', targetType: 'any', targetId: 'discard' });
+        // A card that isn't in the hand can't be played.
+        await send(room, clients.science, 'playCard', { cardId: played.id, cardType: 'jam', targetType: 'no-target', targetId: '' });
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(toShip).toEqual([{ system: 'science' }]);
+        expect(toHelm).toEqual([{ system: 'science' }]);
+    });
+
     it('each crew member can re-order and sell from only their own deck at a station', async () => {
         const { room, state, ship, clients } = await startGame();
         await leaveStart(room, state, clients);
@@ -425,6 +482,41 @@ describe('GameRoom campaign messages', () => {
 
             await send(room, shipClient, 'devLoadEncounter', { encounterId: 'bogus' });
             expect(room.state.encounter?.encounterId).toBe('assault');
+        });
+
+        it('starts straight away, in the encounter that DEV_START names, once every role is claimed', async () => {
+            Object.assign(rooms.getRoom()['devTools']!, { devStart: 'skirmish:elite' });
+            const { room } = await claimAllRoles();
+
+            expect(room.state.gameStatus).toBe('active');
+            expect(room.state.encounter?.encounterId).toBe('skirmish');
+            expect(room.campaign?.activeEncounter?.node.elite).toBe(true);
+        });
+
+        it('starts on the card range at the card that DEV_START names, which the dev client can then step through', async () => {
+            Object.assign(rooms.getRoom()['devTools']!, { devStart: 'cardRange:laserCannon' });
+            const { room, crewId, shipClient } = await claimAllRoles();
+            const ship = room.state.crews.get(crewId)!.ship!;
+
+            expect(room.state.encounter?.encounterId).toBe('cardRange');
+            expect(ship.tacticalState.hand.some(card => card.type === 'laserCannon')).toBe(true);
+
+            const infos: { active: boolean; currentIndex: number; cards: { type: string }[] }[] = [];
+            shipClient.onMessage('cardRange', info => infos.push(info));
+
+            // The info sent on starting may arrive after this is listening, so go by the latest.
+            const currentCard = () => {
+                const info = infos.at(-1);
+                return info?.cards[info.currentIndex].type;
+            };
+
+            await send(room, shipClient, 'devCardRange', { action: 'step', delta: 1 });
+            await vi.waitFor(() => expect(currentCard()).toBeDefined());
+            await vi.waitFor(() => expect(currentCard()).not.toBe('laserCannon'));
+            expect(infos.at(-1)!.active).toBe(true);
+
+            await send(room, shipClient, 'devLoadEncounter', { encounterId: 'skirmish' });
+            await vi.waitFor(() => expect(infos.at(-1)?.active).toBe(false));
         });
     } else {
         it('dev client cannot start encounters from the lobby', async () => {
@@ -564,6 +656,127 @@ describe('GameRoom comms prompts', () => {
             expect(getPrompt(shipClient)).toBeNull();
             expect(getPrompt(clients.tactical)).toBeNull();
         });
+    });
+});
+
+describe('GameRoom refused cards', () => {
+    /** Starts an encounter, and notes what each crew member is told about cards being refused. */
+    async function startEncounter() {
+        const game = await startGame();
+        const refused: Record<RoleName, unknown[]> = { helm: [], tactical: [], science: [], engineer: [] };
+        for (const role of roles) {
+            game.clients[role].onMessage('cardRefused', message => refused[role].push(message));
+        }
+
+        await send(game.room, game.clients.tactical, 'dismissMessage');
+        expect(game.room.campaign!.devLoadEncounter('slowBoat')).toBe(true);
+
+        /** Puts a card in a crew member's hand, returning its id. */
+        const deal = (role: RoleName, type: CardType) => {
+            const card = new CardState(game.ship.getCardId(), type);
+            game.ship.getCrewSystem(role).addCardToHand(card);
+            return card.id;
+        };
+
+        /** Plays a card on something, or discards it or charges a weapon with it. */
+        const play = (role: RoleName, cardId: number, cardType: string, targetType: string, targetId = '') =>
+            send(game.room, game.clients[role], 'playCard', { cardId, cardType, targetType, targetId });
+
+        return { ...game, refused, deal, play };
+    }
+
+    it('only tells the crew member who played it, and only if it was refused', async () => {
+        const { ship: { helmState }, refused, deal, play } = await startEncounter();
+        helmState.adjustPowerLevel(5);
+
+        // It needs Momentum, so refuses to be played.
+        const drift = deal('helm', 'drift');
+        await play('helm', drift, 'drift', 'location', '1,0');
+        expect(helmState.hand.some(card => card.id === drift)).toBe(true);
+        await vi.waitFor(() => expect(refused).toEqual({ helm: [{ cardId: drift }], tactical: [], science: [], engineer: [] }));
+
+        // Nothing's said about one that's played or discarded.
+        const strafe = deal('helm', 'strafe');
+        await play('helm', strafe, 'strafe', 'location', '1,0');
+        await play('helm', drift, 'drift', 'any', 'discard');
+        expect(helmState.hand.some(card => card.id === strafe || card.id === drift)).toBe(false);
+
+        // Playing the same card again is refused again.
+        const anotherDrift = deal('helm', 'drift');
+        await play('helm', anotherDrift, 'drift', 'location', '1,0');
+        await play('helm', anotherDrift, 'drift', 'location', '1,0');
+        await vi.waitFor(() => expect(refused.helm).toEqual([{ cardId: drift }, { cardId: anotherDrift }, { cardId: anotherDrift }]));
+    });
+
+    it('tells them whatever the reason was', async () => {
+        const { room, state, ship: { tacticalState }, clients, refused, deal, play } = await startEncounter();
+        const expectRefused = async (cardId: number) => {
+            await vi.waitFor(() => expect(refused.tactical).toEqual([{ cardId }]));
+            refused.tactical.length = 0;
+        };
+        const [slot] = tacticalState.slots;
+        const laser = deal('tactical', 'laserCannon');
+
+        // It isn't in the hand, isn't that card, or isn't played on that kind of thing.
+        await play('tactical', 123_456, 'laserCannon', 'weapon-slot', slot.id);
+        await expectRefused(123_456);
+        await play('tactical', laser, 'strafe', 'weapon-slot', slot.id);
+        await expectRefused(laser);
+        await play('tactical', laser, 'laserCannon', 'no-target');
+        await expectRefused(laser);
+
+        // The message isn't as it should be, but still says which card it's about.
+        await send(room, clients.tactical, 'playCard', { cardId: laser, cardType: 'laserCannon' });
+        await expectRefused(laser);
+
+        // There isn't enough power.
+        tacticalState.adjustPowerLevel(-10);
+        await play('tactical', laser, 'laserCannon', 'weapon-slot', slot.id);
+        await expectRefused(laser);
+        tacticalState.adjustPowerLevel(10);
+
+        // There's a weapon in the slot already.
+        await play('tactical', laser, 'laserCannon', 'weapon-slot', slot.id);
+        expect(slot.card?.id).toBe(laser);
+        const spare = deal('tactical', 'laserCannon');
+        await play('tactical', spare, 'laserCannon', 'weapon-slot', slot.id);
+        await expectRefused(spare);
+
+        // The weapon in the slot has no charge to fire with.
+        await play('tactical', laser, 'laserCannon', 'enemy', getHostileShips(state)[0].id);
+        await expectRefused(laser);
+
+        // There's nothing there to charge, or to discard it on.
+        await play('tactical', spare, 'laserCannon', 'any', 'charge:nowhere');
+        await expectRefused(spare);
+        await play('tactical', spare, 'laserCannon', 'any', 'nowhere');
+        await expectRefused(spare);
+
+        // The card goes wrong, so it's still in the hand.
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(tacticalState, 'playCard').mockImplementationOnce(() => {
+            throw new Error('Faulty card');
+        });
+        await play('tactical', spare, 'laserCannon', 'weapon-slot', slot.id);
+        await expectRefused(spare);
+
+        // Nor can anything be played once the game is over (or paused, without dev tools), even if it was on its way when that happened.
+        state.gameStatus = 'ended';
+        await play('tactical', spare, 'laserCannon', 'any', 'discard');
+        await expectRefused(spare);
+    });
+
+    it('tells someone who has no station, but says nothing if there\'s no telling which card it was', async () => {
+        const { room, crew, clients, refused, deal, play } = await startEncounter();
+
+        for (const message of [undefined, null, 'strafe', {}, { cardId: '5' }]) {
+            await send(room, clients.helm, 'playCard', message);
+        }
+
+        const strafe = deal('helm', 'strafe');
+        crew.unassignRole(clients.helm.sessionId);
+        await play('helm', strafe, 'strafe', 'location', '1,0');
+        await vi.waitFor(() => expect(refused.helm).toEqual([{ cardId: strafe }]));
     });
 });
 

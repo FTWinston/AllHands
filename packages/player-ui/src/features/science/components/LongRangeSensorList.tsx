@@ -17,7 +17,7 @@ export const LongRangeSensorList = (props: Props) => {
 
     return (
         <section className={styles.root}>
-            <h2 id={headingId} className={styles.title}>Long Range Sensors</h2>
+            <h2 id={headingId} className={styles.title}>Long range sensors</h2>
 
             <HorizontalScroll
                 className={targetListStyles.scrollArea}

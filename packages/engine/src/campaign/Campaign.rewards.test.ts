@@ -6,6 +6,8 @@ import { CardState } from 'src/state/CardState';
 import { leaveSectorStart, seededRandom, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
 import { getHostileShips } from 'src/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
+import { createOutfitBundles, createSalvage } from './cardRewards';
+import { createShopCards } from './stationShop';
 import type { Campaign } from './Campaign';
 import type { PlayerShip } from 'src/state/PlayerShip';
 
@@ -263,8 +265,39 @@ describe('Salvage', () => {
     });
 });
 
+describe('Primary cards', () => {
+    /** How many of 300 of each kind of offer to helm include Slow & Steady. */
+    function countOffers(ship: PlayerShip) {
+        const random = seededRandom(5);
+        const isPrimary = (card: CardState) => card.type === 'slowAndSteady';
+        const count = (getCards: () => CardState[]) => Array.from({ length: 300 }, getCards).filter(cards => cards.some(isPrimary)).length;
+
+        return {
+            shop: count(() => createShopCards(random, ship, 'helm')),
+            salvage: count(() => createSalvage(random, ship, 'science', false).map(offer => offer.card)),
+            bundles: count(() => createOutfitBundles(random, ship).flatMap(bundle => bundle.cards.map(offer => offer.card))),
+        };
+    }
+
+    it('aren\'t offered by shops, salvage or bundles to a crew member who already has them', () => {
+        const { ships: [ship] } = createCampaign();
+        expect(ship.helmState.deck.some(card => card.type === 'slowAndSteady')).toBe(true);
+        expect(countOffers(ship)).toEqual({ shop: 0, salvage: 0, bundles: 0 });
+    });
+
+    it('are offered to a crew member who doesn\'t have them', () => {
+        const { ships: [ship] } = createCampaign();
+        ship.helmState.removeDeckCard(ship.helmState.deck.find(card => card.type === 'slowAndSteady')!.id);
+
+        const { shop, salvage, bundles } = countOffers(ship);
+        expect(shop).toBeGreaterThan(0);
+        expect(salvage).toBeGreaterThan(0);
+        expect(bundles).toBeGreaterThan(0);
+    });
+});
+
 describe('Outfitting', () => {
-    it('docks at the outfitting station after the first sector intro, where each crew member picks a card for themselves', () => {
+    it('docks at the outfitting station after the first sector intro, where each crew member chooses a card for themselves', () => {
         const { state, campaign, ships: [ship] } = createCampaign();
         campaign.dismissMessage();
 
@@ -277,7 +310,7 @@ describe('Outfitting', () => {
             expect(new Set(picksFor(role).map(card => card.type)).size).toBe(outfitPickCount);
         }
 
-        // Nobody can leave until everyone has picked, and nobody can take another crew member's card.
+        // Nobody can leave until everyone has chosen, and nobody can take another crew member's card.
         const [helmCard] = picksFor('helm');
         expect(campaign.economy.takeOutfitCard(ship, 'science', helmCard.id)).toBe(false);
 
@@ -298,6 +331,26 @@ describe('Outfitting', () => {
         expect(hasWarpCard(ship)).toBe(true);
         expect(campaign.warpAway(ship)).toBe(true);
         expect(state.phase).toBe('map');
+    });
+
+    it('only offers cards that a crew member doesn\'t already have at the first sector\'s outfitting station', () => {
+        const { state, campaign, ships: [ship] } = createCampaign();
+        campaign.dismissMessage();
+        expect(state.encounterKind).toBe('outfitting');
+
+        // Offering again replaces the cards on offer.
+        for (let i = 0; i < 20; i++) {
+            campaign.economy.offerOutfitting(ship);
+
+            for (const role of crewRoleNames) {
+                const owned = ship.getCrewSystem(role).deck.map(card => card.type);
+                const offered = ship.outfitPicks.filter(offer => offer.role === role).map(offer => offer.card.type);
+
+                expect(owned.length).toBeGreaterThan(0);
+                expect(offered.length).toBe(outfitPickCount);
+                expect(offered.filter(type => owned.includes(type))).toEqual([]);
+            }
+        }
     });
 
     it('doesn\'t let cards be sold at the first sector\'s outfitting station, but they can still be re-ordered, and a deck over its cap sold down', () => {

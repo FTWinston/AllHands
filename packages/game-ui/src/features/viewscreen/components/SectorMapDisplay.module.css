@@ -77,7 +77,7 @@
 /* Shop stations, in the colour of the crew member they sell to. */
 .glyph.navigationBeacon,
 .glyph.armsDealer,
-.glyph.salvageYard,
+.glyph.machineShop,
 .glyph.researchOutpost {
     --kind-color: var(--primary-light);
 }

@@ -80,7 +80,7 @@ export const PlaceOrder: Story = {
         // The dialog is rendered in a portal, outside the canvas.
         const page = within(canvasElement.ownerDocument.body);
 
-        await userEvent.click(canvas.getByRole('button', { name: /Place order/ }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Choose a card to order' }));
 
         // A card's Choose button only shows once it's focused.
         await expect(page.queryByRole('button', { name: 'Choose' })).not.toBeInTheDocument();
@@ -102,7 +102,7 @@ export const PlaceOrder: Story = {
         await expect(page.getAllByText('Unknown card')).toHaveLength(2);
         await expect(page.getAllByText('In your deck')).toHaveLength(2);
 
-        await userEvent.click(page.getByRole('button', { name: /Order for/ }));
+        await userEvent.click(page.getByRole('button', { name: /Place order for/ }));
         await expect(args.placeOrder).toHaveBeenCalledWith(4);
         await expect(canvas.getByText('Work order placed')).toBeInTheDocument();
     },
@@ -119,13 +119,14 @@ export const Unaffordable: Story = {
         // The panel still shows, so its cards can be looked at.
         const panel = canvas.getByRole('region', { name: 'Order a card' });
         await expect(panel).toHaveTextContent(/You need 15 more/);
-        await expect(within(panel).getByRole('img', { name: 'antimatter' })).toBeInTheDocument();
+        // Both the price, and how much more is needed.
+        await expect(within(panel).getAllByRole('img', { name: 'antimatter' })).toHaveLength(2);
 
-        await userEvent.click(canvas.getByRole('button', { name: /Place order/ }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Choose a card to order' }));
         await userEvent.click(page.getByText('Laser Array'));
         await userEvent.click(page.getByRole('button', { name: 'Choose' }));
 
-        await expect(page.getByRole('button', { name: /Order for/ })).toBeDisabled();
+        await expect(page.getByRole('button', { name: /Place order for/ })).toBeDisabled();
         await expect(page.getByRole('dialog', { name: 'Order a card' })).toHaveTextContent(/You need 45 to place a work order/);
     },
 };

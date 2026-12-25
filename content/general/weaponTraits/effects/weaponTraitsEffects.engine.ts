@@ -1,6 +1,5 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
-import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { defineEngineEffects } from 'engine/content/EngineContent';
 import { effects as sharedEffects } from './weaponTraitsEffects.shared';
 import type { CardState } from 'engine/state/CardState';
@@ -28,13 +27,8 @@ export const effects = defineEngineEffects(sharedEffects, {
         },
     },
     hacked: {
-        // Only crew systems' cards are played by choice, so only they can be disabled.
         // Every card in the hand, and every card added to it while this lasts, is unplayable until it ends.
         apply: (system) => {
-            if (!(crewRoleNames as readonly string[]).includes(system.system)) {
-                return false;
-            }
-
             const disabled = new Set<CardState>();
             disabledCards.set(system, disabled);
 
@@ -66,10 +60,6 @@ export const effects = defineEngineEffects(sharedEffects, {
     jolted: {
         // It goes on the tactical system, as it's that system's weapons it puts off their aim.
         apply: (system) => {
-            if (system.system !== 'tactical') {
-                return false;
-            }
-
             system.systemState.getShip().helmState.weaponAccuracyModifier -= joltingAccuracyLoss;
             return true;
         },

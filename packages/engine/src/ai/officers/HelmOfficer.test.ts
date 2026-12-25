@@ -1,3 +1,4 @@
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { parseVector, distance } from 'common-data/features/space/utils/vectors';
 import { AiShip } from 'src/state/AiShip';
@@ -122,6 +123,19 @@ describe('HelmOfficer', () => {
         const now = state.currentTime;
         officer.think(bb, now);
         expect(ship.helmState.hand.length).toBe(0);
+
+        enemy.setMotion(new MotionKeyframe(now, -80, 0, 0));
+        const cancelSpy = vi.spyOn(ship.helmState, 'cancelActiveManeuver');
+        officer.think(bb, now + 100);
+        expect(cancelSpy).not.toHaveBeenCalled();
+    });
+
+    it("does not cancel a maneuver to replace it with a damaged card, which couldn't be played", () => {
+        const { state, ship, enemy, officer, bb } = createWorld(['slowAndSteady', 'slowAndSteady'], 40);
+        const now = state.currentTime;
+        officer.think(bb, now);
+        expect(ship.helmState.hand.length).toBe(1);
+        ship.helmState.hand[0].addTrait('damaged', ExtraTraitType.Normal);
 
         enemy.setMotion(new MotionKeyframe(now, -80, 0, 0));
         const cancelSpy = vi.spyOn(ship.helmState, 'cancelActiveManeuver');

@@ -59,7 +59,7 @@ async function waitForServer() {
 
 (async () => {
     const app = await _electron.launch({
-        executablePath: path.join(repo, 'node_modules/electron/dist/electron.exe'),
+        executablePath: require('electron'), // Downloads it, if nothing has yet.
         args: ['.'],
         cwd: path.join(repo, 'packages/game-app'),
     });

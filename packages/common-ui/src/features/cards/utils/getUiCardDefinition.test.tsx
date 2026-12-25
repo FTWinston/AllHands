@@ -1,41 +1,23 @@
 import { CardType, cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
-import { isValidElement, ReactNode } from 'react';
+import { FC, isValidElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { Trait, TraitProps } from '../components/Trait';
-import { DisplayableTrait } from './getTraitDisplayName';
+import { Parameter } from '../components/Parameter';
+import { Trait } from '../components/Trait';
 import { getCardDefinition } from './getUiCardDefinition';
 
-/**
- * Recursively walk a React element tree and collect all trait types
- * rendered by the Trait component.
- */
-function findTraitTypes(node: ReactNode): DisplayableTrait[] {
+/** Recursively walk a React element tree and collect the props of every use of the given component. */
+function findProps<TProps>(node: ReactNode, component: FC<TProps>): TProps[] {
+    if (Array.isArray(node)) {
+        return node.flatMap(child => findProps(child, component));
+    }
+
     if (!isValidElement(node)) {
-        if (Array.isArray(node)) {
-            return node.flatMap(findTraitTypes);
-        }
         return [];
     }
 
-    const traits: DisplayableTrait[] = [];
-
-    if (node.type === Trait) {
-        const props = node.props as TraitProps;
-        if (props.external !== true) {
-            traits.push(props.trait);
-        }
-    }
-
     const { children } = node.props as { children?: ReactNode };
-    if (children !== undefined) {
-        if (Array.isArray(children)) {
-            traits.push(...children.flatMap(findTraitTypes));
-        } else {
-            traits.push(...findTraitTypes(children));
-        }
-    }
-
-    return traits;
+    const found = findProps(children, component);
+    return node.type === component ? [node.props as TProps, ...found] : found;
 }
 
 describe('getUiCardDefinition', () => {
@@ -45,8 +27,21 @@ describe('getUiCardDefinition', () => {
         const uiDef = getCardDefinition(cardType);
         const expectedTraits = uiDef.traits ?? [];
 
-        const displayedTraits = findTraitTypes(uiDef.description);
+        const displayedTraits = findProps(uiDef.description, Trait)
+            .filter(props => props.external !== true)
+            .map(props => props.trait);
 
         expect(displayedTraits).toEqual(expectedTraits);
+    });
+
+    // One that isn't there would be shown as 0.
+    it.each(allCardTypes)('%s description only displays parameters the card has', (cardType) => {
+        const uiDef = getCardDefinition(cardType);
+
+        const missing = findProps(uiDef.description, Parameter)
+            .map(props => props.name)
+            .filter(name => !(name in uiDef.parameters));
+
+        expect(missing).toEqual([]);
     });
 });

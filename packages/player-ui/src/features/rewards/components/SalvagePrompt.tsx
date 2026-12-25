@@ -56,7 +56,7 @@ export const SalvagePrompt: FC<SalvageModel> = ({ cards, takeSalvage, scrapSalva
             <section ref={setSection} tabIndex={-1} className={classNames(styles.prompt, cardGridStyles.scale)} role="alertdialog" aria-modal="true" aria-labelledby="salvage-title" aria-describedby="salvage-text">
                 <h2 id="salvage-title" className={styles.title}>Salvage</h2>
                 <p id="salvage-text" className={styles.text}>
-                    What the ship tractored in at the end of the fight can make one of these cards. Choose which crew member gets it.
+                    What the ship tractored in at the end of the encounter can make one of these cards. Choose which crew member gets it.
                     None of them are for you, so ask the others what they need.
                     <strong className={styles.blocked}>Helm can&apos;t plot a course until you choose.</strong>
                 </p>

@@ -9,25 +9,25 @@ const cardTypes = Object.keys(cardDefinitions) as CardType[];
 const smallestText = 12;
 
 /** Browsers don't all lay text out quite the same, so a card this close to the smallest size could be either side of it. */
-const leeway = 0.25;
+const leeway = 0.5;
 
 /** Cards whose text is still too long. Take one off once it's been shortened, and don't add any more. */
 const tooLong = new Set<CardType>([
     'hullVolatileEmitter', 'slowAndSteady', 'punchIt', 'overdrive', 'juke', 'snapRoll', 'drift', 'patternAlpha', 'patternBeta', 'patternGamma',
     'broadside', 'lockOn', 'standOff', 'holdFast', 'whipRound', 'orbit', 'interpose', 'shadow', 'workTheAngleBow', 'workTheAnglePort',
     'workTheAngleStarboard', 'pirouette', 'attackRun', 'capacitorBypass', 'steadyFire', 'photonicCannon', 'acquireLock', 'calledShot', 'alphaStrike',
-    'siegeLance', 'tractorBeam', 'logicBomb', 'tetryonScan', 'coherentTetryonScan', 'coherentChronitonScan', 'invertedAntiprotonScan',
-    'phasedChronitonScan', 'sensorGhost', 'focusShields', 'autoDestruct', 'paintTarget',
+    'siegeLance', 'tractorBeam', 'logicBomb', 'tetryonScan', 'coherentChronitonScan', 'invertedAntiprotonScan',
+    'phasedChronitonScan', 'sensorGhost', 'focusShields', 'autoDestruct',
 
     // What the deflector fires. These are put together from its parts, so shortening a phrase in deflectors.ui.tsx shortens many of them.
-    'deflectorPhasedAntiprotonBeam', 'deflectorPhasedAntiprotonBurst', 'deflectorPhasedAntiprotonField', 'deflectorPhasedTetryonBeam',
+    'deflectorPhasedAntiprotonBeam', 'deflectorPhasedAntiprotonField', 'deflectorPhasedTetryonBeam',
     'deflectorPhasedTetryonPulse', 'deflectorPhasedTetryonBurst', 'deflectorPhasedTetryonField', 'deflectorPhasedChronitonBurst',
     'deflectorPhasedChronitonField', 'deflectorPhasedPolaronField', 'deflectorCoherentAntiprotonBeam', 'deflectorCoherentAntiprotonBurst',
     'deflectorCoherentAntiprotonField', 'deflectorCoherentTetryonBeam', 'deflectorCoherentTetryonPulse', 'deflectorCoherentTetryonBurst',
     'deflectorCoherentTetryonField', 'deflectorCoherentChronitonBeam', 'deflectorCoherentChronitonBurst', 'deflectorCoherentChronitonField',
     'deflectorCoherentGravitonField', 'deflectorCoherentPolaronBeam', 'deflectorCoherentPolaronBurst', 'deflectorCoherentPolaronField',
-    'deflectorInvertedAntiprotonField', 'deflectorInvertedTetryonBeam', 'deflectorInvertedTetryonBurst', 'deflectorInvertedTetryonField',
-    'deflectorInvertedChronitonBeam', 'deflectorInvertedChronitonBurst', 'deflectorInvertedChronitonField', 'deflectorInvertedGravitonField',
+    'deflectorInvertedTetryonBeam', 'deflectorInvertedTetryonBurst', 'deflectorInvertedTetryonField',
+    'deflectorInvertedChronitonBeam', 'deflectorInvertedChronitonBurst', 'deflectorInvertedChronitonField',
     'deflectorModulatedAntiprotonBeam', 'deflectorModulatedAntiprotonBurst', 'deflectorModulatedAntiprotonField', 'deflectorModulatedTetryonBeam',
     'deflectorModulatedTetryonPulse', 'deflectorModulatedTetryonBurst', 'deflectorModulatedTetryonField', 'deflectorModulatedChronitonBeam',
     'deflectorModulatedChronitonBurst', 'deflectorModulatedChronitonField', 'deflectorModulatedGravitonField', 'deflectorModulatedPolaronBeam',

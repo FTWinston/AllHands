@@ -1,25 +1,29 @@
-import { DndContext, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent, useSensor, PointerSensor, useSensors, pointerWithin, CollisionDetection, getClientRect } from '@dnd-kit/core';
+import { DndContext, DragEndEvent, DragMoveEvent, DragOverEvent, DragStartEvent, Over, useSensor, PointerSensor, useSensors, pointerWithin, CollisionDetection, getClientRect } from '@dnd-kit/core';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
+import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
 import { createContext, useState, useContext, PropsWithChildren, RefObject, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useCardRefused } from 'src/hooks/useCardRefused';
 import { usePaused } from 'src/hooks/usePaused';
-import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
-import { DragArrow } from './DragArrow';
 import { dragAccessibility } from '../utils/dragAccessibility';
 import { focusHand } from '../utils/focusHand';
 import { moveBetweenCards } from '../utils/moveBetweenCards';
+import { CardDropEffect, DroppedCardEffect } from './CardDropEffect';
+import { DragArrow } from './DragArrow';
+import styles from './DragCardProvider.module.css';
 import { HeldCardBar } from './HeldCardBar';
 
 export type ActiveCardInfo = {
     id: number;
     targetType: CardTargetType;
     cardType: CardType;
-    isAlternateDrag?: boolean;
+    isAlternateDrag?: false;
     isDamaged?: boolean;
     isPriority?: boolean;
     /** Traits this card has gained, on top of its definition's. */
@@ -36,6 +40,14 @@ export type ActiveCardInfo = {
     definition?: UICardDefinition;
 };
 
+/** Repair capacity, which is spent on a system like a card would be, though it isn't one. */
+type ActiveRepairInfo = {
+    targetType: 'system';
+    isAlternateDrag: true;
+};
+
+export type ActiveInfo = ActiveCardInfo | ActiveRepairInfo;
+
 type DragPosition = {
     startX: number;
     startY: number;
@@ -45,7 +57,7 @@ type DragPosition = {
 
 export type DragDisplayMode = 'arrow' | 'card' | 'none';
 
-function getDragDisplayMode(activeCard: ActiveCardInfo | null): DragDisplayMode {
+function getDragDisplayMode(activeCard: ActiveInfo | null): DragDisplayMode {
     if (!activeCard) return 'none';
     if (activeCard.isAlternateDrag) return 'arrow';
     switch (activeCard.targetType) {
@@ -63,9 +75,17 @@ function getDragDisplayMode(activeCard: ActiveCardInfo | null): DragDisplayMode 
 
 type DroppedCard = Pick<ActiveCardInfo, 'id' | 'cardType'>;
 
+/** A card that has been played, which the server might yet refuse. */
+type PlayedCard = {
+    name: string;
+    /** Whether it was already said to be refused, as that could be told without the server. */
+    isRefused: boolean;
+    stopSound?: () => void;
+};
+
 type DragContextValue = {
     /** The card being dragged, or that was picked up by tapping (see `isHeld`). */
-    activeCard: ActiveCardInfo | null;
+    activeCard: ActiveInfo | null;
     /** Whether the active card was picked up by tapping, or with a keyboard, so is played by pressing a target rather than being dropped on one. */
     isHeld?: boolean;
     /** A card that was just played, which stays hidden while its drop effect shows, rather than returning to the hand until the server removes it. */
@@ -80,24 +100,34 @@ export const ActiveCardContext = createContext<DragContextValue>({ activeCard: n
 export type CardTarget = {
     targetType: CardTargetType | 'any';
     canAcceptCard?: (card: ActiveCardInfo) => boolean;
+    /** For something made up of smaller targets, finds the id of the one at a point in the window, or null if there isn't one there that takes the card. */
+    findTargetAt?: (point: Vector2D) => string | null;
 };
+
+/** The id of the target a card is over, which is one of its smaller targets if it's made up of them. */
+function getOverTargetId(over: Over, pointer: Vector2D): string | null {
+    const target = over.data.current as CardTarget | undefined;
+    return target?.findTargetAt ? target.findTargetAt(pointer) : String(over.id);
+}
 
 type TapToPlay = {
     /** Picks a card up, for a target to be pressed next. */
-    hold: (card: ActiveCardInfo) => void;
+    hold: (card: ActiveInfo) => void;
     /** Puts the held card back, by default returning to where it was picked up from. */
     release: (returnFocus?: boolean) => void;
     /** Plays the held card, or one that needn't be held as it isn't aimed at anything, showing it where the element is. */
-    playOn: (card: ActiveCardInfo, targetId: string, target: CardTarget, element: Element) => void;
+    playOn: (card: ActiveInfo, targetId: string, target: CardTarget, element: Element) => void;
     /** Marks a target as the one the held card would be played on, without playing it yet, so its effect can be shown first. */
     chooseTarget: (targetId: string | null) => void;
     /** Makes a target known, returning how to forget it. */
     registerTarget: (targetId: string, target: CardTarget) => () => void;
     /** Finds a target of a type that would take a card, or one in particular. */
     findTarget: (card: ActiveCardInfo, targetType: CardTarget['targetType'], targetId?: string) => [id: string, target: CardTarget] | undefined;
+    /** Looks again at which target the card being dragged is over, for when what's under the pointer has changed without it moving. */
+    recheckTarget: () => void;
 };
 
-/** For playing cards without dragging them. It never changes, so using it doesn't cause a render. */
+/** For playing cards without dragging them, and for targets to say when they change. It never changes, so using it doesn't cause a render. */
 const TapToPlayContext = createContext<TapToPlay>({
     hold: () => {},
     release: () => {},
@@ -105,15 +135,20 @@ const TapToPlayContext = createContext<TapToPlay>({
     chooseTarget: () => {},
     registerTarget: () => () => {},
     findTarget: () => undefined,
+    recheckTarget: () => {},
 });
 
 export const useTapToPlay = () => useContext(TapToPlayContext);
 export const useIsHeld = () => useContext(ActiveCardContext).isHeld === true;
 
-/** Whether a target takes a card. Damaged cards can only be discarded ('any'), and campaign cards, or those that aren't in a hand, can only be played. */
-export const canPlayOn = (card: ActiveCardInfo, { targetType, canAcceptCard }: CardTarget) =>
-    (card.isDamaged ? targetType === 'any' : (targetType === card.targetType || (targetType === 'any' && !card.isPriority && !card.isNotInHand)))
-    && (canAcceptCard === undefined || canAcceptCard(card));
+/**
+ * Whether a target takes a card. Damaged cards can only be discarded ('any'), and campaign cards, or those that aren't in a hand, can only be played.
+ * Repair capacity isn't a card, so nothing that's particular about which cards it takes will take it.
+ */
+export const canPlayOn = (card: ActiveInfo, { targetType, canAcceptCard }: CardTarget) => card.isAlternateDrag
+    ? (targetType === card.targetType || targetType === 'any') && canAcceptCard === undefined
+    : (card.isDamaged ? targetType === 'any' : (targetType === card.targetType || (targetType === 'any' && !card.isPriority && !card.isNotInHand)))
+        && (canAcceptCard === undefined || canAcceptCard(card));
 
 export const useActiveCard = () => useContext(ActiveCardContext).activeCard;
 export const useIsOverValidTarget = () => useContext(ActiveCardContext).overTargetId !== null;
@@ -152,6 +187,12 @@ const clippedPointerWithin: CollisionDetection = (args) => {
     });
 };
 
+// These are kept out of the provider, as it renders on every move of the pointer, and dnd-kit re-renders every card and target when it's given different options.
+
+/** You must move the touch 100 pixels to start a drag, so you can see focused cards nicely. */
+const pointerSensorOptions = { activationConstraint: { distance: 100 } };
+const measuring = { droppable: { measure: getClientRect } };
+
 const clearFocus = () => {
     if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
@@ -172,8 +213,8 @@ type Props = PropsWithChildren<{
 }>;
 
 export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noDropEffect }: Props) => {
-    const [draggedCard, setDraggedCard] = useState<ActiveCardInfo | null>(null);
-    const [heldCard, setHeldCard] = useState<ActiveCardInfo | null>(null);
+    const [draggedCard, setDraggedCard] = useState<ActiveInfo | null>(null);
+    const [heldCard, setHeldCard] = useState<ActiveInfo | null>(null);
     const activeCard = draggedCard ?? heldCard;
     const isHeld = draggedCard === null && heldCard !== null;
     const isPaused = usePaused();
@@ -185,11 +226,25 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     const [droppedCardEffect, setDroppedCardEffect] = useState<DroppedCardEffect | null>(null);
     const [droppedCard, setDroppedCard] = useState<DroppedCard | null>(null);
 
+    // What the dragged card is over, and where the pointer is. dnd-kit only says where that is when detecting collisions:
+    // how far it says a card has been dragged isn't always how far the pointer has moved, as it allows for the card's place in the hand changing.
+    const overRef = useRef<Over | null>(null);
+    const pointerRef = useRef<Vector2D>({ x: 0, y: 0 });
+    const detectCollisions = useCallback<CollisionDetection>((args) => {
+        pointerRef.current = args.pointerCoordinates ?? pointerRef.current;
+        return clippedPointerWithin(args);
+    }, []);
+
+    /** The last play of each card, by its id. */
+    const playedCards = useRef(new Map<number, PlayedCard>());
+    /** The name of the card that the server refused, if none has been played since. */
+    const [refusedCardName, setRefusedCardName] = useState<string | null>(null);
+
     // Store the initial pointer position so we can compute current pointer = initialPointer + delta
     const initialPointerRef = useRef({ x: 0, y: 0 });
 
     /** Plays a card on a target, if it takes it, showing it at a position in the window. */
-    const play = (card: ActiveCardInfo, targetId: string, target: CardTarget, position: { x: number; y: number } | null) => {
+    const play = (card: ActiveInfo, targetId: string, target: CardTarget, position: { x: number; y: number } | null) => {
         if (card.isAlternateDrag) {
             if (onAlternateDrop) {
                 sounds.cardPlayed();
@@ -201,16 +256,20 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         const { targetType } = target;
         if (canPlayOn(card, target)) {
             // The server will refuse this, so say so straight away.
-            const isRefused = targetType !== 'any' && (card.isDamaged || card.isUnaffordable || card.isBlocked);
+            const isRefused = targetType !== 'any' && !!(card.isDamaged || card.isUnaffordable || card.isBlocked);
+            const played: PlayedCard = { name: (card.definition ?? getCardDefinition(card.cardType)).name, isRefused };
 
             if (targetType === 'any') {
                 sounds.cardDiscarded();
             } else if (isRefused) {
                 sounds.refused();
             } else {
-                sounds.cardPlayed();
+                played.stopSound = sounds.cardPlayed();
             }
             vibrate(vibrations.cardDropped);
+
+            playedCards.current.set(card.id, played);
+            setRefusedCardName(null);
 
             onCardDropped(card.id, card.cardType, targetType as CardTargetType, targetId);
 
@@ -225,6 +284,20 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             sounds.refused();
         }
     };
+
+    // By now the card has been shown and heard being played, so take that back. It may also have left the hand for another reason, or another card may have been played, which stays as it is.
+    useCardRefused((cardId) => {
+        const played = playedCards.current.get(cardId);
+        if (!played || played.isRefused) {
+            return;
+        }
+
+        played.stopSound?.();
+        sounds.refused();
+        setRefusedCardName(played.name);
+        setDroppedCard(current => current?.id === cardId ? null : current);
+        setDroppedCardEffect(current => current?.id === cardId ? null : current);
+    });
 
     // Kept in a ref, so that what's given out below never changes.
     const playRef = useRef(play);
@@ -271,6 +344,11 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             findTarget: (card, targetType, targetId) => [...targets.current].find(([id, target]) => target.targetType === targetType
                 && (targetId === undefined || id === targetId)
                 && canPlayOn(card, target)),
+            recheckTarget: () => {
+                if (overRef.current) {
+                    setOverTargetId(getOverTargetId(overRef.current, pointerRef.current));
+                }
+            },
         };
     }, []);
 
@@ -298,7 +376,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     const handleDragStart = (event: DragStartEvent) => {
         tapToPlay.release(false);
 
-        const data = event.active.data.current as ActiveCardInfo | undefined;
+        const data = event.active.data.current as ActiveInfo | undefined;
         if (data) {
             setDraggedCard(data);
             vibrate(vibrations.cardPickedUp);
@@ -331,12 +409,14 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             currentX,
             currentY,
         }));
-    }, []);
+        tapToPlay.recheckTarget();
+    }, [tapToPlay]);
 
     const handleDragOver = (event: DragOverEvent) => {
         // Check if we're over a valid (not disabled) drop target
         const isValid = !!event.over && !event.over.disabled;
-        setOverTargetId(isValid ? String(event.over!.id) : null);
+        overRef.current = isValid ? event.over : null;
+        setOverTargetId(isValid ? getOverTargetId(event.over!, pointerRef.current) : null);
         setIsOverDisabledTarget(!!event.over && event.over.disabled);
 
         if (isValid && event.over?.rect) {
@@ -350,8 +430,9 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
 
     const handleDragEnd = (event: DragEndEvent) => {
         const target = event.over?.data.current as CardTarget | undefined;
-        if (event.over?.id && target && draggedCard) {
-            play(draggedCard, String(event.over.id), target, dragPosition && { x: dragPosition.currentX, y: dragPosition.currentY });
+        const targetId = event.over && getOverTargetId(event.over, pointerRef.current);
+        if (targetId && target && draggedCard) {
+            play(draggedCard, targetId, target, dragPosition && { x: dragPosition.currentX, y: dragPosition.currentY });
         }
 
         // Blur the currently focused element (which is the dragged element)
@@ -359,6 +440,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             document.activeElement.blur();
         }
 
+        overRef.current = null;
         setOverTargetId(null);
         setIsOverDisabledTarget(false);
         setOverTargetCenter(null);
@@ -370,6 +452,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         // Blur the currently focused element.
         clearFocus();
 
+        overRef.current = null;
         setOverTargetId(null);
         setIsOverDisabledTarget(false);
         setOverTargetCenter(null);
@@ -377,14 +460,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
         setDragPosition(null);
     };
 
-    // You must move the touch 100 pixels to start a drag, so you can see focused cards nicely.
-    const sensors = useSensors(
-        useSensor(PointerSensor, {
-            activationConstraint: {
-                distance: 100,
-            },
-        })
-    );
+    const sensors = useSensors(useSensor(PointerSensor, pointerSensorOptions));
 
     // The provider re-renders on every move of the pointer, which mustn't re-render everything that uses this context.
     const contextValue = useMemo(
@@ -395,8 +471,8 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
     return (
         <DndContext
             sensors={sensors}
-            collisionDetection={clippedPointerWithin}
-            measuring={{ droppable: { measure: getClientRect } }}
+            collisionDetection={detectCollisions}
+            measuring={measuring}
             onDragStart={handleDragStart}
             onDragMove={handleDragMove}
             onDragOver={handleDragOver}
@@ -410,6 +486,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
                     {isHeld && heldCard && <HeldCardBar card={heldCard} />}
                     {children}
                 </TapToPlayContext.Provider>
+                <div role="status" className={styles.refusal}>{refusedCardName !== null && `Couldn't use ${refusedCardName}`}</div>
                 {activeCard && !isHeld && dragPosition && getDragDisplayMode(activeCard) === 'arrow' && (
                     <DragArrow
                         startX={dragPosition.startX}

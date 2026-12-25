@@ -1,6 +1,7 @@
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
+import { MAX_POWER_LEVEL } from 'common-data/features/ships/utils/powerLevel';
 import { SystemSetupInfo } from 'common-data/features/space/types/GameObjectInfo';
-import { clearReactorFeeds, getSystemsFedBy } from 'src/cards/reactorFeed';
+import { clearReactorFeeds, getSystemsDueToDraw } from 'src/cards/reactorFeed';
 import { CooldownState } from '../CooldownState';
 import { SystemState } from './SystemState';
 import type { Ship } from '../Ship';
@@ -73,11 +74,12 @@ export class ReactorState extends SystemState {
         return generationDurationByReactorPower[this.powerLevel];
     }
 
+    /** When the given system will next draw a card, or null if none of the reactor's working cards feed it. */
     getDrawTimeForSystemCard(system: ShipSystem): number | null {
         const firstDrawStartTime = this.drawProgress.startTime;
         const drawDuration = this.getDrawDuration();
 
-        const firstCardIndexForSystem = this.deck.findIndex(card => getSystemsFedBy(card).includes(system));
+        const firstCardIndexForSystem = this.deck.findIndex(card => getSystemsDueToDraw(card).includes(system));
 
         if (firstCardIndexForSystem === -1) {
             return null;
@@ -95,8 +97,16 @@ export class ReactorState extends SystemState {
             this.addEffect('reactorBreach');
 
             for (const system of this.getShip().engineerState.systems) {
-                system.adjustEffectLevel('reducedPower', 99);
+                system.adjustEffectLevel('reducedPower', MAX_POWER_LEVEL);
             }
+        }
+    }
+
+    protected override healthChanged() {
+        // Damaged cards don't make anything draw, so damaging or repairing one changes when systems next will.
+        // Not while a draw is due, though, as that's under way or about to be: update does this once it's finished.
+        if (this.drawProgress.endTime > this.getWorld().currentTime) {
+            this.getShip().updateCardGeneration();
         }
     }
 

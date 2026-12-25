@@ -12,16 +12,13 @@ const overdriveListenerId = 'overdrive';
 /** The ship that's interposing for each screened ship, keyed by that ship's helm tile. It's engine-only: clients only need to know the ship is screened. */
 const interposers = new WeakMap<EngineerSystemTile, Ship>();
 
-function getHelmTile(ship: Ship) {
-    return ship.engineerState.systems.find(tile => tile.system === 'helm') ?? null;
-}
-
-/** Have an interposing ship screen another, until that's undone (see `unscreenShip`). Another ship that was screening it is replaced. Returns false if the screened ship has no helm. */
+/** Have an interposing ship screen another, until that's undone (see `unscreenShip`). Another ship that was screening it is replaced. Returns false if they're the same ship. */
 export function screenShip(interposer: Ship, screened: Ship): boolean {
-    const helm = getHelmTile(screened);
-    if (!helm || interposer === screened) {
+    if (interposer === screened) {
         return false;
     }
+
+    const helm = screened.engineerState.getTile('helm');
 
     // Set first, as the effect's apply looks it up. Adding an effect that's already there leaves it as it was.
     interposers.set(helm, interposer);
@@ -30,8 +27,8 @@ export function screenShip(interposer: Ship, screened: Ship): boolean {
 
 /** Stop an interposing ship screening another. Does nothing if a different ship has taken over screening it since. */
 export function unscreenShip(interposer: Ship, screened: Ship) {
-    const helm = getHelmTile(screened);
-    if (helm && interposers.get(helm) === interposer) {
+    const helm = screened.engineerState.getTile('helm');
+    if (interposers.get(helm) === interposer) {
         helm.removeEffect('screened', 'expired');
     }
 }
@@ -41,9 +38,9 @@ export function unscreenShip(interposer: Ship, screened: Ship) {
  * and between the shooter and the target. That's within the block radius of the line from one to the other, and not past either end.
  */
 export function getInterceptingShip(shooter: Ship, target: Ship, time: number): Ship | null {
-    const helm = getHelmTile(target);
-    const interposer = helm && helm.hasEffect('screened') ? interposers.get(helm) : undefined;
-    if (!interposer || interposer === shooter || interposer === target || interposer.helmState.getWorld().objects.get(interposer.id) !== interposer) {
+    const helm = target.engineerState.getTile('helm');
+    const interposer = helm.hasEffect('screened') ? interposers.get(helm) : undefined;
+    if (!interposer || interposer === shooter || interposer === target || interposer.isBeyondReach || interposer.helmState.getWorld().objects.get(interposer.id) !== interposer) {
         return null;
     }
 
@@ -71,7 +68,7 @@ type HelmModifier = 'maneuverSpeedModifier' | 'evasionModifier' | 'weaponAccurac
 type LevelListener = (helm: HelmState, level: number) => void;
 
 /**
- * Create an effect that only goes on the helm, and adds to (or takes from) one of its modifiers for as long as it's there.
+ * Create an effect on the helm that adds to (or takes from) one of its modifiers for as long as it's there.
  * @param modifier The helm modifier to change.
  * @param amountPerLevel How much each level of the effect adds to it. Negative to take away.
  */
@@ -85,10 +82,6 @@ function createHelmModifierEffect(modifier: HelmModifier, amountPerLevel: number
 
     return {
         apply: (system, level) => {
-            if (system.system !== 'helm') {
-                return false;
-            }
-
             const helm = system.systemState.getShip().helmState;
             adjust(helm, level);
             onLevel?.(helm, level);
@@ -115,7 +108,7 @@ export const effects = defineEngineEffects(sharedEffects, {
     jinking: createHelmModifierEffect('weaponAccuracyModifier', -1),
     // Shadow sets which ship, and how wide an arc, as it adds this (see `HelmState.isShadowingFromBehind`). Whenever the effect goes, so does the bonus.
     shadowing: {
-        apply: system => system.system === 'helm',
+        apply: () => true,
         remove: (system) => {
             const helm = system.systemState.getShip().helmState;
             helm.shadowTargetId = '';
@@ -124,7 +117,7 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     // Work the Angle sets which ship, which side, how wide an arc and how much accuracy, as it adds this (see `HelmState.getWorkedSide`). Whenever the effect goes, so does the bonus.
     workingTheAngle: {
-        apply: system => system.system === 'helm',
+        apply: () => true,
         remove: (system) => {
             const helm = system.systemState.getShip().helmState;
             helm.angleTargetId = '';
@@ -136,10 +129,6 @@ export const effects = defineEngineEffects(sharedEffects, {
     // Each level is a level of power added to the tactical system, until the effect goes.
     attackRun: {
         apply: (system, level) => {
-            if (system.system !== 'tactical') {
-                return false;
-            }
-
             system.adjustSystemPowerLevel(level);
             return true;
         },
@@ -151,16 +140,12 @@ export const effects = defineEngineEffects(sharedEffects, {
         },
     },
     screened: {
-        apply: system => system.system === 'helm',
+        apply: () => true,
         remove: system => interposers.delete(system),
     },
     // While it lasts, each maneuver the ship starts adds Momentum (on top of any that following straight on adds), and Flux on the helm.
     overdrive: {
         apply: (system) => {
-            if (system.system !== 'helm') {
-                return false;
-            }
-
             const helm = system.systemState.getShip().helmState;
             helm.maneuverStarted.addListener(overdriveListenerId, () => {
                 helm.adjustEffectLevel('momentum', overdriveMomentum);

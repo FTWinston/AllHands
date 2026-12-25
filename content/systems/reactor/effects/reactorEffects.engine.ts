@@ -11,10 +11,10 @@ export const effects = defineEngineEffects(sharedEffects, {
             system.adjustSystemPowerLevel(level);
 
             if (removal === 'early') {
-                // If removed early, add this effect to a different system instead.
+                // If removed early, add this effect to a different system instead, on top of any it already has.
                 const ship = system.systemState.getShip();
                 const anotherSystem = ship.random.pick(ship.engineerState.systems.filter(s => s.system !== system.system));
-                anotherSystem.addEffect('reducedPower', level);
+                anotherSystem.adjustEffectLevel('reducedPower', level);
             }
         },
         onLevelChanged: (system, newLevel, oldLevel) => {

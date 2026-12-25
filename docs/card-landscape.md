@@ -47,7 +47,7 @@ The engineer's job is deciding which system gets to be good right now. The syste
 | Surge Draw | Payoff | Spend all of a system's Charge: it draws a card per level. |
 | Buffer | Payoff | The next hit that would damage one of the system's cards spends a Charge instead. |
 
-Aux Power is not part of this style: it's a free, expendable card that the reactor deals, and it gives power now rather than storing it. Shunt moves Charge sideways along with every other effect.
+Aux Power is not part of this style: it's a free, expendable card that the reactor deals, and it gives power now rather than storing it. Shunt moves Charge sideways, along with every other effect that both systems can have, apart from power transfers.
 
 ### Redline (built)
 
@@ -74,7 +74,7 @@ Existing cards that fit: Swap Systems, Relocate System, Shunt, Distribute Power,
 
 ### Dispatch (built)
 
-The reactor plays a card by itself every second or so, and each makes the system it's for draw one. (The reactor's own cards give the engineer Aux Power instead.) These cards decide where those draws go. A reactor card they change is marked with a trait until it's next drawn, which the engineer can see in the reactor's cards. None of them changes any system's power.
+The reactor plays a card by itself every second or so, and each makes the system it's for draw one. (The reactor's own cards give the engineer Aux Power instead.) These cards decide where those draws go. A reactor card they change is marked with a trait until it's next drawn, which the engineer can see in the reactor's cards. The reactor's tile also shows which systems its next 4 cards are for (as many as Reroute and Split Feed change), marking any that are rerouted, split or damaged. A damaged reactor card makes nothing draw. None of them changes any system's power.
 
 | Card | Kind | Effect |
 |---|---|---|

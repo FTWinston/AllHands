@@ -1,19 +1,18 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
-import { getReactorCardTypeForSystem } from 'common-data/features/cards/utils/getReactorCardTypeForSystem';
-import { getReactorFeedTrait, isReactorFeedTrait, parseReactorFeedTrait, ReactorFeedKind } from 'common-data/features/cards/utils/reactorFeedTraits';
+import { getSystemsFedByReactorCard } from 'common-data/features/cards/utils/getSystemsFedByReactorCard';
+import { getReactorFeedTrait, isReactorFeedTrait, ReactorFeedKind } from 'common-data/features/cards/utils/reactorFeedTraits';
 import { ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import type { CardState } from 'src/state/CardState';
 import type { Ship } from 'src/state/Ship';
 
 /** Every system that draws a card when this reactor card is played: its own, unless it's been rerouted to another, and any it's been split to. */
 export function getSystemsFedBy(card: CardState): ShipSystem[] {
-    const feeds = [...card.extraTraits.keys()].filter(isReactorFeedTrait).map(parseReactorFeedTrait);
+    return getSystemsFedByReactorCard(card.type, card.extraTraits.keys());
+}
 
-    const mainSystem = feeds.find(feed => feed.kind === 'rerouted')?.system
-        ?? shipSystems.find(system => getReactorCardTypeForSystem(system) === card.type);
-    const splitSystems = feeds.filter(feed => feed.kind === 'split').map(feed => feed.system);
-
-    return mainSystem ? [mainSystem, ...splitSystems] : splitSystems;
+/** Every system that will draw a card when the reactor next draws this one, as things stand: those it feeds, or none if it's damaged, as then it isn't played. */
+export function getSystemsDueToDraw(card: CardState): ShipSystem[] {
+    return card.isDamaged ? [] : getSystemsFedBy(card);
 }
 
 /** Put a reactor card back to feeding only its own system. */

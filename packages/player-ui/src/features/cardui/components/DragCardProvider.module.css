@@ -1,0 +1,9 @@
+/* Only for screen readers. Everyone else sees the card come back. */
+.refusal {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

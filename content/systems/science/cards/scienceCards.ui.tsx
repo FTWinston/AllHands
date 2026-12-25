@@ -51,7 +51,7 @@ export const cards = defineUiCards(sharedCards, {
     polaronScan: {
         name: 'Polaron Scan',
         description: <>
-            Finding a vulnerability reduces the target system's available power by
+            Finding a vulnerability reduces the target system's power by
             {' '}
             <Parameter name="effectLevel" />
             {' '}
@@ -87,7 +87,7 @@ export const cards = defineUiCards(sharedCards, {
     phasedPolaronScan: {
         name: 'Phased Polaron Scan',
         description: <>
-            Scanning a system increases your available power by 1 for
+            Scanning a system increases your power by 1 for
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -98,10 +98,10 @@ export const cards = defineUiCards(sharedCards, {
     coherentTetryonScan: {
         name: 'Coherent Tetryon Scan',
         description: <>
-            Scanning a system increases the chance for weapons to hit that system by
+            Scanning a system makes shots aimed at it
             {' '}
             <Parameter name="accuracyIncrease" />
-            %.
+            % more accurate.
         </>,
         image: <ExampleIcon />,
     },
@@ -151,14 +151,14 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="delay" />
             {' '}
-            seconds, starts the time over on every particle effect on the system.
+            seconds, restarts the timer of every particle effect on the system.
         </>,
         image: <ExampleIcon />,
     },
     crossReference: {
         name: 'Cross-reference',
         description: <>
-            Revealing a system that has been revealed before gains
+            Scanning a system that has already been identified gains
             {' '}
             <Parameter name="extraInsight" />
             {' '}
@@ -169,7 +169,7 @@ export const cards = defineUiCards(sharedCards, {
     activePing: {
         name: 'Active Ping',
         description: <>
-            Reveals every system of the target ship at once. Every hostile ship within
+            Scans every system of the target ship at once. Every hostile ship within
             {' '}
             <Parameter name="range" />
             {' '}
@@ -184,7 +184,7 @@ export const cards = defineUiCards(sharedCards, {
     passiveListen: {
         name: 'Passive Listen',
         description: <>
-            Reveals a system after
+            Scans a system after
             {' '}
             <Parameter name="delay" />
             {' '}
@@ -256,7 +256,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="expendable" external />
             {' '}
-            maneuver, that flies fast and is hard to hit.
+            maneuver, which is fast and has high evasion.
         </>,
         image: <ExampleIcon />,
     },
@@ -265,7 +265,7 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             <Trait trait="expendable" />
             {' '}
-            A plotted course: fly fast to a location, to come at the scanned ship from its blind side.
+            A plotted course: fly fast to a point, to come at the scanned ship from its blind side.
         </>,
         image: <ExampleIcon />,
     },
@@ -316,7 +316,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, particle effects on the system being scanned don't run down.
+            seconds, particle effects on the system being scanned don't run out.
         </>,
         image: <ExampleIcon />,
     },

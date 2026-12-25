@@ -46,11 +46,11 @@ export const ChooseOne: Story = {
         await expect(canvas.getByText(/your delivery will be lost/)).toBeInTheDocument();
 
         await expect(canvas.getAllByRole('listitem')).toHaveLength(3);
-        // A card's Take button only shows once it's focused.
-        await expect(canvas.queryByRole('button', { name: 'Take' })).not.toBeInTheDocument();
+        // A card's Choose button only shows once it's focused.
+        await expect(canvas.queryByRole('button', { name: 'Choose' })).not.toBeInTheDocument();
 
         await userEvent.click(canvas.getByText('Ionic Surge'));
-        await userEvent.click(canvas.getByRole('button', { name: 'Take' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Choose' }));
         await expect(args.takeDelivery).toHaveBeenCalledWith(302);
     },
 };

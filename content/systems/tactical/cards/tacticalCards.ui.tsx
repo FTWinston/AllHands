@@ -115,7 +115,7 @@ export const cards = defineUiCards(sharedCards, {
     dynamicLensing: {
         name: 'Dynamic Lensing',
         description: <>
-            Widens the field of fire of an
+            Widens the arc of an
             {' '}
             <Trait trait="energyWeapon" external />
             {' '}
@@ -338,7 +338,8 @@ export const cards = defineUiCards(sharedCards, {
             % more accurate. Lock fades by a level every
             {' '}
             <Parameter name="fadeSeconds" />
-            s since it was last gained.
+            {' '}
+            seconds since it was last gained.
         </>,
         image: <ExampleIcon />,
     },
@@ -368,7 +369,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="interval" />
             {' '}
-            seconds that helm is holding steady (flying a Gun Platform maneuver), gain
+            seconds that helm is holding steady, gain
             {' '}
             <Parameter name="lockGain" />
             {' '}
@@ -422,7 +423,7 @@ export const cards = defineUiCards(sharedCards, {
             % weaker and
             {' '}
             <Parameter name="accuracyReduction" />
-            % less accurate, loading with
+            % less accurate, using
             {' '}
             <Parameter name="loadMultiplier" />
             % of a shot's charge.
