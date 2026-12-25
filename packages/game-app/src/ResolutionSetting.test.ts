@@ -225,6 +225,7 @@ describe('ResolutionSetting', () => {
         // It's what this one has anyway.
         window.display = 'monitor';
         setting.windowSettled();
+        setting.windowSettled();
         expect(getShown('tv')).toEqual(uhd);
         expect(getShown('monitor')).toEqual(qhd);
         expect(isSameResolution(setting.getState().desktop, qhd)).toBe(true);
@@ -232,6 +233,39 @@ describe('ResolutionSetting', () => {
         window.display = 'tv';
         setting.windowSettled();
         expect(getShown('tv')).toEqual(qhd);
+    });
+
+    it.each([
+        { reason: 'the window moves to another display', end: () => {} },
+        { reason: 'its display is unplugged', end: (unplug: (display: string) => void) => unplug('tv') },
+    ])('ends a trial if $reason', ({ end }) => {
+        const { window, setting, setMode, save, getShown, unplug } = setUp();
+        setting.try(fhd);
+
+        end(unplug);
+        window.display = 'monitor';
+        setting.windowSettled();
+        setting.windowSettled();
+
+        expect(setting.getState().trial).toBeNull();
+        expect(getShown('monitor')).toEqual(qhd);
+        expect(setMode).not.toHaveBeenCalledWith('monitor', expect.anything());
+
+        setting.keep();
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    it('never asks about a window that has closed', () => {
+        const { window, setting } = setUp(fhd);
+        window.emit('close');
+        Object.defineProperty(window, 'display', {
+            get: () => {
+                throw new Error('Object has been destroyed');
+            },
+        });
+
+        window.change('blur', { focused: false });
+        setting.windowSettled();
     });
 
     it('goes by the display that it changed until the window has settled, as the window can be mostly on another in the meantime', () => {
