@@ -24,7 +24,7 @@ const zoomInRatio = 1.25;
 const zoomInDelay = 1500;
 
 /** Roughly how long the view takes to catch up with where it should be, in seconds. */
-const smoothTime = 0.5;
+const smoothTime = 1;
 
 /** How close to where it should be the view has to get before it's put exactly there: in world units, or as a proportion of the zoom. */
 const settledDistance = 0.002;
