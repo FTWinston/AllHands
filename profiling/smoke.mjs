@@ -127,11 +127,13 @@ async function keepScreenshot(name) {
     }
 }
 
-/** Waits for the packaged app's window to go in or out of fullscreen, which macOS takes a moment over. */
+/** Waits for the packaged app's window to go in or out of fullscreen, which macOS takes a moment over. Out of it, it has a frame, but it can still be as wide as a small screen. */
 const becomesFullscreen = isFullscreen => until(() => server.electronApp.evaluate(({ BrowserWindow, screen }, isFullscreen) => {
     const [window] = BrowserWindow.getAllWindows();
-    const { width } = window.getBounds();
-    return window.isFullScreen() === isFullscreen && (width === screen.getDisplayMatching(window.getBounds()).bounds.width) === isFullscreen;
+    const bounds = window.getBounds();
+    return window.isFullScreen() === isFullscreen && (isFullscreen
+        ? bounds.width === screen.getDisplayMatching(bounds).bounds.width
+        : window.getContentBounds().height < bounds.height);
 }, isFullscreen), () => `The window never ${isFullscreen ? 'filled the screen' : 'left fullscreen'}`);
 
 const setFullscreen = async (isFullscreen) => {
