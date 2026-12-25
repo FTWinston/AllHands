@@ -605,7 +605,6 @@ export class CrewBot {
                 desiredRange: Number.isFinite(maxRange) ? { min: minRange, max: Math.max(minRange + 1, maxRange) } : { min: 2, max: 8 },
                 destination: destination ? { x: destination.x, y: destination.y } : { x: own.x, y: own.y },
                 focusSystem: ship.tacticalState.subTargetsByTarget.get(targetId)?.subTargets[0]?.system ?? null,
-                vulnerabilityPlan: null,
                 powerRequests: new Map(talk.heardPowerRequests(now).map(request => [request.system, { desiredLevel: request.level, expires: request.expires }])),
             },
         };

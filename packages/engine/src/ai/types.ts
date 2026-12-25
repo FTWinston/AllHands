@@ -1,4 +1,3 @@
-import { DeflectorEffectDelivery, DeflectorEffectModifier, DeflectorEffectSubstance } from 'common-data/features/cards/types/CardDefinition';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
@@ -20,12 +19,6 @@ export interface PowerRequest {
     expires: number;
 }
 
-export interface DeflectorCombo {
-    modifier: DeflectorEffectModifier | null;
-    substance: DeflectorEffectSubstance | null;
-    delivery: DeflectorEffectDelivery | null;
-}
-
 export interface Blackboard {
     goal: AiGoalType;
     targetId: string | null;
@@ -34,8 +27,6 @@ export interface Blackboard {
     desiredRange: { min: number; max: number };
     destination: Vector2D | null;
     focusSystem: ShipSystem | null;
-    /** Deflector combo that would EXPOSE a found vulnerability. Always null for now: enemy ships don't look for vulnerabilities, and the crew bots' science goes by its own scan (see `getScans`). */
-    vulnerabilityPlan: DeflectorCombo | null;
     powerRequests: Map<ShipSystem, PowerRequest>;
 }
 
@@ -104,7 +95,6 @@ export function createBlackboard(goal: AiGoalInfo): Blackboard {
         desiredRange: { min: 2, max: 8 },
         destination: null,
         focusSystem: null,
-        vulnerabilityPlan: null,
         powerRequests: new Map(),
     };
 }

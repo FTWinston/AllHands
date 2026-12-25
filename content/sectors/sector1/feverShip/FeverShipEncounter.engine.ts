@@ -33,7 +33,7 @@ export const rerouteMs = 20_000;
 
 /**
  * The deck that each crew system has instead of a hauler's own, while it's running the update. Each one shows: a hauler flying like a fighter,
- * torpedoes from a ship that had a cutting beam, sensor scans that leave marks on what they scan, and power cards meant for a warship's engineer.
+ * torpedoes from a ship that had a cutting beam, sensor scans that leave marks on what they scan (and fit a deflector, so she looks for the crew's weaknesses), and power cards meant for a warship's engineer.
  * Their order is the order they're drawn in, so the first is in the hand from the start.
  */
 export const warshipDecks: Readonly<Record<CrewRoleName, readonly CardType[]>> = {

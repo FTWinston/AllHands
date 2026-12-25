@@ -58,7 +58,9 @@ export const designs = defineDesigns({
             'hullShieldEmitter', 'hullVolatileEmitter', 'hullShieldTuningEnergy', 'hullShieldTuningTorpedo', 'hullBare', 'hullShieldEmitter', 'hullVolatileEmitter', 'hullShieldTuningEnergy',
             'hullShieldTuningTorpedo', 'hullBare', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter',
         ], 0),
-        reactor: system(reactorCards(3, 'reactorPowerTactical', 'reactorPowerHull'), 0),
+        reactor: system(reactorCards(3, 'reactorPowerTactical', 'reactorPowerHull', 'reactorPowerScience'), 0),
+        // Cards with deflector parts have it look for weaknesses. Between them these have every part that one can name, so it can always match something. It takes 3 to 5 science power to fire.
+        science: system(['passiveScan', 'coherentBeamScan', 'tetryonScan', 'phasedBurstScan', 'chronitonScan', 'passiveScan', 'invertedPulseScan', 'polaronScan', 'antiprotonScan']),
         // A Disruptor Cannon stops the system it hits drawing, and an Antiproton Beam leaves it taking more damage, for its torpedo to finish.
         // A Logic Bomb leaves trouble in a system's cards for later.
         tactical: { ...system(['fusionTorpedo', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'logicBomb', 'fullSpread']), numSlots: 3 },
