@@ -181,6 +181,7 @@ The `npm run dev:live` command does the same, but shows changes to the UI's code
   - **Storybook Tests:** Component tests via Storybook (browser environment with Playwright)
 - **Running tests:** `npm run test` from root
 - **Smoke test:** `npm run test:smoke` builds the game as it's shipped, and plays a short game with it in a headless browser, failing if anything throws
+- **Packaged app test:** `npm run test:packaged` does the same with the app that `npm run package` made
 - **Coverage:** Vitest with coverage-v8
 - **Browser testing:** Available via `@vitest/browser` and Playwright
 
@@ -266,16 +267,17 @@ Within each group, imports are alphabetized (case-insensitive).
 - Stories for components: `*.stories.tsx`
 
 ### Configuration Files
-- **Server Config:** `packages/game-app/config/server.json`, or `resources/app.asar.unpacked/config/server.json` beside an installed game's `All Hands.exe`
+- **Server Config:** `packages/game-app/config/server.json`, or `resources/app.asar.unpacked/config/server.json` beside an installed game's `All Hands.exe`, or in `All Hands.app/Contents` on a Mac, where it's `Resources` with a capital
   - `httpPort`: the port that the game is served on
   - `ipAddress`: this computer's address, for the join link and QR code, such as `"ipAddress": "192.168.1.20"`. The game chooses one if this isn't set, avoiding the adapters of virtual machines and VPNs, so it's only needed if it chooses one that phones can't reach
 - **Client Config:** `packages/game-app/config/client.json`
-- **Resolution:** the viewscreen's Resolution setting is saved in `resolution.json`, in Electron's `userData` folder. `ResolutionSetting` in `game-app` decides when the display changes, and `windowsDisplays.ts` asks Windows to, through `koffi`. It's hidden on other systems
+- **Resolution:** the viewscreen's Resolution setting is saved in `resolution.json`, in Electron's `userData` folder. `ResolutionSetting` in `game-app` decides when the display changes, and `windowsDisplays.ts` and `macDisplays.ts` ask Windows and macOS to, through `koffi`, which calls the system's own libraries. On a Mac, it's a separate process that changes the display (`macDisplayChanger.ts`), as Electron crashes if the one with the window does. Both put the display back if the game crashes. It's hidden on Linux. On a Mac, resolutions are in real pixels, rather than the "looks like" sizes in System Settings
 - **Scenario Data:** `packages/engine/scenarios/default.json`
 
 ### Git Workflow
 - Build artifacts (`dist/`, `node_modules/`) are excluded via `.gitignore`
-- Electron app can be packaged for distribution
+- Electron app can be packaged for distribution. GitHub's Package workflow does so for Windows and macOS, for release tags such as `v1.0.0`, pull requests that change `game-app`, or when started by hand, and keeps the installers as artifacts. `npm run package` only makes the one for the computer it's run on
+- On a Mac, the window keeps its frame, the app has a small menu (`setMacMenu.ts`), and quitting stops the server in `before-quit`, as Cmd+Q doesn't close the window first
 
 ### Key Dependencies to Know
 - **Colyseus:** Real-time multiplayer framework

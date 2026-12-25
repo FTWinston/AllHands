@@ -22,7 +22,7 @@ const liveApp = path.join(gameApp, 'live');
 
 await build({
     absWorkingDir: gameApp,
-    entryPoints: ['src/main.ts', 'src/preload.ts'],
+    entryPoints: ['src/main.ts', 'src/preload.ts', 'src/macDisplayChanger.ts'],
     outdir: liveApp,
     bundle: true,
     platform: 'node',

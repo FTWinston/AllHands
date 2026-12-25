@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseMode, getAvailableResolutions, type DisplayMode } from './displayModes';
+import { chooseMode, chooseScales, getAvailableResolutions, type DisplayMode, type ScaledMode } from './displayModes';
 
 const toMode = (name: string): DisplayMode => {
     const [width, height, refreshRate = 60] = name.split(/[x@]/).map(Number);
@@ -44,6 +44,36 @@ describe('getAvailableResolutions', () => {
 
     it('has each only once, however many refresh rates it has', () => {
         expect(getNames(['1920x1080@60', '1920x1080@144', '2560x1440@60', '2560x1440@144'], '2560x1440')).toEqual(['2560x1440', '1920x1080']);
+    });
+});
+
+describe('chooseScales', () => {
+    const toScaledMode = (name: string, scale: number): ScaledMode => {
+        const mode = toMode(name);
+        return { ...mode, pointWidth: mode.width / scale, pointHeight: mode.height / scale };
+    };
+
+    // Some of what a 13-inch MacBook Air has.
+    const modes = [
+        toScaledMode('2940x1912', 2),
+        toScaledMode('2560x1664', 1),
+        toScaledMode('2560x1664', 2),
+        toScaledMode('2048x1330', 2),
+        toScaledMode('1470x956', 1),
+        toScaledMode('1280x832', 1),
+        toScaledMode('1024x665', 1),
+    ];
+
+    it('has each resolution once, at the largest scale with room for the game', () => {
+        expect(chooseScales(modes).map(({ width, pointWidth }) => [width, pointWidth])).toEqual([[2940, 1470], [2560, 1280], [1470, 1470], [1280, 1280]]);
+    });
+
+    it('chooses the same scale whichever is listed first', () => {
+        expect(chooseScales([...modes].reverse()).find(({ width }) => width === 2560)?.pointWidth).toBe(1280);
+    });
+
+    it('keeps every refresh rate', () => {
+        expect(chooseScales([toScaledMode('2560x1664@60', 2), toScaledMode('2560x1664@120', 2)]).map(({ refreshRate }) => refreshRate)).toEqual([60, 120]);
     });
 });
 

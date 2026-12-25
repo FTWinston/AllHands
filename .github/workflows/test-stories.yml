@@ -38,7 +38,12 @@ jobs:
 
   # A job of its own, as it's done before the story tests are, so nobody waits any longer for it. As a further step, it would add to them.
   smoke-test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-15 ]
+
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     
     permissions:
@@ -66,6 +71,6 @@ jobs:
       if: failure()
       uses: actions/upload-artifact@v7
       with:
-        name: smoke-failure
+        name: smoke-failure-${{ matrix.os }}
         path: profiling/dist/smoke-failure
         if-no-files-found: ignore

@@ -7,9 +7,9 @@ const isSameRectangle = (a: Rectangle, b: Rectangle) => a.x === b.x && a.y === b
 
 /**
  * Has a fullscreen window go on filling its display when that changes size. Electron only does that some of the time, and otherwise leaves some of the window off the edge, or some of the display uncovered.
- * Calls `onSettled` after any change to the displays, or to where the window is, once the window fits.
+ * Calls `onSettled` after any change to the displays, or to where the window is, once the window fits. That's all this does if the operating system `fitsByItself`.
  */
-export function keepFillingDisplay(window: BrowserWindow, onSettled: () => void) {
+export function keepFillingDisplay(window: BrowserWindow, onSettled: () => void, { fitsByItself = false } = {}) {
     /** The display it's on, or undefined if that has to be worked out from where it is. */
     let displayId: number | undefined = screen.getDisplayMatching(window.getBounds()).id;
     let haveDisplaysChanged = false;
@@ -27,7 +27,7 @@ export function keepFillingDisplay(window: BrowserWindow, onSettled: () => void)
         displayId = id;
         haveDisplaysChanged = false;
 
-        if (window.isFullScreen() && !isSameRectangle(window.getBounds(), bounds)) {
+        if (!fitsByItself && window.isFullScreen() && !isSameRectangle(window.getBounds(), bounds)) {
             window.setBounds(bounds);
         }
 

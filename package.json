@@ -28,7 +28,8 @@
     "generate:shield-outlines": "vitest run --config vitest.unit.config.ts packages/player-ui/src/features/shields/utils/shieldOutlines.test.ts --project unit --update",
     "test:music-balance": "vitest --project music-balance",
     "test:stories": "vitest --project storybook",
-    "test:smoke": "node profiling/build.mjs --shipped && node profiling/smoke.mjs"
+    "test:smoke": "node profiling/build.mjs --shipped && node profiling/smoke.mjs",
+    "test:packaged": "node profiling/smoke.mjs --packaged"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.4.0",

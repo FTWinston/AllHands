@@ -3,6 +3,9 @@ import type { Resolution } from 'common-data/types/ResolutionState';
 /** One of the ways that a display can be driven. */
 export type DisplayMode = Resolution & { refreshRate: number };
 
+/** One of the ways that a Mac can drive a display. Everything's laid out in points, and on a Retina display, each is two pixels across. */
+export type ScaledMode = DisplayMode & { pointWidth: number; pointHeight: number };
+
 /** The menus and the viewscreen are laid out for at least this many pixels. */
 const minWidth = 1280;
 const minHeight = 720;
@@ -34,6 +37,21 @@ export function getAvailableResolutions(modes: readonly DisplayMode[], desktop: 
     }
 
     return available.sort((a, b) => b.width - a.width);
+}
+
+/** A Mac's display often has the same resolution at more than one scale. This leaves only the largest scale that has room for the menus and the viewscreen, for each resolution and refresh rate. */
+export function chooseScales<T extends ScaledMode>(modes: readonly T[]): T[] {
+    const chosen = new Map<string, T>();
+
+    for (const mode of modes) {
+        const key = `${mode.width}x${mode.height}@${mode.refreshRate}`;
+        const other = chosen.get(key);
+        if (mode.pointWidth >= minWidth && mode.pointHeight >= minHeight && !(other && other.pointWidth <= mode.pointWidth)) {
+            chosen.set(key, mode);
+        }
+    }
+
+    return [...chosen.values()];
 }
 
 /** The way to drive the display at the given resolution: as often as the desktop is refreshed, or if it can't be, as close to that as it can. */

@@ -186,6 +186,22 @@ describe('keepFillingDisplay', () => {
         isFilling(0);
     });
 
+    it('leaves fitting the window to the operating system if that does it, but still says when it has settled', () => {
+        const screen = new FakeScreen([qhd], 0);
+        electron.screen = screen;
+        const setBounds = vi.fn();
+        const onSettled = vi.fn();
+        // As it is beside a Mac's camera, which the window leaves uncovered.
+        const window = Object.assign(new EventEmitter(), { getBounds: () => ({ x: 0, y: 40, width: 2560, height: 1400 }), setBounds, isFullScreen: () => true, isMinimized: () => false });
+        keepFillingDisplay(window as unknown as BrowserWindow, onSettled, { fitsByItself: true });
+
+        screen.setSize(0, fhd);
+        vi.advanceTimersByTime(fitDelay);
+
+        expect(onSettled).toHaveBeenCalledOnce();
+        expect(setBounds).not.toHaveBeenCalled();
+    });
+
     it('stops listening once the window has closed', () => {
         const { screen, window } = setUp([qhd], 0);
 

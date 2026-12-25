@@ -46,6 +46,27 @@
     "win": {
       "target": "nsis"
     },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "arm64"
+        },
+        {
+          "target": "zip",
+          "arch": "arm64"
+        }
+      ],
+      "category": "public.app-category.games",
+      "identity": "-",
+      "minimumSystemVersion": "13.0",
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Phones on the same network join the game through this computer."
+      },
+      "files": [
+        "!node_modules/{msgpackr-extract,@msgpackr-extract}/**/*"
+      ]
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
