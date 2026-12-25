@@ -162,7 +162,7 @@ async function changeResolution() {
 
     // GitHub's Mac has a small screen, with nothing lower to choose, so first give its desktop a higher resolution.
     // A copy of the module does that, so that the one that the setting uses takes it for the desktop's own.
-    const original = await electronApp.evaluate(({ app, BrowserWindow }) => {
+    const [original, higher] = await electronApp.evaluate(({ app, BrowserWindow }) => {
         app.focus({ steal: true });
         const main = process.mainModule;
         const file = main.constructor._resolveFilename('./macDisplays.js', main);
@@ -180,12 +180,12 @@ async function changeResolution() {
             throw new Error('Couldn\'t give the desktop a higher resolution');
         }
         globalThis.restoreDesktop = () => macDisplays.setMode(display, null);
-        return desktop;
+        return [desktop, higher];
     });
     console.log(server.getLog().split('\n').find(line => line.startsWith('The desktop is ')));
 
+    await seeResolution(higher);
     const { desktop, available } = await getState();
-    await seeResolution(desktop);
     await keepScreenshot('6-higher-resolution');
 
     const lower = available.at(-1);
