@@ -7,6 +7,7 @@ import { createResolutionSetting } from './createResolutionSetting';
 import { getClientConfig } from './getClientConfig';
 import { getServerConfig } from './getServerConfig';
 import { keepFillingDisplay } from './keepFillingDisplay';
+import { setMacMenu } from './setMacMenu';
 
 import type { ResolutionSetting } from './ResolutionSetting';
 import type { Resolution } from 'common-data/types/ResolutionState';
@@ -25,6 +26,8 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 
 const clientConfig = getClientConfig();
+
+const isMac = process.platform === 'darwin';
 
 /** How `npm run dev:live` says where it's serving the screens from. A packaged app ignores this, so that it only ever shows its own files. */
 const { LIVE_GAME_UI_URL, LIVE_PLAYER_UI_PORT }: typeof process.env = electronApp.isPackaged ? {} : process.env;
@@ -72,13 +75,17 @@ function createWindow() {
         fullscreen: clientConfig.fullscreen,
         autoHideMenuBar: true,
         // This has to stay resizable, even in fullscreen mode: on Windows, Electron 45 leaves a window that isn't at its usual size, covering only part of the screen.
-        frame: !clientConfig.fullscreen, // Frame off in fullscreen mode, on otherwise.
+        // Frame off in fullscreen mode, on otherwise. macOS hides it in fullscreen by itself, and it's needed there for when the player leaves that.
+        frame: isMac || !clientConfig.fullscreen,
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
         },
     });
 
-    keepFillingDisplay(mainWindow);
+    // macOS fits a fullscreen window to its display by itself, leaving out any part beside the camera, so shouldn't be told to cover all of it.
+    if (!isMac) {
+        keepFillingDisplay(mainWindow);
+    }
     resolutionSetting = createResolutionSetting(mainWindow);
 
     if (LIVE_GAME_UI_URL) {
@@ -101,6 +108,16 @@ async function quitApp() {
 
 app.on('window-all-closed', quitApp);
 
+if (isMac) {
+    // Quitting from the menu, with Cmd+Q or from the Dock doesn't emit `window-all-closed`, so stop the server before letting that go ahead.
+    app.on('before-quit', (event) => {
+        if (server) {
+            event.preventDefault();
+            quitApp();
+        }
+    });
+}
+
 app.whenReady().then(() => {
     ipcMain.handle('get-client-config', () => clientConfig);
 
@@ -117,6 +134,10 @@ app.whenReady().then(() => {
     ipcMain.handle('keep-resolution', async () => (await resolutionSetting)?.keep());
 
     ipcMain.handle('undo-resolution', async () => (await resolutionSetting)?.undo());
+
+    if (isMac) {
+        setMacMenu();
+    }
 
     createWindow();
 

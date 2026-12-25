@@ -1,0 +1,83 @@
+name: Package
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+# A push to a pull request replaces the run for the push before it. Every push to main is run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # Makes each system's installer on that system, as the Mac's can't be made anywhere else, then plays a short game with the app that's in it.
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mac
+            os: macos-15
+          - name: windows
+            os: windows-latest
+
+    name: package-${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@v6
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Install Playwright's windowless browser
+      run: npx playwright install --only-shell chromium
+    
+    - name: Build all packages
+      run: npm run build
+    
+    # electron-builder would otherwise try to publish a release whenever it's run by CI.
+    - name: Package the app
+      run: npm run package -w packages/game-app -- --publish never
+      env:
+        # electron-builder won't sign anything for a pull request without this, and a Mac won't open an app that isn't signed at all. There's no certificate here for a pull request to misuse.
+        CSC_FOR_PULL_REQUEST: 'true'
+    
+    - name: Check the Mac app's signature
+      if: matrix.name == 'mac'
+      run: codesign --verify --deep --strict --verbose=2 'packages/game-app/release/mac-arm64/All Hands.app'
+    
+    - name: Keep the installer
+      uses: actions/upload-artifact@v7
+      with:
+        name: all-hands-${{ matrix.name }}
+        path: |
+          packages/game-app/release/*.dmg
+          packages/game-app/release/*.zip
+          packages/game-app/release/*.exe
+        if-no-files-found: error
+    
+    - name: Play the packaged app
+      run: npm run test:packaged
+    
+    - name: Keep the screenshots
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: screenshots-${{ matrix.name }}
+        path: |
+          profiling/dist/packaged-screenshots
+          profiling/dist/smoke-failure
+        if-no-files-found: ignore

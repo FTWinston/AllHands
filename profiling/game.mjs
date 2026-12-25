@@ -1,7 +1,11 @@
 // Plays the built game by itself, for profile.mjs and smoke.mjs: runs its server without Electron, and a viewscreen and four phones in a headless browser.
-import { fork } from 'child_process';
+// smoke.mjs can also have it run the packaged app, in place of that server and viewscreen.
+import { fork, spawnSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { _electron } from 'playwright';
 
 export const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -72,7 +76,7 @@ export function startServer(port, build, { execArgv, onError } = {}) {
     return {
         ready,
         getLog: () => log,
-        /** Has the server carry out one of the commands in server.cjs. */
+        /** Has the server carry out one of the commands in server.cjs or roomCommands.cjs. */
         ask: (command, argument) => new Promise((resolve, reject) => {
             if (exited) {
                 reject(exited);
@@ -85,6 +89,62 @@ export function startServer(port, build, { execArgv, onError } = {}) {
         stop() {
             server.removeAllListeners('close');
             server.kill();
+        },
+    };
+}
+
+/**
+ * Starts the packaged app, which is both the server and the viewscreen. What it returns has all that `startServer` does, as well as Playwright's `electronApp`.
+ * It saves its settings in a folder of its own, so never changes those of a game that's installed.
+ */
+export async function startPackagedApp(executablePath, { onError } = {}) {
+    const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'all-hands-smoke-'));
+    const electronApp = await _electron.launch({ executablePath, args: [`--user-data-dir=${userData}`] });
+    const appProcess = electronApp.process();
+
+    let log = '';
+    for (const stream of [appProcess.stdout, appProcess.stderr]) {
+        stream.setEncoding('utf8').on('data', data => log += data);
+    }
+    electronApp.on('console', (message) => {
+        if (message.type() === 'error') {
+            onError?.(`The app logged an error: ${message.text()}`);
+        }
+    });
+
+    let stopping = false;
+    const closed = new Promise(resolve => electronApp.on('close', resolve));
+    closed.then(() => {
+        if (!stopping) {
+            onError?.(`The app closed: ${log.slice(-2000)}`);
+        }
+        fs.rmSync(userData, { recursive: true, force: true, maxRetries: 5 });
+    });
+
+    return {
+        electronApp,
+        page: await electronApp.firstWindow(),
+        getLog: () => log,
+        /** Has the app carry out one of the commands in roomCommands.cjs. The matchmaker has to be the app's own copy, rather than the one in our node_modules. */
+        ask: (command, argument) => electronApp.evaluate((_, { file, command, argument }) => {
+            const main = process.mainModule;
+            return main.require(file)(main.require('@colyseus/core').matchMaker)[command](argument);
+        }, { file: path.join(here, 'roomCommands.cjs'), command, argument }),
+        /** Has the player's way of quitting close the app, returning once it has. */
+        async quit(act) {
+            stopping = true;
+            // It can be gone before it answers.
+            await electronApp.evaluate(act).catch(() => {});
+            await closed;
+        },
+        stop() {
+            stopping = true;
+            if (process.platform === 'win32' && appProcess.exitCode === null) {
+                // Playwright starts it from a shell there, and stopping that would leave the app running.
+                spawnSync('taskkill', ['/pid', String(appProcess.pid), '/T', '/F']);
+            } else {
+                appProcess.kill();
+            }
         },
     };
 }
@@ -119,9 +179,12 @@ export async function openViewscreen(browser, port, server, contextOptions, prep
         await prepare(client);
     });
     await hostGame(viewscreen);
-    await until(() => server.getLog().includes('ship joined'), () => 'The viewscreen never joined the game');
+    await joinsGame(server);
     return viewscreen;
 }
+
+/** Waits for the viewscreen to be in the game it's hosting. */
+export const joinsGame = server => until(() => server.getLog().includes('ship joined'), () => 'The viewscreen never joined the game');
 
 export const openPhones = (browser, port, contextOptions, prepare) => Promise.all(
     roles.map(role => openClient(browser, role, `http://127.0.0.1:${port}/`, { viewport: { width: 412, height: 915 }, ...contextOptions }, prepare))
