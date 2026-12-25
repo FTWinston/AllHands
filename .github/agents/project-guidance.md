@@ -276,7 +276,7 @@ Within each group, imports are alphabetized (case-insensitive).
 
 ### Git Workflow
 - Build artifacts (`dist/`, `node_modules/`) are excluded via `.gitignore`
-- Electron app can be packaged for distribution. GitHub's Package workflow does so for Windows and macOS, on every pull request and push to `main`, and keeps the installers as artifacts. `npm run package` only makes the one for the computer it's run on
+- Electron app can be packaged for distribution. GitHub's Package workflow does so for Windows and macOS, for release tags such as `v1.0.0`, pull requests that change `game-app`, or when started by hand, and keeps the installers as artifacts. `npm run package` only makes the one for the computer it's run on
 - On a Mac, the window keeps its frame, the app has a small menu (`setMacMenu.ts`), and quitting stops the server in `before-quit`, as Cmd+Q doesn't close the window first
 
 ### Key Dependencies to Know

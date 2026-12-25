@@ -1,12 +1,19 @@
 name: Package
 
+# Only for releases, whose tags start with a v, such as v1.0.0, when asked for from the Actions tab, and for pull requests that change the app itself or how it's packaged or tested.
 on:
   push:
-    branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
+    paths:
+      - 'packages/game-app/**'
+      - 'profiling/game.mjs'
+      - 'profiling/roomCommands.cjs'
+      - 'profiling/smoke.mjs'
+      - '.github/workflows/package.yml'
   workflow_dispatch:
 
-# A push to a pull request replaces the run for the push before it. Every push to main is run.
+# A push to a pull request replaces the run for the push before it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
