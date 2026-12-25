@@ -362,6 +362,12 @@ describe('FeverShipEncounter', () => {
             expect(new Set(weapons)).toEqual(new Set(['laserArray']));
         });
 
+        it('looks for the crew\'s weaknesses with the update in her science system, and with it nowhere else', () => {
+            for (const infected of crewRoleNames) {
+                expect(createFeverShip({ infected }).ostler.scienceState.hasDeflectorParts).toBe(infected === 'science');
+            }
+        });
+
         it('leaves marks on the crew\'s systems with the update in her science system, as it scans them', () => {
             const { state, ship } = createFeverShip({ infected: 'science' });
             const marks = new Set<string>();

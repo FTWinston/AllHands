@@ -112,7 +112,7 @@ export class CrewBot {
 
     constructor(readonly role: CrewRoleName, private readonly bot: BotWorld) {
         const { ship, state, skill } = bot;
-        this.config = { goal: { type: 'search-and-destroy' }, skill, fleeThreshold: 0, priorities: { helm: 1, tactical: 1, science: 1, engineer: 1 }, exploitsWeaknesses: true };
+        this.config = { goal: { type: 'search-and-destroy' }, skill, fleeThreshold: 0, priorities: { helm: 1, tactical: 1, science: 1, engineer: 1 } };
         this.lastThink = state.currentTime;
         this.nextThink = state.currentTime + bot.random.getFloat(0, thinkInterval);
 

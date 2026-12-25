@@ -105,7 +105,6 @@ describe('priorityFor', () => {
         skill: 1,
         fleeThreshold: 0.25,
         priorities: { helm: 2, tactical: 3, science: 4, engineer: 5 },
-        exploitsWeaknesses: false,
     };
 
     it('always returns 1 for hull/reactor, regardless of config', () => {

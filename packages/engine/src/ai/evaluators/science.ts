@@ -51,9 +51,9 @@ function getMatchingSlots(cardType: CardType, weakness: DeflectorWeakness, ctx: 
     return partNames.filter(part => parts[part] === weakness[part] && loaded[part] !== weakness[part]);
 }
 
-/** Loading a card into the deflector: only to match the weakness of the system being scanned, for a ship that exploits them. */
+/** Loading a card into the deflector: only to match the weakness of the system being scanned. */
 function deflectorSlotCandidates(cardId: number, cardType: CardType, cost: number, ctx: EvaluationContext): CandidatePlay[] {
-    const weakness = ctx.config.exploitsWeaknesses ? ctx.ship.scienceState.getScannedWeakness() : undefined;
+    const weakness = ctx.ship.scienceState.getScannedWeakness();
     return weakness
         ? getMatchingSlots(cardType, weakness, ctx).map(slot => ({
             score: LOAD_SCORE,
@@ -83,9 +83,10 @@ export const scanEvaluator: CardEvaluator = (card, ctx) => {
             action: { kind: 'playCard', cardId: card.id, cardType: card.type, targetType: 'enemy', targetId: scanTarget },
         });
 
-        // A ship that exploits weaknesses keeps its scan on a system while it can use what it's weak to, as the deflector only opens up the system being scanned.
+        // A ship with deflector parts keeps its scan on a system while it can use what it's weak to, as the deflector only opens up the system being scanned.
+        const exploitsWeaknesses = science.hasDeflectorParts;
         const scanned = science.scannedShipId === targetId ? science.getScannedSystemTarget() : null;
-        const weakness = ctx.config.exploitsWeaknesses && scanned ? science.getScannedWeakness() : undefined;
+        const weakness = exploitsWeaknesses && scanned ? science.getScannedWeakness() : undefined;
         const isBusy = weakness !== undefined && canMatch(weakness, ctx) && !hasWeakPoint(ctx, targetId);
 
         const identified = science.systemOrderByTarget.get(targetId);
@@ -95,7 +96,7 @@ export const scanEvaluator: CardEvaluator = (card, ctx) => {
                 if (!isBusy) {
                     scan(50 - slot, `target/${targetId}/${slot}`); // slight ordering bias keeps the choice stable
                 }
-            } else if (ctx.config.exploitsWeaknesses && !hasWeakPoint(ctx, targetId) && system !== scanned?.system) {
+            } else if (exploitsWeaknesses && !hasWeakPoint(ctx, targetId) && system !== scanned?.system) {
                 // It's known already, so scanning it again is only to look for its weakness, or to use one found before.
                 if (isSideExposed(ctx, targetId, system) && !(scanned && isSideExposed(ctx, targetId, scanned.system))) {
                     scan(RETURN_SCORE, `target/${targetId}/${slot}`);
@@ -105,7 +106,7 @@ export const scanEvaluator: CardEvaluator = (card, ctx) => {
             }
         }
 
-        if (ctx.config.exploitsWeaknesses && scanned && science.canFindVulnerability && !hasWeakPoint(ctx, targetId)) {
+        if (exploitsWeaknesses && scanned && science.canFindVulnerability && !hasWeakPoint(ctx, targetId)) {
             scan(isSideExposed(ctx, targetId, scanned.system) ? FIND_EXPOSED_SCORE : FIND_SCORE, `vuln/${targetId}/${scanned.system}`);
         }
     }

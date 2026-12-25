@@ -63,7 +63,6 @@ export interface ResolvedAiConfig {
     skill: number;
     fleeThreshold: number;
     priorities: Record<AiRole, number>;
-    exploitsWeaknesses: boolean;
 }
 
 export function resolveAiConfig(setup: AiShipSetupInfo): ResolvedAiConfig {
@@ -80,7 +79,6 @@ export function resolveAiConfig(setup: AiShipSetupInfo): ResolvedAiConfig {
             science: priority(setup.priorities?.science),
             engineer: priority(setup.priorities?.engineer),
         },
-        exploitsWeaknesses: setup.exploitsWeaknesses ?? false,
     };
 }
 

@@ -713,6 +713,17 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return true;
     }
 
+    /**
+     * Whether any of this system's own cards, wherever they are, has a part for the deflector. An AI ship with one looks for its target's weaknesses,
+     * to open weak points that its weapons then go for. One without has nothing to use on them, so leaves them alone.
+     */
+    get hasDeflectorParts(): boolean {
+        return [...this.cardPool.cards].some(({ type }) => {
+            const definition = getCardDefinition(type);
+            return definition.targetType === 'scan' && !!(definition.deflectorModifier || definition.deflectorSubstance || definition.deflectorDelivery);
+        });
+    }
+
     /** The parts that the cards in the deflector's slots give it: null for an empty slot. */
     getLoadedParts() {
         const getDefinition = (card: CardState | null) => (card ? getCardDefinition(card.type) as EngineScanTargetCardDefinition : null);

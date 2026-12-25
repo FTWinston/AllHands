@@ -12,7 +12,7 @@ const FIRE_DEFLECTOR_SCORE = 55;
 export const HOLD_OUT_MS = 12_000;
 
 /**
- * Science of a ship that exploits weaknesses keeps its scan on one system of its target, finds what that's weak to, loads whatever matches, and fires.
+ * Science of a ship with any deflector parts in its deck keeps its scan on one system of its target, finds what that's weak to, loads whatever matches, and fires.
  * Any other only scans, to tell tactical what it can aim at. (The scanning, finding and loading are in `scanEvaluator`.)
  */
 export class ScienceOfficer extends Officer {
@@ -22,7 +22,7 @@ export class ScienceOfficer extends Officer {
     private matchedSince: number | null = null;
 
     protected override standingCandidates(ctx: EvaluationContext): CandidatePlay[] {
-        return ctx.config.exploitsWeaknesses ? this.deflectorCandidates(ctx) : [];
+        return this.ship.scienceState.hasDeflectorParts ? this.deflectorCandidates(ctx) : [];
     }
 
     /** Fire the deflector once it would open a weak point that tactical could hit from here. */
