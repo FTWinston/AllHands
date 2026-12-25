@@ -4,7 +4,7 @@ import type { BrowserWindow } from 'electron';
 
 /** The operating system's side of changing a display's resolution. */
 export interface Displays {
-    /** Which display a window is on. */
+    /** Which display a window is mostly on. That can be the wrong one just after a display changes, until the window has been made to fit it again. */
     getDisplay(window: BrowserWindow): string;
     /** What a display uses when nothing has changed it. */
     getDesktopMode(display: string): DisplayMode;
@@ -25,7 +25,7 @@ export const settleDelay = 250;
  */
 export class ResolutionSetting {
     private trial: { resolution: Resolution; endsAt: number; timeout: ReturnType<typeof setTimeout> } | null = null;
-    /** The display that's been changed, if one has. */
+    /** The display that's been changed, if one has. The game is taken to be on it for as long as it is, unless `windowSettled` finds otherwise. */
     private changed: { display: string; resolution: Resolution } | null = null;
     private settling: ReturnType<typeof setTimeout> | undefined;
     private stopped = false;
@@ -54,8 +54,18 @@ export class ResolutionSetting {
         settle();
     }
 
+    /** Tell this whenever the window may have moved to another display, or a display has changed, once the window has been made to fit the one it's on. */
+    windowSettled() {
+        const display = this.getDisplay();
+        if (this.changed && this.displays.getDisplay(this.window) !== display) {
+            this.restoreDisplay();
+        }
+
+        this.refresh();
+    }
+
     getState(): ResolutionState {
-        const { desktop, available } = this.getOptions(this.displays.getDisplay(this.window));
+        const { desktop, available } = this.getOptions(this.getDisplay());
 
         return {
             desktop,
@@ -69,7 +79,7 @@ export class ResolutionSetting {
 
     /** Changes to a resolution to see how it looks. It's only kept if `keep` is called in time, unless it's the desktop's own, which is always safe. Returns whether the display could use it. */
     try(resolution: Resolution): boolean {
-        const { desktop, available } = this.getOptions(this.displays.getDisplay(this.window));
+        const { desktop, available } = this.getOptions(this.getDisplay());
 
         if (isSameResolution(resolution, desktop)) {
             this.endTrial();
@@ -79,6 +89,11 @@ export class ResolutionSetting {
 
         if (!this.isInUse() || !available.some(other => isSameResolution(other, resolution))) {
             return false;
+        }
+
+        if (!this.trial && this.changed && isSameResolution(this.changed.resolution, resolution)) {
+            // It's already in use, and was kept.
+            return true;
         }
 
         this.endTrial();
@@ -116,6 +131,15 @@ export class ResolutionSetting {
         this.updateDisplay();
     }
 
+    private getDisplay(): string {
+        if (this.changed && this.displays.getModes(this.changed.display).length === 0) {
+            // It's been unplugged, so there's nothing to put back.
+            this.changed = null;
+        }
+
+        return this.changed?.display ?? this.displays.getDisplay(this.window);
+    }
+
     private getOptions(display: string) {
         const desktop = this.displays.getDesktopMode(display);
         const modes = this.displays.getModes(display);
@@ -139,7 +163,11 @@ export class ResolutionSetting {
     }
 
     private refresh() {
-        this.updateDisplay();
+        if (!this.updateDisplay() && this.changed) {
+            // Whatever it has now isn't what the player asked for, and might be what they couldn't see, so have what's sure to work.
+            this.restoreDisplay();
+        }
+
         this.notify();
     }
 
@@ -151,18 +179,15 @@ export class ResolutionSetting {
 
     /** Changes the display to what it should have now, or puts it back. Returns false if it wouldn't change. */
     private updateDisplay(): boolean {
+        const display = this.getDisplay();
         const resolution = this.isInUse() ? this.trial?.resolution ?? this.chosen : null;
-        const display = resolution && this.displays.getDisplay(this.window);
-        const mode = resolution && display && this.getChangedMode(display, resolution);
+        const mode = resolution && this.getChangedMode(display, resolution);
 
-        if (this.changed && !(mode && this.changed.display === display)) {
-            if (!this.displays.setMode(this.changed.display, null)) {
-                console.error(`Couldn't put ${this.changed.display} back to its own resolution`);
-            }
-            this.changed = null;
+        if (!mode) {
+            return this.restoreDisplay();
         }
 
-        if (!mode || (this.changed && isSameResolution(this.changed.resolution, mode))) {
+        if (this.changed && isSameResolution(this.changed.resolution, mode)) {
             return true;
         }
 
@@ -174,9 +199,22 @@ export class ResolutionSetting {
         return true;
     }
 
-    /** How to drive a display at a resolution, or nothing if that's what the desktop has anyway, or the display doesn't have it. */
+    /** Puts back the display that's been changed, if one has. If it won't go back, that's still remembered, so that it's tried again the next time anything happens. */
+    private restoreDisplay(): boolean {
+        if (this.changed && !this.displays.setMode(this.changed.display, null)) {
+            console.error(`Couldn't put ${this.changed.display} back to its own resolution`);
+            return false;
+        }
+
+        this.changed = null;
+        return true;
+    }
+
+    /** How to drive a display at a resolution, or nothing if that's what the desktop has anyway, or isn't one that the player could choose for this display. What they chose could have been for another. */
     private getChangedMode(display: string, resolution: Resolution) {
         const desktop = this.displays.getDesktopMode(display);
-        return isSameResolution(desktop, resolution) ? undefined : chooseMode(this.displays.getModes(display), resolution, desktop);
+        const modes = this.displays.getModes(display);
+        const isOffered = getAvailableResolutions(modes, desktop).some(other => isSameResolution(other, resolution));
+        return isOffered && !isSameResolution(desktop, resolution) ? chooseMode(modes, resolution, desktop) : undefined;
     }
 }

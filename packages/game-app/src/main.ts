@@ -78,8 +78,8 @@ function createWindow() {
         },
     });
 
-    keepFillingDisplay(mainWindow);
     resolutionSetting = createResolutionSetting(mainWindow);
+    keepFillingDisplay(mainWindow, async () => (await resolutionSetting)?.windowSettled());
 
     if (LIVE_GAME_UI_URL) {
         mainWindow.loadURL(LIVE_GAME_UI_URL);
