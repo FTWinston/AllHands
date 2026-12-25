@@ -78,7 +78,7 @@ describe('ActionCamera', () => {
     it('eases out when something appears, without ever jumping', () => {
         const camera = new ActionCamera();
         const contacts = [{ x: 0, y: -29 }, { x: 0, y: 29 }];
-        const views = [...run(camera, 1, 0, () => []), ...run(camera, 4, 1000, () => contacts)];
+        const views = [...run(camera, 1, 0, () => []), ...run(camera, 8, 1000, () => contacts)];
 
         const wholeChange = normalCellRadius - views.at(-1)!.cellRadius;
 
@@ -93,7 +93,7 @@ describe('ActionCamera', () => {
     it('waits before zooming back in', () => {
         const camera = new ActionCamera();
         const [zoomedOut] = run(camera, 1, 0, () => [{ x: 0, y: -29 }, { x: 0, y: 29 }]).slice(-1);
-        const views = run(camera, 6, 1000, () => []);
+        const views = run(camera, 10, 1000, () => []);
 
         expect(views[50].cellRadius).toBeCloseTo(zoomedOut.cellRadius);
         expect(views.at(-1)!.cellRadius).toBeCloseTo(normalCellRadius);
