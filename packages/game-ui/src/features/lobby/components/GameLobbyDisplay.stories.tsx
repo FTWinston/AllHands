@@ -27,6 +27,8 @@ const meta: Meta<typeof GameLobbyDisplay> = {
         setDifficulty: fn(),
         shipType: 'standard',
         setShipType: fn(),
+        startsWithTutorial: true,
+        setStartsWithTutorial: fn(),
     },
 };
 

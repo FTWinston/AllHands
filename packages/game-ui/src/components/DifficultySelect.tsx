@@ -18,7 +18,7 @@ const options = gameDifficulties.map(difficulty => ({
 export const DifficultySelect: FC<Props> = ({ value, onChange }) => (
     <Select
         label="Difficulty"
-        hint="This only sets the game's speed. Slower gives you longer to talk and decide."
+        hint="Only changes the speed. Slower gives you longer to talk."
         options={options}
         value={value}
         onChange={onChange}

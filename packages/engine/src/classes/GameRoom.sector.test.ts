@@ -263,6 +263,58 @@ describe('GameRoom ship choice', () => {
     });
 });
 
+describe('GameRoom tutorial choice', () => {
+    it.each([
+        ['on', true, true],
+        ['off', false, false],
+        ['off, if it doesn\'t say', undefined, false],
+        ['off, if it\'s not a choice', 'yes', false],
+    ])('starts as the viewscreen last had it: %s', async (_name, startsWithTutorial, expected) => {
+        const room = rooms.getRoom();
+        await connect(room, { type: 'ship', startsWithTutorial });
+
+        expect(room.state.startsWithTutorial).toBe(expected);
+    });
+
+    it('can be changed on the viewscreen until the game starts, but not after, even while it\'s paused', async () => {
+        const { room, shipClient } = await claimAllRoles({ startsWithTutorial: true });
+
+        await send(room, shipClient, 'tutorial', false);
+        expect(room.state.startsWithTutorial).toBe(false);
+        await send(room, shipClient, 'tutorial', true);
+        expect(room.state.startsWithTutorial).toBe(true);
+
+        room.tickStartCountdown(startCountdownDuration);
+        await send(room, shipClient, 'tutorial', false);
+        await send(room, shipClient, 'pause');
+        await send(room, shipClient, 'tutorial', false);
+        expect(room.state).toMatchObject({ gameStatus: 'paused', startsWithTutorial: true });
+    });
+
+    it('can\'t be made by a crew member, or be anything but on or off', async () => {
+        const { room, shipClient, clients } = await claimAllRoles({ startsWithTutorial: true });
+
+        await send(room, clients.helm, 'tutorial', false);
+        for (const invalid of [undefined, null, 0, 'false', { startsWithTutorial: false }]) {
+            await send(room, shipClient, 'tutorial', invalid);
+        }
+
+        expect(room.state.startsWithTutorial).toBe(true);
+    });
+
+    it('is shared by every crew, and isn\'t changed by another one joining', async () => {
+        const room = rooms.getRoom();
+        Object.assign(room, { allowMultipleCrews: true });
+        await connect(room, { type: 'ship', startsWithTutorial: true });
+        const second = await connect(room, { type: 'ship', startsWithTutorial: false });
+        expect(room.state.crews.size).toBe(2);
+        expect(room.state.startsWithTutorial).toBe(true);
+
+        await send(room, second, 'tutorial', false);
+        expect(room.state.startsWithTutorial).toBe(false);
+    });
+});
+
 describe('GameRoom start countdown', () => {
     it('counts down once every role is claimed, rather than starting straight away', async () => {
         const { room } = await claimAllRoles();

@@ -32,6 +32,8 @@ interface JoinOptions {
     rejoinToken?: string;
     /** From a ship client: the card types it knows from earlier games. */
     knownCardTypes?: unknown;
+    /** From a ship client: whether the last game that was set up on it was to start with the tutorial. */
+    startsWithTutorial?: unknown;
 }
 
 /** Something a client asks of the room itself, rather than of their ship. Any client can send it, though it may only be carried out for some. */
@@ -51,6 +53,8 @@ function roomCommand<TMessage>(accepts: RoomCommand<TMessage>['accepts'], comman
 
 /** Whether something a client sent could be the role it wants, or an empty string to give up the one it has. */
 const isRoleChoice = (role: unknown): role is CrewRole | '' => role === '' || crewRoleNames.some(name => getRole(name) === role);
+
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 
 const crewIdCharacters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const crewIdLength = 3;
@@ -227,6 +231,18 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
                 }
 
                 crew.shipType = shipType;
+            },
+        }),
+
+        /** Chosen on a viewscreen, for every crew, as they'd play it together, before the game starts. */
+        tutorial: roomCommand(isBoolean, {
+            run: (client, startsWithTutorial) => {
+                if (client.userData?.type !== 'ship' || this.state.gameStatus !== 'setup') {
+                    console.warn(`Rejected tutorial choice ${startsWithTutorial} from ${client.sessionId}`);
+                    return;
+                }
+
+                this.state.startsWithTutorial = startsWithTutorial;
             },
         }),
 
@@ -425,7 +441,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         }
     }
 
-    private onShipJoin(client: GameClient, { crewId: existingCrewId, knownCardTypes, rejoinToken }: JoinOptions) {
+    private onShipJoin(client: GameClient, { crewId: existingCrewId, knownCardTypes, startsWithTutorial, rejoinToken }: JoinOptions) {
         console.log(`${client.sessionId} ship joined`);
 
         // Allow reclaiming an existing crew, if present and un-owned. A single-crew game only has the one to claim.
@@ -461,6 +477,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             ? knownCardTypes.filter((type): type is CardType => typeof type === 'string' && isKnowableCardType(type))
             : [];
         crew.ship?.markCardTypesSeen(crew.knownCardTypes);
+
+        // Whoever sets the game up has it as they last did. Any other crew that joins them can change it, but not just by joining.
+        if (this.state.gameStatus === 'setup' && this.state.crews.size === 1) {
+            this.state.startsWithTutorial = startsWithTutorial === true;
+        }
 
         // Tag client so leave logic knows what to do.
         client.userData = {

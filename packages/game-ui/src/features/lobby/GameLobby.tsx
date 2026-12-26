@@ -6,6 +6,7 @@ import { ScreenFade } from 'common-ui/components/ScreenFade';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { GameLobbyDisplay, type SystemState } from './components/GameLobbyDisplay';
+import { getStartsWithTutorial, rememberStartsWithTutorial } from './utils/tutorialSetting';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
@@ -114,6 +115,13 @@ export const GameLobby: FC<Props> = (props) => {
         room.send('shipType', chosen);
     }, [room]);
 
+    // The room has it from joining, so until its state arrives, it's going to be what's remembered here.
+    const startsWithTutorial = useRoomState(room, state => state.startsWithTutorial) ?? getStartsWithTutorial();
+    const setStartsWithTutorial = useCallback((chosen: boolean) => {
+        rememberStartsWithTutorial(chosen);
+        room.send('tutorial', chosen);
+    }, [room]);
+
     return (
         <>
             <GameLobbyDisplay
@@ -131,6 +139,8 @@ export const GameLobby: FC<Props> = (props) => {
                 setDifficulty={setDifficulty}
                 shipType={shipType}
                 setShipType={setShipType}
+                startsWithTutorial={startsWithTutorial}
+                setStartsWithTutorial={setStartsWithTutorial}
                 startCountdown={startCountdown}
                 launching={sceneChange === 'start'}
             />

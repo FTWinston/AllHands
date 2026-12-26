@@ -4,7 +4,7 @@ The tutorial: a spec in the shape of those in [encounter-specs-2.md](encounter-s
 
 Every number is a starting value, every duration is game time through `after` and `every`, and every claim about the engine was read, not run: see **Check first**.
 
-**Status:** not built. Nothing below exists yet except where it says so.
+**Status:** the lobby's checkbox is built (the first part of T1), but it doesn't do anything yet. Nothing else below exists except where it says so.
 
 ## Build order
 
@@ -25,18 +25,17 @@ T2 and T3 are each useful beyond the tutorial: T3 could later explain a card bou
 
 A run always opens with a sector: `enterSector`, then its intro, then the map. With the tutorial, it opens with one encounter first, and then goes straight on to sector 1.
 
-**In the lobby:**
+**In the lobby (built):**
 
-- **A checkbox joins Ship and Difficulty,** in the same row (`choices` in `GameLobbyDisplay`), which goes from two columns to three. It's laid out as they are, with a label above ("Tutorial"), a panel (the checkbox, "Shakedown Cruise", and "6–8 minutes" as its detail), and a hint beneath: "Teaches every role, then goes on to the first sector."
-- There's no checkbox in `common-ui` yet, so it gains a `Checkbox` component, on Base UI's, styled like `Select`'s trigger.
-- **It's checked by default, and its value is saved** on the viewscreen's computer, as the viewscreen's other settings are: `createStoredToggle('allhands.shakedownCruise', true)`. Only someone clicking it changes it. Playing the tutorial doesn't uncheck it.
-- **The room holds the value for the game being set up,** as it does the difficulty, as every crew plays the same encounter: a synced `startsWithTutorial` on `GameState`, set by a `tutorial` room command that's only taken from a viewscreen, and only before the game starts. The checkbox shows the room's value.
-- A viewscreen sends its saved value when it opens a lobby, unless another crew is already there, in which case theirs stands. Clicking the checkbox saves the new value and sends it.
+- **A checkbox joins Ship and Difficulty,** in the same row (`choices` in `GameLobbyDisplay`). It's `common-ui`'s `Checkbox`, which looks like `Select`. In three columns, a hint has room for two lines before the row pushes the status panel down, so theirs were shortened to match.
+- **It's checked by default, and its value is saved** on the viewscreen's computer, as the viewscreen's other settings are (`tutorialSetting.ts`). Only someone clicking it changes it. Playing the tutorial doesn't uncheck it, as people might play again in other roles, and it's more predictable.
+- **The room holds the value for the game being set up,** as it does the difficulty, as every crew plays the same encounter: `startsWithTutorial` on `GameState`, set by the `tutorial` room command, which is only taken from a viewscreen, and only before the game starts. The checkbox shows the room's value.
+- A viewscreen sends its saved value as it joins, which counts if it's the only crew there. One that joins another crew's lobby gets theirs. Clicking the checkbox saves the new value and sends it.
 - In the room it starts as false, so nothing without a lobby screen has to know about it, such as the engine's tests.
 
 **In the campaign:**
 
-- `GameRoom.populateScenario` tells `Campaign.start` whether to begin with the tutorial. If so, it starts the encounter instead of calling `enterSector(1)`. There's no sector, map or message yet, and `sectorNumber` is 0. The Director's opening lines are the game's introduction to the setting.
+- `GameRoom.populateScenario` tells `Campaign.start` whether to begin with the tutorial, from `startsWithTutorial`. If so, it starts the encounter instead of calling `enterSector(1)`. There's no sector, map or message yet, and `sectorNumber` is 0. The Director's opening lines are the game's introduction to the setting.
 - Its node is made as `getDefaultNode` does, but the encounter isn't marked `standalone`, as the run report takes that to mean dev tools, and would leave the whole run out.
 - When the encounter completes, Warp Away is offered as after any encounter. Once every ship has left, `leaveIfAllDeparted` calls `enterSector(1)`, as there's no sector yet, where it would now go to an outro. From there it's the usual start: sector 1's intro, the outfitting station, then the map.
 - **The crew starts sector 1 as if they'd skipped the tutorial.** Leaving an encounter only stabilises damaged cards, so every player ship is fully repaired as well. It pays no antimatter and gives no salvage, so `Campaign` skips both while there's no sector.
@@ -50,10 +49,8 @@ A run always opens with a sector: `enterSector`, then its intro, then the map. W
 
 Tests:
 
-- The command is refused from a phone, and once the game has started.
 - With the tutorial, the game starts in `shakedownCruise` with no map or message. After a success and Warp Away, it's at sector 1's intro, with the same decks, antimatter and undamaged cards as a game started without it.
 - Without it, and when dev tools start the game, it starts as it does now.
-- The checkbox is checked the first time, and stays unchecked in the next lobby once it has been unchecked.
 - A run that started with the tutorial is counted by `run-report`, but the tutorial isn't in its tables.
 
 ### T2. Holding draws
@@ -307,7 +304,6 @@ Read in the code, not run:
 - **That the player's repair works by dropping cards on Repair and then picking a system**, and that emptying `repairCapacity` mid-encounter shows on the engineer's meter.
 - **That an encounter can start as the game does.** `populateScenario` runs the campaign before `startOrResume` makes the game active and gives each phone its ship. Until now, the first thing it started was always the sector's intro.
 - **That the game UI copes with no sector and no map**, from the lobby fading out until sector 1's intro, or a defeat.
-- **That three choices fit across the lobby**, at 1280 × 720 and on a TV, with the longest ship summary and with the countdown showing.
 - **That `harrier` swapped to one Training Cannon still closes and fires** with its reactor as it is.
 - **Whether 6 to 8 minutes is too long** for a tutorial, now that a whole sector follows it. Trial 2 could fold into trial 3, and trial 4 into trial 5, if it is.
 - **The opening is about 55 seconds of reading** (six lines, 728 characters) before anyone has a card. It sets up the whole setting, so it may be worth it, but if crews fidget, trial 1 could start after its fourth line, with the last two said while helm flies.

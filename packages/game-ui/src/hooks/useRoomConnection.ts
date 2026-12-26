@@ -5,6 +5,7 @@ import { TimeSynchronizer } from 'common-ui/classes/TimeSynchronizer';
 import { keepConnected } from 'common-ui/utils/keepConnected';
 import { useEffect, useRef, useState } from 'react';
 import { getKnownCardTypes } from '../features/cardCompendium/utils/knownCardStorage';
+import { getStartsWithTutorial } from '../features/lobby/utils/tutorialSetting';
 import type { FailedJoin } from '../features/menus/types/FailedJoin';
 import type { DevEncounterInfo } from 'common-data/features/sectors/types/DevEncounterInfo';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
@@ -44,7 +45,13 @@ export function useRoomConnection(
         const leave = keepConnected({
             url: wsUrl,
             // Cards known from earlier games count as seen by the crew from the start.
-            join: (client, rejoinToken) => client.joinOrCreate<GameState>(roomIdentifier, { type: 'ship', crewId: joinedCrewId, rejoinToken, knownCardTypes: [...getKnownCardTypes()] }),
+            join: (client, rejoinToken) => client.joinOrCreate<GameState>(roomIdentifier, {
+                type: 'ship',
+                crewId: joinedCrewId,
+                rejoinToken,
+                knownCardTypes: [...getKnownCardTypes()],
+                startsWithTutorial: getStartsWithTutorial(),
+            }),
             onRoom: (joinedRoom) => {
                 setConnectedRoom(joinedRoom);
                 console.log('connected to game server', joinedRoom);

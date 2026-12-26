@@ -1,5 +1,6 @@
 import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { Button } from 'common-ui/components/Button';
+import { Checkbox } from 'common-ui/components/Checkbox';
 import { Screen } from 'common-ui/components/Screen';
 import { default as PowerIcon } from 'common-ui/icons/power.svg?react';
 import { FC } from 'react';
@@ -32,6 +33,8 @@ export type Props = {
     setDifficulty: (difficulty: GameDifficulty) => void;
     shipType: PlayerShipType;
     setShipType: (shipType: PlayerShipType) => void;
+    startsWithTutorial: boolean;
+    setStartsWithTutorial: (startsWithTutorial: boolean) => void;
     /** Seconds until the game starts, once every role is claimed; 0 when not counting down. */
     startCountdown: number;
     /** The countdown has finished, and the lobby is fading out as the game starts. */
@@ -134,6 +137,13 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                     <div className={styles.choices}>
                         <ShipSelect value={props.shipType} onChange={props.setShipType} startCountdown={startCountdown} />
                         <DifficultySelect value={props.difficulty} onChange={props.setDifficulty} />
+                        <Checkbox
+                            label="Tutorial"
+                            name="Shakedown Cruise"
+                            hint="Teaches every role first, in 6 to 8 minutes."
+                            checked={props.startsWithTutorial}
+                            onChange={props.setStartsWithTutorial}
+                        />
                     </div>
 
                     {startCountdown > 0 || launching
