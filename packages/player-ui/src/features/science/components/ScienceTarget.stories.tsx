@@ -1,5 +1,6 @@
 import { Meta, StoryObj } from '@storybook/react';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { fn } from 'storybook/test';
 import { ScienceTarget as Component } from './ScienceTarget';
@@ -26,6 +27,7 @@ export const NoRevealedSystem: Story = {
     args: {
         id: 'Enemy-01',
         name: 'Enemy Ship',
+        relationship: RelationshipType.Hostile,
         appearance: 'swallowtail-interceptor',
         targetNumber: 1,
         totalTargets: 3,
@@ -47,6 +49,24 @@ export const WithContactLabel: Story = {
     args: {
         ...NoRevealedSystem.args,
         contactLabel: 'Alpha',
+    },
+};
+
+/** Someone to look after, rather than to fight. */
+export const Friendly: Story = {
+    args: {
+        ...NoRevealedSystem.args,
+        name: 'Clinic Ship Marrow',
+        relationship: RelationshipType.Friendly,
+        contactLabel: 'Alpha',
+    },
+};
+
+export const Neutral: Story = {
+    args: {
+        ...Friendly.args,
+        name: 'Warden Picket',
+        relationship: RelationshipType.Neutral,
     },
 };
 

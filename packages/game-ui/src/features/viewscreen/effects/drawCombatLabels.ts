@@ -14,7 +14,7 @@ const missColor = '#9fb4bf';
 const shieldColor = '#7fe3ff';
 const damageColor = '#ff5a4a';
 
-/** Where tags go relative to the ship they're about, in world units, and how far apart they stack, in CSS pixels. */
+/** Where tags go relative to the ship they're about, in world units, and how far apart they stack, in CSS pixels (before `labelScale`). */
 const tagOffset = { x: 1.6, y: -1.5 };
 const tagSpacing = 22;
 
@@ -25,25 +25,27 @@ const backgroundColor = '#02070c';
 
 /**
  * Draw short text labels saying what's going on: which ship is which, what each shot did, and what torpedoes have left to fly.
- * The context should be in world units. `pixelRatio` is how many of the canvas's own pixels there are to each CSS pixel.
+ * The context should be in world units. `pixelRatio` is how many of the canvas's own pixels there are to each CSS pixel, and `labelScale` how much bigger than usual to write.
  */
-export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, pixelRatio: number) {
+export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, pixelRatio: number, labelScale: number) {
     const transform = ctx.getTransform();
 
-    /** `x` and `y` are in world units, and `offsetX` is then in CSS pixels. */
+    /** `x` and `y` are in world units. `size` and `offsetX` are in CSS pixels, before they're scaled up. */
     const draw = (x: number, y: number, text: string, color: string, alpha: number, size: number, stackIndex = 0, offsetX = 0) => {
         if (alpha <= 0) {
             return;
         }
 
         const point = transform.transformPoint({ x, y });
-        const screenX = point.x / pixelRatio + offsetX;
-        const screenY = point.y / pixelRatio - stackIndex * tagSpacing;
+        const screenX = point.x / pixelRatio + offsetX * labelScale;
+        const screenY = point.y / pixelRatio - stackIndex * tagSpacing * labelScale;
+        const fontSize = size * labelScale;
+        const padding = 3 * labelScale;
 
         ctx.globalAlpha = Math.min(1, alpha);
-        ctx.font = `${size}px "Share Tech Mono", monospace`;
+        ctx.font = `${fontSize}px "Share Tech Mono", monospace`;
         ctx.fillStyle = backgroundColor;
-        ctx.fillRect(screenX - 3, screenY - size * 0.7, ctx.measureText(text).width + 6, size * 1.4);
+        ctx.fillRect(screenX - padding, screenY - fontSize * 0.7, ctx.measureText(text).width + padding * 2, fontSize * 1.4);
         ctx.fillStyle = color;
         ctx.fillText(text, screenX, screenY);
     };

@@ -85,7 +85,7 @@ export const FiringAWeapon: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await tapCard(canvasElement, 'laserArray', 'Fire');
-        await userEvent.click(canvas.getByRole('button', { name: 'Enemy Ship 4' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Enemy Ship 4, hostile' }));
         await expect(playCard).toHaveBeenLastCalledWith(5, 'laserArray', 'enemy', 'target4');
 
         await tapCard(canvasElement, 'laserArray', 'Fire');

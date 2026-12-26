@@ -27,6 +27,8 @@ type Props = {
     drawExtraBackground?: drawFunction;
     /** How to draw ship designs. Defaults to filled. */
     shipStyle?: ShipMapStyle;
+    /** How much bigger than usual to write the labels that this draws itself, given the size of the map in CSS pixels. */
+    labelScale?: (bounds: DOMRect) => number;
 };
 
 export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
@@ -42,6 +44,7 @@ export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
         drawExtraForeground,
         drawExtraBackground,
         shipStyle,
+        labelScale,
         animate,
         maxPixels,
     } = props;
@@ -53,7 +56,7 @@ export const SpaceMap = forwardRef<HTMLCanvasElement, Props>((props, ref) => {
         const frameObjects = typeof objects === 'function' ? objects(currentTime) : objects;
         const frameCellRadius = typeof cellRadius === 'function' ? cellRadius(currentTime, bounds) : cellRadius;
         const frameCenter = typeof center === 'function' ? center(currentTime) : center;
-        drawMap(ctx, bounds, gridColor, frameCellRadius, frameCenter, currentTime, Object.values(frameObjects), viewer, drawExtraBackground, drawExtraForeground, shipStyle, pixelRatio);
+        drawMap(ctx, bounds, gridColor, frameCellRadius, frameCenter, currentTime, Object.values(frameObjects), viewer, drawExtraBackground, drawExtraForeground, shipStyle, pixelRatio, labelScale?.(bounds));
     };
 
     return (
