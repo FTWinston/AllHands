@@ -231,4 +231,15 @@ export const effects = defineEffects({
         usesLevels: false,
         duration: emergencyPowerDuration,
     },
+    /** This system is damaged by its level each time it draws a card. Left by some of the engineer's cards, and by resonating weapons (see `applyWeaponTrait`). */
+    feedback: {
+        category: SystemEffectCategory.Negative,
+        usesLevels: true,
+        duration: 20_000,
+    },
+    /** On any system whose next card is damaged, for as long as it is (see `SystemState`). */
+    damagedCard: {
+        category: SystemEffectCategory.Neutral,
+        usesLevels: false,
+    },
 });

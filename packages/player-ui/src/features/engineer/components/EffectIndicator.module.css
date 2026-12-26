@@ -3,6 +3,8 @@
     border-radius: 2em;
     width: 2.5em;
     height: 2.5em;
+    /* A button's own padding is in pixels, so would leave the icon too little room on a phone. */
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -55,6 +57,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+/* Two digits stick out further, so as not to cover much more of the icon than one does, but not so far as to reach the next effect. */
+.wideLevel {
+    right: -0.7em;
 }
 
 .progress {

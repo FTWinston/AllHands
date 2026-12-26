@@ -3,8 +3,8 @@
 Everything the game is played with, as opposed to how it's played: cards, status effects, ship designs and their drawings, encounters and sectors.
 Each content folder holds one piece of the game, and everything that piece needs, for every part of the game.
 
-- `systems/<system>/` – one ship system's module (`engineer`, `helm`, `hull`, `reactor`, `science`, `tactical`): its cards, and the status effects they cause. Science's deflector cards have a module of their own, `systems/science/deflectors/`.
-- `general/` – status effects that the engine itself causes, ship designs used by more than one encounter (`general/ships/`, with their drawings), ship drawings that no design uses yet (`general/appearances/`), and the placeholder encounters. (The music isn't content: it only exists on the viewscreen, so it's all in `packages/game-ui/src/features/music/`, including which song each encounter plays.) `general.<part>.ts` lists its pieces.
+- `systems/<system>/` – one ship system's module (`engineer`, `helm`, `hull`, `reactor`, `science`, `tactical`): its cards, and its status effects: the ones that its cards cause, or that the engine does for it (such as the reactor's Reactor Breach). An effect that several systems cause is with one of them. Science's deflector cards have a module of their own, `systems/science/deflectors/`, as does what tactical's weapon traits leave on whatever they hit, `systems/tactical/weaponTraits/`.
+- `general/` – ship designs used by more than one encounter (`general/ships/`, with their drawings), ship drawings that no design uses yet (`general/appearances/`), status effect icons that nothing uses yet (`general/effectIcons/`), and the placeholder encounters. (The music isn't content: it only exists on the viewscreen, so it's all in `packages/game-ui/src/features/music/`, including which song each encounter plays.) `general.<part>.ts` lists its pieces.
 - `sectors/sector<n>/` – one sector: `sector.engine.ts` has its theme, and `sector.<part>.ts` lists its content. Each encounter has a module of its own inside it, with anything that only it uses.
 
 Something a second encounter needs moves out of the first one's folder, to `general/` or `systems/`: no encounter's folder imports from another's.
@@ -26,6 +26,8 @@ The cards, effects and ships themselves are in `cards/`, `effects/` and `ships/`
 | `cards/<module>Cards.shared.ts`, `effects/<module>Effects.shared.ts`, `ships/<module>Ships.shared.ts` | `cards`, `effects`, `appearances` | `defineCards`, `defineEffects`, `defineAppearances` (common-data) |
 | `cards/<module>Cards.engine.ts`, `effects/<module>Effects.engine.ts`, `ships/<module>Ships.engine.ts` | `cards`, `effects`, `designs` | `defineEngineCards`, `defineEngineEffects`, `defineDesigns` (engine) |
 | `cards/<module>Cards.ui.tsx`, `effects/<module>Effects.ui.tsx`, `ships/<module>Ships.ui.tsx` | `cards`, `effects`, `drawings` | `defineUiCards`, `defineUiEffects`, `defineUiShips` (common-ui) |
+
+An `effects/` folder also holds its icons: an svg for each effect, named after it (`auxPower`'s is `aux-power.svg`), which its `*.ui.tsx` imports as its `image`. `docs/effect-icons.md` says how to draw one that fits in with the rest. An effect about a station's power can use the station's own icon, from `common-ui/icons/systems`, instead.
 
 A `ships/` folder also holds its drawings: an svg for each appearance, named after it, drawn nose-right, and `shieldOutlines.generated.ui.ts`, the outline each one's shields are drawn along.
 Run `npm run generate:shield-outlines` after adding or changing a drawing: `shieldOutlines.test.ts` fails until the generated files match.

@@ -21,4 +21,13 @@ export const effects = defineEngineEffects(sharedEffects, {
             system.adjustSystemPowerLevel(oldLevel - newLevel);
         },
     },
+    reactorBreach: {
+        apply: () => true,
+        remove: (system, removal) => {
+            // A breach that's still counting down as the encounter ends doesn't go off.
+            if (removal !== 'cleared') {
+                system.systemState.getShip().destroy();
+            }
+        },
+    },
 });
