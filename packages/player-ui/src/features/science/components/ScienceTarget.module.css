@@ -50,14 +50,6 @@
     gap: 0.125em;
 }
 
-.label {
-    font-size: max(0.6875em, 0.75rem);
-    letter-spacing: 0.08em;
-    font-family: var(--readout-font-family);
-    text-transform: uppercase;
-    color: var(--label);
-}
-
 .nameText {
     font-size: 1.25em;
     line-height: 1.1;

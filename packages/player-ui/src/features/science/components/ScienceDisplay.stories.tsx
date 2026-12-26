@@ -223,7 +223,7 @@ export const PlayingTheDeflector: Story = {
             await expect(await getSize()).toBeLessThan(0.85);
 
             // The ship can be tapped anywhere, including on its scan readout.
-            const target = canvas.getByRole('button', { name: 'Enemy Ship 1' });
+            const target = canvas.getByRole('button', { name: 'Enemy Ship 1, hostile' });
             const { x, y, width: targetWidth, height: targetHeight } = target.getBoundingClientRect();
             await expect(document.elementFromPoint(x + targetWidth / 2, y + targetHeight / 2)).toBe(target);
             await userEvent.click(target);

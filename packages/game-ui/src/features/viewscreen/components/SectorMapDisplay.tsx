@@ -31,14 +31,16 @@ const CORNER_RADIUS = 16;
 /** Edges that matter more are drawn over those that overlap them. */
 const edgeDrawOrder: Record<MapEdgeStatus, number> = {
     unreachable: 0,
-    travelled: 1,
-    available: 2,
+    later: 1,
+    travelled: 2,
+    available: 3,
 };
 
 const statusLabels: Record<MapNodeStatus, string> = {
     current: 'current position',
     visited: 'visited',
     available: 'available',
+    later: 'further ahead',
     unreachable: 'unreachable',
 };
 
@@ -200,25 +202,25 @@ export const SectorMapDisplay: FC<Props> = ({ map, antimatter, showMenu }) => {
             <ul className={styles.legend} aria-label="Legend">
                 <li className={styles.legendHeading} aria-hidden="true">Legend</li>
                 <li>
-                    <LegendGlyph kind="combat" status="unreachable" />
+                    <LegendGlyph kind="combat" status="later" />
                     {getNodeKindLabel('combat')}
                 </li>
                 <li>
-                    <LegendGlyph kind="combat" elite status="unreachable" />
+                    <LegendGlyph kind="combat" elite status="later" />
                     {getNodeKindLabel('combat', true)}
                 </li>
                 <li>
-                    <LegendGlyph kind="repair" status="unreachable" />
+                    <LegendGlyph kind="repair" status="later" />
                     {getNodeKindLabel('repair')}
                 </li>
                 <li>
                     <span className={styles.shopGlyphs} aria-hidden="true">
-                        {shopLegendKinds.map(kind => <LegendGlyph key={kind} kind={kind} status="unreachable" />)}
+                        {shopLegendKinds.map(kind => <LegendGlyph key={kind} kind={kind} status="later" />)}
                     </span>
                     Shop, for that crew member
                 </li>
                 <li>
-                    <LegendGlyph kind="boss" status="unreachable" />
+                    <LegendGlyph kind="boss" status="later" />
                     Boss
                 </li>
                 <li>

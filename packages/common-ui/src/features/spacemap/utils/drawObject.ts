@@ -54,7 +54,7 @@ export function drawGhostObject(
     ctx.restore();
 }
 
-/** Write a sensor ghost's label under it. The context should be at the ghost's position, and not turned. */
+/** Write a sensor ghost's label under it. The context should be at the ghost's position, and not turned. `pixelSize` is how big a pixel is to be for the label. */
 export function drawGhostLabel(ctx: CanvasRenderingContext2D, relationship: RelationshipType, pixelSize: number): void {
     const [mainColor] = getColors(relationship);
 
@@ -62,6 +62,7 @@ export function drawGhostLabel(ctx: CanvasRenderingContext2D, relationship: Rela
     ctx.globalAlpha *= 0.8;
     ctx.fillStyle = mainColor;
     ctx.font = `${11 * pixelSize}px sans-serif`;
-    ctx.fillText('Sensor ghost', 0, 1.4);
+    ctx.textBaseline = 'top';
+    ctx.fillText('Sensor ghost', 0, 1.2);
     ctx.restore();
 }

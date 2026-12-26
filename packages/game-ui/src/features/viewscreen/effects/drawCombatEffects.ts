@@ -292,6 +292,8 @@ export type CombatEffectsOptions = {
     allowFlashes: boolean;
     /** How many of the canvas's own pixels there are to each CSS pixel. */
     pixelRatio: number;
+    /** How much bigger than usual to write labels. */
+    labelScale: number;
 };
 
 /**
@@ -328,6 +330,6 @@ export function drawCombatEffects(ctx: CanvasRenderingContext2D, effects: Weapon
     ctx.restore();
 
     if (options.showLabels) {
-        drawCombatLabels(ctx, effects, tracker, time, options.pixelRatio);
+        drawCombatLabels(ctx, effects, tracker, time, options.pixelRatio, options.labelScale);
     }
 }

@@ -55,7 +55,7 @@ function traceRelationshipMarker(ctx: CanvasRenderingContext2D, relationship: Re
 /**
  * Write each contact's label beside it, after a marker for its relationship to the viewer and in the colour of it, on a dark plate so that it reads over anything.
  * Contacts with no label (e.g. the viewer's own ship) are skipped. The context should be in world units, and not turned.
- * `pixelSize` is how big a pixel is in those units.
+ * `pixelSize` is how big a pixel is in those units. Make it bigger to write bigger labels, as everything about them is sized by it.
  */
 export function drawContactLabels(
     ctx: CanvasRenderingContext2D,

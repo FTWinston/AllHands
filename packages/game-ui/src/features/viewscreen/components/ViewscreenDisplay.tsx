@@ -20,6 +20,7 @@ import { getWarpedAwayIds } from '../effects/drawWarpAway';
 import { ObjectTracker, trackObjects } from '../effects/objectTracker';
 import { ActionCamera, normalCellRadius, type CameraView } from '../utils/ActionCamera';
 import { useCombatLabels, useShakeAndFlashes } from '../utils/combatEffectSettings';
+import { getLabelScale } from '../utils/getLabelScale';
 import { maxCanvasPixels } from '../utils/maxCanvasPixels';
 import { useAutoZoom } from '../utils/viewSettings';
 import styles from './ViewscreenDisplay.module.css';
@@ -154,16 +155,20 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
             const drawTime = timeProvider.getServerTime();
             const { objects } = frame.current;
 
+            const labelScale = getLabelScale({ width: bounds.width / pixelSize, height: bounds.height / pixelSize });
+            const labelPixelSize = pixelSize * labelScale;
+
             if (contactLabels) {
-                drawContactLabels(ctx, Object.values(objects), contactLabels, viewer, drawTime, pixelSize);
+                drawContactLabels(ctx, Object.values(objects), contactLabels, viewer, drawTime, labelPixelSize);
             }
             drawTargetReticles(ctx, objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize);
-            drawOffscreenTargetArrows(ctx, bounds, objects, { tacticalTargetId, scienceTargetId }, drawTime, pixelSize, contactLabels);
+            drawOffscreenTargetArrows(ctx, bounds, objects, { tacticalTargetId, scienceTargetId }, drawTime, labelPixelSize, contactLabels);
 
             drawCombatEffects(ctx, weaponEffectsRef.current, tracker, drawTime, {
                 showLabels,
                 allowFlashes: shakeAndFlashes,
                 pixelRatio,
+                labelScale,
             });
         },
         [weaponEffectsRef, tracker, timeProvider, showLabels, shakeAndFlashes, contactLabels, viewer, tacticalTargetId, scienceTargetId]
@@ -182,6 +187,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 viewer={props.viewer}
                 cellRadius={getCellRadius}
                 gridColor={gridColor}
+                labelScale={getLabelScale}
                 drawExtraForeground={drawExtraForeground}
                 drawExtraBackground={drawExtraBackground}
             />
