@@ -9,6 +9,7 @@ import { reactorUi } from './systems/reactor/reactor.ui';
 import { deflectorsUi } from './systems/science/deflectors/deflectors.ui';
 import { scienceUi } from './systems/science/science.ui';
 import { tacticalUi } from './systems/tactical/tactical.ui';
+import { weaponTraitsUi } from './systems/tactical/weaponTraits/weaponTraits.ui';
 
 /**
  * Everything content gives the clients: what each card and status effect is called, and how it's described and drawn.
@@ -19,6 +20,7 @@ export const uiContent = [
     hullUi,
     helmUi,
     tacticalUi,
+    weaponTraitsUi,
     scienceUi,
     deflectorsUi,
     engineerUi,

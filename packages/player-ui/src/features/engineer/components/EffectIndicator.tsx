@@ -45,7 +45,7 @@ export const EffectIndicator = (props: Props) => {
                 <Image className={styles.icon} />
 
                 {props.level && (
-                    <span className={styles.level}>{props.level}</span>
+                    <span className={classNames(styles.level, props.level >= 10 ? styles.wideLevel : undefined)}>{props.level}</span>
                 )}
 
                 <RadialProgress

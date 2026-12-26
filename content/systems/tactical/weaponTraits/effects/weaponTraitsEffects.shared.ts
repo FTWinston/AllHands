@@ -46,4 +46,9 @@ export const effects = defineEffects({
         usesLevels: false,
         duration: joltedDuration,
     },
+    /** Left by a disrupting weapon: the system skips its next few card draws. Its level is how many. */
+    disruptGeneration: {
+        category: SystemEffectCategory.Negative,
+        usesLevels: true,
+    },
 });

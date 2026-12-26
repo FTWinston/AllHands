@@ -7,4 +7,11 @@ export const effects = defineEffects({
         category: SystemEffectCategory.Neutral,
         usesLevels: true,
     },
+    /** On the reactor, once it has no health left: the ship is destroyed when this runs out. */
+    reactorBreach: {
+        category: SystemEffectCategory.Negative,
+        unremovable: true,
+        usesLevels: false,
+        duration: 3_000,
+    },
 });

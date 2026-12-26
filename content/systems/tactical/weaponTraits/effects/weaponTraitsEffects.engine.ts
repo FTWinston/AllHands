@@ -67,6 +67,21 @@ export const effects = defineEngineEffects(sharedEffects, {
             system.systemState.getShip().helmState.weaponAccuracyModifier += joltingAccuracyLoss;
         },
     },
+    disruptGeneration: {
+        apply: (system) => {
+            // Stop scheduled draw events while this effect is active.
+            // The level of this effect should be reduced by 1 each time a scheduled draw would have fired.
+            system.systemState.scheduledDraw.addInterceptor('disruptGeneration', () => {
+                system.adjustEffectLevel('disruptGeneration', -1);
+                return true;
+            });
+            return true;
+        },
+        remove: (system) => {
+            // When removed, allow scheduled draw events to fire again.
+            system.systemState.scheduledDraw.removeInterceptor('disruptGeneration');
+        },
+    },
 });
 
 /** The cards that each disabled system's System Disabled effect made unplayable. */

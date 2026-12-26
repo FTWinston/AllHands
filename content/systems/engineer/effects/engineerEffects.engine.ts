@@ -407,4 +407,27 @@ export const effects = defineEngineEffects(sharedEffects, {
             }
         },
     },
+    feedback: {
+        apply: (system, level) => {
+            // Take level of damage every time this system does a scheduled draw.
+            system.systemState.scheduledDraw.addListener('feedback', () => {
+                system.adjustSystemHealth(-level);
+            });
+            return true;
+        },
+        remove: (system) => {
+            system.systemState.scheduledDraw.removeListener('feedback');
+        },
+        onLevelChanged: (system, newLevel) => {
+            // addListener replaces the old listener, so we can just call it again with the new level.
+            system.systemState.scheduledDraw.addListener('feedback', () => {
+                system.adjustSystemHealth(-newLevel);
+            });
+        },
+    },
+    // SystemState adds and removes this, as the next card changes.
+    damagedCard: {
+        apply: () => true,
+        remove: () => {},
+    },
 });

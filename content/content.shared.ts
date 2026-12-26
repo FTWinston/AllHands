@@ -9,6 +9,7 @@ import { reactorShared } from './systems/reactor/reactor.shared';
 import { deflectorsShared } from './systems/science/deflectors/deflectors.shared';
 import { scienceShared } from './systems/science/science.shared';
 import { tacticalShared } from './systems/tactical/tactical.shared';
+import { weaponTraitsShared } from './systems/tactical/weaponTraits/weaponTraits.shared';
 
 /**
  * Every content folder's cards and status effects, which common-data puts together as `cardDefinitions` and `systemEffectDefinitions`.
@@ -19,6 +20,7 @@ export const sharedContent = [
     hullShared,
     helmShared,
     tacticalShared,
+    weaponTraitsShared,
     scienceShared,
     deflectorsShared,
     engineerShared,

@@ -41,7 +41,7 @@ function addOrTopUpEffect(targetSystem: SystemState, effect: LeveledSystemEffect
 
 /**
  * What each weapon trait does once a shot with it has hit a ship, and the hit has been applied: given the system it landed on, and the damage it did.
- * Effects that a trait leaves on that system are defined in content/general/weaponTraits.
+ * Effects that a trait leaves on that system are defined in content/systems/tactical/weaponTraits, except for feedback, which is one of the engineer's.
  */
 const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Damage) => void> = {
     // These do nothing themselves, but shields can be tuned against them (see HullState).

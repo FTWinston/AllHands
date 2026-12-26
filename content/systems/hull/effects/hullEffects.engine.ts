@@ -15,4 +15,8 @@ export const effects = defineEngineEffects(sharedEffects, {
         apply: () => true,
         remove: () => { },
     },
+    shieldScrambled: {
+        apply: () => true,
+        remove: () => { },
+    },
 });
