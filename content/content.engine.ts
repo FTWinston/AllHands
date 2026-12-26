@@ -9,6 +9,7 @@ import { reactorEngine } from './systems/reactor/reactor.engine';
 import { deflectorsEngine } from './systems/science/deflectors/deflectors.engine';
 import { scienceEngine } from './systems/science/science.engine';
 import { tacticalEngine } from './systems/tactical/tactical.engine';
+import { weaponTraitsEngine } from './systems/tactical/weaponTraits/weaponTraits.engine';
 
 /**
  * Everything content gives the engine: how cards and status effects behave, and the ship designs, encounters and sectors, with the sectors in the order they're played.
@@ -20,6 +21,7 @@ export const engineContent = [
     hullEngine,
     helmEngine,
     tacticalEngine,
+    weaponTraitsEngine,
     scienceEngine,
     deflectorsEngine,
     engineerEngine,

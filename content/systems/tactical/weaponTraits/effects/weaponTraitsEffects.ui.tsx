@@ -1,6 +1,7 @@
 import { joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
 import { EffectLevel } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
+import { default as DisruptGenerationIcon } from './disrupt-generation.svg?react';
 import { default as DrainedIcon } from './drained.svg?react';
 import { default as HackedIcon } from './hacked.svg?react';
 import { default as IrradiatedIcon } from './irradiated.svg?react';
@@ -44,5 +45,16 @@ export const effects = defineUiEffects(sharedEffects, {
             % less accurate for a moment.
         </>,
         image: JoltedIcon,
+    },
+    disruptGeneration: {
+        name: 'Disrupted',
+        description: <>
+            This system is being disrupted, and will skip its next
+            {' '}
+            <EffectLevel />
+            {' '}
+            card draws.
+        </>,
+        image: DisruptGenerationIcon,
     },
 });

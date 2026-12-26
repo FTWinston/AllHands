@@ -16,6 +16,7 @@ import { default as BurningOutIcon } from './burning-out.svg?react';
 import { default as BusLinkedIcon } from './bus-linked.svg?react';
 import { default as CannibalisedIcon } from './cannibalised.svg?react';
 import { default as ChargeIcon } from './charge.svg?react';
+import { default as DamagedCardIcon } from './damaged-card.svg?react';
 import { default as DischargingIcon } from './discharging.svg?react';
 import { default as DistributePowerGainIcon } from './distribute-power-gain.svg?react';
 import { default as DistributePowerLossIcon } from './distribute-power-loss.svg?react';
@@ -25,6 +26,7 @@ import { default as DrawPowerGainIcon } from './draw-power-gain.svg?react';
 import { default as DrawPowerLossIcon } from './draw-power-loss.svg?react';
 import { default as EmergencyPowerIcon } from './emergency-power.svg?react';
 import { effects as sharedEffects } from './engineerEffects.shared';
+import { default as FeedbackIcon } from './feedback.svg?react';
 import { default as FluxIcon } from './flux.svg?react';
 import { default as ManualOverrideIcon } from './manual-override.svg?react';
 import { default as PowerReceivedIcon } from './power-received.svg?react';
@@ -307,5 +309,21 @@ export const effects = defineUiEffects(sharedEffects, {
         name: 'Emergency Power',
         description: <>{`This system is running ${emergencyPowerGain} power higher. When this ends, it gains ${emergencyPowerFlux} Flux.`}</>,
         image: EmergencyPowerIcon,
+    },
+    feedback: {
+        name: 'Feedback',
+        description: <>
+            This system will take
+            {' '}
+            <EffectLevel />
+            {' '}
+            damage every time it draws a card.
+        </>,
+        image: FeedbackIcon,
+    },
+    damagedCard: {
+        name: 'Damaged Card',
+        description: <>The next card due to be drawn is damaged.</>,
+        image: DamagedCardIcon,
     },
 });
