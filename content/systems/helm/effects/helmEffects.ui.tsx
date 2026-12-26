@@ -1,9 +1,15 @@
 import { momentumDecayInterval, momentumWindow } from 'common-data/features/ships/utils/momentum';
 import { EffectLevel } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
-import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { default as MomentumIcon } from 'common-ui/icons/momentum.svg?react';
+import { default as AttackRunIcon } from './attack-run.svg?react';
 import { effects as sharedEffects, momentumEvasionPerLevel, momentumSpeedPerLevel, overdriveFlux, overdriveMomentum } from './helmEffects.shared';
+import { default as HoldingSteadyIcon } from './holding-steady.svg?react';
+import { default as JinkingIcon } from './jinking.svg?react';
+import { default as OverdriveIcon } from './overdrive.svg?react';
+import { default as ScreenedIcon } from './screened.svg?react';
+import { default as ShadowingIcon } from './shadowing.svg?react';
+import { default as WorkingTheAngleIcon } from './working-the-angle.svg?react';
 
 export const effects = defineUiEffects(sharedEffects, {
     momentum: {
@@ -23,7 +29,7 @@ export const effects = defineUiEffects(sharedEffects, {
             <EffectLevel />
             % more accurate.
         </>,
-        image: ExampleIcon,
+        image: HoldingSteadyIcon,
     },
     jinking: {
         name: 'Jinking',
@@ -33,17 +39,17 @@ export const effects = defineUiEffects(sharedEffects, {
             <EffectLevel />
             % less accurate.
         </>,
-        image: ExampleIcon,
+        image: JinkingIcon,
     },
     shadowing: {
         name: 'Shadowing',
         description: <>The ship is shadowing another. While it stays behind that ship, in its rear arc, the ship&apos;s weapons ignore that ship&apos;s evasion.</>,
-        image: ExampleIcon,
+        image: ShadowingIcon,
     },
     workingTheAngle: {
         name: 'Working the Angle',
         description: <>The ship is keeping off one side of another. While it stays there, the ship&apos;s weapons are more accurate against the systems on that side.</>,
-        image: ExampleIcon,
+        image: WorkingTheAngleIcon,
     },
     attackRun: {
         name: 'Attack Run',
@@ -54,16 +60,16 @@ export const effects = defineUiEffects(sharedEffects, {
             {' '}
             more power.
         </>,
-        image: ExampleIcon,
+        image: AttackRunIcon,
     },
     screened: {
         name: 'Screened',
         description: <>Another ship is interposing for this one. Hostile shots at it are taken by that ship instead, if it's in the way.</>,
-        image: ExampleIcon,
+        image: ScreenedIcon,
     },
     overdrive: {
         name: 'Overdrive',
         description: <>{`The engines are pushed past their limit. Each maneuver started gains ${overdriveMomentum} more Momentum, and puts ${overdriveFlux} Flux on the helm system.`}</>,
-        image: ExampleIcon,
+        image: OverdriveIcon,
     },
 });

@@ -9,7 +9,7 @@ const viewBoxSize = 512;
 const repoRoot = '../../../../../..';
 
 /** Every ship drawing in the content folders, by its path from the repo root. */
-const svgFiles = import.meta.glob<string>('/content/**/*.svg', { query: '?raw', import: 'default', eager: true });
+const svgFiles = import.meta.glob<string>('/content/**/{ships,appearances}/*.svg', { query: '?raw', import: 'default', eager: true });
 
 /** Every shared content file, to find the appearances each folder of drawings defines. */
 const sharedModules: Record<string, Record<string, unknown>> = import.meta.glob('/content/**/*.shared.ts', { eager: true });

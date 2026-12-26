@@ -1,7 +1,10 @@
 import { joltingAccuracyLoss } from 'common-data/features/cards/utils/weaponTraitStats';
 import { EffectLevel } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
-import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
+import { default as DrainedIcon } from './drained.svg?react';
+import { default as HackedIcon } from './hacked.svg?react';
+import { default as IrradiatedIcon } from './irradiated.svg?react';
+import { default as JoltedIcon } from './jolted.svg?react';
 import { effects as sharedEffects } from './weaponTraitsEffects.shared';
 
 export const effects = defineUiEffects(sharedEffects, {
@@ -14,7 +17,7 @@ export const effects = defineUiEffects(sharedEffects, {
             {' '}
             damage every few seconds until the radiation fades.
         </>,
-        image: ExampleIcon,
+        image: IrradiatedIcon,
     },
     drained: {
         name: 'Drained',
@@ -25,12 +28,12 @@ export const effects = defineUiEffects(sharedEffects, {
             {' '}
             for a while.
         </>,
-        image: ExampleIcon,
+        image: DrainedIcon,
     },
     hacked: {
         name: 'Hacked',
         description: <>A weapon hit has hacked this system. None of its cards can be played for a while.</>,
-        image: ExampleIcon,
+        image: HackedIcon,
     },
     jolted: {
         name: 'Jolted',
@@ -40,6 +43,6 @@ export const effects = defineUiEffects(sharedEffects, {
             {joltingAccuracyLoss}
             % less accurate for a moment.
         </>,
-        image: ExampleIcon,
+        image: JoltedIcon,
     },
 });
