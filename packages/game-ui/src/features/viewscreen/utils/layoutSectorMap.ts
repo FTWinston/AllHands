@@ -1,7 +1,8 @@
 import { type SectorMapInfo, type SectorMapNodeInfo } from 'common-data/features/sectors/types/SectorMapInfo';
 
-export type MapNodeStatus = 'current' | 'visited' | 'available' | 'unreachable';
-export type MapEdgeStatus = 'travelled' | 'available' | 'unreachable';
+/** `later` is somewhere that can still be reached, but not next. */
+export type MapNodeStatus = 'current' | 'visited' | 'available' | 'later' | 'unreachable';
+export type MapEdgeStatus = 'travelled' | 'available' | 'later' | 'unreachable';
 
 export interface MapNodeLayout {
     node: SectorMapNodeInfo;
@@ -63,6 +64,19 @@ export function getEdgePath(edge: Pick<MapEdgeLayout, 'y1' | 'y2' | 'bendX'>, st
         + `H${endX}`;
 }
 
+/** The ids of every node that can be reached from the given ones, themselves included. */
+function getReachableNodeIds(nodes: SectorMapInfo['nodes'], fromIds: Iterable<string>): Set<string> {
+    const nextIds = new Map(nodes.map(node => [node.id, node.next]));
+    const reachable = new Set(fromIds);
+
+    // Those added along the way are looked at too, as a set goes on to anything that's added to it while it's gone through.
+    for (const id of reachable) {
+        nextIds.get(id)?.forEach(nextId => reachable.add(nextId));
+    }
+
+    return reachable;
+}
+
 /** Maps the normalised node positions into a `width` x `height` box inset by `padding`, routes edges between them, and classifies nodes and edges. */
 export function layoutSectorMap(
     map: Pick<SectorMapInfo, 'nodes' | 'currentNodeId' | 'visitedNodeIds' | 'availableNodeIds'>,
@@ -72,6 +86,7 @@ export function layoutSectorMap(
 ): SectorMapLayout {
     const visited = new Set(map.visitedNodeIds);
     const available = new Set(map.availableNodeIds);
+    const reachable = getReachableNodeIds(map.nodes, map.availableNodeIds);
 
     const getNodeStatus = (id: string): MapNodeStatus => {
         if (id === map.currentNodeId) {
@@ -80,7 +95,10 @@ export function layoutSectorMap(
         if (visited.has(id)) {
             return 'visited';
         }
-        return available.has(id) ? 'available' : 'unreachable';
+        if (available.has(id)) {
+            return 'available';
+        }
+        return reachable.has(id) ? 'later' : 'unreachable';
     };
 
     const nodes = map.nodes.map<MapNodeLayout>(node => ({
@@ -111,6 +129,8 @@ export function layoutSectorMap(
                 status = 'travelled';
             } else if (from.node.id === map.currentNodeId && available.has(toId)) {
                 status = 'available';
+            } else if (reachable.has(from.node.id)) {
+                status = 'later';
             }
 
             edges.push({ id, fromId: from.node.id, toId, status, x1: from.x, y1: from.y, x2: to.x, y2: to.y, bendX: from.x + bendFraction * (to.x - from.x) });

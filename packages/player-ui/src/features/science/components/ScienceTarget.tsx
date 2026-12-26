@@ -8,11 +8,13 @@ import crewStyles from 'common-ui/CrewColors.module.css';
 import { SystemIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
 import { ContactLabel } from 'src/components/ContactLabel';
+import { RelationshipLabel } from 'src/components/RelationshipLabel';
 import { TargetReadout } from 'src/components/TargetReadout';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ScannedShieldReadout } from 'src/features/shields/components/ScannedShieldReadout';
 import { ShieldedObjectIcon } from 'src/features/shields/components/ShieldedObjectIcon';
 import { getShieldPercentage } from 'src/features/shields/utils/getShieldPercentage';
+import { describeTarget } from 'src/utils/describeTarget';
 import { ScanEngineerSystem } from './ScanEngineerSystem';
 import { ScanHelmSystem } from './ScanHelmSystem';
 import { ScanScienceSystem } from './ScanScienceSystem';
@@ -84,12 +86,12 @@ const identifiedSystem = (systemOrder: IArray<number> | null, systemIndex: numbe
     return systemId ? shipSystems[systemId] : undefined;
 };
 
-type NonRevealedProps = Pick<Props, 'id' | 'name' | 'contactLabel' | 'appearance' | 'targetNumber' | 'totalTargets' | 'systemOrder' | 'scannedHull'>;
+type NonRevealedProps = Pick<Props, 'id' | 'name' | 'relationship' | 'contactLabel' | 'appearance' | 'targetNumber' | 'totalTargets' | 'systemOrder' | 'scannedHull'>;
 
 const NonRevealedContent = (props: NonRevealedProps) => (
     <div className={styles.notRevealedContent}>
         <div className={styles.name}>
-            <span className={styles.label}>Target</span>
+            <RelationshipLabel relationship={props.relationship} />
             <h2 className={styles.nameText}>
                 <ContactLabel label={props.contactLabel} />
                 {props.name}
@@ -148,17 +150,18 @@ export const ScienceTarget = (props: Props) => {
     // If all are null, we show the non-revealed content: the name and appearance of the target,
     // plus the system selector drop targets that only show when dragging a scan card.
     const content = props.scannedHelm
-        ? <ScanHelmSystem {...props.scannedHelm} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+        ? <ScanHelmSystem {...props.scannedHelm} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
         : props.scannedTactical
-            ? <ScanTacticalSystem {...props.scannedTactical} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+            ? <ScanTacticalSystem {...props.scannedTactical} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
             : props.scannedScience
-                ? <ScanScienceSystem {...props.scannedScience} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+                ? <ScanScienceSystem {...props.scannedScience} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
                 : props.scannedEngineer
-                    ? <ScanEngineerSystem {...props.scannedEngineer} name={props.name} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+                    ? <ScanEngineerSystem {...props.scannedEngineer} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
                     : (
                         <NonRevealedContent
                             id={props.id}
                             name={props.name}
+                            relationship={props.relationship}
                             contactLabel={props.contactLabel}
                             appearance={props.appearance}
                             targetNumber={props.targetNumber}
@@ -174,7 +177,7 @@ export const ScienceTarget = (props: Props) => {
                 <CardDropTarget
                     targetType="enemy"
                     id={props.id}
-                    label={`${props.contactLabel ?? ''} ${props.name}`.trim()}
+                    label={describeTarget(props.name, props.contactLabel, props.relationship)}
                     className={styles.dropTargetOverlay}
                     droppingClassName={styles.dropping}
                     couldDropClassName={styles.couldDrop}

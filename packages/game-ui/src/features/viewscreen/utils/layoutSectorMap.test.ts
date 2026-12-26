@@ -44,14 +44,14 @@ describe('layoutSectorMap', () => {
             0
         );
 
-        expect(layout.nodes.map(n => n.status)).toEqual(['current', 'available', 'available', 'unreachable']);
+        expect(layout.nodes.map(n => n.status)).toEqual(['current', 'available', 'available', 'later']);
 
         const statuses = Object.fromEntries(layout.edges.map(edge => [edge.id, edge.status]));
         expect(statuses).toEqual({
             'a->b': 'available',
             'a->c': 'available',
-            'b->d': 'unreachable',
-            'c->d': 'unreachable',
+            'b->d': 'later',
+            'c->d': 'later',
         });
     });
 
@@ -71,6 +71,50 @@ describe('layoutSectorMap', () => {
             'a->c': 'unreachable',
             'b->d': 'available',
             'c->d': 'unreachable',
+        });
+    });
+
+    it('tells what can still be reached from what has been passed by', () => {
+        const layout = layoutSectorMap(
+            {
+                nodes: [
+                    node('a', 0, 0.5, ['b', 'c']),
+                    node('b', 0.25, 0, ['d']),
+                    node('c', 0.25, 1, ['e']),
+                    node('d', 0.5, 0, ['f']),
+                    node('e', 0.5, 1, ['f', 'g']),
+                    node('f', 0.75, 0, ['h']),
+                    node('g', 0.75, 1, ['h']),
+                    node('h', 1, 0.5, [], 'boss'),
+                ],
+                currentNodeId: 'b',
+                visitedNodeIds: ['a', 'b'],
+                availableNodeIds: ['d'],
+            },
+            100,
+            100,
+            0
+        );
+
+        const statuses = Object.fromEntries([...layout.nodes.map(n => [n.node.id, n.status]), ...layout.edges.map(edge => [edge.id, edge.status])]);
+        expect(statuses).toEqual({
+            'a': 'visited',
+            'b': 'current',
+            'c': 'unreachable',
+            'd': 'available',
+            'e': 'unreachable',
+            'f': 'later',
+            'g': 'unreachable',
+            'h': 'later',
+            'a->b': 'travelled',
+            'a->c': 'unreachable',
+            'b->d': 'available',
+            'c->e': 'unreachable',
+            'd->f': 'later',
+            'e->f': 'unreachable',
+            'e->g': 'unreachable',
+            'f->h': 'later',
+            'g->h': 'unreachable',
         });
     });
 

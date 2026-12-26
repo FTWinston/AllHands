@@ -42,7 +42,9 @@ export function drawMap(
     drawExtraBackground?: drawFunction,
     drawExtraForeground?: drawFunction,
     shipStyle?: ShipMapStyle,
-    pixelRatio = 1
+    pixelRatio = 1,
+    /** How much bigger than usual to write labels. */
+    labelScale = 1
 ) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -81,7 +83,7 @@ export function drawMap(
         ctx.rotate(position.angle);
 
         if (obj.isSensorGhost) {
-            drawGhostLabel(ctx, relationship, pixelSize);
+            drawGhostLabel(ctx, relationship, pixelSize * labelScale);
         }
 
         ctx.translate(-position.x, -position.y);

@@ -2,10 +2,13 @@ import { Snapshot } from '@colyseus/react';
 import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ObjectId, ScannedBaseInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { Button } from 'common-ui/components/Button';
 import { RadialProgress } from 'common-ui/components/RadialProgress';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
+import { RelationshipMarker } from 'common-ui/features/spacemap/components/RelationshipMarker';
+import { relationshipNames } from 'common-ui/features/spacemap/utils/relationshipNames';
 import { default as CardsIcon } from 'common-ui/icons/cards.svg?react';
 import { default as CloseIcon } from 'common-ui/icons/close.svg?react';
 import { SystemIcon } from 'common-ui/icons/systems';
@@ -20,6 +23,8 @@ import { ScanHand } from './ScanHand';
 type Props = PropsWithChildren<{
     contentClassName?: string;
     targetName?: string;
+    /** Whose side the scanned ship is on. */
+    targetRelationship: RelationshipType;
     /** What the crew calls the scanned ship, such as "Alpha". */
     targetLabel?: string;
     targetId: ObjectId;
@@ -71,6 +76,7 @@ const SecondScan = (props: SecondScanProps) => (
 
 export const ScanBase = (props: Props) => {
     const vulnerabilityName = props.vulnerability ? getCardDefinition(props.vulnerability).name : null;
+    const relationshipName = relationshipNames[props.targetRelationship];
     const { weakPoint } = props;
 
     return (
@@ -82,6 +88,8 @@ export const ScanBase = (props: Props) => {
 
                 <div className={styles.titles}>
                     <span className={styles.targetName}>
+                        {/* There's no room for the word as well, but it's the marker that was beside it before the scan. */}
+                        {relationshipName && <RelationshipMarker relationship={props.targetRelationship} className={styles.relationship} ariaLabel={relationshipName} />}
                         {/* A small phone only has room for one or the other, and the label matters more. */}
                         {!props.targetLabel && 'Scan · '}
                         <ContactLabel label={props.targetLabel} className={styles.targetLabel} />

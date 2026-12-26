@@ -1,5 +1,6 @@
 import { Snapshot } from '@colyseus/react';
 import { ScannedTacticalInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { DiscreteProgress } from 'common-ui/components/DiscreteProgress';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { resolveParameter } from 'common-ui/types/resolveParameters';
@@ -12,6 +13,8 @@ import type { EnemyTargetedCardType } from 'common-data/features/cards/utils/car
 
 type Props = Snapshot<ScannedTacticalInfo> & {
     name: string;
+    /** Whose side the scanned ship is on. */
+    relationship: RelationshipType;
     /** What the crew calls the scanned ship, such as "Alpha". */
     contactLabel?: string;
     vulnerability: EnemyTargetedCardType | null;
@@ -69,6 +72,7 @@ export const ScanTacticalSystem = (props: Props) => {
             weakPoint={props.weakPoint}
             canFindVulnerability={props.canFindVulnerability}
             targetName={props.name}
+            targetRelationship={props.relationship}
             targetLabel={props.contactLabel}
             targetId={props.targetId}
             onClose={props.onClose}

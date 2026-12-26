@@ -5,11 +5,13 @@ import colorPalettes from 'common-ui/ColorPalette.module.css';
 import { classNames } from 'common-ui/utils/classNames';
 import { ReactNode } from 'react';
 import { ContactLabel } from 'src/components/ContactLabel';
+import { RelationshipLabel } from 'src/components/RelationshipLabel';
 import { TargetReadout } from 'src/components/TargetReadout';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ScannedShieldReadout } from 'src/features/shields/components/ScannedShieldReadout';
 import { ShieldedObjectIcon } from 'src/features/shields/components/ShieldedObjectIcon';
 import { getShieldPercentage } from 'src/features/shields/utils/getShieldPercentage';
+import { describeTarget } from 'src/utils/describeTarget';
 import { getLockPips, maxLockLevel } from '../utils/lockPips';
 import { SubTargetList } from './SubTargetList';
 import styles from './TacticalTarget.module.css';
@@ -45,14 +47,14 @@ export const TacticalTarget = (props: Props) => {
             <CardDropTarget
                 targetType="enemy"
                 id={props.id}
-                label={fullName}
+                label={describeTarget(props.name, props.contactLabel, props.relationship)}
                 className={styles.dropTargetOverlay}
                 droppingClassName={styles.dropping}
                 couldDropClassName={styles.couldDrop}
             />
 
             <div className={styles.name}>
-                <span className={styles.label}>Target</span>
+                <RelationshipLabel relationship={props.relationship} />
                 <h2 className={styles.nameText}>
                     <ContactLabel label={props.contactLabel} />
                     {props.name}

@@ -52,6 +52,11 @@
     stroke-dasharray: 10 8;
 }
 
+/* Still to come: quieter than the choices at hand, but clear enough to plan a route by, at over 3:1. */
+.edge_later {
+    --edge-color: oklch(0.55 0 0);
+}
+
 .edge_unreachable {
     --edge-color: var(--grey-dark);
     opacity: 0.6;
@@ -133,6 +138,11 @@
     opacity: 0.45;
 }
 
+.glyph.later {
+    opacity: 0.75;
+}
+
+/* Only what the ship can no longer get to fades away. */
 .glyph.unreachable {
     opacity: 0.35;
 }
@@ -193,7 +203,7 @@
     }
 }
 
-.legendGlyph .glyph.unreachable {
+.legendGlyph .glyph.later {
     opacity: 1;
 }
 

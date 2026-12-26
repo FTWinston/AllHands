@@ -55,6 +55,13 @@
     color: var(--label);
 }
 
+.relationship {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    margin-inline-end: 0.5em;
+}
+
 .systemName {
     font-size: 1.25em;
     font-weight: 700;

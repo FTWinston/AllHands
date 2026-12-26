@@ -1,5 +1,6 @@
 import { Meta, StoryObj } from '@storybook/react';
 import { getDefaultSystemSide, getSideAspect } from 'common-data/features/ships/types/SystemSide';
+import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacingSubTarget';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { HelmInfluences as HelmInfluencesComponent } from './HelmInfluences';
@@ -29,6 +30,8 @@ type Story = StoryObj<typeof meta>;
 export const TacticalTarget: Story = {
     args: {
         id: 'Enemy-01',
+        name: 'Raider',
+        relationship: RelationshipType.Hostile,
         appearance: 'swallowtail-interceptor',
         targetNumber: 1,
         totalTargets: 3,
@@ -88,6 +91,24 @@ export const WithContactLabel: Story = {
         ...TacticalTarget.args,
         name: 'Enemy Ship',
         contactLabel: 'Alpha',
+    },
+};
+
+/** Someone to look after, rather than to fight. */
+export const Friendly: Story = {
+    args: {
+        ...TacticalTarget.args,
+        name: 'Clinic Ship Marrow',
+        relationship: RelationshipType.Friendly,
+        contactLabel: 'Alpha',
+    },
+};
+
+export const Neutral: Story = {
+    args: {
+        ...Friendly.args,
+        name: 'Warden Picket',
+        relationship: RelationshipType.Neutral,
     },
 };
 

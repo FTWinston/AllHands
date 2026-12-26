@@ -1,6 +1,7 @@
 import { Snapshot } from '@colyseus/react';
 import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { ScannedHelmInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { RadialProgress } from 'common-ui/components/RadialProgress';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { classNames } from 'common-ui/utils/classNames';
@@ -11,6 +12,8 @@ import { ScanSection } from './ScanSection';
 
 type Props = Snapshot<ScannedHelmInfo> & {
     name: string;
+    /** Whose side the scanned ship is on. */
+    relationship: RelationshipType;
     /** What the crew calls the scanned ship, such as "Alpha". */
     contactLabel?: string;
     vulnerability: EnemyTargetedCardType | null;
@@ -37,6 +40,7 @@ export const ScanHelmSystem = (props: Props) => {
             weakPoint={props.weakPoint}
             canFindVulnerability={props.canFindVulnerability}
             targetName={props.name}
+            targetRelationship={props.relationship}
             targetLabel={props.contactLabel}
             targetId={props.targetId}
             onClose={props.onClose}

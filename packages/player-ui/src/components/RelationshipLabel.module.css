@@ -1,0 +1,16 @@
+.root {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: max(0.6875em, 0.75rem);
+    letter-spacing: 0.08em;
+    font-family: var(--readout-font-family);
+    text-transform: uppercase;
+    color: var(--label);
+}
+
+.marker {
+    flex-shrink: 0;
+    width: 0.8em;
+    height: 0.8em;
+}
