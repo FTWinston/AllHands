@@ -18,6 +18,8 @@ function getPlayerUiAppPath(): string {
 
 registerEngineContent(engineContent);
 
+export { getSavedRunInfo } from './savedRun/savedRunFile';
+
 /** Starts serving the game, and returns what stops it again. Rejects if it can't be served, such as when something else is using the port. */
 export async function startServer(config: ServerConfig) {
     const playerUiAppPath = getPlayerUiAppPath();

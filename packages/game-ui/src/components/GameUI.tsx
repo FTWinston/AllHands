@@ -17,6 +17,7 @@ import { StationToasts } from '../features/stationToasts/StationToasts';
 import { useStationToasts } from '../features/stationToasts/useStationToasts';
 import { Viewscreen } from '../features/viewscreen/Viewscreen';
 import { useRejoinAfterLiveReload } from '../hooks/useRejoinAfterLiveReload';
+import { useSavedRun } from '../hooks/useSavedRun';
 import { useServerConnection } from '../hooks/useServerConnection';
 import styles from './GameUI.module.css';
 import type { ConnectionState } from 'common-data/types/ConnectionState';
@@ -27,14 +28,18 @@ export const GameUI = () => {
         = useState<ConnectionState>('disconnected');
 
     const [allowMultipleCrews, setAllowMultipleCrews] = useState(false);
+    const [continueRun, setContinueRun] = useState(false);
     const [serverAddress, setServerAddress] = useState<ServerAddress>();
 
     const [serverType, setServerType, hostingFailed, failHosting] = useServerConnection(
         serverAddress,
         allowMultipleCrews,
+        continueRun,
         setServerAddress,
         setConnectionState
     );
+
+    const savedRun = useSavedRun(connectionState === 'disconnected');
 
     // A game that's hosted here is joined directly. The address that phones use for it could be wrong, if it was set by hand, or change along with the network.
     const roomAddress = useMemo(
@@ -254,6 +259,12 @@ export const GameUI = () => {
         return <Screen centered>Connecting…</Screen>;
     }
 
+    function host(game: { allowMultipleCrews: boolean; continueRun: boolean }) {
+        setAllowMultipleCrews(game.allowMultipleCrews);
+        setContinueRun(game.continueRun);
+        setServerType('local');
+    }
+
     /** The main menu, or while in a game, the pause menu. */
     function renderMenu() {
         return containErrors('menu', (
@@ -261,14 +272,11 @@ export const GameUI = () => {
                 isConnectedToGame={connectionState === 'connected'}
                 hostingFailed={hostingFailed}
                 failedJoin={serverType === 'remote' ? failedJoin : null}
-                hostSingleCrewServer={() => {
-                    setAllowMultipleCrews(false);
-                    setServerType('local');
-                }}
-                hostMultiCrewServer={() => {
-                    setAllowMultipleCrews(true);
-                    setServerType('local');
-                }}
+                savedRun={savedRun}
+                continueRun={() => host({ allowMultipleCrews: false, continueRun: true })}
+                hostSingleCrewServer={() => host({ allowMultipleCrews: false, continueRun: false })}
+                hostMultiCrewServer={() => host({ allowMultipleCrews: true, continueRun: false })}
+                isSaved={serverType === 'local' && !allowMultipleCrews}
                 joinServer={(address) => {
                     setServerType('remote');
                     setServerAddress(address);

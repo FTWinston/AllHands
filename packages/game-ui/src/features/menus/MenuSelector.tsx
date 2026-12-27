@@ -9,6 +9,7 @@ import { SettingsMenu } from './components/SettingsMenu';
 import type { FailedJoin } from './types/FailedJoin';
 import type { GameDifficulty } from 'common-data/types/GameDifficulty';
 import type { ResolutionControls } from 'common-data/types/ResolutionState';
+import type { SavedRunInfo } from 'common-data/types/SavedRunInfo';
 
 type Props = {
     isConnectedToGame: boolean;
@@ -16,6 +17,9 @@ type Props = {
     hostingFailed?: boolean;
     /** Set after trying to join a game that couldn't be, which opens the join menu for the address to be corrected. */
     failedJoin?: FailedJoin | null;
+    /** What's saved, for the main menu to continue, if anything is. */
+    savedRun: SavedRunInfo | null;
+    continueRun: () => void;
     hostSingleCrewServer: () => void;
     hostMultiCrewServer: () => void;
     joinServer: (address: ServerAddress) => void;
@@ -25,6 +29,8 @@ type Props = {
     setDifficulty: (difficulty: GameDifficulty) => void;
     /** Missing if this computer's resolution can't be changed. */
     resolutionControls?: ResolutionControls;
+    /** Whether the game being played is saved as it goes, so can be quit without losing it. */
+    isSaved: boolean;
     resumeGame: () => void;
     disconnect: () => void;
     quit: () => void;
@@ -59,6 +65,7 @@ export const MenuSelector: FC<Props> = (props) => {
                 difficulty={props.difficulty}
                 showDifficulty={() => setViewingDifficulty(true)}
                 showSettings={() => setViewingSettings(true)}
+                isSaved={props.isSaved}
                 disconnect={props.disconnect}
             />
         );
@@ -85,6 +92,8 @@ export const MenuSelector: FC<Props> = (props) => {
     return (
         <MainMenu
             hostingFailed={props.hostingFailed}
+            savedRun={props.savedRun}
+            continueRun={props.continueRun}
             hostSingleCrewServer={props.hostSingleCrewServer}
             hostMultiCrewServer={props.hostMultiCrewServer}
             joinMultiCrewServer={() => setJoining(true)}

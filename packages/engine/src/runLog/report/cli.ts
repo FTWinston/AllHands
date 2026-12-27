@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { getTimestamp, writeReport } from 'src/reports/reportFiles';
 import { readRunLog } from './readRunLog';
 import { formatRunReport, formatRuns, summariseRuns } from './runReport';
-import { getCautions, selectRuns, type NamedRun, type Selection } from './selectRuns';
+import { getCautions, joinContinuedRuns, selectRuns, type NamedRun, type Selection } from './selectRuns';
 import type { RunSource } from 'common-data/types/ServerConfig';
 
 const allSources: readonly RunSource[] = ['dev', 'test', 'real'];
@@ -86,8 +86,9 @@ function main() {
         throw new Error([`No runs to report on in ${places.join(', ')}`, ...(leftOut.length > 0 ? ['Left out:', ...countReasons(leftOut)] : []), '', usage].join('\n'));
     }
 
+    const runCount = joinContinuedRuns(runs).length;
     const heading = [
-        `${runs.length} run(s) counted, and ${leftOut.length} left out.`,
+        `${runCount} run(s) counted${runCount < runs.length ? `, from ${runs.length} logs, as some were saved and continued` : ''}, and ${leftOut.length} log(s) left out.`,
         ...getCautions(runs).map(caution => `**Careful:** ${caution}`),
         ...(leftOut.length > 0 ? [`Left out:\n\n${countReasons(leftOut).join('\n')}`] : []),
         '## Runs',

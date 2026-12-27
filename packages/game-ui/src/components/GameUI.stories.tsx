@@ -12,7 +12,7 @@ const meta = {
         layout: 'fullscreen',
     },
     beforeEach: () => {
-        window.electronAPI = { getClientConfig: fn(), startServer: fn(), stopServer: fn(), quit: fn() };
+        window.electronAPI = { getClientConfig: fn(), startServer: fn(), stopServer: fn(), getSavedRun: fn().mockResolvedValue(null), quit: fn() };
     },
 } satisfies Meta<typeof Component>;
 
@@ -39,6 +39,23 @@ export const HostingAGame: Story = {
             await expect(startServer).toHaveBeenCalledTimes(tries);
             await waitFor(() => expect(stopServer).toHaveBeenCalledTimes(tries));
         }
+    },
+};
+
+/** Carrying on with a saved game hosts it, just as starting a new one does. */
+export const ContinuingAGame: Story = {
+    beforeEach: () => {
+        mocked(window.electronAPI.getSavedRun).mockResolvedValue({ sectorNumber: 2 });
+    },
+    play: async ({ canvas }) => {
+        spyOn(console, 'error').mockImplementation(() => {});
+        spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+        const { startServer, getSavedRun } = window.electronAPI;
+        mocked(startServer).mockResolvedValue({ ip: '10.255.255.1', port: 23552 });
+
+        await expect(getSavedRun).toHaveBeenCalled();
+        await userEvent.click(await canvas.findByRole('button', { name: 'Continue: Sector 2' }));
+        await expect(startServer).toHaveBeenCalledWith({ multiship: false, continueRun: true });
     },
 };
 

@@ -1,7 +1,7 @@
 import path from 'path';
 
 import { app, BrowserWindow, ipcMain, app as electronApp } from 'electron';
-import { startServer } from 'engine';
+import { getSavedRunInfo, startServer } from 'engine';
 
 import { createResolutionSetting } from './createResolutionSetting';
 import { getClientConfig } from './getClientConfig';
@@ -122,6 +122,11 @@ app.whenReady().then(() => {
     ipcMain.handle('start-server', (_event, configOverride?: Partial<ServerConfig>) => changeServer(() => hostServer(configOverride)));
 
     ipcMain.handle('stop-server', () => changeServer(stopServer));
+
+    ipcMain.handle('get-saved-run', () => {
+        const { savedRunFile } = getServerConfig();
+        return savedRunFile ? getSavedRunInfo(savedRunFile) : null;
+    });
 
     ipcMain.handle('quit', quitApp);
 

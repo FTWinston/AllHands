@@ -18,6 +18,10 @@ export type ServerConfig = {
     timeScale: number;
     /** Left out or null, no logs are kept. */
     runLogs?: RunLogConfig | null;
+    /** Where a single-crew game is saved, between encounters. Left out or null, it isn't. */
+    savedRunFile?: string | null;
+    /** Carry on with the game that's saved there, if there is one, rather than starting afresh. */
+    continueRun?: boolean;
     /**
      * Dev tools only: once every role is claimed, start straight away (without the countdown) in this encounter, in place of the first sector's intro.
      * An encounter id, optionally followed by `:elite`, or for the card range, by `:` and the card to start on, e.g. `cardRange:laserCannon`.

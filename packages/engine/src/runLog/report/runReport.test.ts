@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createMemoryRunLog, type RunLogEntry } from '../RunLog';
 import { readRunLog } from './readRunLog';
 import { formatRunReport, formatRuns, summariseRuns } from './runReport';
-import { getCautions, selectRuns } from './selectRuns';
+import { getCautions, joinContinuedRuns, selectRuns } from './selectRuns';
 import type { RunEvent, ShipCondition } from '../runEvents';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 
@@ -218,6 +218,12 @@ describe('selectRuns', () => {
 
         expect(selectRuns(runs, { ...filter, content: 'h0' }).runs.map(({ name }) => name)).toEqual(['old']);
         expect(selectRuns(runs, { ...filter, content: 'all' }).runs.map(({ name }) => name)).toEqual(['old', 'real', 'new']);
+    });
+
+    it('counts a run that was saved and continued as one, even if a save was continued twice', () => {
+        const parts = [named('a', {}, 1), named('b', { continuedFrom: 'a' }, 2), named('other', {}, 3), named('c', { continuedFrom: 'a' }, 4), named('d', { continuedFrom: 'c' }, 5), named('e', { continuedFrom: 'left out' }, 6)];
+        expect(joinContinuedRuns(parts).map(run => run.map(({ name }) => name))).toEqual([['a', 'b', 'c', 'd'], ['other'], ['e']]);
+        expect(formatRuns(parts)).toContain('| a, then b, then c, then d | test |');
     });
 
     it('warns of differences between the runs that it keeps', () => {

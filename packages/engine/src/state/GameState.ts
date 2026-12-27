@@ -39,6 +39,8 @@ export class GameState extends Schema implements World {
     @type('string') runDifficulty: GameDifficulty = 'normal';
     /** Whole seconds until the game starts, once every role is claimed during setup; 0 when not counting down. */
     @type('number') startCountdown = 0;
+    /** Which sector the crew will carry on from, counting from 1, if this is a saved run that's being continued; 0 for a new one. */
+    @type('uint8') continuedSector = 0;
     /** Null until the campaign starts. */
     @type('string') phase: GamePhase | null = null;
     @type('string') outcome: GameOutcome | null = null;

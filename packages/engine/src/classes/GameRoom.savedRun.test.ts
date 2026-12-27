@@ -1,0 +1,369 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { isStationKind } from 'common-data/features/sectors/utils/isStationKind';
+import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
+import { roomIdentifier, soloCrewIdentifier } from 'common-data/utils/constants';
+import { sectorThemes } from 'src/campaign/sectorThemes';
+import { settle, settleRewards, setupGameRoom, testServerConfig } from 'src/testUtils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSavedRunInfo } from '../savedRun/savedRunFile';
+import type { GameRoom } from './GameRoom';
+import type { SavedRun } from '../savedRun/SavedRun';
+
+const rooms = setupGameRoom();
+let directory: string;
+let savedRunFile: string;
+
+beforeEach(() => {
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), 'saved-run-'));
+    savedRunFile = path.join(directory, 'saves', 'single-crew.json');
+});
+
+afterEach(() => {
+    fs.rmSync(directory, { recursive: true, force: true });
+    vi.restoreAllMocks();
+});
+
+/** A room with a viewscreen, still in its lobby. */
+async function openRoom(options: object = {}) {
+    const room = await rooms.getServer().createRoom(roomIdentifier, { savedRunFile, ...options }) as unknown as GameRoom;
+    room.setTimestep();
+    room.state.sceneChangeDelay = 0;
+    const viewscreen = await rooms.getServer().connectTo(room as never, { type: 'ship' });
+    viewscreen.onMessage('*', () => {});
+    return { room, viewscreen };
+}
+
+/** A run that's underway. */
+async function play(options: object = {}) {
+    const { room } = await openRoom(options);
+    room.startNow();
+    const campaign = room.campaign!;
+    const ship = room.state.crews.get(soloCrewIdentifier)!.ship!;
+    return { room, campaign, ship, state: room.state };
+}
+
+type Run = Awaited<ReturnType<typeof play>>;
+
+/** Quits to the main menu, and chooses Continue. */
+async function quitAndContinue({ room }: Run) {
+    await room.disconnect();
+    return play({ continueRun: true });
+}
+
+const readFile = () => JSON.parse(fs.readFileSync(savedRunFile, 'utf-8')) as SavedRun;
+const changeFile = (change: (run: SavedRun) => void) => {
+    const run = readFile();
+    change(run);
+    fs.writeFileSync(savedRunFile, JSON.stringify(run));
+};
+
+const getCards = (cards: Iterable<{ type: string }>) => [...cards].map(card => card.type);
+const getDecks = ({ ship }: Run) => shipSystems.map(system => [...ship.getSystem(system).deck].map(card => [card.type, [...card.extraTraits.entries()]]));
+
+function leaveStation({ campaign, ship }: Run) {
+    settleRewards(campaign);
+    campaign.warpAway(ship);
+}
+
+/** Goes on from the map, to a fight if there's one to choose, or else a station, or the other way around. */
+function travel({ campaign, ship, state }: Run, preferred: 'fight' | 'station') {
+    settleRewards(campaign);
+    const map = state.map!;
+    const nodes = map.availableNodeIds.map(id => map.getNode(id)!);
+    const node = nodes.find(({ kind }) => isStationKind(kind) === (preferred === 'station')) ?? nodes[0];
+    expect(campaign.selectRoute(ship, node.id)).toBe(true);
+    return node;
+}
+
+function winFight({ campaign, ship }: Run) {
+    campaign.activeEncounter!.startComplete();
+    campaign.warpAway(ship);
+}
+
+/** Gets as far as the first fight. */
+async function playToFight() {
+    const run = await play();
+    run.campaign.dismissMessage();
+    leaveStation(run);
+    const node = travel(run, 'fight');
+    expect(node.kind).toBe('combat');
+    return { ...run, node };
+}
+
+describe('GameRoom saving a run', () => {
+    it('saves nothing until the first encounter, so that backing out of a new game leaves an old one alone', async () => {
+        const { campaign } = await play();
+        expect(fs.existsSync(savedRunFile)).toBe(false);
+
+        campaign.dismissMessage();
+        expect(readFile().progress).toMatchObject({ sectorNumber: 1, next: 'encounter' });
+        expect(getSavedRunInfo(savedRunFile)).toEqual({ sectorNumber: 1 });
+    });
+
+    it('saves as each encounter ends, and as the next starts', async () => {
+        const run = await play();
+        run.campaign.dismissMessage();
+        leaveStation(run);
+        const { startNodeId } = readFile().progress.sector;
+        expect(readFile().progress).toMatchObject({ next: 'map', visitedNodeIds: [startNodeId] });
+
+        const node = travel(run, 'fight');
+        expect(readFile().progress).toMatchObject({ next: 'encounter', visitedNodeIds: [startNodeId, node.id] });
+    });
+
+    it('deletes the save once the run is lost', async () => {
+        const { state, ship } = await playToFight();
+        state.remove(ship);
+
+        expect(state.outcome).toBe('defeat');
+        expect(fs.existsSync(savedRunFile)).toBe(false);
+        expect(getSavedRunInfo(savedRunFile)).toBeNull();
+    });
+
+    it("doesn't save anything that dev tools start, or lose what was saved before", async () => {
+        const run = await playToFight();
+        const saved = readFile();
+
+        run.campaign.devLoadEncounter(run.node.encounterId);
+        winFight(run);
+        expect(readFile()).toEqual(saved);
+
+        run.state.remove(run.ship);
+        expect(run.state.outcome).toBe('defeat');
+        expect(readFile()).toEqual(saved);
+    });
+
+    it("doesn't save a multi-crew game, or continue one", async () => {
+        await playToFight();
+        const saved = readFile();
+
+        // The server's own config beats what a room is asked for.
+        vi.spyOn(testServerConfig, 'multiship', 'get').mockReturnValue(true);
+        const { room } = await openRoom({ continueRun: true });
+        expect([...room.state.crews.keys()]).not.toContain(soloCrewIdentifier);
+        expect(room.state.continuedSector).toBe(0);
+        room.startNow();
+        room.campaign!.dismissMessage();
+        expect(readFile()).toEqual(saved);
+    });
+
+    it('carries on with the game if it can\'t be saved', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        // There can't be a folder where there's a file.
+        fs.writeFileSync(path.join(directory, 'saves'), '');
+        const { campaign, state } = await play();
+
+        campaign.dismissMessage();
+        expect(state.phase).toBe('encounter');
+        expect(error).toHaveBeenCalledWith(expect.stringContaining('[saved run]'), expect.anything());
+    });
+});
+
+describe('GameRoom continuing a run', () => {
+    it('goes back to the start of the fight that the crew was in, with everything their ship had', async () => {
+        const before = await playToFight();
+        const { ship } = before;
+        const [card] = ship.helmState.deck;
+        card.addTrait('stabilised', ExtraTraitType.Normal);
+        // Save again, with the ship as it would be after a few encounters.
+        ship.cleanupAfterEncounter();
+        ship.antimatter = 37;
+        ship.ordersPlaced = 2;
+        ship.lastSalvageRecipient = 'science';
+        ship.tacticalState.pendingOrder = 'laserArray';
+        before.campaign.progressed.triggerListeners(readFile().progress);
+        const decks = getDecks(before);
+        const { map } = before.state;
+
+        const after = await quitAndContinue(before);
+
+        expect(after.state).toMatchObject({ gameStatus: 'active', phase: 'encounter', encounterId: before.node.encounterId, message: null });
+        expect(after.state.map!.currentNodeId).toBe(before.node.id);
+        expect([...after.state.map!.visitedNodeIds]).toEqual([...map!.visitedNodeIds]);
+        expect([...after.state.map!.availableNodeIds]).toEqual([...map!.availableNodeIds]);
+        expect(after.ship).toMatchObject({ antimatter: 37, ordersPlaced: 2, lastSalvageRecipient: 'science' });
+        expect(after.ship.tacticalState.pendingOrder).toBe('laserArray');
+
+        // Hands are dealt as the fight starts, so put them back to compare.
+        expect(after.ship.helmState.hand.length).toBeGreaterThan(0);
+        after.ship.cleanupAfterEncounter();
+        expect(getDecks(after)).toEqual(decks);
+        expect(after.ship.helmState.getDamageBreakdown().stabilised).toBe(1);
+    });
+
+    it('goes back to the map after a fight that was won, offering the same salvage', async () => {
+        const before = await playToFight();
+        winFight(before);
+        expect(before.state.phase).toBe('map');
+        const { antimatter, salvageChooser } = before.ship;
+        const salvage = getCards([...before.ship.salvage].map(offer => offer.card));
+        expect(salvage).toHaveLength(3);
+
+        const after = await quitAndContinue(before);
+
+        expect(after.state.phase).toBe('map');
+        expect(after.ship).toMatchObject({ antimatter, salvageChooser });
+        expect(getCards([...after.ship.salvage].map(offer => offer.card))).toEqual(salvage);
+        expect(after.ship.helmState.nonEncounterCards).toHaveLength(0);
+
+        settleRewards(after.campaign);
+        expect(after.ship.helmState.nonEncounterCards).toHaveLength(after.state.map!.availableNodeIds.length);
+        expect(after.ship.helmState.cardGeneration).toBeNull();
+    });
+
+    it('arrives at a station again, with the same cards on offer', async () => {
+        const before = await play();
+        before.campaign.dismissMessage();
+        const getPicks = ({ ship }: Run) => [...ship.outfitPicks].map(({ role, card }) => [role, card.type] as [CrewRoleName, string]);
+        const picks = getPicks(before);
+        expect(new Set(picks.map(([role]) => role))).toEqual(new Set(crewRoleNames));
+
+        // What's taken there isn't kept.
+        settleRewards(before.campaign);
+        const after = await quitAndContinue(before);
+
+        expect(after.campaign.isAtStation).toBe(true);
+        expect(getPicks(after)).toEqual(picks);
+        leaveStation(after);
+        expect(after.state.phase).toBe('map');
+    });
+
+    it('finishes the sector again, if that was all that was left', async () => {
+        const before = await playToFight();
+        changeFile(({ progress }) => {
+            progress.visitedNodeIds.push(progress.sector.bossNodeId);
+            progress.next = 'outro';
+        });
+
+        const { state, campaign } = await quitAndContinue(before);
+
+        expect(state.phase).toBe('sectorOutro');
+        expect(state.message).toMatchObject({ kind: 'outro', title: sectorThemes[0].name });
+        campaign.dismissMessage();
+        if (sectorThemes.length > 1) {
+            expect(state).toMatchObject({ phase: 'sectorIntro' });
+            expect(campaign.sectorNumber).toBe(2);
+        } else {
+            expect(state.outcome).toBe('victory');
+            expect(fs.existsSync(savedRunFile)).toBe(false);
+        }
+    });
+
+    it('can be done over and over, and carries on saving', async () => {
+        let run: Run = await playToFight();
+        for (let i = 0; i < 3; i++) {
+            run = await quitAndContinue(run);
+            expect(run.state.phase).toBe('encounter');
+        }
+
+        winFight(run);
+        expect(readFile().progress.next).toBe('map');
+        run = await quitAndContinue(run);
+        travel(run, 'station');
+        expect(readFile().progress.visitedNodeIds).toHaveLength(3);
+    });
+
+    it('waits in the lobby for every role to be claimed, with the difficulty as it was, and the ship fixed', async () => {
+        const before = await play();
+        before.state.runDifficulty = 'easy';
+        before.state.difficulty = 'hard';
+        before.campaign.dismissMessage();
+        await before.room.disconnect();
+
+        const { room, viewscreen } = await openRoom({ continueRun: true });
+        expect(room.state).toMatchObject({ gameStatus: 'setup', continuedSector: 1, difficulty: 'hard', runDifficulty: 'easy', timeScale: 1.2 });
+
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        viewscreen.send('shipType', 'standard');
+        // What has already been played still counts.
+        viewscreen.send('difficulty', 'veryHard');
+        await settle();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('Rejected ship type'));
+        expect(room.state).toMatchObject({ difficulty: 'veryHard', runDifficulty: 'easy' });
+
+        room.startNow();
+        expect(room.state).toMatchObject({ phase: 'encounter', runDifficulty: 'easy' });
+    });
+
+    it('sends an encounter that it starts in to every screen', async () => {
+        await (await playToFight()).room.disconnect();
+        const { room, viewscreen } = await openRoom({ continueRun: true });
+        room.startNow();
+        room.broadcastPatch();
+        await settle();
+
+        const { state } = viewscreen as unknown as { state: GameRoom['state'] };
+        const { shipId } = state.crews.get(soloCrewIdentifier)!;
+        expect(state.phase).toBe('encounter');
+        expect(state.objects.has(shipId!)).toBe(true);
+        expect(state.objects.size).toBe(room.state.crews.get(soloCrewIdentifier)!.ship!.knownObjects.size + (room.state.crews.get(soloCrewIdentifier)!.ship!.knownObjects.has(shipId!) ? 0 : 1));
+    });
+
+    it('starts a new run once the one that was continued has been lost', async () => {
+        const run = await quitAndContinue(await playToFight());
+        run.state.remove(run.ship);
+        await run.room.disconnect();
+
+        const { room } = await openRoom({ continueRun: true });
+        expect(room.state.continuedSector).toBe(0);
+        room.startNow();
+        expect(room.state.phase).toBe('sectorIntro');
+    });
+
+    it('starts a log of its own, which says which it carries on from', async () => {
+        const runLogs = { directory: path.join(directory, 'logs'), source: 'test' };
+        const first = await play({ runLogs });
+        first.campaign.dismissMessage();
+        await first.room.disconnect();
+        const second = await play({ runLogs, continueRun: true });
+        await second.room.disconnect();
+
+        const logs = fs.readdirSync(runLogs.directory).map(file => fs.readFileSync(path.join(runLogs.directory, file), 'utf-8').trimEnd().split('\n').map(line => JSON.parse(line) as Record<string, unknown>));
+        const [started] = logs.find(([start]) => start.continuedFrom === undefined)!;
+        const [continued, ...events] = logs.find(([start]) => start.continuedFrom !== undefined)!;
+        expect(continued.continuedFrom).toBe(started.runId);
+        expect(continued.runId).not.toBe(started.runId);
+        expect(events.slice(0, 2)).toMatchObject([{ type: 'sectorEntered', sector: 1 }, { type: 'encounterStarted' }]);
+    });
+});
+
+describe('getSavedRunInfo', () => {
+    beforeEach(async () => {
+        (await play()).campaign.dismissMessage();
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    it.each<[what: string, change: (run: SavedRun) => void]>([
+        ['is laid out differently', run => run.version++],
+        ['has a card that no longer exists', run => run.ship.decks.helm[0].type = 'gone' as never],
+        ['has a work order for one', run => run.ship.pendingOrders.helm = 'gone' as never],
+        ['has a ship that no longer exists', run => run.ship.type = 'gone' as never],
+        ['has an encounter that no longer exists', run => run.progress.sector.nodes[1].encounterId = 'gone'],
+        ['has an encounter that now asks for something else', run => run.progress.sector.nodes.find(node => node.kind === 'boss')!.objective = { type: 'reach', subject: 'gone' }],
+        ['is in a sector that no longer exists', run => run.progress.sector.id = 'gone'],
+    ])('says that a save is from another version if it %s', (_, change) => {
+        changeFile(change);
+        expect(getSavedRunInfo(savedRunFile)).toEqual({ problem: 'otherVersion' });
+    });
+
+    it.each<[what: string, change: (run: SavedRun) => void]>([
+        ['has something missing', run => delete (run as Partial<SavedRun>).ship],
+        ['has a deck missing', run => delete (run.ship.decks as Partial<SavedRun['ship']['decks']>).hull],
+        ['is somewhere that isn\'t on the map', run => run.progress.visitedNodeIds.push('nowhere')],
+        ['has a route that leads nowhere', run => run.progress.sector.nodes[0].next = ['nowhere']],
+        ['owes a negative amount', run => run.ship.antimatter = -1],
+    ])('says that a save is damaged if it %s', (_, change) => {
+        changeFile(change);
+        expect(getSavedRunInfo(savedRunFile)).toEqual({ problem: 'damaged' });
+    });
+
+    it('says that a file which stops partway through is damaged, and leaves it be', () => {
+        fs.writeFileSync(savedRunFile, fs.readFileSync(savedRunFile, 'utf-8').slice(0, 100));
+        expect(getSavedRunInfo(savedRunFile)).toEqual({ problem: 'damaged' });
+        expect(fs.existsSync(savedRunFile)).toBe(true);
+    });
+});

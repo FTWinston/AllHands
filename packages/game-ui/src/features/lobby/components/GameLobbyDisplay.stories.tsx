@@ -1,5 +1,5 @@
 import { soloCrewIdentifier } from 'common-data/utils/constants';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 
 import { GameLobbyDisplay } from './GameLobbyDisplay';
 
@@ -43,6 +43,19 @@ export const SingleCrewEmpty: Story = {
         engineerState: 'unoccupied',
         numUnassigned: 0,
         isFull: false,
+    },
+};
+
+/** The ship can't be changed partway through a game. */
+export const ContinuingSavedGame: Story = {
+    args: {
+        ...SingleCrewEmpty.args,
+        continuedSector: 2,
+    },
+    play: async ({ canvas }) => {
+        await expect(canvas.getByText('Continuing from sector 2')).toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: /^Ship/ })).toBeNull();
+        await expect(canvas.getByRole('combobox', { name: 'Difficulty' })).toBeEnabled();
     },
 };
 

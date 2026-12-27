@@ -17,10 +17,14 @@ import { anyMessage, shape } from '../commands/messageShape';
 import { DEV_TOOLS_ENABLED } from '../devTools';
 import { createFileRunLog } from '../runLog/RunLog';
 import { RunRecorder } from '../runLog/RunRecorder';
+import { keepRunSaved } from '../savedRun/keepRunSaved';
+import { restoreShip, savedRunVersion, saveShip, type SavedRun } from '../savedRun/SavedRun';
+import { deleteSavedRun, readSavedRun, writeSavedRun } from '../savedRun/savedRunFile';
 import { CrewState } from '../state/CrewState';
 import { GameState } from '../state/GameState';
 import { PlayerShip } from '../state/PlayerShip';
 import { seededRandom } from '../utils/seededRandom';
+import { getPlayerShips } from '../utils/shipQueries';
 import { IdPool } from './IdPool';
 import type { ClientData, GameClient } from '../types/GameClient';
 import type { RunLogConfig, ServerConfig } from 'common-data/types/ServerConfig';
@@ -82,8 +86,16 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
     /** Null unless dev tools are enabled. */
     private devTools: DevTools | null = null;
     private _campaign: Campaign | null = null;
-    /** Where every bit of chance in the game comes from. Kept so that a log of the run can say what it was. */
-    private readonly seed = Math.floor(Math.random() * 2 ** 32);
+    /** Where every bit of chance in the game comes from. */
+    private random = seededRandom(0);
+    /** What that started from. Kept so that a log of the run can say what it was. */
+    private seed = 0;
+    /** Identifies this run in its log. If it's a saved one that's being continued, that's a new log, and so a new ID. */
+    private readonly runId = nanoid(10);
+    /** The saved run that's being continued, if this isn't a new one. */
+    private savedRun: SavedRun | null = null;
+    /** Where to save the run, if it's to be. */
+    private savedRunFile: string | null = null;
     private runLogs: RunLogConfig | null = null;
     /** Keeps a log of the run, once it has started, if logs are wanted. */
     private recorder: RunRecorder | null = null;
@@ -112,7 +124,20 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
         this.runLogs = config.runLogs ?? null;
 
-        this.state = new GameState(new IdPool(), this.clock, config.timeScale, seededRandom(this.seed));
+        // Nobody would know which of several crews' runs it was, or have them all back for it.
+        this.savedRunFile = config.multiship ? null : config.savedRunFile ?? null;
+        this.savedRun = config.continueRun ? this.loadSavedRun() : null;
+
+        this.seed = this.savedRun?.randomState ?? Math.floor(Math.random() * 2 ** 32);
+        this.random = seededRandom(this.seed);
+        this.state = new GameState(new IdPool(), this.clock, config.timeScale, this.random);
+
+        if (this.savedRun) {
+            const { difficulty, runDifficulty, progress } = this.savedRun;
+            this.state.runDifficulty = runDifficulty;
+            this.setDifficulty(difficulty);
+            this.state.continuedSector = progress.sectorNumber;
+        }
 
         this.patchRate = 1000 / config.patchRate;
 
@@ -124,6 +149,16 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
         if (DEV_TOOLS_ENABLED) {
             this.registerDevCommandHandlers(config.devStart || null);
+        }
+    }
+
+    /** The menu only offers to continue a run that can be, so if this one can't, something's just happened to it. */
+    private loadSavedRun(): SavedRun | null {
+        try {
+            return this.savedRunFile === null ? null : readSavedRun(this.savedRunFile);
+        } catch (error) {
+            console.error('[saved run] Starting a new run, as the saved one can\'t be continued:', error);
+            return null;
         }
     }
 
@@ -215,11 +250,11 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             },
         }),
 
-        /** Chosen on a viewscreen, for its own crew, before the game starts. */
+        /** Chosen on a viewscreen, for its own crew, before the game starts. A run that's being continued already has its ship. */
         shipType: roomCommand(isPlayerShipType, {
             run: (client, shipType) => {
                 const crew = this.state.crews.get(client.userData?.crewId ?? '');
-                if (client.userData?.type !== 'ship' || !crew || this.state.gameStatus !== 'setup') {
+                if (client.userData?.type !== 'ship' || !crew || this.state.gameStatus !== 'setup' || this.savedRun) {
                     console.warn(`Rejected ship type ${shipType} from ${client.sessionId}`);
                     return;
                 }
@@ -268,7 +303,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
     private setDifficulty(difficulty: GameDifficulty) {
         this.state.difficulty = difficulty;
         this.state.timeScale = difficultySpeeds[difficulty];
-        if (this.state.gameStatus === 'setup') {
+        // Part of a run that's being continued has been played already, so that has a say in what it counts as.
+        if (this.state.gameStatus === 'setup' && !this.savedRun) {
             this.state.runDifficulty = difficulty;
         }
         this.broadcastTimeScale();
@@ -458,7 +494,9 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             crewId = this.allowMultipleCrews && isCrewId(requestedId) ? requestedId : this.getCrewId();
             crew = new CrewState(this.clients, client.sessionId, crewId);
 
-            if (isPlayerShipType(shipType)) {
+            if (this.savedRun) {
+                crew.shipType = this.savedRun.ship.type;
+            } else if (isPlayerShipType(shipType)) {
                 crew.shipType = shipType;
             }
             // Every crew shares this, so nobody who joins the others gets to change it.
@@ -654,8 +692,17 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         }
 
         this.cancelStartCountdown();
+        this.startGame();
+    }
+
+    private startGame() {
         this.populateScenario();
         this.startOrResume();
+
+        if (this.savedRun) {
+            // Not until the crew is aboard, as this can put them straight into an encounter.
+            this.campaign!.continueFrom(this.savedRun.progress);
+        }
     }
 
     cancelStartCountdown() {
@@ -687,8 +734,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             if (this.state.gameStatus === 'setup' && this.allRolesClaimed()) {
                 // Another countdown began if a role was released and claimed again during the fade.
                 this.cancelStartCountdown();
-                this.populateScenario();
-                this.startOrResume();
+                this.startGame();
             }
         });
     }
@@ -698,6 +744,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         return crews.length > 0 && crews.every(crew => crew.allRolesClaimed());
     }
 
+    /** Gives each crew their ship, and starts the campaign, unless there's one to be continued. */
     populateScenario() {
         console.log('Initializing campaign');
         this.state.initFactions([{ id: playerFactionId }], playerFactionId);
@@ -709,14 +756,59 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
 
         // Create a player ship for each crew.
         for (const crew of this.state.crews.values()) {
-            const ship = new PlayerShip(this.state, getPlayerShipSetup(crew.shipType), crew.knownCardTypes);
+            const ship = this.savedRun
+                ? restoreShip(this.state, this.savedRun.ship, crew.knownCardTypes)
+                : new PlayerShip(this.state, getPlayerShipSetup(crew.shipType), crew.knownCardTypes);
             this.state.add(ship);
             crew.setShip(ship);
         }
 
         this._campaign = new Campaign(this.state);
+
+        if (this.savedRun) {
+            const { salvageDue } = this.savedRun.ship;
+            for (const ship of getPlayerShips(this.state)) {
+                if (salvageDue) {
+                    this._campaign.economy.oweSalvage(ship, salvageDue);
+                }
+            }
+
+            // Making the ship drew on this.
+            this.random.state = this.seed;
+        }
+
         this.startRecording(this._campaign);
-        this._campaign.start();
+        this.startSaving(this._campaign);
+
+        if (!this.savedRun) {
+            this._campaign.start();
+        }
+    }
+
+    /** Keeps the run saved as it goes, if it's to be. It replaces any other run that was saved, but not until this one has something to save. */
+    private startSaving(campaign: Campaign) {
+        const file = this.savedRunFile;
+        const crew = this.state.crews.get(soloCrewIdentifier);
+        if (file === null || !crew?.ship) {
+            return;
+        }
+
+        const { ship, shipType } = crew;
+        keepRunSaved(campaign, {
+            save: (progress) => {
+                const { difficulty, runDifficulty } = this.state;
+                writeSavedRun(file, {
+                    version: savedRunVersion,
+                    runId: this.runId,
+                    randomState: this.random.state,
+                    difficulty,
+                    runDifficulty,
+                    progress,
+                    ship: saveShip(ship, shipType, campaign.economy.getSalvageDue(ship)),
+                });
+            },
+            clear: () => deleteSavedRun(file),
+        });
     }
 
     /** Starts the run's log, if logs are wanted. Before the campaign begins, so that it has everything. */
@@ -725,8 +817,13 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             return;
         }
 
-        const runId = nanoid(10);
-        this.recorder = new RunRecorder(createFileRunLog(this.runLogs.directory, runId), campaign, { runId, source: this.runLogs.source, seed: this.seed });
+        const { runId, savedRun, runLogs } = this;
+        this.recorder = new RunRecorder(createFileRunLog(runLogs.directory, runId), campaign, {
+            runId,
+            source: runLogs.source,
+            seed: this.seed,
+            ...(savedRun && { continuedFrom: savedRun.runId }),
+        });
     }
 
     startOrResume() {

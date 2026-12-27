@@ -176,6 +176,7 @@ export async function openViewscreen(browser, port, server, contextOptions, prep
                 getClientConfig: async () => ({}),
                 startServer: async () => ({ ip: '127.0.0.1', port: serverPort }),
                 stopServer: async () => {},
+                getSavedRun: async () => null,
                 quit: () => {},
             };
         }, port);
