@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import viteTsConfigPaths from 'vite-tsconfig-paths';
 import svgr from 'vite-plugin-svgr';
 import path from 'path';
-import { checkBundledFiles, editionAliases, isDemo } from './edition.mjs';
+import { checkBundledFiles, checkOutput, editionAliases, isDemo } from './edition.mjs';
 
 /**
  * Our svgs are parsed into React components, but were still being emitted to the dist folder without this.
@@ -19,10 +19,13 @@ export const preventSVGEmit: () => PluginOption = () => ({
     },
 });
 
-/** Fails a build of the demo that has anything only the full game should. */
+/** Fails a build of the demo that has anything only the full game should, or that would replace the full game's. */
 const checkEdition: () => PluginOption = () => ({
     name: 'Check edition',
     apply: 'build',
+    configResolved({ root, build }) {
+        checkOutput(path.resolve(root, build.outDir) === path.resolve(root, 'dist'));
+    },
     generateBundle() {
         checkBundledFiles(this.getModuleIds());
     },

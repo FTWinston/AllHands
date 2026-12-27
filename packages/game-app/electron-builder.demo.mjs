@@ -1,6 +1,6 @@
 // Packages the demo, from what `npm run build:demo` left in profiling/dist/demo. Everything else is as it is for the full game, whose settings are in package.json.
 import { cpSync, readFileSync } from 'node:fs';
-import { checkDemo } from './checkDemo.mjs';
+import { checkPackagedDemo } from './checkDemo.mjs';
 
 const { build } = JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8'));
 const demo = '../../profiling/dist/demo';
@@ -28,5 +28,5 @@ export default {
     extraResources: ['game-ui', 'player-ui'].map(name => ({ from: `${demo}/app/${name}`, to: `app/${name}` })),
     beforePack: () => cpSync(new URL(`${demo}/engine.cjs`, import.meta.url), new URL(`${engineFolder}/index.js`, import.meta.url)),
     // Before it's signed or made into an installer, so there's never an installer with anything in it that shouldn't be.
-    afterPack: ({ appOutDir }) => checkDemo(appOutDir),
+    afterPack: ({ appOutDir }) => checkPackagedDemo(appOutDir),
 };

@@ -272,6 +272,12 @@ try {
             await becomesFullscreen(true);
             await viewscreen.page.getByText('Start single-crew game').waitFor();
             await keepScreenshot('1-menu');
+            if (isMac) {
+                const quitLabel = await server.electronApp.evaluate(({ Menu }) => Menu.getApplicationMenu().items[0].submenu.items.at(-1).label);
+                if (quitLabel !== `Quit ${appName}`) {
+                    throw new Error(`The menu says "${quitLabel}", rather than "Quit ${appName}"`);
+                }
+            }
         });
     } else {
         await step('Start the server', async () => {

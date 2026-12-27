@@ -7,14 +7,11 @@ import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { checkBundledFiles, editionAliases, isDemo, isInEdition } from '../../edition.mjs';
+import { checkBundledFiles, checkOutput, editionAliases, isDemo, isInEdition } from '../../edition.mjs';
 
 const outfile = process.argv[2] ?? 'dist/index.js';
 
-if (isDemo && !process.argv[2]) {
-    // Or `npm run package` could put the demo's content in the full game's installer. `npm run build` stops here, before building the UIs.
-    throw new Error('The demo is built by `npm run build:demo`, into a folder of its own. Unset DEMO to build the full game.');
-}
+checkOutput(!process.argv[2]);
 
 // Set DEV_TOOLS=true (as build:devtools does, via .env.devtools) to build with the dev tools enabled.
 const devTools = process.env.DEV_TOOLS === 'true';

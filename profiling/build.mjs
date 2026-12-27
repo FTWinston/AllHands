@@ -7,6 +7,7 @@ import { spawn } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { build as buildUi } from 'vite';
+import { checkBuiltDemo } from '../packages/game-app/checkDemo.mjs';
 
 const args = process.argv.slice(2);
 const demo = args.includes('--demo');
@@ -54,4 +55,7 @@ if (names.length === 1) {
     const chosen = names.length > 0 ? names : Object.keys(parts);
     const codes = await Promise.all(chosen.map(name => run(fileURLToPath(import.meta.url), [...args.filter(arg => arg.startsWith('--')), name])));
     process.exitCode = codes.every(code => code === 0) ? 0 : 1;
+    if (demo && names.length === 0 && process.exitCode === 0) {
+        await checkBuiltDemo(dist);
+    }
 }

@@ -98,6 +98,8 @@ const encounterFolders = fs.readdirSync(new URL('./content/sectors', import.meta
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const getEncounterRestrictions = folder => [{ ...restrictions.insideSectors[0], regex: `^content/sectors(?!/${escape(folder)}/)(/|$)` }];
+
 /** What can import what's only for the full game, other than whole sectors: what content/isFullOnly.shared.ts says is too, and the tests of the manifests. */
 const fullOnlyFiles = ['content/**/full/**/*', 'content/general/appearances/**/*', 'content/content.*.ts', 'content/*.test.{ts,tsx}'];
 
@@ -111,10 +113,13 @@ const places = {
     demoSector: { files: 'content/sectors/sector1/*', restrictions: [...restrictions.insideSectors, ...restrictions.demo] },
     ...Object.fromEntries(encounterFolders.map(folder => [folder, {
         files: `content/sectors/${folder}/**/*`,
-        restrictions: [
-            { ...restrictions.insideSectors[0], regex: `^content/sectors(?!/${escape(folder)}/)(/|$)` },
-            ...folder.startsWith('sector1/') ? restrictions.demo : [],
-        ],
+        restrictions: getEncounterRestrictions(folder),
+    }])),
+    // These take the place of the ones above, other than for what's in a `full` folder, which can import itself.
+    ...Object.fromEntries(encounterFolders.filter(folder => folder.startsWith('sector1/')).map(folder => [`${folder}/demo`, {
+        files: `content/sectors/${folder}/**/*`,
+        ignores: ['content/sectors/sector1/**/full/**'],
+        restrictions: [...getEncounterRestrictions(folder), ...restrictions.demo],
     }])),
 };
 

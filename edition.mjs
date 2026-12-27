@@ -18,6 +18,16 @@ export const editionAliases = isDemo
 /** Whether this edition has the given content file. */
 export const isInEdition = file => !isDemo || !isFullOnly(file);
 
+/**
+ * Throws if the demo is about to be built into a package's own dist, which `npm run package` would put in the full game's installer.
+ * Every build that writes to one checks this for itself, as `npm run build` carries on to the next package after one fails.
+ */
+export function checkOutput(isOwnDist) {
+    if (isDemo && isOwnDist) {
+        throw new Error('The demo is built by `npm run build:demo`, into a folder of its own. Unset DEMO to build the full game.');
+    }
+}
+
 /** Throws if a build of the demo has come across any of the given files that are only for the full game. */
 export function checkBundledFiles(files) {
     // Some of Vite's have a query after them, such as how to load an svg.

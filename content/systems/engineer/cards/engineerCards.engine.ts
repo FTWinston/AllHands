@@ -11,23 +11,10 @@ import { autoDestructConfirmationsNeeded, chargeMaxLevel, transferPowerRange, ca
 
 type SavedEffect = { type: SystemEffectType; level: number; progress: CooldownState | null; lastTickTime: number };
 
-/**
- * The effects that no card can move or copy to another system, as well as any that can't be removed: banking power, emergency power and burning out do something when they're removed,
- * Ground Out would do away with an auto-destruct request or countdown, as the hull can't have one, a cannibalised system is where its parts came from, and a weak point is in the system whose weakness opened it.
- */
-const untransferable: ReadonlySet<SystemEffectType> = new Set([
-    'resetting', 'relocating', 'bankingPower', 'burningOut', 'autoDestructRequested', 'autoDestructing', 'cannibalised', 'emergencyPower', 'weakPointForming', 'weakPoint',
-]);
-
-/** The effects that are one end of a power transfer between systems, which only make sense paired with the other end, so they aren't moved or copied either. */
-const powerLinked: ReadonlySet<SystemEffectType> = new Set([
-    'distributePowerLoss', 'distributePowerGain', 'drawPowerGain', 'drawPowerLoss', 'divertAllPowerGain', 'divertAllPowerLoss',
-    'divertHelmGain', 'divertHelmLoss', 'divertScienceGain', 'divertScienceLoss', 'divertTacticalGain', 'divertTacticalLoss',
-]);
-
 /** Whether the Shunt, Daisy Chain and Ground Out cards can move or copy an effect to another system, if that system can have it. */
 function isTransferable(type: SystemEffectType): boolean {
-    return !untransferable.has(type) && !powerLinked.has(type) && !getSystemEffectDefinition(type).unremovable;
+    const { unremovable, untransferable } = getSystemEffectDefinition(type);
+    return !unremovable && !untransferable;
 }
 
 /** Note the type, level, cooldown and last tick of each of a system's effects that the filter accepts. */

@@ -34,7 +34,7 @@ describe('demo content', () => {
 
     it.each(Object.entries(sources).filter(([file]) => !isFullOnly(file)))('names nothing that only the full game has in %s', (_file, source) => {
         // Either as a string, or as the key of an object, such as the music's choices for each encounter.
-        const named = [...source.matchAll(/(['"`])([\w-]+)\1|^\s*([\w]+):/gm)].map(([, , text, key]) => text ?? key);
+        const named = [...source.matchAll(/(['"`])([\w-]+)\1|(?:^|[{,])\s*(\w+):/gm)].map(([, , text, key]) => text ?? key);
         expect(fullOnlyNames.filter(name => named.includes(name))).toEqual([]);
     });
 });
