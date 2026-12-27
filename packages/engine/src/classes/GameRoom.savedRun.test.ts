@@ -101,7 +101,7 @@ describe('GameRoom saving a run', () => {
 
         campaign.dismissMessage();
         expect(readFile().progress).toMatchObject({ sectorNumber: 1, next: 'encounter' });
-        expect(getSavedRunInfo(savedRunFile)).toEqual({ sectorNumber: 1 });
+        expect(getSavedRunInfo(savedRunFile)).toEqual({ problem: null });
     });
 
     it('saves as each encounter ends, and as the next starts', async () => {
@@ -145,7 +145,7 @@ describe('GameRoom saving a run', () => {
         vi.spyOn(testServerConfig, 'multiship', 'get').mockReturnValue(true);
         const { room } = await openRoom({ continueRun: true });
         expect([...room.state.crews.keys()]).not.toContain(soloCrewIdentifier);
-        expect(room.state.continuedSector).toBe(0);
+        expect(room.state.isContinued).toBe(false);
         room.startNow();
         room.campaign!.dismissMessage();
         expect(readFile()).toEqual(saved);
@@ -275,7 +275,7 @@ describe('GameRoom continuing a run', () => {
         await before.room.disconnect();
 
         const { room, viewscreen } = await openRoom({ continueRun: true });
-        expect(room.state).toMatchObject({ gameStatus: 'setup', continuedSector: 1, difficulty: 'hard', runDifficulty: 'easy', timeScale: 1.2 });
+        expect(room.state).toMatchObject({ gameStatus: 'setup', isContinued: true, difficulty: 'hard', runDifficulty: 'easy', timeScale: 1.2 });
 
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         viewscreen.send('shipType', 'standard');
@@ -309,7 +309,7 @@ describe('GameRoom continuing a run', () => {
         await run.room.disconnect();
 
         const { room } = await openRoom({ continueRun: true });
-        expect(room.state.continuedSector).toBe(0);
+        expect(room.state.isContinued).toBe(false);
         room.startNow();
         expect(room.state.phase).toBe('sectorIntro');
     });

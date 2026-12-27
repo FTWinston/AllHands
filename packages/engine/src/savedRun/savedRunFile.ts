@@ -12,8 +12,7 @@ export function readSavedRun(file: string): SavedRun | null {
 /** What the main menu says of the run saved in a file, or null if there isn't one. */
 export function getSavedRunInfo(file: string): SavedRunInfo | null {
     try {
-        const run = readSavedRun(file);
-        return run && { sectorNumber: run.progress.sectorNumber };
+        return readSavedRun(file) && { problem: null };
     } catch (error) {
         console.warn(`[saved run] Can't continue the run in ${file}:`, error instanceof Error ? error.message : error);
         return { problem: error instanceof SavedRunError ? error.problem : 'damaged' };

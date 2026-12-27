@@ -62,7 +62,7 @@ export const MultipleCrewEmpty: Story = {
 export const ContinuingSavedGame: Story = {
     args: {
         ...SoloCrewNoRole.args,
-        continuedSector: 2,
+        isContinued: true,
     },
 };
 

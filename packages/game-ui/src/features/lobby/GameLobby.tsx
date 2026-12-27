@@ -114,7 +114,7 @@ export const GameLobby: FC<Props> = (props) => {
         room.send('shipType', chosen);
     }, [room]);
 
-    const continuedSector = useRoomState(room, state => state.continuedSector) ?? 0;
+    const isContinued = useRoomState(room, state => state.isContinued) ?? false;
 
     return (
         <>
@@ -133,7 +133,7 @@ export const GameLobby: FC<Props> = (props) => {
                 setDifficulty={setDifficulty}
                 shipType={shipType}
                 setShipType={setShipType}
-                continuedSector={continuedSector}
+                isContinued={isContinued}
                 startCountdown={startCountdown}
                 launching={sceneChange === 'start'}
             />

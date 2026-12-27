@@ -45,7 +45,7 @@ export const HostingAGame: Story = {
 /** Carrying on with a saved game hosts it, just as starting a new one does. */
 export const ContinuingAGame: Story = {
     beforeEach: () => {
-        mocked(window.electronAPI.getSavedRun).mockResolvedValue({ sectorNumber: 2 });
+        mocked(window.electronAPI.getSavedRun).mockResolvedValue({ problem: null });
     },
     play: async ({ canvas }) => {
         spyOn(console, 'error').mockImplementation(() => {});
@@ -54,7 +54,7 @@ export const ContinuingAGame: Story = {
         mocked(startServer).mockResolvedValue({ ip: '10.255.255.1', port: 23552 });
 
         await expect(getSavedRun).toHaveBeenCalled();
-        await userEvent.click(await canvas.findByRole('button', { name: 'Continue: Sector 2' }));
+        await userEvent.click(await canvas.findByRole('button', { name: 'Continue game' }));
         await expect(startServer).toHaveBeenCalledWith({ multiship: false, continueRun: true });
     },
 };

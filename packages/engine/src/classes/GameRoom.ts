@@ -133,10 +133,10 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         this.state = new GameState(new IdPool(), this.clock, config.timeScale, this.random);
 
         if (this.savedRun) {
-            const { difficulty, runDifficulty, progress } = this.savedRun;
+            const { difficulty, runDifficulty } = this.savedRun;
             this.state.runDifficulty = runDifficulty;
             this.setDifficulty(difficulty);
-            this.state.continuedSector = progress.sectorNumber;
+            this.state.isContinued = true;
         }
 
         this.patchRate = 1000 / config.patchRate;

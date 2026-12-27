@@ -50,10 +50,10 @@ export const SingleCrewEmpty: Story = {
 export const ContinuingSavedGame: Story = {
     args: {
         ...SingleCrewEmpty.args,
-        continuedSector: 2,
+        isContinued: true,
     },
     play: async ({ canvas }) => {
-        await expect(canvas.getByText('Continuing from sector 2')).toBeInTheDocument();
+        await expect(canvas.getByText('Continuing saved game')).toBeInTheDocument();
         await expect(canvas.queryByRole('button', { name: /^Ship/ })).toBeNull();
         await expect(canvas.getByRole('combobox', { name: 'Difficulty' })).toBeEnabled();
     },

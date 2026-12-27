@@ -26,13 +26,13 @@ type Props = {
 };
 
 export const MainMenu: FC<Props> = ({ savedRun, ...props }) => {
-    const canContinue = savedRun !== null && !('problem' in savedRun);
+    const canContinue = savedRun?.problem === null;
     const items: ComponentProps<typeof MenuItem>[] = [
         ...savedRun
             ? [
-                canContinue
-                    ? { text: `Continue: Sector ${savedRun.sectorNumber}`, emphasis: 'primary' as const, onClick: props.continueRun }
-                    : { text: 'Continue', detail: problemDescriptions[savedRun.problem] },
+                savedRun.problem === null
+                    ? { text: 'Continue game', emphasis: 'primary' as const, onClick: props.continueRun }
+                    : { text: 'Continue game', detail: problemDescriptions[savedRun.problem] },
             ]
             : [],
         {

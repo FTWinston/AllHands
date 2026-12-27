@@ -33,11 +33,11 @@ export const MainMenu: Story = {
 /** Starting a new game would replace the one that's saved, so that has to be confirmed. */
 export const WithSavedGame: Story = {
     args: {
-        savedRun: { sectorNumber: 2 },
+        savedRun: { problem: null },
     },
     play: async ({ canvas, args }) => {
-        await expect(canvas.getAllByRole('button')[0]).toHaveAccessibleName('Continue: Sector 2');
-        await userEvent.click(canvas.getByRole('button', { name: 'Continue: Sector 2' }));
+        await expect(canvas.getAllByRole('button')[0]).toHaveAccessibleName('Continue game');
+        await userEvent.click(canvas.getByRole('button', { name: 'Continue game' }));
         await expect(args.continueRun).toHaveBeenCalled();
 
         await userEvent.click(canvas.getByRole('button', { name: 'Start single-crew game' }));
