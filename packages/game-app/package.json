@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc -b",
     "start": "electron .",
-    "package": "electron-builder"
+    "package": "electron-builder",
+    "package:demo": "electron-builder --config electron-builder.demo.mjs"
   },
   "dependencies": {
     "engine": "1.0.0",

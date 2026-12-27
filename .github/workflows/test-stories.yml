@@ -42,7 +42,13 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, macos-15 ]
+        edition: [ full, demo ]
+        exclude:
+          # The demo only differs in its content, so doesn't need trying on both.
+          - os: macos-15
+            edition: demo
 
+    name: smoke-test (${{ matrix.os }}${{ matrix.edition == 'demo' && ', demo' || '' }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     
@@ -65,12 +71,12 @@ jobs:
       run: npx playwright install --with-deps --only-shell chromium
     
     - name: Build the game, and play it
-      run: npm run test:smoke
+      run: npm run test:smoke${{ matrix.edition == 'demo' && ':demo' || '' }}
     
     - name: Keep the screenshots and logs of a failure
       if: failure()
       uses: actions/upload-artifact@v7
       with:
-        name: smoke-failure-${{ matrix.os }}
+        name: smoke-failure-${{ matrix.os }}${{ matrix.edition == 'demo' && '-demo' || '' }}
         path: profiling/dist/smoke-failure
         if-no-files-found: ignore

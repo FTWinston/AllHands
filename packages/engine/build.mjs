@@ -7,6 +7,14 @@ import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { checkBundledFiles, editionAliases, isDemo, isInEdition } from '../../edition.mjs';
+
+const outfile = process.argv[2] ?? 'dist/index.js';
+
+if (isDemo && !process.argv[2]) {
+    // Or `npm run package` could put the demo's content in the full game's installer. `npm run build` stops here, before building the UIs.
+    throw new Error('The demo is built by `npm run build:demo`, into a folder of its own. Unset DEMO to build the full game.');
+}
 
 // Set DEV_TOOLS=true (as build:devtools does, via .env.devtools) to build with the dev tools enabled.
 const devTools = process.env.DEV_TOOLS === 'true';
@@ -24,10 +32,10 @@ function getCommit() {
     }
 }
 
-/** A hash of all the content that affects how the game plays: not its looks, its tests or its notes. */
+/** A hash of all this edition's content that affects how the game plays: not its looks, its tests or its notes. */
 function getContentHash() {
     const hash = createHash('sha256');
-    const files = globSync('content/**/*.{shared,engine}.ts', { cwd: root }).map(file => file.replaceAll(path.sep, '/')).sort();
+    const files = globSync('content/**/*.{shared,engine}.ts', { cwd: root }).map(file => file.replaceAll(path.sep, '/')).filter(isInEdition).sort();
     for (const file of files) {
         // Line endings depend on where it was checked out.
         hash.update(file).update('\0').update(readFileSync(path.join(root, file), 'utf-8').replaceAll('\r\n', '\n')).update('\0');
@@ -35,14 +43,17 @@ function getContentHash() {
     return hash.digest('hex').slice(0, 12);
 }
 
-await build({
+const { metafile } = await build({
     entryPoints: ['src/index.ts'],
-    outfile: process.argv[2] ?? 'dist/index.js',
+    outfile,
+    alias: editionAliases,
     bundle: true,
     platform: 'node',
     target: 'node24', // Electron 45's Node version.
     format: 'cjs', // game-app's compiled main.js loads this with require().
-    sourcemap: true,
+    // The demo's would have the whole source of every file it uses, including any parts that were left out of the bundle.
+    sourcemap: !isDemo,
+    metafile: true,
     keepNames: true,
     // Each file's paths, experimentalDecorators and useDefineForClassFields come from its nearest tsconfig.json,
     // so engine and common-data each resolve their own src/* alias, and Colyseus' @type decorators work.
@@ -61,3 +72,5 @@ await build({
     ],
     logLevel: 'info',
 });
+
+checkBundledFiles(Object.keys(metafile.inputs));

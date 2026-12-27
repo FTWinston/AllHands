@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import viteTsConfigPaths from 'vite-tsconfig-paths';
 import svgr from 'vite-plugin-svgr';
 import path from 'path';
+import { checkBundledFiles, editionAliases, isDemo } from './edition.mjs';
 
 /**
  * Our svgs are parsed into React components, but were still being emitted to the dist folder without this.
@@ -18,10 +19,20 @@ export const preventSVGEmit: () => PluginOption = () => ({
     },
 });
 
+/** Fails a build of the demo that has anything only the full game should. */
+const checkEdition: () => PluginOption = () => ({
+    name: 'Check edition',
+    apply: 'build',
+    generateBundle() {
+        checkBundledFiles(this.getModuleIds());
+    },
+});
+
 // Base configuration shared by all packages
 export const baseViteConfig = {
     build: {
-        sourcemap: true,
+        // The demo's would have the whole source of every file it uses, including any parts that were left out of the bundle.
+        sourcemap: !isDemo,
     },
 
     css: {
@@ -34,6 +45,8 @@ export const baseViteConfig = {
 
     resolve: {
         alias: {
+            // Before `content`, as the first that matches is used.
+            ...editionAliases,
             'common-ui': path.resolve(__dirname, './packages/common-ui/src'),
             // Content files import every package by name, whichever package's build they're part of.
             'common-data': path.resolve(__dirname, './packages/common-data/src'),
@@ -50,6 +63,7 @@ export const baseViteConfig = {
         }),
         svgr(),
         preventSVGEmit(),
+        checkEdition(),
         viteTsConfigPaths(),
     ],
 };

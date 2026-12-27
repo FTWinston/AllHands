@@ -8,6 +8,7 @@ import electron from 'electron';
 import { build } from 'esbuild';
 import { createLogger, createServer } from 'vite';
 import waitOn from 'wait-on';
+import { editionAliases } from './edition.mjs';
 
 const packages = path.join(import.meta.dirname, 'packages');
 const gameApp = path.join(packages, 'game-app');
@@ -29,6 +30,8 @@ await build({
     format: 'cjs',
     sourcemap: true,
     keepNames: true,
+    // With DEMO=true, this has the demo's content, as the Vite servers do.
+    alias: editionAliases,
     define: { 'process.env.DEV_TOOLS': '"true"' },
     // The same as in the engine's own build, and what loads a native library.
     external: ['electron', '@colyseus/*', 'express', 'koffi'],

@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - 'packages/game-app/**'
+      - 'edition.mjs'
+      - 'profiling/build.mjs'
       - 'profiling/game.mjs'
       - 'profiling/roomCommands.cjs'
       - 'profiling/smoke.mjs'
@@ -19,23 +21,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Makes each system's installer on that system, as the Mac's can't be made anywhere else, then plays a short game with the app that's in it.
+  # Makes each system's installers on that system, as the Mac's can't be made anywhere else, then plays a short game with the app that's in each: the full game, and the demo.
   package:
     strategy:
       fail-fast: false
       matrix:
+        name: [ mac, windows ]
+        edition: [ full, demo ]
         include:
           - name: mac
             os: macos-15
           - name: windows
             os: windows-latest
+          - edition: full
+            release: packages/game-app/release
+            app: All Hands
+          - edition: demo
+            suffix: -demo
+            release: packages/game-app/release/demo
+            app: All Hands Demo
 
-    name: package-${{ matrix.name }}
+    name: package-${{ matrix.name }}${{ matrix.suffix }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     
     permissions:
       contents: read
+
+    env:
+      # electron-builder won't sign anything for a pull request without this, and a Mac won't open an app that isn't signed at all. There's no certificate here for a pull request to misuse.
+      CSC_FOR_PULL_REQUEST: 'true'
 
     steps:
     - uses: actions/checkout@v6
@@ -53,37 +68,41 @@ jobs:
       run: npx playwright install --only-shell chromium
     
     - name: Build all packages
+      if: matrix.edition == 'full'
       run: npm run build
     
     # electron-builder would otherwise try to publish a release whenever it's run by CI.
     - name: Package the app
+      if: matrix.edition == 'full'
       run: npm run package -w packages/game-app -- --publish never
-      env:
-        # electron-builder won't sign anything for a pull request without this, and a Mac won't open an app that isn't signed at all. There's no certificate here for a pull request to misuse.
-        CSC_FOR_PULL_REQUEST: 'true'
+    
+    # This fails if the demo has anything in it that only the full game should.
+    - name: Build and package the demo
+      if: matrix.edition == 'demo'
+      run: npm run package:demo -- --publish never
     
     - name: Check the Mac app's signature
       if: matrix.name == 'mac'
-      run: codesign --verify --deep --strict --verbose=2 'packages/game-app/release/mac-arm64/All Hands.app'
+      run: codesign --verify --deep --strict --verbose=2 '${{ matrix.release }}/mac-arm64/${{ matrix.app }}.app'
     
     - name: Keep the installer
       uses: actions/upload-artifact@v7
       with:
-        name: all-hands-${{ matrix.name }}
+        name: all-hands${{ matrix.suffix }}-${{ matrix.name }}
         path: |
-          packages/game-app/release/*.dmg
-          packages/game-app/release/*.zip
-          packages/game-app/release/*.exe
+          ${{ matrix.release }}/*.dmg
+          ${{ matrix.release }}/*.zip
+          ${{ matrix.release }}/*.exe
         if-no-files-found: error
     
     - name: Play the packaged app
-      run: npm run test:packaged
+      run: npm run test:packaged${{ matrix.edition == 'demo' && ':demo' || '' }}
     
     - name: Keep the screenshots
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: screenshots-${{ matrix.name }}
+        name: screenshots${{ matrix.suffix }}-${{ matrix.name }}
         path: |
           profiling/dist/packaged-screenshots
           profiling/dist/smoke-failure
