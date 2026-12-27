@@ -4,7 +4,7 @@ import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isKnowableCardType } from 'common-data/features/cards/utils/getKnowableCardTypes';
 import { crewRoleNames, getRole, type CrewRole, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { isPlayerShipType } from 'common-data/features/ships/utils/playerShips';
-import { difficultySpeeds, easierDifficulty, isGameDifficulty } from 'common-data/types/GameDifficulty';
+import { difficultySpeeds, easierDifficulty, isGameDifficulty, type GameDifficulty } from 'common-data/types/GameDifficulty';
 import { joinRefusalCodes } from 'common-data/types/JoinRefusal';
 import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { customAlphabet, nanoid } from 'nanoid/non-secure';
@@ -32,6 +32,9 @@ interface JoinOptions {
     rejoinToken?: string;
     /** From a ship client: the card types it knows from earlier games. */
     knownCardTypes?: unknown;
+    /** From a ship client: what its crew had chosen in the last lobby it was in, so that trying again starts from the same choices. */
+    shipType?: unknown;
+    difficulty?: unknown;
 }
 
 /** Something a client asks of the room itself, rather than of their ship. Any client can send it, though it may only be carried out for some. */
@@ -208,12 +211,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
                     return;
                 }
 
-                this.state.difficulty = difficulty;
-                this.state.timeScale = difficultySpeeds[difficulty];
-                if (this.state.gameStatus === 'setup') {
-                    this.state.runDifficulty = difficulty;
-                }
-                this.broadcastTimeScale();
+                this.setDifficulty(difficulty);
             },
         }),
 
@@ -266,6 +264,15 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             },
         }),
     };
+
+    private setDifficulty(difficulty: GameDifficulty) {
+        this.state.difficulty = difficulty;
+        this.state.timeScale = difficultySpeeds[difficulty];
+        if (this.state.gameStatus === 'setup') {
+            this.state.runDifficulty = difficulty;
+        }
+        this.broadcastTimeScale();
+    }
 
     private registerCommandHandlers() {
         for (const [type, command] of Object.entries(this.commands)) {
@@ -425,7 +432,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         }
     }
 
-    private onShipJoin(client: GameClient, { crewId: existingCrewId, knownCardTypes, rejoinToken }: JoinOptions) {
+    private onShipJoin(client: GameClient, { crewId: existingCrewId, knownCardTypes, rejoinToken, shipType, difficulty }: JoinOptions) {
         console.log(`${client.sessionId} ship joined`);
 
         // Allow reclaiming an existing crew, if present and un-owned. A single-crew game only has the one to claim.
@@ -450,6 +457,15 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             // If its crew was removed because everyone dropped out of the lobby, the others will be looking for it under the ID it had.
             crewId = this.allowMultipleCrews && isCrewId(requestedId) ? requestedId : this.getCrewId();
             crew = new CrewState(this.clients, client.sessionId, crewId);
+
+            if (isPlayerShipType(shipType)) {
+                crew.shipType = shipType;
+            }
+            // Every crew shares this, so nobody who joins the others gets to change it.
+            if (this.state.crews.size === 0 && isGameDifficulty(difficulty)) {
+                this.setDifficulty(difficulty);
+            }
+
             this.state.crews.set(crewId, crew);
 
             // A new crew has no roles claimed yet.

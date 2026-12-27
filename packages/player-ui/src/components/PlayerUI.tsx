@@ -1,4 +1,5 @@
 import { type ConnectionState } from 'common-data/types/ConnectionState';
+import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { Button } from 'common-ui/components/Button';
 import { ErrorBoundary } from 'common-ui/components/ErrorBoundary';
 import { Screen } from 'common-ui/components/Screen';
@@ -94,7 +95,7 @@ export const PlayerUI = () => {
             }
         } else if (serverState === 'ended') {
             if (room) {
-                return <CrewGameEnded room={room} />;
+                return <CrewGameEnded room={room} canPlayAgain={crewId === soloCrewIdentifier} />;
             } else {
                 console.warn('expected room to be set when serverState is ended');
             }
