@@ -33,7 +33,7 @@ const isMac = process.platform === 'darwin';
 const { LIVE_GAME_UI_URL, LIVE_PLAYER_UI_PORT }: typeof process.env = electronApp.isPackaged ? {} : process.env;
 
 /** The server that's running, if there is one. */
-let server: undefined | { address: ServerAddress; multiship: boolean; stop: () => Promise<void> };
+let server: undefined | { address: ServerAddress; multiship: boolean; continueRun: boolean; stop: () => Promise<void> };
 
 let lastServerChange: Promise<unknown> = Promise.resolve();
 
@@ -52,16 +52,18 @@ async function stopServer() {
 
 async function hostServer(configOverride?: Partial<ServerConfig>): Promise<ServerAddress> {
     const serverConfig: ServerConfig = { ...getServerConfig(), ...configOverride };
+    const { multiship, continueRun = false } = serverConfig;
 
     // The window forgets that it was hosting if it's reloaded, so give it back the server that's still running, along with its game.
-    if (server?.multiship === serverConfig.multiship) {
+    // Not if it's now asked for a new game rather than a saved one, or the other way around, as that server would go on making the kind it was started for.
+    if (server?.multiship === multiship && server.continueRun === continueRun) {
         return server.address;
     }
 
     await stopServer();
 
     const address = { ip: serverConfig.ipAddress, port: LIVE_PLAYER_UI_PORT ? Number(LIVE_PLAYER_UI_PORT) : serverConfig.httpPort };
-    server = { address, multiship: serverConfig.multiship, stop: await startServer(serverConfig) };
+    server = { address, multiship, continueRun, stop: await startServer(serverConfig) };
     return address;
 }
 

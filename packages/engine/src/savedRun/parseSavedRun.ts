@@ -1,4 +1,6 @@
+import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { cardTypes } from 'common-data/features/cards/utils/cardTypes';
+import { isCardTrait } from 'common-data/features/cards/utils/isCardTrait';
 import { stationKinds } from 'common-data/features/sectors/utils/isStationKind';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
@@ -35,7 +37,13 @@ const hasSectorFields = shape({ id: 'string', startNodeId: 'string', bossNodeId:
 const hasNodeFields = shape({ id: 'string', kind: ['combat', 'boss', ...stationKinds], encounterId: 'string', name: 'string', gridReference: 'string', x: 'number', y: 'number' });
 const hasCardFields = shape({ type: 'string' });
 
-const isCard = (card: unknown) => hasCardFields(card) && (!('traits' in card) || (isRecord(card.traits) && everyValue(card.traits, isCount)));
+/** Every card that's damaged is stabilised between encounters. */
+const isCard = (card: unknown) => hasCardFields(card) && (!('traits' in card) || (
+    isRecord(card.traits)
+    && everyValue(card.traits, isCount)
+    && !Object.hasOwn(card.traits, 'damaged')
+    && !Object.hasOwn(card.traits, 'critical')
+));
 
 function isProgress(progress: unknown): boolean {
     if (!hasProgressFields(progress)) {
@@ -47,13 +55,21 @@ function isProgress(progress: unknown): boolean {
         return false;
     }
 
-    const nodeIds = new Set((sector as unknown as { nodes: SectorNodeInfo[] }).nodes.map(node => node.id));
-    const isNodeId = (id: unknown) => isString(id) && nodeIds.has(id as string);
-    return isNodeId(sector.startNodeId)
-        && isNodeId(sector.bossNodeId)
-        && (sector as unknown as { nodes: SectorNodeInfo[] }).nodes.every(node => [...node.next].every(isNodeId))
-        && isList(visitedNodeIds, isNodeId)
-        && (visitedNodeIds as string[])[0] === sector.startNodeId;
+    const nodes = new Map((sector as unknown as { nodes: SectorNodeInfo[] }).nodes.map(node => [node.id, node]));
+    const isNodeId = (id: unknown) => isString(id) && nodes.has(id as string);
+    if (!isNodeId(sector.startNodeId) || !isNodeId(sector.bossNodeId) || ![...nodes.values()].every(node => [...node.next].every(isNodeId)) || !isList(visitedNodeIds, isNodeId)) {
+        return false;
+    }
+
+    const visited = visitedNodeIds as string[];
+    const followsRoute = visited[0] === sector.startNodeId && visited.slice(1).every((id, index) => [...nodes.get(visited[index])!.next].includes(id));
+    if (!followsRoute) {
+        return false;
+    }
+
+    // The map is for choosing where to go next, and after the boss there's nowhere.
+    const isAtBoss = visited.at(-1) === sector.bossNodeId;
+    return progress.next === 'encounter' || isAtBoss === (progress.next === 'outro');
 }
 
 function isShip(ship: unknown): boolean {
@@ -61,14 +77,18 @@ function isShip(ship: unknown): boolean {
         return false;
     }
 
-    const { type, antimatter, ordersPlaced, lastSalvageRecipient, salvageDue, decks, pendingOrders } = ship;
+    const { type, antimatter, ordersPlaced, lastSalvageRecipient, repairCapacity, salvageDue, decks, pendingOrders } = ship;
     return isString(type)
         && isCount(antimatter)
         && isCount(ordersPlaced)
+        && isCount(repairCapacity)
         && (lastSalvageRecipient === null || (crewRoleNames as readonly unknown[]).includes(lastSalvageRecipient))
         && (salvageDue === null || (salvageKinds as readonly unknown[]).includes(salvageDue))
         && isRecord(decks)
         && shipSystems.every(system => isList(decks[system], isCard))
+        // A ship can't do without either of these.
+        && (decks.hull as unknown[]).length > 0
+        && (decks.reactor as unknown[]).length > 0
         && isRecord(pendingOrders)
         && everyValue(pendingOrders, isString);
 }
@@ -90,6 +110,18 @@ function findMissing({ progress, ship }: SavedRun): string | null {
     const missingCard = usedCardTypes.find(type => !cardTypes.includes(type));
     if (missingCard !== undefined) {
         return `there's no ${missingCard} card`;
+    }
+
+    for (const system of shipSystems) {
+        const misplaced = ship.decks[system].find(({ type }) => cardDefinitions[type].system !== system);
+        if (misplaced) {
+            return `${misplaced.type} is no longer one of ${system}'s cards`;
+        }
+    }
+
+    const missingTrait = Object.values(ship.decks).flat().flatMap(card => Object.keys(card.traits ?? {})).find(trait => !isCardTrait(trait));
+    if (missingTrait !== undefined) {
+        return `there's no ${missingTrait} trait`;
     }
 
     // One that now asks something else of the crew would be described as it used to be.

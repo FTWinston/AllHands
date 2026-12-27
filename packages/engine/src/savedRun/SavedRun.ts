@@ -31,6 +31,8 @@ export interface SavedShip {
     antimatter: number;
     ordersPlaced: number;
     lastSalvageRecipient: CrewRoleName | null;
+    /** What the engineer has left to repair with, which only playing cards onto it adds to. */
+    repairCapacity: number;
     /** What it's due once it's on the map, if it's just won a fight. */
     salvageDue: SalvageDue | null;
     /** Every card in each system's deck, in order. */
@@ -63,7 +65,8 @@ export function saveShip(ship: PlayerShip, type: PlayerShipType, salvageDue: Sal
     }
 
     const { antimatter, ordersPlaced, lastSalvageRecipient } = ship;
-    return { type, antimatter, ordersPlaced, lastSalvageRecipient, salvageDue, decks, pendingOrders };
+    const { repairCapacity } = ship.engineerState;
+    return { type, antimatter, ordersPlaced, lastSalvageRecipient, repairCapacity, salvageDue, decks, pendingOrders };
 }
 
 function saveCard({ type, extraTraits }: CardState): SavedCard {
@@ -86,13 +89,8 @@ export function restoreShip(world: World, saved: SavedShip, knownCardTypes: Iter
     }, knownCardTypes);
 
     for (const name of shipSystems) {
-        const system = ship.getSystem(name);
         // A ship's decks start in the order that they're set up in.
-        for (const [index, { traits = {} }] of saved.decks[name].entries()) {
-            for (const [trait, type] of Object.entries(traits)) {
-                system.deck[index].addTrait(trait as CardTrait, type);
-            }
-        }
+        ship.getSystem(name).restoreExtraTraits(saved.decks[name].map(card => card.traits ?? {}));
 
         if (isCrewRoleName(name)) {
             ship.getCrewSystem(name).pendingOrder = saved.pendingOrders[name] ?? null;
@@ -102,5 +100,6 @@ export function restoreShip(world: World, saved: SavedShip, knownCardTypes: Iter
     ship.antimatter = saved.antimatter;
     ship.ordersPlaced = saved.ordersPlaced;
     ship.lastSalvageRecipient = saved.lastSalvageRecipient;
+    ship.engineerState.repairCapacity = Math.min(saved.repairCapacity, ship.engineerState.maxRepairCapacity);
     return ship;
 }

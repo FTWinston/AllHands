@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
-import { isStationKind } from 'common-data/features/sectors/utils/isStationKind';
+import { getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
 import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { roomIdentifier, soloCrewIdentifier } from 'common-data/utils/constants';
@@ -60,6 +60,13 @@ const changeFile = (change: (run: SavedRun) => void) => {
     change(run);
     fs.writeFileSync(savedRunFile, JSON.stringify(run));
 };
+
+/** Has a run visit every node on some way from where it is to the boss. */
+function finishRoute({ sector, visitedNodeIds }: SavedRun['progress']) {
+    while (visitedNodeIds.at(-1) !== sector.bossNodeId) {
+        visitedNodeIds.push([...sector.nodes.find(node => node.id === visitedNodeIds.at(-1))!.next][0]);
+    }
+}
 
 const getCards = (cards: Iterable<{ type: string }>) => [...cards].map(card => card.type);
 const getDecks = ({ ship }: Run) => shipSystems.map(system => [...ship.getSystem(system).deck].map(card => [card.type, [...card.extraTraits.entries()]]));
@@ -174,6 +181,7 @@ describe('GameRoom continuing a run', () => {
         ship.antimatter = 37;
         ship.ordersPlaced = 2;
         ship.lastSalvageRecipient = 'science';
+        ship.engineerState.repairCapacity = 1;
         ship.tacticalState.pendingOrder = 'laserArray';
         before.campaign.progressed.triggerListeners(readFile().progress);
         const decks = getDecks(before);
@@ -187,6 +195,9 @@ describe('GameRoom continuing a run', () => {
         expect([...after.state.map!.availableNodeIds]).toEqual([...map!.availableNodeIds]);
         expect(after.ship).toMatchObject({ antimatter: 37, ordersPlaced: 2, lastSalvageRecipient: 'science' });
         expect(after.ship.tacticalState.pendingOrder).toBe('laserArray');
+        expect(after.ship.engineerState.repairCapacity).toBe(1);
+        // This is what the engineer sees.
+        expect(after.ship.engineerState.getTile('helm').stabilised).toBe(1);
 
         // Hands are dealt as the fight starts, so put them back to compare.
         expect(after.ship.helmState.hand.length).toBeGreaterThan(0);
@@ -232,10 +243,30 @@ describe('GameRoom continuing a run', () => {
         expect(after.state.phase).toBe('map');
     });
 
+    it('arrives at a shop again, with the same stock', async () => {
+        let run: Run = await playToFight();
+        winFight(run);
+        let shopRole = getShopRole(travel(run, 'station').kind);
+        // There may not be a shop next, so go on until there is. Every sector has some, on every route.
+        while (shopRole === null) {
+            if (run.campaign.isAtStation) {
+                leaveStation(run);
+            } else {
+                winFight(run);
+            }
+            shopRole = getShopRole(travel(run, 'station').kind);
+        }
+
+        const stock = getCards(run.ship.getCrewSystem(shopRole).shopCards);
+        expect(stock).not.toHaveLength(0);
+        run = await quitAndContinue(run);
+        expect(getCards(run.ship.getCrewSystem(shopRole).shopCards)).toEqual(stock);
+    });
+
     it('finishes the sector again, if that was all that was left', async () => {
         const before = await playToFight();
         changeFile(({ progress }) => {
-            progress.visitedNodeIds.push(progress.sector.bossNodeId);
+            finishRoute(progress);
             progress.next = 'outro';
         });
 
@@ -314,6 +345,19 @@ describe('GameRoom continuing a run', () => {
         expect(room.state.phase).toBe('sectorIntro');
     });
 
+    it('starts a new run when asked for a new game, even if the one that was continued is still saved', async () => {
+        const run = await quitAndContinue(await playToFight());
+        // Dev tools leave the save alone, so losing doesn't delete it.
+        run.campaign.devLoadEncounter(run.state.encounterId!);
+        run.state.remove(run.ship);
+        await run.room.disconnect();
+        expect(getSavedRunInfo(savedRunFile)).toEqual({ problem: null });
+
+        expect((await openRoom({ continueRun: true, newGame: true })).room.state.isContinued).toBe(false);
+        // It can still be chosen from the menu.
+        expect((await openRoom({ continueRun: true })).room.state.isContinued).toBe(true);
+    });
+
     it('starts a log of its own, which says which it carries on from', async () => {
         const runLogs = { directory: path.join(directory, 'logs'), source: 'test' };
         const first = await play({ runLogs });
@@ -344,6 +388,8 @@ describe('getSavedRunInfo', () => {
         ['has a ship that no longer exists', run => run.ship.type = 'gone' as never],
         ['has an encounter that no longer exists', run => run.progress.sector.nodes[1].encounterId = 'gone'],
         ['has an encounter that now asks for something else', run => run.progress.sector.nodes.find(node => node.kind === 'boss')!.objective = { type: 'reach', subject: 'gone' }],
+        ['has a card that now belongs to another system', run => run.ship.decks.tactical.push(run.ship.decks.helm[0])],
+        ['has a card with a trait that no longer exists', run => run.ship.decks.helm[0].traits = { gone: ExtraTraitType.Normal } as never],
         ['is in a sector that no longer exists', run => run.progress.sector.id = 'gone'],
     ])('says that a save is from another version if it %s', (_, change) => {
         changeFile(change);
@@ -355,6 +401,15 @@ describe('getSavedRunInfo', () => {
         ['has a deck missing', run => delete (run.ship.decks as Partial<SavedRun['ship']['decks']>).hull],
         ['is somewhere that isn\'t on the map', run => run.progress.visitedNodeIds.push('nowhere')],
         ['has a route that leads nowhere', run => run.progress.sector.nodes[0].next = ['nowhere']],
+        ['skips part of the route', run => run.progress.visitedNodeIds.push(run.progress.sector.bossNodeId)],
+        ['has nowhere left to go on the map', (run) => {
+            finishRoute(run.progress);
+            run.progress.next = 'map';
+        }],
+        ['finishes the sector before the boss', run => run.progress.next = 'outro'],
+        ['has a critically damaged card', run => run.ship.decks.helm[0].traits = { critical: ExtraTraitType.Normal }],
+        ['has no hull', run => run.ship.decks.hull = []],
+        ['has no repair capacity', run => delete (run.ship as Partial<SavedRun['ship']>).repairCapacity],
         ['owes a negative amount', run => run.ship.antimatter = -1],
     ])('says that a save is damaged if it %s', (_, change) => {
         changeFile(change);

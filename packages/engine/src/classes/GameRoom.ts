@@ -39,6 +39,8 @@ interface JoinOptions {
     /** From a ship client: what its crew had chosen in the last lobby it was in, so that trying again starts from the same choices. */
     shipType?: unknown;
     difficulty?: unknown;
+    /** From a ship client: whether to start a new game, even if this server was started to continue a saved one, as that one has now been played. */
+    newGame?: unknown;
 }
 
 /** Something a client asks of the room itself, rather than of their ship. Any client can send it, though it may only be carried out for some. */
@@ -119,14 +121,14 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         return id;
     };
 
-    onCreate(config: ServerConfig) {
+    onCreate(config: ServerConfig & Pick<JoinOptions, 'newGame'>) {
         this.allowMultipleCrews = config.multiship;
 
         this.runLogs = config.runLogs ?? null;
 
         // Nobody would know which of several crews' runs it was, or have them all back for it.
         this.savedRunFile = config.multiship ? null : config.savedRunFile ?? null;
-        this.savedRun = config.continueRun ? this.loadSavedRun() : null;
+        this.savedRun = config.continueRun && config.newGame !== true ? this.loadSavedRun() : null;
 
         this.seed = this.savedRun?.randomState ?? Math.floor(Math.random() * 2 ** 32);
         this.random = seededRandom(this.seed);

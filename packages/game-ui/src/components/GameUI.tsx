@@ -62,8 +62,9 @@ export const GameUI = () => {
         }
     }, [serverType, failedJoin, failHosting]);
 
-    useRejoinAfterLiveReload(serverType, serverAddress, allowMultipleCrews, (game) => {
+    useRejoinAfterLiveReload(serverType, serverAddress, allowMultipleCrews, continueRun, (game) => {
         setAllowMultipleCrews(game.allowMultipleCrews);
+        setContinueRun(game.continueRun);
         setServerType(game.serverType);
         if (game.serverType === 'remote') {
             setServerAddress(game.serverAddress);

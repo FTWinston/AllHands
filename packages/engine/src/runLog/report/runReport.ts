@@ -287,8 +287,7 @@ const formatMinutes = (ms: number) => formatNumber(ms / 60_000, 1);
 
 const orNothing = (rows: readonly unknown[], formatted: string) => (rows.length > 0 ? formatted : 'None.');
 
-/** What each run was, for the top of the report. */
-/** Each run is a row, even if it was continued from a save, so has several logs. */
+/** What each run was, for the top of the report. Each is a row, even if it was continued from a save, so has several logs. */
 export function formatRuns(runs: readonly NamedRun[]): string {
     return table(
         ['Log', 'Source', 'Commit', 'Content', 'Speed', 'Ended', 'Sector', 'Fights', 'Real minutes', 'Dropped out'],

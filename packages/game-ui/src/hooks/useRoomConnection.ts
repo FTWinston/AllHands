@@ -44,7 +44,11 @@ export function useRoomConnection(
         // What the crew last chose, which the server only uses if it has a new lobby for them, such as when they try again after losing.
         let lastState: GameState | undefined;
         const getLastChoices = () => joinedCrewId && lastState?.crews
-            ? { shipType: lastState.crews.get(joinedCrewId)?.shipType, difficulty: lastState.difficulty }
+            ? {
+                shipType: lastState.crews.get(joinedCrewId)?.shipType,
+                difficulty: lastState.difficulty,
+                newGame: lastState.gameStatus === 'ended' || !lastState.isContinued,
+            }
             : {};
 
         const leave = keepConnected({

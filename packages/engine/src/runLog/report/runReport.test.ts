@@ -226,6 +226,11 @@ describe('selectRuns', () => {
         expect(formatRuns(parts)).toContain('| a, then b, then c, then d | test |');
     });
 
+    it('copes with logs that each say they were continued from the other', () => {
+        const parts = [named('a', { continuedFrom: 'b' }, 1), named('b', { continuedFrom: 'a' }, 1)];
+        expect(joinContinuedRuns(parts).flat()).toHaveLength(2);
+    });
+
     it('warns of differences between the runs that it keeps', () => {
         const same = [named('a', {}, 1), named('b', {}, 2)];
         expect(getCautions(same)).toEqual([]);
