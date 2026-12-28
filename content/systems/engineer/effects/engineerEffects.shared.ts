@@ -50,81 +50,96 @@ export const effects = defineEffects({
     },
     resetting: {
         category: SystemEffectCategory.Positive,
+        untransferable: true,
         usesLevels: false,
         duration: 3_000,
     },
     relocating: {
         category: SystemEffectCategory.Positive,
+        untransferable: true,
         usesLevels: false,
     },
+    // This and the others down to `divertTacticalLoss` are each one end of a power transfer between two systems, so only make sense paired with the other end, and can't be moved or copied.
     distributePowerLoss: {
         category: SystemEffectCategory.Negative,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 30_000,
     },
     distributePowerGain: {
         category: SystemEffectCategory.Positive,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 30_000,
     },
     drawPowerGain: {
         category: SystemEffectCategory.Positive,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 30_000,
     },
     drawPowerLoss: {
         category: SystemEffectCategory.Negative,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 30_000,
     },
     divertAllPowerGain: {
         category: SystemEffectCategory.Positive,
+        untransferable: true,
         usesLevels: true,
         maxLevel: MAX_POWER_LEVEL,
         duration: 20_000,
     },
     divertAllPowerLoss: {
         category: SystemEffectCategory.Negative,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 1,
         duration: 20_000,
     },
     divertHelmGain: {
         category: SystemEffectCategory.Positive,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 20_000,
     },
     divertHelmLoss: {
         category: SystemEffectCategory.Negative,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 20_000,
     },
     divertScienceGain: {
         category: SystemEffectCategory.Positive,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 20_000,
     },
     divertScienceLoss: {
         category: SystemEffectCategory.Negative,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 20_000,
     },
     divertTacticalGain: {
         category: SystemEffectCategory.Positive,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 20_000,
     },
     divertTacticalLoss: {
         category: SystemEffectCategory.Negative,
+        untransferable: true,
         usesLevels: true,
         maxLevel: 3,
         duration: 20_000,
@@ -144,6 +159,8 @@ export const effects = defineEffects({
     /** This system runs lower for a while, and gains Charge when that ends (see the Bank Power card). */
     bankingPower: {
         category: SystemEffectCategory.Neutral,
+        // It gives its Charge when it runs out.
+        untransferable: true,
         usesLevels: false,
         duration: bankPowerDuration,
     },
@@ -183,6 +200,8 @@ export const effects = defineEffects({
     /** This system runs higher for a while, by twice its level, which is the Flux that was spent on it. When that ends, it resets (see the Burnout card). */
     burningOut: {
         category: SystemEffectCategory.Positive,
+        // It resets the system when it runs out.
+        untransferable: true,
         usesLevels: true,
         maxLevel: fluxLimit - 1,
         duration: burnoutDuration,
@@ -203,6 +222,8 @@ export const effects = defineEffects({
     autoDestructRequested: {
         category: SystemEffectCategory.Negative,
         systems: ['engineer'],
+        // The hull can't have one, so Ground Out would do away with it.
+        untransferable: true,
         usesLevels: true,
         maxLevel: autoDestructConfirmationsNeeded,
         duration: autoDestructConfirmWindow,
@@ -211,12 +232,16 @@ export const effects = defineEffects({
     autoDestructing: {
         category: SystemEffectCategory.Negative,
         systems: ['engineer'],
+        // The hull can't have one, so Ground Out would do away with it.
+        untransferable: true,
         usesLevels: false,
         duration: autoDestructDuration,
     },
     /** Every card of this system was damaged, for parts. Its level is how many, which is how many the Graft card can repair elsewhere (see the Cannibalise card). It has no time limit. */
     cannibalised: {
         category: SystemEffectCategory.Neutral,
+        // This system is where the parts came from.
+        untransferable: true,
         usesLevels: true,
     },
     /** On the reactor: it gives the engineer Expedite cards rather than Aux Power, until it's stopped (see the Manual Override card). It has no time limit. */
@@ -228,6 +253,8 @@ export const effects = defineEffects({
     /** This system runs higher for a while, and gains Flux when that ends (see the Emergency Power card). */
     emergencyPower: {
         category: SystemEffectCategory.Positive,
+        // It leaves Flux when it runs out.
+        untransferable: true,
         usesLevels: false,
         duration: emergencyPowerDuration,
     },

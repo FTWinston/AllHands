@@ -64,7 +64,7 @@ A card's fate is `played`, `spent` (on a weapon's charge or on repairs), `discar
 
 The report does all of this. For anything that it doesn't cover:
 
-- **Only compare runs with the same `contentHash`.** It covers the `*.shared.ts` and `*.engine.ts` files in `content/`, so it changes whenever a card, effect, ship or encounter does, even by a comment. It doesn't cover rules in `packages/`, which `commit` does. A commit ending in `+` had other changes on top.
+- **Only compare runs with the same `contentHash`.** It covers the `*.shared.ts` and `*.engine.ts` files in `content/` (for the demo, only those that it has, so its runs are never mixed with the full game's), so it changes whenever a card, effect, ship or encounter does, even by a comment. It doesn't cover rules in `packages/`, which `commit` does. A commit ending in `+` had other changes on top.
 - **Leave out** runs with a `devCommand`, and encounters marked `standalone`, which dev tools started.
 - **Every encounter but a station has one `encounterDecided`**, even if the ship was `lost` first, or the game was closed (`abandoned`). One without it means that the app was killed.
 - **Don't ask how often decks with a card win.** Longer runs collect more cards, so every card looks good. Ask how often it's taken when offered, and compare results in the same encounter.

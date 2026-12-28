@@ -9,7 +9,8 @@
 // - Nothing outside a sector's folder imports from it, and an encounter's folder imports nothing from another one (though it can reach
 //   its own subfolders, such as its cards and effects, by its `content/sectors/...` path): something two encounters both need belongs
 //   in content/general or content/systems.
-//   So the manifests (content/content.*.ts) are the only way in to a sector, and leaving one out of them leaves it out of the build.
+//   So the manifests (content/content.*.ts, and the demo's, content/demo.*.ts) are the only way in to a sector, and leaving one out of them leaves it out of the build.
+// - What's only for the full game (content/isFullOnly.shared.ts says which files are) is only imported by the full game's manifests, and by itself, so that the demo doesn't have it.
 // - The packages only import the content manifests, and only where content is registered (or where common-data puts the shared content together).
 //   Anywhere else, content is reached through the registries (`getCardDefinition` and the like). Types can be imported from anywhere.
 import fs from 'node:fs';
@@ -42,6 +43,14 @@ const restrictions = {
     ],
     outsideSectors: [
         { regex: '^content/sectors(/|$)', message: 'Only the content manifests import a sector: what something outside a sector needs belongs in content/general or content/systems.' },
+    ],
+    // The same files as content/isFullOnly.shared.ts says, as imports, which can be relative to the content folder. Types aren't in the build, so can come from anywhere.
+    demo: [
+        {
+            regex: '^(content|\\.)/((.*/)?full/|sectors/(?!sector1/)|general/appearances/|content\\.(shared|engine|ui)$)',
+            allowTypeImports: true,
+            message: 'Only the full game has this, so nothing in the demo can import it: only the full game\'s manifests (content/content.*.ts) do.',
+        },
     ],
     insideSectors: [
         { regex: '^content/sectors(/|$)', message: 'Content in one encounter (or sector) can\'t import another\'s: move what they both need to content/general or content/systems.' },
@@ -89,14 +98,28 @@ const encounterFolders = fs.readdirSync(new URL('./content/sectors', import.meta
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const getEncounterRestrictions = folder => [{ ...restrictions.insideSectors[0], regex: `^content/sectors(?!/${escape(folder)}/)(/|$)` }];
+
+/** What can import what's only for the full game, other than whole sectors: what content/isFullOnly.shared.ts says is too, and the tests of the manifests. */
+const fullOnlyFiles = ['content/**/full/**/*', 'content/general/appearances/**/*', 'content/content.*.ts', 'content/*.test.{ts,tsx}'];
+
 const places = {
     // Everything but the sectors: the manifests, general and the systems.
-    outsideSectors: { files: 'content/**/*', ignores: ['content/sectors/**'], restrictions: restrictions.outsideSectors },
+    outsideSectors: { files: 'content/**/*', ignores: ['content/sectors/**', ...fullOnlyFiles], restrictions: [...restrictions.outsideSectors, ...restrictions.demo] },
+    // Sectors that are only for the full game are among the sectors, below.
+    fullOnly: { files: `{${fullOnlyFiles.join(',')}}`, ignores: ['content/sectors/**'], restrictions: restrictions.outsideSectors },
     // A sector's own files, which reach its encounters with relative paths.
     sectors: { files: 'content/sectors/*/*', restrictions: restrictions.insideSectors },
+    demoSector: { files: 'content/sectors/sector1/*', restrictions: [...restrictions.insideSectors, ...restrictions.demo] },
     ...Object.fromEntries(encounterFolders.map(folder => [folder, {
         files: `content/sectors/${folder}/**/*`,
-        restrictions: [{ ...restrictions.insideSectors[0], regex: `^content/sectors(?!/${escape(folder)}/)(/|$)` }],
+        restrictions: getEncounterRestrictions(folder),
+    }])),
+    // These take the place of the ones above, other than for what's in a `full` folder, which can import itself.
+    ...Object.fromEntries(encounterFolders.filter(folder => folder.startsWith('sector1/')).map(folder => [`${folder}/demo`, {
+        files: `content/sectors/${folder}/**/*`,
+        ignores: ['content/sectors/sector1/**/full/**'],
+        restrictions: [...getEncounterRestrictions(folder), ...restrictions.demo],
     }])),
 };
 

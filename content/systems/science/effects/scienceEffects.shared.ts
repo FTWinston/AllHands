@@ -87,6 +87,8 @@ export const effects = defineEffects({
     weakPointForming: {
         category: SystemEffectCategory.Negative,
         systems: ['helm', 'science', 'tactical', 'engineer'],
+        // It's in the system whose weakness is opening it.
+        untransferable: true,
         usesLevels: true,
         maxLevel: 100,
         duration: weakPointFormingDuration,
@@ -95,6 +97,8 @@ export const effects = defineEffects({
     weakPoint: {
         category: SystemEffectCategory.Negative,
         systems: ['helm', 'science', 'tactical', 'engineer'],
+        // It's in the system whose weakness opened it.
+        untransferable: true,
         usesLevels: true,
         maxLevel: 100,
         duration: weakPointOpenDuration,

@@ -1,9 +1,10 @@
 import { getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
+import { DemoContext } from 'common-ui/contexts/DemoContext';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { routeIconSize, StationIconShapes } from 'common-ui/features/cards/components/RouteIcon';
 import { getNodeKindLabel } from 'common-ui/features/sectors/utils/sectorLabels';
 import { classNames } from 'common-ui/utils/classNames';
-import { FC } from 'react';
+import { FC, useContext } from 'react';
 import { ChaseLights } from 'src/components/ChaseLights';
 import { getEdgePath, layoutSectorMap, MapEdgeLayout, MapEdgeStatus, MapNodeStatus } from '../utils/layoutSectorMap';
 import { SceneTopBar } from './SceneTopBar';
@@ -155,6 +156,7 @@ function describeNode(node: SectorMapNodeInfo, status: MapNodeStatus): string {
 }
 
 export const SectorMapDisplay: FC<Props> = ({ map, antimatter, showMenu }) => {
+    const isDemo = useContext(DemoContext);
     const layout = layoutSectorMap(map, WIDTH, HEIGHT, PADDING);
     const kinds = new Map(layout.nodes.map(({ node }) => [node.id, node.kind]));
     const edges = [...layout.edges].sort((a, b) => edgeDrawOrder[a.status] - edgeDrawOrder[b.status]);
@@ -162,7 +164,7 @@ export const SectorMapDisplay: FC<Props> = ({ map, antimatter, showMenu }) => {
     return (
         <section className={styles.root} aria-label={`Sector map: ${map.sectorName}`}>
             <SceneTopBar
-                subtitle={`Sector ${map.sectorNumber} of ${map.sectorCount}`}
+                subtitle={isDemo ? `Sector ${map.sectorNumber} (demo)` : `Sector ${map.sectorNumber} of ${map.sectorCount}`}
                 title={map.sectorName}
                 antimatter={antimatter}
                 showMenu={showMenu}
