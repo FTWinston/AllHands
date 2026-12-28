@@ -121,6 +121,21 @@ describe('ScienceState scanned systems', () => {
         expect(scanner.scienceState.scannedTactical!.weaponSlots[0].modifierCard).toBe('lowYield');
     });
 
+    it('tells a ship whose weapon an encounter loaded from one with nothing in its slot', () => {
+        const { scanner, target } = createWorld();
+        for (const slot of target.tacticalState.slots) {
+            slot.clear();
+        }
+
+        scan(scanner, target, target.tacticalState.scannedSystemIndex);
+        const { weaponSlots } = scanner.scienceState.scannedTactical!;
+        expect([...weaponSlots].every(slot => !slot.card)).toBe(true);
+
+        target.tacticalState.armSlot('laserCannon');
+        const [slot] = target.tacticalState.slots;
+        expect(weaponSlots[0]).toMatchObject({ card: { type: 'laserCannon' }, charge: slot.charge });
+    });
+
     it('shows the scanned ship\'s hull health and shields, whichever system was scanned', () => {
         const { scanner, target } = createWorld();
         hullTile(target).setShield(40);

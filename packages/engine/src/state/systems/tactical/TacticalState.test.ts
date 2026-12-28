@@ -11,6 +11,7 @@ import { CardState } from 'src/state/CardState';
 import { MotionKeyframe } from 'src/state/MotionKeyframe';
 import { shipSetup, setupGameRoom } from 'src/testUtils';
 import { describe, it, expect, vi } from 'vitest';
+import { chargeDecayInterval } from './WeaponSlotState';
 
 const rooms = setupGameRoom();
 
@@ -42,6 +43,55 @@ function loadWeapon(tactical: Tactical, cardType = 'laserCannon', slotIndex = 0)
 function handCard(tactical: Tactical, cardType: string) {
     return tactical.hand.find(card => card.type === cardType)!;
 }
+
+describe('TacticalState.armSlot', () => {
+    it('puts a fully charged weapon in the first empty slot, or the one asked for, without adding to the deck', () => {
+        const { tactical } = createTactical(['laserCannon', 'fullSpread']);
+        const cards = [...tactical.hand, ...tactical.deck];
+
+        expect(tactical.armSlot('laserArray', tactical.slots[1].id)).toBe(true);
+        expect(tactical.armSlot('laserCannon')).toBe(true);
+
+        expect(tactical.slots.map(slot => slot.card?.type)).toEqual(['laserCannon', 'laserArray']);
+        for (const slot of tactical.slots) {
+            expect(slot.charge).toBe(slot.getParameter('totalCharge'));
+            expect(slot.isLoaded).toBe(true);
+        }
+
+        for (const slot of tactical.slots) {
+            tactical.ejectWeapon(slot.id);
+        }
+        expect([...tactical.hand, ...tactical.deck]).toEqual(cards);
+    });
+
+    it('does nothing if the slot is taken, or there isn\'t one, or the card isn\'t a weapon', () => {
+        const { tactical } = createTactical(['laserCannon']);
+        expect(tactical.armSlot('fullSpread')).toBe(false);
+        expect(tactical.slots.map(slot => slot.card)).toEqual([null, null]);
+
+        tactical.armSlot('laserCannon');
+        const [slot] = tactical.slots;
+        const { card } = slot;
+        expect(tactical.armSlot('laserArray', slot.id)).toBe(false);
+        expect(slot.card).toBe(card);
+
+        expect(tactical.armSlot('laserArray')).toBe(true);
+        expect(tactical.armSlot('laserArray')).toBe(false);
+    });
+
+    it('leaves the weapon losing charge, until it\'s gone', () => {
+        const { state, tactical } = createTactical(['laserCannon']);
+        tactical.armSlot('laserCannon');
+        const [slot] = tactical.slots;
+        const { charge } = slot;
+
+        tactical.update(state.currentTime + chargeDecayInterval);
+        expect(slot.charge).toBe(charge - 1);
+
+        tactical.update(state.currentTime + chargeDecayInterval * charge);
+        expect(slot.card).toBeNull();
+    });
+});
 
 describe('TacticalState weapon slot charging', () => {
     it('charges a slot by the cost of a spent weapon card', () => {

@@ -358,6 +358,21 @@ describe('Encounter cards kept in hand', () => {
         expect([...tactical.hand]).toEqual([]);
     });
 
+    it('fill a Laser Array in two uses of one Power Cell: played on it, then spent on charging it', () => {
+        const { ship, encounter } = createEncounter();
+        const tactical = ship.tacticalState;
+        const [array] = encounter.keep('tactical', 'laserArray');
+        const [cell] = encounter.keep('tactical', 'powerCell', { isSpendable: true });
+        Object.assign(tactical, { powerLevel: 5 });
+        const [slot] = tactical.slots;
+
+        expect(tactical.playCard(array.id, 'laserArray', 'weapon-slot', slot.id)).not.toBeNull();
+        expect(tactical.playCard(cell.id, 'powerCell', 'weapon', slot.id)).not.toBeNull();
+        expect(slot.hasBeenFullyCharged).toBe(false);
+        expect(tactical.chargeWeaponSlot(cell.id, slot.id)).toBe(true);
+        expect(slot.hasBeenFullyCharged).toBe(true);
+    });
+
     it('come back when they are used up from a slot', () => {
         const { ship, encounter } = createEncounter();
         const science = ship.scienceState;
