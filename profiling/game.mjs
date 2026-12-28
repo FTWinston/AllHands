@@ -217,8 +217,8 @@ export async function claimRoles(phones) {
 /** Moves the game on to an encounter, once it has started. */
 export const startEncounter = (server, encounter) => until(() => server.ask('load', encounter), () => `Couldn't start encounter ${encounter}`);
 
-/** Drags a random card out of the player's hand, onto a random one of the places that will take it. */
-export async function playCard({ page }) {
+/** Drags a random card out of the player's hand, onto a random one of the places that will take it. If it's not to be discarded, that's only done with a card that nowhere else will take. */
+export async function playCard({ page }, { mayDiscard = true } = {}) {
     const cards = page.locator('[data-card-hand] [data-card]');
     const count = await cards.count();
     const box = count > 0 ? await cards.nth(Math.floor(Math.random() * count)).boundingBox({ timeout: 1000 }).catch(() => null) : null;
@@ -230,10 +230,15 @@ export async function playCard({ page }) {
     await page.mouse.down();
     await page.mouse.move(x, box.y - 80, { steps: 4 });
     await wait(100);
-    const targets = await page.evaluate(() => [...document.querySelectorAll('[class*="couldDrop"], [class*="_dropping"]')]
-        .map(element => element.getBoundingClientRect())
-        .filter(({ left, top, width, height }) => left + width / 2 > 0 && left + width / 2 < innerWidth && top + height / 2 > 0 && top + height / 2 < innerHeight)
-        .map(({ left, top, width, height }) => [left + width / 2, top + height / 2]));
+    const targets = await page.evaluate((mayDiscard) => {
+        const all = [...document.querySelectorAll('[class*="couldDrop"], [class*="_dropping"]')];
+        // Cards are discarded onto the deck, in the header.
+        const others = all.filter(element => !element.closest('[data-crew-header]'));
+        return (mayDiscard || others.length === 0 ? all : others)
+            .map(element => element.getBoundingClientRect())
+            .filter(({ left, top, width, height }) => left + width / 2 > 0 && left + width / 2 < innerWidth && top + height / 2 > 0 && top + height / 2 < innerHeight)
+            .map(({ left, top, width, height }) => [left + width / 2, top + height / 2]);
+    }, mayDiscard);
     const [targetX, targetY] = targets[Math.floor(Math.random() * targets.length)] ?? [x, 300];
     await page.mouse.move(targetX, targetY, { steps: 6 });
     await wait(50);

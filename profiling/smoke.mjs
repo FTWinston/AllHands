@@ -342,7 +342,8 @@ try {
         await Promise.all(phones.map(async (phone) => {
             let lastError;
             while (performance.now() - start < seconds * 1000 || (countPlayed(phone) === 0 && performance.now() - start < (seconds + 30) * 1000)) {
-                await playCard(phone).catch(error => lastError = error);
+                // Until it has played one, as however unlikely it is, one that kept discarding them all would fail this for no reason.
+                await playCard(phone, { mayDiscard: countPlayed(phone) > 0 }).catch(error => lastError = error);
                 await wait(400);
             }
             if (countPlayed(phone) === 0) {
