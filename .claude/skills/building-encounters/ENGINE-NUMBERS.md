@@ -43,6 +43,7 @@ How often things happen, which no table of amounts shows. It can only be measure
 - The reactor plays one of its cards every 8, 4, 2, 1, 0.5 or 0.25 seconds, at reactor power 0 to 5 (`ReactorState`). Each card played makes its own system draw one. So a system draws once per pass through the reactor deck for each of its cards in it.
 - **Adding reactor cards raises a system's power and its draw rate together.** To raise power alone, use `adjustPowerLevel` once the ship is built.
 - A weapon needs its own card, then enough other weapon cards spent on it to reach its `totalCharge`, before its first shot. A cannon's load is four shots, fired within about four seconds.
+- **A fully charged weapon loses a point of charge every 30 seconds until it's fired**, and leaves its slot once there isn't enough for a shot: a laser cannon's 8 last three and a half minutes. A shot starts the 30 seconds again.
 - **For a hunter, the approach sets its first shot, not the charging.** It gets a helm card about every 13 seconds, so from 30 units it first fires 40 to 50 seconds after it spawns.
 - **A flare launched while one burns restarts its 8 seconds**, so two back to back burn for 16: count what a crew can do with every copy it could hold at once.
 - Each of the crew's four systems gets a card about every 6 seconds. Tactical's 8-card starting deck has one laser cannon and one fusion torpedo: first cannon shot about 30 seconds in, and the torpedo about every 50 seconds.

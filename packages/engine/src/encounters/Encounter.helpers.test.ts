@@ -382,6 +382,19 @@ describe('Encounter cards kept in hand', () => {
         expect(slot.hasBeenFullyCharged).toBe(true);
     });
 
+    it('add to repairs each time, if they are spendable', () => {
+        const { ship, encounter } = createEncounter();
+        const engineer = ship.engineerState;
+        const [feed] = encounter.keep('engineer', 'priorityFeed', { isSpendable: true });
+        Object.assign(engineer, { powerLevel: 5, repairCapacity: 0 });
+
+        for (const capacity of [1, 2, 3]) {
+            expect(engineer.playCard(feed.id, 'priorityFeed', 'system', 'repair')).not.toBeNull();
+            expect(engineer.repairCapacity).toBe(capacity);
+            expect(engineer.hand).toContain(feed);
+        }
+    });
+
     it('come back when they are used up from a slot', () => {
         const { ship, encounter } = createEncounter();
         const science = ship.scienceState;

@@ -2,22 +2,29 @@
 
 The tutorial: a spec in the shape of those in [encounter-specs-2.md](encounter-specs-2.md), with the engine pieces it needs first. The fiction is the setting bible's "Before the first run: the shakedown" ([setting bible](https://claude.ai/artifact/CFjxCm7JNV75RjEorUyL15)).
 
-Every number is a starting value, every duration is game time through `after` and `every`, and every claim about the engine was read, not run: see **Check first**.
+Every number is a starting value, and every duration is game time through `after` and `every`. Claims about the engine were read rather than run, apart from those under **Checked**: see **Check first**.
 
-**Status:** the lobby's checkbox is built (the first part of T1), but it doesn't do anything yet. Nothing else below exists except where it says so.
+**Status:** the lobby's checkbox and most of the groundwork are built, but not the encounter, so nothing uses the groundwork and the checkbox doesn't do anything yet. **A build with the checkbox shouldn't go to players until it does.** Each part below says whether it's built.
+
+| | Parts |
+|---|---|
+| Built | T1 but for the lobby starting it, T2, T3, T4, kept cards that can be spent, arming a ship with a loaded weapon |
+| Waiting on wording or drawings | The Training Cannon's description, the five designs' names and drawings (each design needs its own), the objective and coaching lines, trial 4's question and answers, and the hails that the script leaves out |
+| Waiting on something else first | The encounter, which needs those. Then the rest of T1, the elite form exception, the `content/tutorial/` folder and its registration |
 
 ## Build order
 
 | Step | What | Needed for |
 |---|---|---|
-| T1 | Starting a run with the tutorial | Playing it from the lobby, and going on to sector 1 |
-| T2 | Holding the crew's draws, and releasing them | Trials 1 to 6 |
-| T3 | Coaching on a phone | Every trial |
-| T4 | A `trial` objective type | The viewscreen's checklist line |
-| T5 | The Training Cannon, and five ship designs | Trials 3, 5, 7 and 8 |
+| T1 | Starting a run with the tutorial (built, but for the lobby starting it) | Playing it from the lobby, and going on to sector 1 |
+| T2 | Holding the crew's draws, and releasing them (built) | Trials 1 to 6 |
+| T3 | Coaching on a phone (built) | Every trial |
+| T4 | A `trial` objective type (built) | The viewscreen's checklist line |
+| T5 | The Training Cannon, and five ship designs (only how they're armed is built) | Trials 3, 5, 7 and 8 |
+| T6 | Kept cards that can be spent (built) | Trials 5 and 6 |
 | | **Shakedown Cruise** | |
 
-T2 and T3 are each useful beyond the tutorial: T3 could later explain a card bought at a shop. T1 can be built last, as the dev tools' encounter launcher can start the encounter until then.
+T2 and T3 are each useful beyond the tutorial: T3 could later explain a card bought at a shop. The lobby can start it last, as the dev tools' encounter launcher can start the encounter until then.
 
 ## Shared groundwork
 
@@ -32,69 +39,74 @@ A run always opens with a sector: `enterSector`, then its intro, then the map. W
 - **The room holds the value for the game being set up,** as it does the difficulty, as every crew plays the same encounter: `startsWithTutorial` on `GameState`, set by the `tutorial` room command, which is only taken from a viewscreen, and only before the game starts. The checkbox shows the room's value.
 - A viewscreen sends its saved value as it joins, which counts if it's the only crew there. One that joins another crew's lobby gets theirs. Clicking the checkbox saves the new value and sends it.
 - In the room it starts as false, so nothing without a lobby screen has to know about it, such as the engine's tests.
+- **A saved game that's being continued never has it.** "Continuing saved game" is shown in the checkbox's place, the room refuses to set it, and the value saved on the viewscreen's computer is left as it was.
 
-**In the campaign:**
+**In the campaign (built):**
 
-- `GameRoom.populateScenario` tells `Campaign.start` whether to begin with the tutorial, from `startsWithTutorial`. If so, it starts the encounter instead of calling `enterSector(1)`. There's no sector, map or message yet, and `sectorNumber` is 0. The Director's opening lines are the game's introduction to the setting.
-- Its node is made as `getDefaultNode` does, but the encounter isn't marked `standalone`, as the run report takes that to mean dev tools, and would leave the whole run out.
-- When the encounter completes, Warp Away is offered as after any encounter. Once every ship has left, `leaveIfAllDeparted` calls `enterSector(1)`, as there's no sector yet, where it would now go to an outro. From there it's the usual start: sector 1's intro, the outfitting station, then the map.
-- **The crew starts sector 1 as if they'd skipped the tutorial.** Leaving an encounter only stabilises damaged cards, so every player ship is fully repaired as well. It pays no antimatter and gives no salvage, so `Campaign` skips both while there's no sector.
-- Losing the ship can't happen (see the trial rules), but if it does, it ends the game as a defeat, as now.
+- `Campaign.start` can be given an encounter to open with. It then starts that instead of calling `enterSector(1)`. There's no sector, map or message yet, and `sectorNumber` is 0. The Director's opening lines are the game's introduction to the setting.
+- Its node is made by `getDefaultNode`, but the encounter isn't marked `standalone`, as the run report takes that to mean dev tools, and would leave the whole run out.
+- When the encounter completes, Warp Away is offered as after any encounter. Once every ship has left, the first sector begins as usual: its intro, the outfitting station, then the map.
+- **The crew starts sector 1 as if they'd skipped the tutorial.** Leaving an encounter only stabilises damaged cards, so every player ship is fully repaired as well. It pays no antimatter and gives no salvage.
+- Losing the ship can't happen (see the trial rules), but if it does, it ends the game as a defeat, with no sector's defeat message to show.
+- **Nothing is saved until sector 1,** as a saved run needs a map. An older saved run is left alone until then, even if the ship is lost in the tutorial. So quitting partway through the tutorial leaves nothing to continue from.
+
+**In the room (not built):** `GameRoom` starts the campaign from `startsWithTutorial`. It should do so after `startOrResume`, as it does to continue a saved run: that can also put a crew straight into an encounter, so they have to be aboard first.
 
 **Elsewhere:**
 
-- **Dev tools skip it.** `startNow`, which only they use, starts the game without it, so `DEV_START` and the encounter picker work as they do now, whatever the checkbox says.
-- **The smoke test and the profiler uncheck it,** in `profiling/game.mjs`. Their browser has nothing saved, so it would be checked, and they'd start in the tutorial.
-- **The run log** has the tutorial as an encounter in sector 0, before the first `sectorEntered`. `run-report` leaves sector 0 out of its tables, as held draws and kept cards say nothing about balance. `docs/run-logs.md` should say so.
+- **Dev tools skip it (not built).** `startNow`, which only they use, starts the game without it, so `DEV_START` and the encounter picker work as they do now, whatever the checkbox says.
+- **The smoke test and the profiler uncheck it (not built),** in `profiling/game.mjs`. Their browser has nothing saved, so it would be checked, and they'd start in the tutorial.
+- **The run log (built)** has the tutorial as an encounter in sector 0, before the first `sectorEntered`. `run-report` leaves sector 0 out of its tables, as held draws and kept cards say nothing about balance.
+- **The demo has it too.** The demo is there to be played by people who've never seen the game, so the tutorial goes in the `demo.*.ts` manifests, which the full game's take in.
 
-Tests:
+Tests still to write, as `Campaign.opening.test.ts` has the rest with another encounter:
 
-- With the tutorial, the game starts in `shakedownCruise` with no map or message. After a success and Warp Away, it's at sector 1's intro, with the same decks, antimatter and undamaged cards as a game started without it.
-- Without it, and when dev tools start the game, it starts as it does now.
-- A run that started with the tutorial is counted by `run-report`, but the tutorial isn't in its tables.
+- With the checkbox checked, the game starts in `shakedownCruise`. Without it, and when dev tools start the game, it starts as it does now.
 
-### T2. Holding draws
+### T2. Holding draws (built)
 
-`Campaign.startEncounter` calls `ship.startEncounter()`, which deals every system its opening hand and starts the reactor's draws. The tutorial needs empty hands and no draws until trial 7.
+Starting an encounter deals every system its opening hand and starts the reactor's draws. The tutorial needs empty hands and no draws until trial 7.
 
-- `EncounterDefinition` gains `holdsCards?: boolean`. When it's set, `Ship.startEncounter()` still resets timers and restores shields, but skips `dealInitialHands()` and leaves card generation off.
-- `Ship.releaseCards()` deals the opening hands and starts card generation, as `startEncounter` would have. The encounter calls it at trial 7.
-- Kept cards (`keepInHand`) are unaffected: they go straight into the hand.
-- The reactor also stops dealing Aux Power while draws are held.
+- An `EncounterDefinition` with `holdsCards` starts the crew with empty hands, and nothing aboard draws: not the reactor, nor its Aux Power, nor a card that has a system draw, such as the kept Priority Feed played on one.
+- `Encounter.releaseCards()` deals the opening hands and starts the draws, at trial 7.
+- Kept cards (`keepInHand`) are unaffected: they go straight into the hand. Any still there count towards the opening hand, so stop keeping them first.
 
-Tests: with `holdsCards`, every crew hand is empty and no system draws for a minute of simulated time. After `releaseCards()`, each system holds its usual opening hand and draws at its usual rate. Without `holdsCards`, nothing changes.
-
-### T3. Coaching on a phone
+### T3. Coaching on a phone (built)
 
 There's no way to tell one crew member something on their own screen. The viewscreen says what to do and who does it; a phone hint says only how, on the phone of the player whose card is new.
 
-- `CrewSystemState` gains a synced `coaching: CoachingState | null`, with `text` (one short line) and `cardId` (a card in that hand to glow, or null).
-- `Encounter` gains `coach(role, text, card?)` and `clearCoaching(role?)`, looping over every player ship like `keepInHand`. Coaching is cleared when the encounter is torn down.
-- `player-ui` shows the line in a banner above the hand, and a pulsing outline on the card. A card that's played and comes back (kept cards are primary) keeps its outline while the coaching stands.
+- `CrewSystemState` has a synced `coaching`, with `text` (one short line) and `cardType` (which cards in that hand stand out, or null). It's a type rather than one card, so that nothing has to look the card up, and it still works once a card has been played and drawn again.
+- `Encounter.coach(role, text, cardType?)` and `clearCoaching(role?)` do so for every player ship, like `keepInHand`. Coaching is cleared when the crew leaves.
+- `player-ui` shows the line in a banner above the hand, which a screen reader says as it changes, and an outline on the card, which pulses unless the phone asks for less motion. On helm the banner goes over the map, which carries on behind the hand. Elsewhere it makes room for itself.
+- **Keep lines to about 80 characters.** Tactical's in trial 5 is 121, so takes four lines on the smallest phones, which squashes its targets. The Coaching stories show each station's.
 
 The rule for writing a coaching line: a gesture, never a fact another station needs. "Drag Passive Scan onto a buoy", not "the left buoy is live".
 
-Tests: coaching set for one role shows on that system's state and no other; clearing it clears it; teardown clears it.
+### T4. The `trial` objective (built)
 
-### T4. The `trial` objective
-
-`{ type: 'trial'; index: number; count: number; text: string }`, shown on the viewscreen as "Trial 3 of 8: Pass between the buoys". The encounter changes it with `setObjective` at each trial. `getObjectiveLabel` in `sectorLabels.ts` gains its case. The node's own objective, from the definition, is the first trial's.
+`{ type: 'trial'; index: number; count: number; text: string }`, shown on the viewscreen as "Trial 3 of 8: Pass between the buoys". The encounter changes it with `setObjective` at each trial. The node's own objective, from the definition, is the first trial's. The music goes by how many trials have passed.
 
 ### T5. The Training Cannon, and five designs
 
-**A tactical card, `trainingCannon`**, `enemyOnly`: the Laser Cannon's range (10) and charge (8, 2 per shot: 4 shots), with a wider arc (1, where the Laser Cannon's is 0.6) and 5 damage a shot. Name "Training Cannon", description "Medium range, narrow arc. Low-yield training rounds: 8 charge, 2 per shot: 4 shots of 5."
+**Arming a ship (built).** `TacticalState.armSlot(cardType, slotId?)` puts a weapon in a slot, loaded and fully charged, without adding it to the deck. **It has to be done as its trial starts, not when the ship is spawned:** a charged weapon loses a point every 30 seconds, so one that's never fired is gone from its slot after three and a half minutes. The ship also needs a working tactical card in its deck, as one with none can't fire.
+
+**A tactical card, `trainingCannon`**, `enemyOnly`: the Laser Cannon's range (10) and charge (8, 2 per shot: 4 shots), with a wider arc (1, where the Laser Cannon's is 0.6) and 5 damage a shot. Name "Training Cannon". Its description needs settling: "Medium range, narrow arc. Low-yield training rounds: 8 charge, 2 per shot: 4 shots of 5." was wrong about the arc.
 
 **Five ship designs**, in the encounter's own `ships/` folder, all `fleeThreshold: 0`:
 
 | Design | What it is | Built as |
 |---|---|---|
 | `rangeBeacon` | Markers A and B, and the gates | `inertTemplate`, hull 30 bare |
-| `laneBuoy` | Trial 3's buoys | Inert officers but tactical. One weapon slot. Armed: a Training Cannon loaded and charged when it's spawned. Dead: the slot empty, no weapon cards |
+| `laneBuoy` | Trial 3's buoys | Inert officers but tactical. One weapon slot. Armed: a Training Cannon, loaded and charged as trial 3 starts. Dead: the slot empty, no weapon cards |
 | `rangeTarget` | Trial 5's target | `inertTemplate`, hull 40 bare, no shields |
-| `rangeEmplacement` | Trial 7's guns | Helm, science and engineer priority 0, repairs off. One slot, Training Cannon loaded and charged; tactical deck of two more Training Cannons and two Power Cells; reactor gives tactical 3. Hull 40 bare, no shields |
+| `rangeEmplacement` | Trial 7's guns | Helm, science and engineer priority 0, repairs off. One slot, Training Cannon loaded and charged as trial 7 starts; tactical deck of two more Training Cannons and two Power Cells; reactor gives tactical 3. Hull 40 bare, no shields |
 | `targetDrone` | Trial 8's drones | The `harrier`, with its weapons swapped for one Training Cannon and its reactor as is. Skill 0.5 |
 
 Helm priority 0 is what keeps a buoy or emplacement from turning: it never plays a manoeuvre.
+
+### T6. Kept cards that can be spent (built)
+
+`keepInHand` makes a card priority, and priority cards can only be played, not spent on charging weapons or on repairs. So trial 5's Power Cell and trial 6's Priority Feed couldn't have done what they're there to teach. `keepInHand(role, cardType, { isSpendable: true })` leaves that out, and the card comes back each time it's spent. No kept card can be discarded, on the phone or the server.
 
 ## The encounter
 
@@ -143,7 +155,7 @@ Everything up to Marker B is within the crew's 30 units of view from the start o
 
 ### Trials
 
-Each trial's objective line is set at its start. Kept cards are kept with `keepInHand` and stopped with `stopKeeping` when the trial passes, unless a later trial says otherwise. Coaching is set at the trial's start and cleared when it passes.
+Each trial's objective line is set at its start. Kept cards are kept with `keepInHand`, trial 5's Power Cell and trial 6's Priority Feed as spendable (T6), and stopped with `stopKeeping` when the trial passes, unless a later trial says otherwise. Coaching is set at the trial's start and cleared when it passes.
 
 | # | Objective line | Who | Kept cards | Passes when |
 |---|---|---|---|---|
@@ -162,7 +174,7 @@ Trials 1 and 2 overlap; the rest follow one another, with `trialGapMs` (3 second
 
 1. **Trial 1.** Helm flies to Marker A. The engineer plays Aux Power on helm, which flies faster on 4 power. If the ship reaches A without the engineer having boosted helm, the trial waits there, and Range Control repeats the engineer's half once (rule 13).
 2. **Trial 2.** Science scans Marker A. Identifying a system is the pass; nothing else is asked.
-3. **Trial 3, the buoys.** One buoy is armed, picked at random; the other has an empty slot. Both look the same. Scanning a buoy's tactical system shows its weapon slots to science, and the viewscreen draws the armed one's arc (`drawWeaponArcs`, already built); scanning the dead one shows an empty slot and draws nothing, which says the other is live. The armed buoy's cannon reaches the gate's middle and the near half of it, so a ship passing through the gate on the dead buoy's side, 1 to 5 units off its middle, is never in its arc. A ship that strays into the arc takes a volley of training rounds.
+3. **Trial 3, the buoys.** One buoy is armed, picked at random; the other has an empty slot. Both look the same. Scanning a buoy's tactical system shows its weapon slots to science, and the viewscreen draws the armed one's arc (`drawWeaponArcs`, already built); scanning the dead one shows an empty slot and draws nothing, which says the other is live. The armed buoy's cannon reaches the gate's middle and the near half of it, so a ship passing through the gate on the dead buoy's side, up to 5 units off its middle, is never in its arc, and nor is one that goes through the exact middle. A ship that strays into the arc takes a volley of training rounds.
 4. **The gate counts once.** Passing within the gate's radius at any time before reaching Marker B is enough. Flying round the buoys to B doesn't pass the trial: Range Control asks for the gate again (rule 13).
 5. **Trial 4.** `ask('Range Control', 'Weapons next. Confirm?', [Confirm, Not yet])`. Not yet asks again after 10 seconds. The default answer after the time limit is Confirm.
 6. **Trial 5.** Tactical loads the Laser Array, drops Power Cell on it until it's full, and fires at the target's helm. That takes two drops for its 4 charge: the first, on the weapon's card, gives 3, and the second can only go on its meter, where it's worth its cost, 1. If the first goes on the meter too, it takes four. Tactical can only aim at the helm once science has identified it, and science has to find which of the target's four scan slots it is. The array's range is 6, so helm has to close from Marker B (9.4 away). An unaimed hit doesn't pass the trial; Range Control says so (rule 13).
@@ -290,19 +302,23 @@ None. `hasEliteForm` says that every fight has one, so it needs telling. **Legac
 - Every coaching line shows on its own station only, and is cleared when its trial passes.
 - Balance: a crew that plays each trial's intended answer finishes in under 8 minutes; one that tanks the gauntlet gets reset and finishes by knocking out emplacements.
 
+### Checked
+
+Run in the engine on 2026-12-28, with a Laser Cannon given the Training Cannon's arc and damage:
+
+- **An AI ship with helm priority 0 never turns.** It fires once the crew is in its arc and range, and holds otherwise.
+- **The buoy gate works.** Flying straight through at 1 unit a second, 1, 3 and 5 units off the middle on the dead side took no hits, and nor did the exact middle. 4 units off on the armed side took all four rounds. Not checked: whether helm can keep to that side with one manoeuvre card.
+- **A volley of four training rounds** took the shields from 120 to 101, and damaged 4 cards.
+- **An emplacement firing on a ship that does nothing** hit it 12 times in two minutes, in volleys of four at 0, 41 and 81 seconds. That destroyed the hull in one run of five, so the safety stop (rule 12) is needed, and a crew that sits in an arc will reach `gauntletHitLimit` with the second volley.
+- **A weapon can be armed by hand**, and a scan of the ship shows it, but it loses its charge (T5).
+- **A kept Power Cell fills a Laser Array in two uses**, played on it and then spent on its charge, and **a kept Priority Feed adds to repairs each time**, now that they can be spent (T6).
+
 ### Check first
 
 Read in the code, not run:
 
-- **That an AI ship with helm priority 0 never turns**, and that its tactical officer fires when the crew enters its arc and holds when it leaves. This decides whether the buoys and emplacements work at all.
-- **That a weapon can be put in a slot loaded and charged when a ship is built**, as Standing Orders builds its platform by hand.
-- **That the arcs drawn for `scannedTactical` come from the scanned ship's slots and facing**, and that an empty slot draws nothing.
-- **How the training rounds land.** At hull power 3 the shields absorb 80% of 5, which leaves 1 card through a hit: check the rounding, and what four of those a volley do to an 8-card station. The safety stop exists for this, but it shouldn't fire in a crew's first gauntlet attempt.
-- **The buoy gate's geometry.** A cannon's half-arc of 1 radian and range of 10, from 10 off the gate's middle, should leave a band 1 to 5 units wide on the far side. Check the band is wide enough for helm with one manoeuvre card.
-- **That kept Power Cell comes back after each use**, both as a modifier and spent as charge, so two drops fill an array.
-- **That kept Priority Feed comes back after being spent on repairs**, which the drill needs three times.
+- **That the arcs drawn for `scannedTactical` come from the scanned ship's slots and facing.** An empty slot draws nothing.
 - **That the player's repair works by dropping cards on Repair and then picking a system**, and that emptying `repairCapacity` mid-encounter shows on the engineer's meter.
-- **That an encounter can start as the game does.** `populateScenario` runs the campaign before `startOrResume` makes the game active and gives each phone its ship. Until now, the first thing it started was always the sector's intro.
 - **That the game UI copes with no sector and no map**, from the lobby fading out until sector 1's intro, or a defeat.
 - **That `harrier` swapped to one Training Cannon still closes and fires** with its reactor as it is.
 - **Whether 6 to 8 minutes is too long** for a tutorial, now that a whole sector follows it. Trial 2 could fold into trial 3, and trial 4 into trial 5, if it is.
