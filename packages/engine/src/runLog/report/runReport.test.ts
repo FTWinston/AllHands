@@ -92,6 +92,18 @@ describe('the run log report', () => {
         ]);
     });
 
+    it('leaves out a fight from before the first sector, but not the rest of the run', () => {
+        const report = summarise(
+            fightStarted({ sector: 0 }), handCard({ card: cardB }), command({ card: cardB }), decided({ sector: 0 }), left,
+            { type: 'sectorEntered', sector: 1, name: 'First' },
+            fightStarted(), handCard(), command(), decided()
+        );
+
+        expect(report.encounters).toMatchObject([{ encounter: 'skirmish', fights: 1 }]);
+        expect(report.cards.map(({ card }) => card)).toEqual([cardA]);
+        expect(report.stations[0]).toMatchObject({ role: 'helm', fightMs: 60_000 });
+    });
+
     it('counts fights that were never settled apart from everything else', () => {
         const report = summarise(
             fightStarted(), handCard(), command({ accepted: false }), decided({ outcome: 'abandoned' }),

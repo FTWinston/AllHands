@@ -20,7 +20,7 @@ export interface EconomyContext {
     readonly isAtStation: boolean;
     /** The crew member whose shop is here, at a shop station, or null anywhere else. */
     readonly shopRole: CrewRoleName | null;
-    /** Which sector the crew is in, counting from 1. */
+    /** Which sector the crew is in, counting from 1, or 0 before the first. */
     readonly sectorNumber: number;
 }
 

@@ -99,7 +99,8 @@ const isSettled = (fight: Fight): fight is SettledFight => fight.decided !== nul
 const withElite = (name: string, elite: boolean) => (elite ? `${name}:elite` : name);
 
 export function summariseRuns(runs: readonly RunRecord[]): RunReport {
-    const fights = runs.flatMap(run => run.fights);
+    // One before the first sector is a tutorial, which says nothing about balance.
+    const fights = runs.flatMap(run => run.fights).filter(fight => fight.sector > 0);
     const settled = fights.filter(isSettled);
 
     return {

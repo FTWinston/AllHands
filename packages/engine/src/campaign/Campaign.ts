@@ -62,7 +62,7 @@ export class Campaign implements Departures, EconomyContext {
         this.economy.rewardsChanged.addListener('campaign', ship => this.updateDeparture(ship));
     }
 
-    /** Which sector the crew is in, counting from 1, or 0 before the campaign starts. */
+    /** Which sector the crew is in, counting from 1, or 0 before the campaign starts, and during an opening encounter (see `start`). */
     get sectorNumber(): number {
         return this._sectorNumber;
     }
@@ -90,9 +90,18 @@ export class Campaign implements Departures, EconomyContext {
         return this.state.gameStatus === 'ended';
     }
 
-    /** Begins the first sector. Does nothing once started. */
-    start(): void {
+    /**
+     * Begins the first sector. Does nothing once started.
+     * If given an encounter to open with, such as a tutorial, that comes first, and leaving it leads to the first sector, which then starts as if it had never happened:
+     * it earns nothing, and any damage is repaired. As it puts the crew straight into an encounter, they should be aboard already.
+     */
+    start(openingEncounterId?: EncounterId): void {
         if (this.state.phase !== null) {
+            return;
+        }
+
+        if (openingEncounterId !== undefined) {
+            this.startEncounter(getDefaultNode(openingEncounterId));
             return;
         }
 
@@ -258,7 +267,7 @@ export class Campaign implements Departures, EconomyContext {
         return true;
     }
 
-    /** Ends the completed encounter once no player ship remains in it, moving on to the map, or the outro after the boss. */
+    /** Ends the completed encounter once no player ship remains in it, moving on to the map, or the outro after the boss, or the first sector after an opening encounter. */
     private leaveIfAllDeparted(): void {
         if (this.playerShipsInEncounter.size > 0 || !this.isInEncounter || !this.isEncounterOver) {
             return;
@@ -273,7 +282,13 @@ export class Campaign implements Departures, EconomyContext {
 
             this.teardownEncounter('warpedAway');
 
-            if (!this.state.map || node.id === this.state.map.bossNodeId) {
+            if (!this.sector) {
+                for (const ship of getPlayerShips(this.state)) {
+                    ship.fullyRepair();
+                }
+
+                this.enterSector(1);
+            } else if (!this.state.map || node.id === this.state.map.bossNodeId) {
                 this.noteProgress('outro');
                 this.enterOutro();
             } else {
@@ -438,7 +453,9 @@ export class Campaign implements Departures, EconomyContext {
         // Subscribe before starting, as an encounter may complete immediately.
         const encounter = this.encounter;
         this.encounter.onComplete.addListener('campaign', () => {
-            this.economy.awardAntimatter(encounter, this.playerShipsInEncounter);
+            if (this.sector) {
+                this.economy.awardAntimatter(encounter, this.playerShipsInEncounter);
+            }
             this.happened.triggerListeners({ type: 'encounterDecided', encounter });
             this.concludeEncounter();
         });
@@ -459,7 +476,7 @@ export class Campaign implements Departures, EconomyContext {
 
     /**
      * Once the objective is met or failed, every helm gets an expendable Warp Away card in its hand: leaving is how either one ends.
-     * A fight whose objective was met offers salvage once the ship reaches the map. Stations are complete on arrival.
+     * A fight whose objective was met offers salvage once the ship reaches the map, unless it came before the first sector. Stations are complete on arrival.
      */
     private concludeEncounter(): void {
         if (!this.state.encounter || !this.encounter || this.isEncounterOver) {
@@ -468,7 +485,9 @@ export class Campaign implements Departures, EconomyContext {
 
         this.state.encounter.outcome = this.encounter.outcome;
         this.state.encounterOutcome = this.encounter.outcome;
-        this.economy.noteSalvage(this.encounter, this.playerShipsInEncounter);
+        if (this.sector) {
+            this.economy.noteSalvage(this.encounter, this.playerShipsInEncounter);
+        }
 
         for (const ship of this.playerShipsInEncounter) {
             this.offerWarpAway(ship);
