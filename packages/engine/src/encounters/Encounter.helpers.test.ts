@@ -1,4 +1,5 @@
 import { hostileToPlayer } from 'src/campaign/factions';
+import { CardState } from 'src/state/CardState';
 import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
 import { Encounter } from './Encounter';
@@ -7,7 +8,6 @@ import type { CardType } from 'common-data/features/cards/utils/cardDefinitions'
 import type { EncounterOutcome, ObjectiveInfo } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { AiShip } from 'src/state/AiShip';
-import type { CardState } from 'src/state/CardState';
 
 const rooms = setupGameRoom();
 
@@ -39,8 +39,8 @@ class HelpfulEncounter extends Encounter {
         return harriers;
     }
 
-    keep(role: CrewRoleName, cardType: CardType) {
-        return this.keepInHand(role, cardType);
+    keep(role: CrewRoleName, cardType: CardType, options?: { isSpendable?: boolean }) {
+        return this.keepInHand(role, cardType, options);
     }
 
     release(cards: CardState[]) {
@@ -315,6 +315,47 @@ describe('Encounter cards kept in hand', () => {
         }
 
         expect(engineer.deck).not.toContain(card);
+    });
+
+    it('can\'t be discarded or spent', () => {
+        const { ship, encounter } = createEncounter();
+        const tactical = ship.tacticalState;
+        const [card] = encounter.keep('tactical', 'powerCell');
+        Object.assign(tactical, { powerLevel: 5 });
+        tactical.slots[0].insertCard(new CardState(ship.getCardId(), 'laserArray'), 0);
+
+        expect(tactical.discardCard(card.id)).toBe(false);
+        tactical.discard(100);
+        expect([...tactical.hand]).toEqual([card]);
+
+        expect(tactical.chargeWeaponSlot(card.id, tactical.slots[0].id)).toBe(false);
+        expect(tactical.slots[0].charge).toBe(0);
+    });
+
+    it('can be spent, coming back each time, if they are spendable, but still not discarded', () => {
+        const { ship, encounter } = createEncounter();
+        const tactical = ship.tacticalState;
+        const [card] = encounter.keep('tactical', 'powerCell', { isSpendable: true });
+        Object.assign(tactical, { powerLevel: 5 });
+        const [slot] = tactical.slots;
+        slot.insertCard(new CardState(ship.getCardId(), 'laserArray'), 0);
+
+        expect(tactical.discardCard(card.id)).toBe(false);
+        tactical.discard(100);
+        expect([...tactical.hand]).toEqual([card]);
+
+        let charge = 0;
+        while (!slot.hasBeenFullyCharged) {
+            expect(tactical.chargeWeaponSlot(card.id, slot.id)).toBe(true);
+            expect(slot.charge).toBeGreaterThan(charge);
+            charge = slot.charge;
+            expect([...tactical.hand]).toEqual([card]);
+        }
+
+        expect(tactical.deck).not.toContain(card);
+
+        encounter.release([card]);
+        expect([...tactical.hand]).toEqual([]);
     });
 
     it('come back when they are used up from a slot', () => {

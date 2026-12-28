@@ -59,7 +59,7 @@ export type ReactorFeedTrait = `${'rerouted' | 'split'}${Capitalize<ShipSystem>}
  * - critical: Card cannot be used, and cannot be repaired during the encounter. It's stabilised once the encounter is over.
  * - primary: Card returns to hand when played, or when it's used up from a slot, rather than going to the deck.
  *   Not if another primary card of the same type is already in the hand, though: then it goes to the deck as normal.
- *   An encounter can deal one that's also expendable, to keep it in a crew member's hand for as long as the encounter lasts.
+ *   An encounter can deal one that's also expendable, to keep it in a crew member's hand for as long as the encounter lasts. It then can't be discarded.
  * - expendable: Card is destroyed when played, or spent on charging or repairs (not added to the deck).
  * - unstable: Card shuffles back into the deck when played, instead of going on the end.
  * - rechargeable: A weapon with this trait can go on being charged after it has been fully charged, any number of times, including while it's active on a target.

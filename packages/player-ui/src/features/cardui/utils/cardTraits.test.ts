@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { canSpendCard } from './cardTraits';
+import { canDiscardCard, canSpendCard } from './cardTraits';
+
+describe('canDiscardCard', () => {
+    it('is false only for a card that an encounter is keeping in the hand', () => {
+        expect(canDiscardCard({ type: 'sustain' })).toBe(true);
+        expect(canDiscardCard({ type: 'sustain', extraTraits: { expendable: 0 } })).toBe(true);
+        expect(canDiscardCard({ type: 'sustain', extraTraits: { primary: 0, expendable: 0 } })).toBe(false);
+
+        // Slow and Steady is always primary, so a copy of it isn't being kept.
+        expect(canDiscardCard({ type: 'slowAndSteady', extraTraits: { expendable: 0 } })).toBe(true);
+    });
+});
 
 describe('canSpendCard', () => {
     it('is false for a damaged or priority card, whether it\'s defined so or became so', () => {

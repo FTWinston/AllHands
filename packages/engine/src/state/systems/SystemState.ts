@@ -214,8 +214,8 @@ export abstract class SystemState extends Schema implements SystemInfo {
         let discarded = false;
 
         for (let i = 0; i < number; i++) {
-            // Campaign cards (e.g. Warp Away) are never discarded at random.
-            const candidates = this.hand.filter(card => !card.hasTrait('priority'));
+            // Campaign cards (e.g. Warp Away), and those an encounter is keeping there, are never discarded at random.
+            const candidates = this.hand.filter(card => !card.hasTrait('priority') && !card.isKept);
             if (candidates.length === 0) {
                 break;
             }
@@ -241,7 +241,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
 
         const card = this.hand[cardIndex];
-        if (card.hasTrait('priority')) {
+        if (card.hasTrait('priority') || card.isKept) {
             return false;
         }
 

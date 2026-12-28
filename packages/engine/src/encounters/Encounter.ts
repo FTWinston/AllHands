@@ -411,16 +411,20 @@ export abstract class Encounter {
 
     /**
      * Keeps a card of this type in the hand of the given crew member on every player ship, for as long as the encounter lasts.
-     * It's primary, so it comes back to the hand whenever it's played or used up, rather than going to the deck; expendable,
-     * so it never joins the deck, and is gone once the encounter is over; and priority, so it can't be discarded.
+     * It's primary, so it comes back to the hand whenever it's played or used up, rather than going to the deck, and expendable,
+     * so it never joins the deck, and is gone once the encounter is over. Together, those mean it can't be discarded.
+     * It's also priority, so it's only ever for playing, unless it's `isSpendable`: then it can be spent on charging weapons or repairs too, coming back each time.
      */
-    protected keepInHand(role: CrewRoleName, cardType: CardType): CardState[] {
+    protected keepInHand(role: CrewRoleName, cardType: CardType, { isSpendable = false }: { isSpendable?: boolean } = {}): CardState[] {
         return getPlayerShips(this.state).map((ship) => {
             const system = ship.getCrewSystem(role);
             const card = new CardState(ship.getCardId(), cardType);
 
-            for (const trait of ['primary', 'expendable', 'priority'] as const) {
-                card.addTrait(trait, ExtraTraitType.Normal);
+            card.addTrait('primary', ExtraTraitType.Normal);
+            card.addTrait('expendable', ExtraTraitType.Normal);
+
+            if (!isSpendable) {
+                card.addTrait('priority', ExtraTraitType.Normal);
             }
 
             system.addCardToHand(card);

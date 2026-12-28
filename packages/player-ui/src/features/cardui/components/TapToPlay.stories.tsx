@@ -146,6 +146,21 @@ export const CancellingAndDiscarding: Story = {
     },
 };
 
+/** A card that an encounter is keeping in the hand can't be discarded, but one that's for spending can still charge a weapon. */
+export const KeptCard: Story = {
+    render: () => tactical({ cards: [{ id: 1, type: 'laserCannon', extraTraits: { primary: ExtraTraitType.Normal, expendable: ExtraTraitType.Normal } }] }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(getCard(canvasElement, 'laserCannon'));
+        await expect(canvas.queryByRole('button', { name: /^Discard/ })).toBeNull();
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Play Laser Cannon' }));
+        await expect(canvas.queryByRole('button', { name: 'Discard' })).toBeNull();
+        await userEvent.click(canvas.getAllByRole('button', { name: /^Charge .*, weapon slot/ })[0]);
+        await expect(playCard.mock.calls).toEqual([[1, 'laserCannon', 'any', expect.any(String)]]);
+    },
+};
+
 /** A finger can slip further than the browser allows a tap to, but not as far as it takes to drag a card. */
 export const SlippingWhileTapping: Story = {
     render: () => tactical(),
