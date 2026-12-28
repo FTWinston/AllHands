@@ -88,6 +88,9 @@ A trait that a card gains during play isn't counted. One of those takes a card t
 ## The demo
 
 The demo is the full game without some of its content: it has only the first sector, and a game is won at the end of that. What it doesn't have isn't in its build at all.
+`demoCampaign.test.ts` plays it through to victory with only the demo's content.
+
+What the screens say differently in the demo, such as when it's won, goes by common-ui's `DemoContext`, which the build sets. Stories can provide it, to show what the demo would.
 
 These are only for the full game (`isFullOnly.shared.ts` is what decides):
 

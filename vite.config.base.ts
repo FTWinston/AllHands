@@ -33,6 +33,11 @@ const checkEdition: () => PluginOption = () => ({
 
 // Base configuration shared by all packages
 export const baseViteConfig = {
+    define: {
+        // Only for `DemoContext`, which is what everything else should use.
+        'import.meta.env.DEMO': JSON.stringify(isDemo),
+    },
+
     build: {
         // The demo's would have the whole source of every file it uses, including any parts that were left out of the bundle.
         sourcemap: !isDemo,

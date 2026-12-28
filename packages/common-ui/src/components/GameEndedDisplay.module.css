@@ -33,6 +33,13 @@
     color: var(--grey-light);
 }
 
+.demo {
+    font-size: 1.2em;
+    color: var(--grey-lightest);
+    padding: 0 1em;
+    text-wrap: balance;
+}
+
 .difficulty {
     color: var(--grey-light);
 }
