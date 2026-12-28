@@ -8,6 +8,7 @@ export type ServerType = 'local' | 'remote';
 export function useServerConnection(
     serverAddress: ServerAddress | undefined,
     allowMultipleCrews: boolean,
+    continueRun: boolean,
     setServerAddress: (value: ServerAddress) => void,
     setConnectionState: (value: ConnectionState) => void
 ) {
@@ -35,6 +36,7 @@ export function useServerConnection(
             try {
                 const startServerAddress = await window.electronAPI.startServer({
                     multiship: allowMultipleCrews,
+                    continueRun,
                 });
                 setServerAddress(startServerAddress);
             } catch (error) {
@@ -48,7 +50,7 @@ export function useServerConnection(
             setConnectionState('disconnected');
             window.electronAPI.stopServer();
         };
-    }, [isLocal, allowMultipleCrews, setServerAddress, setConnectionState, failHosting]);
+    }, [isLocal, allowMultipleCrews, continueRun, setServerAddress, setConnectionState, failHosting]);
 
     useEffect(() => {
         if (!isRemote || !serverAddress) {

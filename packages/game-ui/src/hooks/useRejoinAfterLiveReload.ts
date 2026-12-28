@@ -9,25 +9,27 @@ interface GameToRejoin {
     serverType: ServerType;
     serverAddress: ServerAddress | undefined;
     allowMultipleCrews: boolean;
+    continueRun: boolean;
 }
 
 function useRejoin(
     serverType: ServerType | undefined,
     serverAddress: ServerAddress | undefined,
     allowMultipleCrews: boolean,
+    continueRun: boolean,
     rejoin: (game: GameToRejoin) => void
 ) {
     useEffect(() => {
         const storeGame = () => {
             if (serverType) {
-                const game: GameToRejoin = { serverType, serverAddress, allowMultipleCrews };
+                const game: GameToRejoin = { serverType, serverAddress, allowMultipleCrews, continueRun };
                 sessionStorage.setItem(storageKey, JSON.stringify(game));
             }
         };
 
         import.meta.hot?.on('vite:beforeFullReload', storeGame);
         return () => import.meta.hot?.off('vite:beforeFullReload', storeGame);
-    }, [serverType, serverAddress, allowMultipleCrews]);
+    }, [serverType, serverAddress, allowMultipleCrews, continueRun]);
 
     useEffect(() => {
         const game = sessionStorage.getItem(storageKey);

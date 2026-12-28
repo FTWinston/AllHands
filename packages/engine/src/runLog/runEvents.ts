@@ -16,6 +16,8 @@ export interface RunInfo {
     source: RunSource;
     /** Seeds all of the game's randomness, such as each sector's map. */
     seed: number;
+    /** The `runId` of the log that this carries on from, if it's a saved run that was continued. */
+    continuedFrom?: string;
 }
 
 /** A player ship, by its place in the list that the log starts with, counting from 1. Usually there's only the one. */

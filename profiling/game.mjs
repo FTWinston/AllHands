@@ -32,10 +32,10 @@ export const getOptions = () => Object.fromEntries(process.argv.slice(2).map((ar
 
 /**
  * Starts the server of a build in profiling/dist, on the given port, with the viewscreen's page on the one after it.
- * If it logs an error, or exits before it's stopped, `onError` is told.
+ * If it logs an error, or exits before it's stopped, `onError` is told. Games are only saved if it's given a `savedRunFile`.
  */
-export function startServer(port, build, { execArgv, onError } = {}) {
-    const server = fork(path.join(here, 'server.cjs'), [String(port), build], { execArgv, silent: true });
+export function startServer(port, build, { execArgv, onError, savedRunFile } = {}) {
+    const server = fork(path.join(here, 'server.cjs'), [String(port), build, ...savedRunFile ? [savedRunFile] : []], { execArgv, silent: true });
     let log = '';
     for (const stream of [server.stdout, server.stderr]) {
         stream.setEncoding('utf8').on('data', data => log += data);
@@ -171,11 +171,16 @@ export const hostGame = ({ page }) => page.getByText('Start single-crew game').c
 /** Opens the viewscreen, and has it host a game. That has to come before any phones, which can't join until there's a game. */
 export async function openViewscreen(browser, port, server, contextOptions, prepare) {
     const viewscreen = await openClient(browser, 'viewscreen', `http://127.0.0.1:${port + 1}/`, contextOptions, async (client) => {
+        await client.page.exposeFunction('askServer', server.ask);
         await client.page.addInitScript((serverPort) => {
             window.electronAPI = {
                 getClientConfig: async () => ({}),
-                startServer: async () => ({ ip: '127.0.0.1', port: serverPort }),
-                stopServer: async () => {},
+                startServer: async ({ continueRun }) => {
+                    await window.askServer('host', continueRun);
+                    return { ip: '127.0.0.1', port: serverPort };
+                },
+                stopServer: () => window.askServer('stopHosting'),
+                getSavedRun: () => window.askServer('savedRun'),
                 quit: () => {},
             };
         }, port);
@@ -212,8 +217,8 @@ export async function claimRoles(phones) {
 /** Moves the game on to an encounter, once it has started. */
 export const startEncounter = (server, encounter) => until(() => server.ask('load', encounter), () => `Couldn't start encounter ${encounter}`);
 
-/** Drags a random card out of the player's hand, onto a random one of the places that will take it. */
-export async function playCard({ page }) {
+/** Drags a random card out of the player's hand, onto a random one of the places that will take it. If it's not to be discarded, that's only done with a card that nowhere else will take. */
+export async function playCard({ page }, { mayDiscard = true } = {}) {
     const cards = page.locator('[data-card-hand] [data-card]');
     const count = await cards.count();
     const box = count > 0 ? await cards.nth(Math.floor(Math.random() * count)).boundingBox({ timeout: 1000 }).catch(() => null) : null;
@@ -225,10 +230,15 @@ export async function playCard({ page }) {
     await page.mouse.down();
     await page.mouse.move(x, box.y - 80, { steps: 4 });
     await wait(100);
-    const targets = await page.evaluate(() => [...document.querySelectorAll('[class*="couldDrop"], [class*="_dropping"]')]
-        .map(element => element.getBoundingClientRect())
-        .filter(({ left, top, width, height }) => left + width / 2 > 0 && left + width / 2 < innerWidth && top + height / 2 > 0 && top + height / 2 < innerHeight)
-        .map(({ left, top, width, height }) => [left + width / 2, top + height / 2]));
+    const targets = await page.evaluate((mayDiscard) => {
+        const all = [...document.querySelectorAll('[class*="couldDrop"], [class*="_dropping"]')];
+        // Cards are discarded onto the deck, in the header.
+        const others = all.filter(element => !element.closest('[data-crew-header]'));
+        return (mayDiscard || others.length === 0 ? all : others)
+            .map(element => element.getBoundingClientRect())
+            .filter(({ left, top, width, height }) => left + width / 2 > 0 && left + width / 2 < innerWidth && top + height / 2 > 0 && top + height / 2 < innerHeight)
+            .map(({ left, top, width, height }) => [left + width / 2, top + height / 2]);
+    }, mayDiscard);
     const [targetX, targetY] = targets[Math.floor(Math.random() * targets.length)] ?? [x, 300];
     await page.mouse.move(targetX, targetY, { steps: 6 });
     await wait(50);

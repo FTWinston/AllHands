@@ -9,6 +9,8 @@ type Props = {
     difficulty: GameDifficulty;
     showDifficulty: () => void;
     showSettings: () => void;
+    /** Whether the game is saved as it goes, so can be quit without losing it. */
+    isSaved: boolean;
     disconnect: () => void;
 };
 
@@ -38,7 +40,7 @@ export const InGameMenu: FC<Props> = props => (
             number={4}
             emphasis="danger"
             onClick={props.disconnect}
-            confirmPrompt="Are you sure you want to quit to the main menu?"
+            confirmPrompt={`Are you sure you want to quit to the main menu?${props.isSaved ? ' Your progress will be saved.' : ''}`}
         />
     </Menu>
 );

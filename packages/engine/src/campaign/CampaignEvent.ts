@@ -10,6 +10,7 @@ export type EncounterExit = 'warpedAway' | 'lost' | 'abandoned';
 
 /** A step in the game's flow, for anything that follows how a run goes (see `Campaign.happened`). */
 export type CampaignEvent
+    /** Or gone back to, by continuing a run that was partway through it. */
     = | { type: 'sectorEntered'; sectorNumber: number; name: string }
     /** The crew has reached the map. If they have salvage to settle, helm can't choose yet. */
         | { type: 'routesOffered'; nodes: readonly SectorNodeInfo[] }

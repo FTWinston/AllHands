@@ -11,6 +11,8 @@ const meta = {
     component: Component,
     // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
     args: {
+        savedRun: null,
+        continueRun: fn(),
         hostSingleCrewServer: fn(),
         hostMultiCrewServer: fn(),
         joinServer: fn(),
@@ -18,6 +20,7 @@ const meta = {
         difficulty: 'normal',
         runDifficulty: 'normal',
         setDifficulty: fn(),
+        isSaved: true,
         resumeGame: fn(),
         quit: fn(),
     },

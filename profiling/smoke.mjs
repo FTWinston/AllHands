@@ -1,4 +1,5 @@
 // Plays a short game with what's been built, as it would be shipped, and fails if anything goes wrong with the server or any of the screens.
+// It then loses, starts again, quits partway through a fight, and continues that from the main menu.
 // It only checks that everything runs, never how well, how fast, or what the cards did, so that it never fails for no reason.
 // Build first, with `node profiling/build.mjs --shipped`, or have `npm run test:smoke` do both. Then:
 //   node profiling/smoke.mjs [--encounter=quarantineGate] [--seconds=8] [--port=<any that's free>]
@@ -108,6 +109,9 @@ async function listen(client) {
         // React logs the errors it catches, as do our error boundaries, and the browser logs anything it couldn't load.
         if (message.type() === 'error') {
             const { url } = message.location();
+            if (betweenGames && client !== viewscreen && /^(Failed to load resource|join error|WebSocket connection)/.test(text)) {
+                return;
+            }
             addProblem(`${where} logged an error: ${text}${text.startsWith('Failed to load') ? ` ${url}` : ''}`);
         }
     });
@@ -254,7 +258,22 @@ const showsGame = ({ page }) => page.getByTitle('Menu', { exact: true }).waitFor
 /** How many cards the server has accepted from a phone, not counting any that were discarded, or used to charge a weapon. */
 const countPlayed = ({ name }) => server.getLog().split('\n').filter(line => line.startsWith('playCard ') && line.includes(` from ${name} of ship `) && !line.includes('"targetType":"any"')).length;
 
+/** Has the viewscreen start a new game after losing one, and the crew claim the same roles, without anyone joining again. */
+async function startNewGame(phones) {
+    await server.ask('lose');
+    await Promise.all(phones.map(({ page }) => page.getByText('To play again').waitFor()));
+    betweenGames = true;
+    await viewscreen.page.getByRole('button', { name: 'New game' }).click();
+    await Promise.all(phones.map(({ page }) => page.getByText('Choose your role').waitFor()));
+    betweenGames = false;
+    await claimRoles(phones);
+}
+
+const saveFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'all-hands-smoke-save-'));
 const clients = [];
+/** Whether the viewscreen has left one game, and the phones aren't all in the next. Until there is one, they keep trying to join it, and log each time that they can't. */
+let betweenGames = false;
+let viewscreen;
 let browser;
 let sustaining;
 let server;
@@ -263,7 +282,6 @@ try {
     fs.rmSync(failureFolder, { recursive: true, force: true });
     fs.rmSync(screenshotFolder, { recursive: true, force: true });
 
-    let viewscreen;
     if (packagedApp) {
         await step('Start the app, and see it fill the screen', async () => {
             server = await startPackagedApp(packagedApp, { onError: addProblem });
@@ -284,6 +302,7 @@ try {
             server = startServer(port, build, {
                 execArgv: ['--enable-source-maps'],
                 onError: addProblem,
+                savedRunFile: path.join(saveFolder, 'single-crew.json'),
             });
             await server.ready;
         });
@@ -323,7 +342,8 @@ try {
         await Promise.all(phones.map(async (phone) => {
             let lastError;
             while (performance.now() - start < seconds * 1000 || (countPlayed(phone) === 0 && performance.now() - start < (seconds + 30) * 1000)) {
-                await playCard(phone).catch(error => lastError = error);
+                // Until it has played one, as however unlikely it is, one that kept discarding them all would fail this for no reason.
+                await playCard(phone, { mayDiscard: countPlayed(phone) > 0 }).catch(error => lastError = error);
                 await wait(400);
             }
             if (countPlayed(phone) === 0) {
@@ -367,14 +387,63 @@ try {
         await showsGame(viewscreen);
     });
 
+    await step('Lose, and start a new game with the same crew', async () => {
+        clearInterval(sustaining);
+        await startNewGame(phones);
+    });
+
+    let fight;
+    await step('Play on to the first fight', async () => {
+        await until(() => server.ask('playOn'), () => 'The crew never got to a fight');
+        fight = await server.ask('fight');
+        await Promise.all(phones.map(phone => showsHand(phone, { mustHaveCards: false })));
+    });
+
+    await step('Quit to the main menu', async () => {
+        betweenGames = true;
+        await viewscreen.page.getByTitle('Menu', { exact: true }).click();
+        await viewscreen.page.getByText('Quit to main menu').click();
+        await viewscreen.page.getByText('Your progress will be saved').waitFor();
+        await viewscreen.page.getByRole('button', { name: 'OK' }).click();
+        await viewscreen.page.getByText('Continue game').waitFor();
+        await keepScreenshot('8-continue');
+    });
+
+    await step('Continue the game, and see every phone rejoin it', async () => {
+        await viewscreen.page.getByText('Continue game').click();
+        await viewscreen.page.getByText('Continuing saved game').waitFor();
+        await Promise.all(phones.map(({ page }) => page.getByText('This continues your saved game').waitFor()));
+        betweenGames = false;
+        await keepScreenshot('9-continued-lobby');
+    });
+
+    await step('See the crew back in the same fight', async () => {
+        await claimRoles(phones);
+        let continued;
+        await until(async () => continued = await server.ask('fight'), () => 'The saved game never started');
+        if (JSON.stringify(continued) !== JSON.stringify(fight)) {
+            throw new Error(`They were in ${JSON.stringify(fight)}, and are now in ${JSON.stringify(continued)}`);
+        }
+        await Promise.all(phones.map(phone => showsHand(phone, { mustHaveCards: false })));
+        await showsGame(viewscreen);
+    });
+
+    await step('Lose that, and see that it can\'t be continued again', async () => {
+        await startNewGame(phones);
+        const saved = await viewscreen.page.evaluate(() => window.electronAPI.getSavedRun());
+        if (saved) {
+            throw new Error('The game that was lost is still saved');
+        }
+    });
+
     await step('See that nothing goes wrong afterwards', () => wait(1000));
 
     if (packagedApp) {
         await step('Quit, and see the app stop its server first', async () => {
-            clearInterval(sustaining);
+            const logged = server.getLog().length;
             // Cmd+Q quits a Mac's app with its window still open. Elsewhere, closing the window is what quits it.
             await server.quit(isMac ? ({ app }) => app.quit() : ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
-            if (!server.getLog().includes('Stopping server')) {
+            if (!server.getLog().slice(logged).includes('Stopping server')) {
                 throw new Error('It never stopped its server');
             }
         });
@@ -390,6 +459,7 @@ try {
     clearInterval(sustaining);
     server?.stop();
     await browser?.close();
+    fs.rmSync(saveFolder, { recursive: true, force: true, maxRetries: 5 });
     // Don't wait for anything that a failed step was still in the middle of.
     setTimeout(() => process.exit(), 1000).unref();
 }

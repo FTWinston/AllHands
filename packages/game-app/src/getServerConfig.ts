@@ -10,6 +10,11 @@ import type { RunLogConfig, RunSource, ServerConfig } from 'common-data/types/Se
 
 const runSources: readonly RunSource[] = ['dev', 'test', 'real'];
 
+/** Things that a game leaves behind are kept in the repository, or once packaged, with the rest of the app's data. */
+function getDataPath(name: string) {
+    return app.isPackaged ? path.join(app.getPath('userData'), name) : path.join(__dirname, '..', '..', '..', name);
+}
+
 /**
  * Each run's log goes in the repository's `run-logs` folder, or once packaged, with the rest of the app's data.
  * RUN_LOG_DIR puts them somewhere else, and RUN_SOURCE says what the run is for, such as `test` for a test game.
@@ -17,9 +22,7 @@ const runSources: readonly RunSource[] = ['dev', 'test', 'real'];
 function getRunLogConfig(): RunLogConfig {
     const directory = process.env.RUN_LOG_DIR
         ? path.resolve(process.env.RUN_LOG_DIR)
-        : app.isPackaged
-            ? path.join(app.getPath('userData'), 'run-logs')
-            : path.join(__dirname, '..', '..', '..', 'run-logs');
+        : getDataPath('run-logs');
 
     const source = runSources.find(candidate => candidate === process.env.RUN_SOURCE);
     if (process.env.RUN_SOURCE && !source) {
@@ -47,6 +50,7 @@ export function getServerConfig() {
         multiship: false,
         timeScale: 1,
         runLogs: getRunLogConfig(),
+        savedRunFile: path.join(getDataPath('saves'), 'single-crew.json'),
     };
 
     // Only acted on by an engine built with dev tools.

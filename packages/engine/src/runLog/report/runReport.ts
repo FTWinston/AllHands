@@ -4,6 +4,7 @@ import { getShopCardPrice } from 'common-data/features/ships/utils/antimatter';
 import { compareCards, formatCardTable, formatDeflectorTable, ignoredCards, noFates, type CardFates } from 'src/reports/cardFates';
 import { formatLikelyRange, formatNumber, formatPercent, table } from 'src/reports/markdown';
 import { mean } from 'src/reports/statistics';
+import { joinContinuedRuns, type NamedRun } from './selectRuns';
 import type { Fight, Offer, RunRecord } from './readRunLog';
 import type { OfferKind } from '../../campaign/CampaignEvent';
 import type { ShipCondition } from '../runEvents';
@@ -286,13 +287,18 @@ const formatMinutes = (ms: number) => formatNumber(ms / 60_000, 1);
 
 const orNothing = (rows: readonly unknown[], formatted: string) => (rows.length > 0 ? formatted : 'None.');
 
-/** What each run was, for the top of the report. */
-export function formatRuns(runs: readonly { name: string; run: RunRecord }[]): string {
+/** What each run was, for the top of the report. Each is a row, even if it was continued from a save, so has several logs. */
+export function formatRuns(runs: readonly NamedRun[]): string {
     return table(
         ['Log', 'Source', 'Commit', 'Content', 'Speed', 'Ended', 'Sector', 'Fights', 'Real minutes', 'Dropped out'],
-        runs.map(({ name, run }) => [
-            name, run.started.source, run.started.commit, run.started.contentHash, run.started.timeScale, run.end, run.sector, run.fights.length, formatMinutes(run.realMs), run.dropOuts,
-        ])
+        joinContinuedRuns(runs).map((parts) => {
+            const { run } = parts.at(-1)!;
+            const total = (measure: (part: RunRecord) => number) => sum(parts.map(part => measure(part.run)));
+            return [
+                parts.map(({ name }) => name).join(', then '), run.started.source, run.started.commit, run.started.contentHash, run.started.timeScale, run.end, run.sector,
+                total(part => part.fights.length), formatMinutes(total(part => part.realMs)), total(part => part.dropOuts),
+            ];
+        })
     );
 }
 

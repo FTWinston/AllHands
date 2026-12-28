@@ -32,6 +32,8 @@ export type Props = {
     setDifficulty: (difficulty: GameDifficulty) => void;
     shipType: PlayerShipType;
     setShipType: (shipType: PlayerShipType) => void;
+    /** Whether this carries on with a saved game, which already has its ship. */
+    isContinued?: boolean;
     /** Seconds until the game starts, once every role is claimed; 0 when not counting down. */
     startCountdown: number;
     /** The countdown has finished, and the lobby is fading out as the game starts. */
@@ -39,7 +41,7 @@ export type Props = {
 };
 
 export const GameLobbyDisplay: FC<Props> = (props) => {
-    const { serverAddress, crewId, allowMultipleCrews, helmState, tacticalState, scienceState, engineerState, numUnassigned, startCountdown, launching } = props;
+    const { serverAddress, crewId, allowMultipleCrews, helmState, tacticalState, scienceState, engineerState, numUnassigned, isContinued, startCountdown, launching } = props;
 
     let serverUrl = `http://${serverAddress.ip}:${serverAddress.port}/`;
     if (crewId !== soloCrewIdentifier) {
@@ -82,6 +84,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                         {crewId}
                     </span>
                 )}
+                {isContinued && <span className={styles.crewChip}>Continuing saved game</span>}
             </TopBar>
 
             <div className={styles.body}>
@@ -132,7 +135,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                     </ul>
 
                     <div className={styles.choices}>
-                        <ShipSelect value={props.shipType} onChange={props.setShipType} startCountdown={startCountdown} />
+                        {!isContinued && <ShipSelect value={props.shipType} onChange={props.setShipType} startCountdown={startCountdown} />}
                         <DifficultySelect value={props.difficulty} onChange={props.setDifficulty} />
                     </div>
 

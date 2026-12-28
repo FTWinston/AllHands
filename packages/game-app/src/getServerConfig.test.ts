@@ -35,6 +35,12 @@ describe('getServerConfig', () => {
         expect(read({ ipAddress: '  ' }).ipAddress).toBe('192.168.1.20');
     });
 
+    it('saves games in the repository, or once packaged, with the app\'s data', () => {
+        expect(read({}).savedRunFile).toBe(path.resolve(__dirname, '../../../saves/single-crew.json'));
+        app.isPackaged = true;
+        expect(read({}).savedRunFile).toBe(path.join('/data/userData/saves/single-crew.json'));
+    });
+
     it('keeps logs of runs in the repository, or once packaged, with the app\'s data', () => {
         expect(read({}).runLogs).toEqual({ directory: path.resolve(__dirname, '../../../run-logs'), source: 'dev' });
 

@@ -24,14 +24,19 @@ export interface EconomyContext {
     readonly sectorNumber: number;
 }
 
+/** The kinds of fight that salvage can come from, which decide how good it is. */
+export const salvageKinds = ['standard', 'elite'] as const;
+
+export type SalvageDue = typeof salvageKinds[number];
+
 /**
  * Everything the crew does with their decks and antimatter, between the fights: the salvage they win, the cards they're offered at outfitting stations,
  * the shops, work orders and deliveries at other stations, and selling cards. The campaign says when each is offered (see `Campaign`).
  * Methods that act on a player request return whether it was accepted; callers are responsible for checking the sender's role.
  */
 export class Economy {
-    /** The player ships that met a fight's objective, and so get salvage once they reach the map, with whether that fight was elite. */
-    private readonly salvageDue = new Map<PlayerShip, boolean>();
+    /** The player ships that met a fight's objective, and so get salvage once they reach the map, with what kind of fight it was. */
+    private readonly salvageDue = new Map<PlayerShip, SalvageDue>();
 
     /**
      * Fired whenever a crew gains or sells a card, or makes a choice, with their ship.
@@ -294,8 +299,17 @@ export class Economy {
         }
 
         for (const ship of ships) {
-            this.salvageDue.set(ship, node.elite === true);
+            this.oweSalvage(ship, node.elite ? 'elite' : 'standard');
         }
+    }
+
+    /** What the ship gets once it reaches the map, if anything. */
+    getSalvageDue(ship: PlayerShip): SalvageDue | null {
+        return this.salvageDue.get(ship) ?? null;
+    }
+
+    oweSalvage(ship: PlayerShip, kind: SalvageDue): void {
+        this.salvageDue.set(ship, kind);
     }
 
     /**
@@ -303,14 +317,14 @@ export class Economy {
      * but the one who received the last salvage, who chooses which one the ship takes. The first salvage of the game is chosen by a random crew member.
      */
     offerSalvage(ship: PlayerShip): void {
-        const elite = this.salvageDue.get(ship);
-        if (elite === undefined) {
+        const kind = this.getSalvageDue(ship);
+        if (kind === null) {
             return;
         }
 
         this.salvageDue.delete(ship);
         const chooser = ship.lastSalvageRecipient ?? this.state.random.pick(crewRoleNames);
-        const salvage = createSalvage(this.state.random, ship, chooser, elite);
+        const salvage = createSalvage(this.state.random, ship, chooser, kind === 'elite');
         ship.offerSalvage(chooser, salvage);
         this.noteOffer(ship, 'salvage', chooser, salvage.map(({ role, card }) => [{ role, type: card.type }]));
     }

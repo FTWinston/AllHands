@@ -46,7 +46,7 @@ A line of JSON for each event. Each is in the file as soon as it happens, so if 
 
 | Events | What they say |
 |---|---|
-| `runStarted` | Commit, content hash, source, seed, time scale, starting decks |
+| `runStarted` | Commit, content hash, source, seed, time scale, starting decks, and if it was continued from a save, `continuedFrom` |
 | `sectorEntered`, `routesOffered`, `routeChosen` | The way through each sector, and what else was on offer |
 | `encounterStarted` | Which encounter, each deck, and the ship's condition |
 | `encounterDecided` | Outcome, score, how long it took, the ship's condition, and how long each station had an empty hand, nothing ready to play, or a full hand |
@@ -59,6 +59,12 @@ A line of JSON for each event. Each is in the file as soon as it happens, so if 
 | `runEnded`, `closed`, `recordingFailed` | How the log ends |
 
 A card's fate is `played`, `spent` (on a weapon's charge or on repairs), `discarded`, `lost` (the game took it) or `held` (still there when the encounter was decided).
+
+## Runs that are saved and continued
+
+A single-crew game can be quit and continued later, which starts a new log, with its own `runId`. Its `continuedFrom` is the `runId` of the log that it carries on from, and it starts with the decks as they were then, and a `sectorEntered` for the sector they were in. The report has all of a run's logs in one row of its table of runs.
+
+Continuing goes back to the start of the encounter that the crew was in, or to the map if they'd left it. So a fight that was quit partway through is in one log as `abandoned`, and in the next with how it went. Likewise, what was taken at a station, or as salvage, can be in both, so is counted twice.
 
 ## Reading them
 

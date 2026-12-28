@@ -6,6 +6,8 @@ import styles from './MenuItem.module.css';
 
 type Props = {
     text: string;
+    /** More about it, such as why it can't be chosen. */
+    detail?: string;
     /** Set this for an item that switches a setting on or off where it is, rather than going somewhere. It says which in place of a chevron. */
     toggledOn?: boolean;
     /** Set this instead for an item that steps a setting through several values where it is, e.g. a volume. It shows the current one in place of a chevron. */
@@ -34,7 +36,10 @@ export const MenuItem: FC<Props> = (props) => {
                 aria-pressed={props.toggledOn}
             >
                 {props.number !== undefined && <span className={styles.number} aria-hidden="true">{String(props.number).padStart(2, '0')}</span>}
-                <span className={styles.text}>{props.text}</span>
+                <span className={styles.text}>
+                    {props.text}
+                    {props.detail && <span className={styles.detail}>{props.detail}</span>}
+                </span>
                 {props.value
                     ? <span className={classNames(styles.toggleState, props.value.on ? styles.on : null)}>{props.value.text}</span>
                     : props.toggledOn === undefined

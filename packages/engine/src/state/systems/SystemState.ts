@@ -26,6 +26,7 @@ import { SystemSummaryState } from './SystemSummaryState';
 import type { Ship } from '../Ship';
 import type { World } from '../World';
 import type { EngineerSystemTile } from './engineer/EngineerSystemTile';
+import type { CardTrait } from 'common-data/features/cards/types/CardTrait';
 import type { EffectRemoval } from 'src/effects/EngineSystemEffectDefinition';
 
 export abstract class SystemState extends Schema implements SystemInfo {
@@ -317,6 +318,18 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
         this.updateDamagedCardEffect();
         this.healthChanged();
+    }
+
+    /** Give the cards in the deck, in order, the traits that they've gained since it was set up, such as for one that's continuing from a save. */
+    restoreExtraTraits(traits: readonly Partial<Record<CardTrait, ExtraTraitType>>[]) {
+        for (const [index, cardTraits] of traits.entries()) {
+            for (const [trait, type] of Object.entries(cardTraits) as [CardTrait, ExtraTraitType][]) {
+                this.deck[index].addTrait(trait, type);
+            }
+        }
+
+        // Which includes how many are stabilised, for the engineer.
+        this.syncHealth();
     }
 
     /** How many of this system's cards are stabilised, damaged and critically damaged (see `CardPool`). */

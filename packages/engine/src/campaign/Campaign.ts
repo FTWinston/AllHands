@@ -16,6 +16,7 @@ import { playerStartPosition } from './playerShipSetup';
 import { generateSector } from './SectorGenerator';
 import { sectorThemes, type SectorTheme } from './sectorThemes';
 import type { CampaignEvent, EncounterExit } from './CampaignEvent';
+import type { CampaignProgress, CampaignStep } from './CampaignProgress';
 import type { Encounter } from '../encounters/Encounter';
 import type { GameObject } from '../state/GameObject';
 import type { GameState } from '../state/GameState';
@@ -44,6 +45,9 @@ export class Campaign implements Departures, EconomyContext {
 
     /** Fired at each step of the game's flow. What the crew is offered, and chooses, comes from the `economy`. */
     readonly happened = new ListenableEvent<CampaignEvent>();
+
+    /** Fired just before each encounter starts, and just after it's been left, unless the run has ended: the points that a run can be carried on from. */
+    readonly progressed = new ListenableEvent<CampaignProgress>();
 
     /** Takes charge of the game on the given state: it's told whenever time passes or an object leaves, and decides when ships can warp away. */
     constructor(
@@ -93,10 +97,51 @@ export class Campaign implements Departures, EconomyContext {
         }
 
         this.enterSector(1);
+        this.stopCardGeneration();
+    }
 
-        // Ships are created before the campaign exists, so they started card generation timers that must stop until the first encounter.
+    /** Picks up a run from where it had got to, in place of `start`. The ships must be as they were then, along with any salvage they're due. Does nothing once started. */
+    continueFrom({ sectorNumber, sector, visitedNodeIds, next }: CampaignProgress): void {
+        if (this.state.phase !== null) {
+            return;
+        }
+
+        const { name, introMessage, outroMessage, defeatMessage } = this.themes[sectorNumber - 1];
+        const map = this.openSector(sectorNumber, { ...sector, name, introMessage, outroMessage, defeatMessage });
+        // It starts at the first of them.
+        for (const nodeId of visitedNodeIds.slice(1)) {
+            map.moveTo(nodeId);
+        }
+
+        this.state.phase = 'map';
+        this.stopCardGeneration();
+
+        switch (next) {
+            case 'encounter':
+                this.startEncounter(map.getNode(map.currentNodeId)!);
+                break;
+            case 'map':
+                this.showMap();
+                break;
+            case 'outro':
+                this.enterOutro();
+                break;
+        }
+    }
+
+    /** Ships are created before the campaign exists, so they start card generation timers that must stop until the first encounter. */
+    private stopCardGeneration(): void {
         for (const ship of getPlayerShips(this.state)) {
             ship.updateCardGeneration();
+        }
+    }
+
+    private noteProgress(next: CampaignStep): void {
+        const { sector, sectorNumber } = this;
+        const { map } = this.state;
+        if (sector && map) {
+            const { id, nodes, startNodeId, bossNodeId } = sector;
+            this.progressed.triggerListeners({ sectorNumber, sector: { id, nodes, startNodeId, bossNodeId }, visitedNodeIds: [...map.visitedNodeIds], next });
         }
     }
 
@@ -181,6 +226,7 @@ export class Campaign implements Departures, EconomyContext {
             if (!this.isEnded) {
                 map.moveTo(nodeId);
                 this.happened.triggerListeners({ type: 'routeChosen', node });
+                this.noteProgress('encounter');
                 this.startEncounter(node);
             }
         });
@@ -228,8 +274,11 @@ export class Campaign implements Departures, EconomyContext {
             this.teardownEncounter('warpedAway');
 
             if (!this.state.map || node.id === this.state.map.bossNodeId) {
+                this.noteProgress('outro');
                 this.enterOutro();
             } else {
+                // Before any salvage is offered, so that it's offered again.
+                this.noteProgress('map');
                 this.showMap();
             }
         });
@@ -254,16 +303,24 @@ export class Campaign implements Departures, EconomyContext {
 
     /** Begins the given sector, counting from 1. */
     private enterSector(sectorNumber: number): void {
-        const theme = this.themes[sectorNumber - 1];
-        this._sectorNumber = sectorNumber;
-        this.sector = generateSector(this.state.random, theme, sectorNumber);
+        const sector = generateSector(this.state.random, this.themes[sectorNumber - 1], sectorNumber);
+        this.openSector(sectorNumber, sector);
 
-        this.state.map = new SectorMapState(this.sector, sectorNumber, this.themes.length);
-        this.state.message = new SectorMessageState({ kind: 'intro', title: this.sector.name, text: this.sector.introMessage });
-        this.state.encounter = null;
+        this.state.message = new SectorMessageState({ kind: 'intro', title: sector.name, text: sector.introMessage });
         this.state.phase = 'sectorIntro';
+    }
 
-        this.happened.triggerListeners({ type: 'sectorEntered', sectorNumber, name: this.sector.name });
+    /** Puts the crew at the start of the given sector. */
+    private openSector(sectorNumber: number, sector: SectorInfo): SectorMapState {
+        this._sectorNumber = sectorNumber;
+        this.sector = sector;
+
+        const map = new SectorMapState(sector, sectorNumber, this.themes.length);
+        this.state.map = map;
+        this.state.encounter = null;
+
+        this.happened.triggerListeners({ type: 'sectorEntered', sectorNumber, name: sector.name });
+        return map;
     }
 
     /** Every sector starts at an outfitting station, where the crew gains new cards before setting off (see `offerOutfitting`). */
@@ -274,6 +331,7 @@ export class Campaign implements Departures, EconomyContext {
             if (!this.isEnded) {
                 // Kept until now, so the viewscreen still shows it while fading out.
                 this.state.message = null;
+                this.noteProgress('encounter');
                 this.startEncounter(start);
             }
         });
