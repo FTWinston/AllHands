@@ -14,12 +14,15 @@ import { CrewHeader } from '../../header';
 import { HullSystemInfo, SystemInfo } from './System';
 import { SystemCards } from './SystemCardsDialog';
 import { SystemList } from './SystemList';
+import type { CoachingInfo } from 'common-data/features/space/types/CoachingInfo';
 
 type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     power: number;
     playCard: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;
     repair: (system: ShipSystem) => void;
     cards: Snapshot<CardInstance[]>;
+    /** A hint for this crew member, if there is one. */
+    coaching?: CoachingInfo | null;
     systems: IArray<(SystemInfo | HullSystemInfo) & SystemCards>;
     repairCapacity: number;
     maxRepairCapacity: number;
@@ -34,7 +37,7 @@ type PendingChoice = {
 };
 
 export const EngineerDisplay = (props: Props) => {
-    const { cards, systems, playCard, repair, repairCapacity, maxRepairCapacity, ...headerProps } = props;
+    const { cards, coaching, systems, playCard, repair, repairCapacity, maxRepairCapacity, ...headerProps } = props;
 
     useRootClassName(crewStyles.engineer);
 
@@ -65,6 +68,7 @@ export const EngineerDisplay = (props: Props) => {
                 playCard={playOrChoose}
                 cardHand={cards}
                 availablePower={headerProps.power}
+                coaching={coaching}
                 onAlternateDrop={targetId => repair(targetId as ShipSystem)}
             >
                 <CrewHeader

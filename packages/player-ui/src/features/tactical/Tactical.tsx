@@ -59,6 +59,7 @@ export const Tactical = (props: StationProps) => {
             <TacticalDisplay
                 {...station.headerProps}
                 cards={tacticalState.hand}
+                coaching={tacticalState.coaching}
                 slots={tacticalState.slots}
                 shipMotion={ship.motion}
                 targets={targets}

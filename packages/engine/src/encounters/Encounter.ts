@@ -1,9 +1,11 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { getHailDuration } from 'common-data/features/sectors/types/HailInfo';
+import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { CardState } from 'src/state/CardState';
 import { ObjectiveState } from 'src/state/ObjectiveState';
 import { PromptState } from 'src/state/PromptState';
+import { CoachingState } from 'src/state/systems/CoachingState';
 import { getPlayerShips } from 'src/utils/shipQueries';
 import { HailQueue, type HailOptions } from './HailQueue';
 import { defaultExpectedDurationMs, ObjectiveProgress } from './ObjectiveProgress';
@@ -13,7 +15,6 @@ import type { CardType } from 'common-data/features/cards/utils/cardDefinitions'
 import type { EncounterOutcome, ObjectiveInfo } from 'common-data/features/sectors/types/ObjectiveInfo';
 import type { PromptOptionInfo } from 'common-data/features/sectors/types/PromptInfo';
 import type { SectorNodeInfo } from 'common-data/features/sectors/types/SectorNodeInfo';
-import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { FactionConfig } from 'common-data/features/space/types/FactionConfig';
 import type { AiShip } from 'src/state/AiShip';
 import type { GameObject } from 'src/state/GameObject';
@@ -58,8 +59,8 @@ interface ScheduledTimer extends EncounterTimer {
  * and the environment is purely informational (it is carried to clients through the encounter summary).
  *
  * Subclasses override `populate`, and usually `tick` and `onObjectRemoved`. Everything an encounter is likely to need beyond that is here:
- * timers (`after`, `every`, `afterOutcome`), groups of objects that keep themselves up to date (`track`), speech (`hail`), questions (`ask`)
- * and cards kept in the crew's hands (`keepInHand`).
+ * timers (`after`, `every`, `afterOutcome`), groups of objects that keep themselves up to date (`track`), speech (`hail`), questions (`ask`),
+ * hints for one crew member (`coach`) and cards kept in the crew's hands (`keepInHand`).
  */
 export abstract class Encounter {
     private _outcome: EncounterOutcome | null = null;
@@ -440,6 +441,26 @@ export abstract class Encounter {
     protected releaseCards(): void {
         for (const ship of getPlayerShips(this.state)) {
             ship.releaseCards();
+        }
+    }
+
+    /**
+     * Shows a crew member a hint on their own phone, on every player ship, in place of any they have. It stays there until it's replaced, cleared, or the crew leaves.
+     * Any card of the given type in their hand stands out meanwhile. It's for how to do something: what to do is for the viewscreen,
+     * and anything that another crew member knows is for them to say.
+     */
+    protected coach(role: CrewRoleName, text: string, cardType: CardType | null = null): void {
+        for (const ship of getPlayerShips(this.state)) {
+            ship.getCrewSystem(role).coaching = new CoachingState(text, cardType);
+        }
+    }
+
+    /** Takes away a crew member's hint (see `coach`), or without a role, everyone's. */
+    protected clearCoaching(role?: CrewRoleName): void {
+        for (const ship of getPlayerShips(this.state)) {
+            for (const coached of role ? [role] : crewRoleNames) {
+                ship.getCrewSystem(coached).coaching = null;
+            }
         }
     }
 

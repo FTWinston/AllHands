@@ -44,6 +44,7 @@ export const Helm = (props: StationProps) => {
         <HelmDisplay
             {...station.headerProps}
             cards={helmState.hand}
+            coaching={helmState.coaching}
             center={ship.motion}
             objects={station.objects}
             fields={fields}

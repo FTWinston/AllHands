@@ -10,8 +10,10 @@ import { isCardDamaged } from '../utils/cardTraits';
 import { CardChoiceToPlay } from './CardChoiceToPlay';
 import { CardDropTarget } from './CardDropTarget';
 import { CardHand } from './CardHand';
+import { CoachingBanner } from './CoachingBanner';
 import { DragCardProvider } from './DragCardProvider';
 import { HandSpace } from './HandSpace';
+import type { CoachingInfo } from 'common-data/features/space/types/CoachingInfo';
 
 type Props = PropsWithChildren<{
     availablePower: number;
@@ -28,6 +30,10 @@ type Props = PropsWithChildren<{
      * A card that can't be is outlined in red, gives the reason once it's zoomed in, and is refused straight away if played (though it can still be discarded). Omitted, every card can be.
      */
     getCardProblem?: (card: Snapshot<CardInstance>) => string | null;
+    /** A hint for this crew member, shown above the hand. Any card that it's about stands out. */
+    coaching?: CoachingInfo | null;
+    /** Whether the children carry on behind the hand, as a map does, so a hint can go over them too. */
+    isBehindHand?: boolean;
 }>;
 
 type ChoiceInfo = {
@@ -39,7 +45,7 @@ type ChoiceInfo = {
  * The full UI for displaying and interacting with a hand of cards.
  * Any CardDropTarget components these cards should interact with should be nested within this component.
  */
-export const CardUI: FC<Props> = ({ playCard, cardHand, availablePower, children, onAlternateDrop, isCardHighlighted, getCardProblem }) => {
+export const CardUI: FC<Props> = ({ playCard, cardHand, availablePower, children, onAlternateDrop, isCardHighlighted, getCardProblem, coaching, isBehindHand }) => {
     const [playChoice, setPlayChoice] = useState<ChoiceInfo | null>(null);
 
     // The card can be discarded or damaged while choosing, and then there's nothing left to choose for.
@@ -79,6 +85,8 @@ export const CardUI: FC<Props> = ({ playCard, cardHand, availablePower, children
 
             {children}
 
+            <CoachingBanner coaching={coaching} overlaid={isBehindHand} />
+
             <HandSpace />
 
             {playChoice && (
@@ -96,6 +104,7 @@ export const CardUI: FC<Props> = ({ playCard, cardHand, availablePower, children
                 shiftDown={!!playChoice}
                 isCardHighlighted={isCardHighlighted}
                 getCardProblem={getCardProblem}
+                coachedCardType={coaching?.cardType}
             />
         </DragCardProvider>
     );

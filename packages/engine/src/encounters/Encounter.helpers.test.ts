@@ -1,3 +1,4 @@
+import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { hostileToPlayer } from 'src/campaign/factions';
 import { CardState } from 'src/state/CardState';
 import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'src/testUtils';
@@ -6,8 +7,8 @@ import { Encounter } from './Encounter';
 import { getDefaultNode } from './EncounterRegistry';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { EncounterOutcome, ObjectiveInfo } from 'common-data/features/sectors/types/ObjectiveInfo';
-import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { AiShip } from 'src/state/AiShip';
+import type { PlayerShip } from 'src/state/PlayerShip';
 
 const rooms = setupGameRoom();
 
@@ -41,6 +42,14 @@ class HelpfulEncounter extends Encounter {
 
     keep(role: CrewRoleName, cardType: CardType, options?: { isSpendable?: boolean }) {
         return this.keepInHand(role, cardType, options);
+    }
+
+    hint(role: CrewRoleName, text: string, cardType?: CardType) {
+        this.coach(role, text, cardType);
+    }
+
+    clearHints(role?: CrewRoleName) {
+        this.clearCoaching(role);
     }
 
     release(cards: CardState[]) {
@@ -422,6 +431,43 @@ describe('Encounter cards kept in hand', () => {
 
         expect(ship.engineerState.hand).not.toContain(card);
         expect(ship.engineerState.deck).not.toContain(card);
+    });
+});
+
+describe('Encounter coaching', () => {
+    const getCoaching = (ship: PlayerShip) => crewRoleNames.map(role => ship.getCrewSystem(role).coaching?.text ?? null);
+
+    it('shows a hint to one crew member only, until it\'s replaced', () => {
+        const { ship, encounter } = createEncounter();
+
+        encounter.hint('science', 'Drag it', 'passiveScan');
+        expect(getCoaching(ship)).toEqual(crewRoleNames.map(role => role === 'science' ? 'Drag it' : null));
+        expect(ship.scienceState.coaching).toMatchObject({ text: 'Drag it', cardType: 'passiveScan' });
+
+        encounter.hint('science', 'Look up');
+        expect(ship.scienceState.coaching).toMatchObject({ text: 'Look up', cardType: null });
+    });
+
+    it('is cleared for one crew member, or for everyone', () => {
+        const { ship, encounter } = createEncounter();
+        for (const role of crewRoleNames) {
+            encounter.hint(role, role);
+        }
+
+        encounter.clearHints('helm');
+        expect(getCoaching(ship)).toEqual(crewRoleNames.map(role => role === 'helm' ? null : role));
+
+        encounter.clearHints();
+        expect(getCoaching(ship)).toEqual([null, null, null, null]);
+    });
+
+    it('is gone once the encounter is over', () => {
+        const { campaign, ship, encounter } = createEncounter();
+        encounter.hint('helm', 'Play it');
+
+        campaign.devLoadEncounter('skirmish');
+
+        expect(getCoaching(ship)).toEqual([null, null, null, null]);
     });
 });
 
