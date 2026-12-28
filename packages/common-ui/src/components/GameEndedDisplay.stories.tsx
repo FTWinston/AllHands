@@ -1,3 +1,4 @@
+import { DemoContext } from '../contexts/DemoContext';
 import { GameEndedDisplay as Component } from './GameEndedDisplay';
 import { Screen } from './Screen';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -22,6 +23,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Victory: Story = {
     args: { outcome: 'victory', runDifficulty: 'hard' },
+};
+
+export const DemoVictory: Story = {
+    ...Victory,
+    decorators: Story => <DemoContext.Provider value={true}><Story /></DemoContext.Provider>,
 };
 
 export const Defeat: Story = {

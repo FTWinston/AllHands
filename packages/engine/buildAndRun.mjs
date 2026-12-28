@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { editionAliases } from '../../edition.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -25,6 +26,7 @@ export async function buildAndRun(name, entryPoint) {
         format: 'cjs',
         sourcemap: true,
         keepNames: true,
+        alias: editionAliases,
         define: { 'process.env.DEV_TOOLS': '"false"' },
         external: ['@colyseus/*', 'express'],
         logLevel: 'warning',

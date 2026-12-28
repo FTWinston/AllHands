@@ -1,6 +1,7 @@
+import { DemoContext } from 'common-ui/contexts/DemoContext';
 import { fn } from 'storybook/test';
 import { ViewscreenPhaseDisplay as Component } from './ViewscreenPhaseDisplay';
-import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 
 const meta: Meta<typeof Component> = {
     title: 'game-ui/Viewscreen Phase Display',
@@ -19,6 +20,8 @@ const meta: Meta<typeof Component> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const inDemo: Decorator = Story => <DemoContext.Provider value={true}><Story /></DemoContext.Provider>;
 
 export const SectorIntro: Story = {
     args: {
@@ -44,6 +47,11 @@ export const SectorOutro: Story = {
 
 export const Victory: Story = {
     args: { phase: 'sectorOutro', isEnded: true, outcome: 'victory', runDifficulty: 'hard' },
+};
+
+export const DemoVictory: Story = {
+    ...Victory,
+    decorators: inDemo,
 };
 
 export const Defeat: Story = {
@@ -73,4 +81,9 @@ export const SectorMapWithAntimatter: Story = {
             availableNodeIds: ['a', 'b'],
         },
     },
+};
+
+export const DemoSectorMap: Story = {
+    ...SectorMapWithAntimatter,
+    decorators: inDemo,
 };

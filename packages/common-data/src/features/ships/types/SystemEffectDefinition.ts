@@ -8,6 +8,8 @@ export interface SystemEffectDefinition {
     systems?: readonly ShipSystem[];
     /** Whether no card can remove this effect, move it to another system, or restart its timer, as with one that does its worst when it's removed. It still runs out. */
     unremovable?: boolean;
+    /** Whether no card can move or copy this effect to another system, as with one that does something when it's removed, or that only makes sense where it is. One that's `unremovable` can't be either way. */
+    untransferable?: boolean;
     duration?: number;
     usesLevels: boolean;
     maxLevel?: number;

@@ -5,6 +5,7 @@
 //   node profiling/smoke.mjs [--encounter=quarantineGate] [--seconds=8] [--port=<any that's free>]
 // With --packaged, it plays the app that `npm run package` made for this computer, or another whose path is given, instead of a server and viewscreen that need no Electron.
 // That one uses the real game's port, so it can't run while the game does, and leaves what the app looked like in profiling/dist/packaged-screenshots.
+// With --demo, as well as either of those, it plays the demo, from `node profiling/build.mjs --demo` or `npm run package:demo`.
 // If it fails, what each screen looked like, and what they and the server logged, are left in profiling/dist/smoke-failure.
 import { execFile } from 'child_process';
 import fs from 'fs';
@@ -21,9 +22,12 @@ const gameApp = path.join(root, 'packages', 'game-app');
 const isMac = process.platform === 'darwin';
 
 const options = getOptions();
+const demo = options.demo === 'true';
+/** What it's called, and the folder in profiling/dist that it was built into. */
+const [appName, build] = demo ? ['All Hands Demo', 'demo'] : ['All Hands', 'shipped'];
 /** The packaged app to play, if it's not to be the server and viewscreen that need no Electron. */
 const packagedApp = options.packaged === 'true'
-    ? path.join(gameApp, 'release', ...isMac ? ['mac-arm64', 'All Hands.app', 'Contents', 'MacOS', 'All Hands'] : ['win-unpacked', 'All Hands.exe'])
+    ? path.join(gameApp, 'release', ...demo ? ['demo'] : [], ...isMac ? ['mac-arm64', `${appName}.app`, 'Contents', 'MacOS', appName] : ['win-unpacked', `${appName}.exe`])
     : options.packaged;
 const port = packagedApp
     ? JSON.parse(fs.readFileSync(path.join(gameApp, 'config', 'server.json'), 'utf8')).httpPort
@@ -37,8 +41,8 @@ const stepLimit = 60_000;
 const failureFolder = path.join(here, 'dist', 'smoke-failure');
 const screenshotFolder = path.join(here, 'dist', 'packaged-screenshots');
 
-/** Where one of the UIs was built. */
-const getUiFolder = name => packagedApp ? path.join(root, 'packages', name, 'dist') : path.join(here, 'dist', 'shipped', 'app', name);
+/** Where one of the UIs was built. The demo's have no source maps, so its errors aren't pointed at our source. */
+const getUiFolder = name => packagedApp && !demo ? path.join(root, 'packages', name, 'dist') : path.join(here, 'dist', build, 'app', name);
 
 /** A port that nothing is using, and nor is the one after it, so that this can run in two worktrees at once. */
 async function getFreePort() {
@@ -286,10 +290,16 @@ try {
             await becomesFullscreen(true);
             await viewscreen.page.getByText('Start single-crew game').waitFor();
             await keepScreenshot('1-menu');
+            if (isMac) {
+                const quitLabel = await server.electronApp.evaluate(({ Menu }) => Menu.getApplicationMenu().items[0].submenu.items.at(-1).label);
+                if (quitLabel !== `Quit ${appName}`) {
+                    throw new Error(`The menu says "${quitLabel}", rather than "Quit ${appName}"`);
+                }
+            }
         });
     } else {
         await step('Start the server', async () => {
-            server = startServer(port, 'shipped', {
+            server = startServer(port, build, {
                 execArgv: ['--enable-source-maps'],
                 onError: addProblem,
                 savedRunFile: path.join(saveFolder, 'single-crew.json'),
