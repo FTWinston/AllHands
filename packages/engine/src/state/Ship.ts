@@ -475,26 +475,48 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         });
     }
 
+    private _isHoldingCards = false;
+
+    /** Whether nothing aboard can draw a card, whatever would have it do so, until `releaseCards`. Cards can still be put straight into a hand. */
+    get isHoldingCards(): boolean {
+        return this._isHoldingCards;
+    }
+
     /**
-     * Update the card generation timers displayed for each crew system. No cards are drawn outside an encounter, so there are no timers then.
+     * Update the card generation timers displayed for each crew system. No cards are drawn outside an encounter, or while they're held, so there are no timers then.
      */
     updateCardGeneration() {
-        if (this.world.isSimulatingSystems) {
+        if (this.world.isSimulatingSystems && !this.isHoldingCards) {
             this.updateCrewCardGeneration();
         } else {
             this.clearCrewCardGeneration();
         }
     }
 
-    /** Start card draws and generation timers over, at the beginning of an encounter. */
-    startEncounter() {
+    /** Start card draws and generation timers over, at the beginning of an encounter. If it holds the ship's cards, that waits until `releaseCards`. */
+    startEncounter(holdsCards = false) {
         this.detectionTimer = 0;
+        this._isHoldingCards = holdsCards;
         this.reactorState.resetCardGeneration();
         this.clearCrewCardGeneration();
         this.dealInitialHands();
         this.hullState.restoreShields();
 
-        // Unconditional, as this runs just before the campaign enters the encounter phase.
+        // Regardless of the game's phase, as this runs just before the campaign enters the encounter phase.
+        if (!holdsCards) {
+            this.updateCrewCardGeneration();
+        }
+    }
+
+    /** Deals the opening hands and starts card draws, partway through an encounter that has held them until now. Does nothing otherwise. */
+    releaseCards() {
+        if (!this.isHoldingCards) {
+            return;
+        }
+
+        this._isHoldingCards = false;
+        this.reactorState.resetCardGeneration();
+        this.dealInitialHands();
         this.updateCrewCardGeneration();
     }
 
@@ -530,6 +552,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         }
 
         this.weaknesses.clear();
+        this._isHoldingCards = false;
 
         // Last, as repairing the reactor's cards or changing its power updates these.
         this.clearCrewCardGeneration();

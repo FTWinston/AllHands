@@ -61,7 +61,7 @@ export class ReactorState extends SystemState {
 
     update(currentTime: number) {
         // Regularly draw cards. This system is the only one that does this on its own.
-        if (this.drawProgress.endTime <= currentTime) {
+        if (this.drawProgress.endTime <= currentTime && !this.getShip().isHoldingCards) {
             this.drawFromTop();
             this.drawProgress.repeat();
 

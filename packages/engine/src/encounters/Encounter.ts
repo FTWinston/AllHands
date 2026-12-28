@@ -429,6 +429,16 @@ export abstract class Encounter {
         });
     }
 
+    /**
+     * Deals every player ship's crew their opening hands, and has them draw from now on, in an encounter that's held them back until now (see `EncounterDefinition.holdsCards`).
+     * Any card that's still in a hand counts towards that hand, so stop keeping any that shouldn't first.
+     */
+    protected releaseCards(): void {
+        for (const ship of getPlayerShips(this.state)) {
+            ship.releaseCards();
+        }
+    }
+
     /** Stops keeping these cards in hand (see `keepInHand`): any that are in a hand go now, and any that are in use go once they've been used. */
     protected stopKeeping(cards: Iterable<CardState>): void {
         for (const card of cards) {

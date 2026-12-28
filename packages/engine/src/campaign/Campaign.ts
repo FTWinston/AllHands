@@ -1,7 +1,7 @@
 import { getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
 import { getPlayerShips } from 'src/utils/shipQueries';
-import { createEncounter, getDefaultNode, hasEncounter } from '../encounters/EncounterRegistry';
+import { createEncounter, getDefaultNode, getEncounterDefinition, hasEncounter } from '../encounters/EncounterRegistry';
 import { CardState } from '../state/CardState';
 import { EncounterSummaryState } from '../state/EncounterSummaryState';
 import { MotionKeyframe } from '../state/MotionKeyframe';
@@ -393,6 +393,7 @@ export class Campaign implements Departures, EconomyContext {
     private startEncounter(node: SectorNodeInfo, standalone = false): void {
         // Nothing is simulated at a station, so hands aren't dealt: every card stays in the deck, for the deck view.
         const atStation = isStationKind(node.kind);
+        const { holdsCards } = getEncounterDefinition(node.encounterId);
 
         for (const ship of getPlayerShips(this.state)) {
             ship.hasWarpedAway = false;
@@ -400,7 +401,7 @@ export class Campaign implements Departures, EconomyContext {
             ship.scienceState.setDestinations([]);
 
             if (!atStation) {
-                ship.startEncounter();
+                ship.startEncounter(holdsCards);
             }
             ship.setMotion(new MotionKeyframe(
                 this.state.currentTime,

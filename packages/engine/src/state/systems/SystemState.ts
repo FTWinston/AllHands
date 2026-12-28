@@ -152,9 +152,13 @@ export abstract class SystemState extends Schema implements SystemInfo {
     };
 
     /**
-     * Take card(s) from the front of the deck and add them to the hand.
+     * Take card(s) from the front of the deck and add them to the hand. Does nothing while the ship's cards are held (see `Ship.isHoldingCards`).
      */
     drawFromTop(number = 1) {
+        if (this.getShip().isHoldingCards) {
+            return;
+        }
+
         for (let i = 0; i < number; i++) {
             if (this.hand.length >= this.maxHandSize) {
                 break;
@@ -181,9 +185,13 @@ export abstract class SystemState extends Schema implements SystemInfo {
     }
 
     /**
-     * Take card(s) from the bottom of the deck and add them to the hand.
+     * Take card(s) from the bottom of the deck and add them to the hand. Does nothing while the ship's cards are held (see `Ship.isHoldingCards`).
      */
     drawFromBottom(number = 1) {
+        if (this.getShip().isHoldingCards) {
+            return;
+        }
+
         for (let i = 0; i < number; i++) {
             if (this.hand.length >= this.maxHandSize) {
                 break;

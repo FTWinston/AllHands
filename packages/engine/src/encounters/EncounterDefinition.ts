@@ -21,6 +21,8 @@ export interface EncounterDefinition {
      * Only used where progress towards the objective can't be measured otherwise, as with protect and recover. By default, `defaultExpectedDurationMs`.
      */
     expectedDurationMs?: number;
+    /** Whether the crew starts with empty hands, and draws nothing, until the encounter calls `releaseCards`. For one that hands out cards itself (see `Encounter.keepInHand`). */
+    holdsCards?: boolean;
     /** Who is asking for help here, and what they said. Absent for stations, and for encounters that nobody called about. */
     request?: EncounterRequest;
     create(state: GameState, node: SectorNodeInfo): Encounter;
