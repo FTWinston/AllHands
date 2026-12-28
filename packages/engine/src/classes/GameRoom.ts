@@ -269,10 +269,10 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
             },
         }),
 
-        /** Chosen on a viewscreen, for every crew, as they'd play it together, before the game starts. */
+        /** Chosen on a viewscreen, for every crew, as they'd play it together, before the game starts. A run that's being continued is past it. */
         tutorial: roomCommand(isBoolean, {
             run: (client, startsWithTutorial) => {
-                if (client.userData?.type !== 'ship' || this.state.gameStatus !== 'setup') {
+                if (client.userData?.type !== 'ship' || this.state.gameStatus !== 'setup' || this.savedRun) {
                     console.warn(`Rejected tutorial choice ${startsWithTutorial} from ${client.sessionId}`);
                     return;
                 }
@@ -535,7 +535,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: ClientData; cli
         crew.ship?.markCardTypesSeen(crew.knownCardTypes);
 
         // Whoever sets the game up has it as they last did. Any other crew that joins them can change it, but not just by joining.
-        if (this.state.gameStatus === 'setup' && this.state.crews.size === 1) {
+        // A run that's being continued never starts with it, whatever they last chose.
+        if (this.state.gameStatus === 'setup' && this.state.crews.size === 1 && !this.savedRun) {
             this.state.startsWithTutorial = startsWithTutorial === true;
         }
 

@@ -171,6 +171,15 @@
     margin-top: 0.5em;
 }
 
+/* Level with the box of the choice beside it, which has a label above it: these are a Select's sizes, at this font size. */
+.continuing {
+    margin-top: 1.77em;
+    font-size: 1.1875em;
+    line-height: 2.74;
+    font-weight: 700;
+    color: var(--primary-light);
+}
+
 .status, .countdown {
     min-height: 7em;
     margin-top: 0.5em;

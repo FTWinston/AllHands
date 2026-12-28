@@ -46,18 +46,27 @@ export const SingleCrewEmpty: Story = {
         numUnassigned: 0,
         isFull: false,
     },
+    play: async ({ args, canvas, userEvent }) => {
+        await expect(canvas.queryByText('Continuing saved game')).toBeNull();
+        const tutorial = canvas.getByRole('checkbox', { name: 'Tutorial Shakedown Cruise' });
+        await expect(tutorial).toBeChecked();
+        await userEvent.click(tutorial);
+        await expect(args.setStartsWithTutorial).toHaveBeenCalledExactlyOnceWith(false);
+    },
 };
 
-/** The ship can't be changed partway through a game. */
+/** Partway through a game, the ship can't be changed, and it's too late for the tutorial, even though it's still ticked for the next new game. */
 export const ContinuingSavedGame: Story = {
     args: {
         ...SingleCrewEmpty.args,
         isContinued: true,
     },
-    play: async ({ canvas }) => {
+    play: async ({ args, canvas }) => {
         await expect(canvas.getByText('Continuing saved game')).toBeInTheDocument();
+        await expect(canvas.queryByRole('checkbox')).toBeNull();
         await expect(canvas.queryByRole('button', { name: /^Ship/ })).toBeNull();
         await expect(canvas.getByRole('combobox', { name: 'Difficulty' })).toBeEnabled();
+        await expect(args.setStartsWithTutorial).not.toHaveBeenCalled();
     },
 };
 

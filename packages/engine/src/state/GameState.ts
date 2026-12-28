@@ -37,7 +37,7 @@ export class GameState extends Schema implements World {
     @type('string') difficulty: GameDifficulty = 'normal';
     /** What this run counts as: the easiest difficulty that any of it has been played at. */
     @type('string') runDifficulty: GameDifficulty = 'normal';
-    /** Chosen in the lobby. Whether the crew plays the tutorial before the first sector. Nothing comes of it yet, as the tutorial isn't built (see docs/encounter-spec-shakedown.md). */
+    /** Chosen in the lobby. Whether the crew plays the tutorial before the first sector, which is never so for a run that's being continued. Nothing comes of it yet, as the tutorial isn't built (see docs/encounter-spec-shakedown.md). */
     @type('boolean') startsWithTutorial = false;
     /** Whole seconds until the game starts, once every role is claimed during setup; 0 when not counting down. */
     @type('number') startCountdown = 0;
