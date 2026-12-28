@@ -14,10 +14,12 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "build:devtools": "npm run build -w packages/common-data && npm run build:devtools -w packages/engine && npm run build -w packages/common-ui && npm run build -w packages/player-ui && npm run build:devtools -w packages/game-ui && npm run build -w packages/game-app",
+    "build:demo": "npm run build -w packages/game-app && node profiling/build.mjs --demo",
     "dev": "concurrently --kill-others \"npm run start\" \"wait-on tcp:23552 && node launch-players.ts\"",
     "dev:live": "node dev-live.mjs",
     "start": "npm run start --workspace=packages/game-app",
     "package": "npm run package --workspace=packages/game-app",
+    "package:demo": "npm run build:demo && npm run package:demo --workspace=packages/game-app --",
     "lint": "eslint . --fix",
     "lint:check": "eslint . --max-warnings 0",
     "crew-bots": "node packages/engine/crewBots.mjs",
@@ -31,7 +33,9 @@
     "test:music-balance": "vitest --project music-balance",
     "test:stories": "vitest --project storybook",
     "test:smoke": "node profiling/build.mjs --shipped && node profiling/smoke.mjs",
-    "test:packaged": "node profiling/smoke.mjs --packaged"
+    "test:smoke:demo": "node profiling/build.mjs --demo && node profiling/smoke.mjs --demo",
+    "test:packaged": "node profiling/smoke.mjs --packaged",
+    "test:packaged:demo": "node profiling/smoke.mjs --packaged --demo"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.4.0",

@@ -25,11 +25,14 @@ export const GameLobby: FC<Props> = (props) => {
 
     const sceneChange = useRoomState(room, state => state.sceneChange);
 
+    const isContinued = useRoomState(room, state => state.isContinued) ?? false;
+
     return (
         <>
             <GameLobbyDisplay
                 crewId={crewId}
                 role={role}
+                isContinued={isContinued}
                 helmOccupied={occupiedRoles.includes('helm')}
                 tacticalOccupied={occupiedRoles.includes('tactical')}
                 scienceOccupied={occupiedRoles.includes('science')}

@@ -1,6 +1,9 @@
 /// <reference types="vite/client" />
 import { engineContent } from 'content/content.engine';
 import { sharedContent } from 'content/content.shared';
+import { engineContent as demoEngineContent } from 'content/demo.engine';
+import { sharedContent as demoSharedContent } from 'content/demo.shared';
+import { isFullOnly } from 'content/isFullOnly.shared';
 import { describe, expect, it } from 'vitest';
 
 type Modules = Record<string, Record<string, unknown>>;
@@ -9,7 +12,7 @@ type Modules = Record<string, Record<string, unknown>>;
 function exportedContent(modules: Modules, side: string) {
     return Object.entries(modules).flatMap(([file, exports]) => Object.entries(exports)
         .filter(([, value]) => (value as { side?: string } | null)?.side === side)
-        .map(([name, value]) => ({ name: `${name} (${file})`, value })));
+        .map(([name, value]) => ({ name: `${name} (${file})`, value, isFullOnly: isFullOnly(file) })));
 }
 
 /** The pieces that a folder's `cards/`, `effects/` and `ships/` files (and `general/ships` and `general/appearances`) export, which its content puts together. */
@@ -32,6 +35,14 @@ describe('content registration', () => {
 
     it.each(exportedContent(engineModules, 'engine'))('lists $name in content.engine.ts', ({ value }) => {
         expect(engineContent).toContain(value);
+    });
+
+    it.each(exportedContent(sharedModules, 'shared'))('lists $name in demo.shared.ts, unless it is only for the full game', ({ value, isFullOnly }) => {
+        expect((demoSharedContent as readonly unknown[]).includes(value)).toBe(!isFullOnly);
+    });
+
+    it.each(exportedContent(engineModules, 'engine'))('lists $name in demo.engine.ts, unless it is only for the full game', ({ value, isFullOnly }) => {
+        expect((demoEngineContent as readonly unknown[]).includes(value)).toBe(!isFullOnly);
     });
 
     it.each(exportedPieces(sharedModules, ['cards', 'effects', 'appearances'] as const))('puts $name into content listed in content.shared.ts', ({ kind, value }) => {

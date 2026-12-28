@@ -15,6 +15,8 @@ import { RoleSlot } from './RoleSlot';
 export type Props = {
     crewId: string;
     role: CrewRole | null;
+    /** Whether this carries on with a saved game. */
+    isContinued?: boolean;
     helmOccupied: boolean;
     tacticalOccupied: boolean;
     scienceOccupied: boolean;
@@ -26,6 +28,7 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
     const {
         crewId,
         role,
+        isContinued,
         helmOccupied,
         tacticalOccupied,
         scienceOccupied,
@@ -68,6 +71,8 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                         .
                     </p>
                 )}
+
+                {isContinued && <p>This continues your saved game.</p>}
 
                 <p className={styles.instructions}>
                     {role === null

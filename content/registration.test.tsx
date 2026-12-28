@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 import { sharedContent } from 'content/content.shared';
 import { uiContent } from 'content/content.ui';
+import { uiContent as demoUiContent } from 'content/demo.ui';
+import { isFullOnly } from 'content/isFullOnly.shared';
 import { describe, expect, it } from 'vitest';
 
 type Modules = Record<string, Record<string, unknown>>;
@@ -9,7 +11,7 @@ type Modules = Record<string, Record<string, unknown>>;
 function exportedContent(modules: Modules, side: string) {
     return Object.entries(modules).flatMap(([file, exports]) => Object.entries(exports)
         .filter(([, value]) => (value as { side?: string } | null)?.side === side)
-        .map(([name, value]) => ({ name: `${name} (${file})`, value })));
+        .map(([name, value]) => ({ name: `${name} (${file})`, value, isFullOnly: isFullOnly(file) })));
 }
 
 /** The pieces that a folder's `cards/`, `effects/` and `ships/` files (and `general/ships` and `general/appearances`) export, which its content puts together. */
@@ -27,6 +29,10 @@ const uiModules: Modules = import.meta.glob('/content/**/*.ui.{ts,tsx}', { eager
 describe('UI content registration', () => {
     it.each(exportedContent(uiModules, 'ui'))('lists $name in content.ui.ts', ({ value }) => {
         expect(uiContent).toContain(value);
+    });
+
+    it.each(exportedContent(uiModules, 'ui'))('lists $name in demo.ui.ts, unless it is only for the full game', ({ value, isFullOnly }) => {
+        expect((demoUiContent as readonly unknown[]).includes(value)).toBe(!isFullOnly);
     });
 
     it.each(exportedPieces(uiModules))('puts $name into content listed in content.ui.ts', ({ kind, value }) => {

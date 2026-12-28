@@ -1,9 +1,11 @@
 // Plays a short game with what's been built, as it would be shipped, and fails if anything goes wrong with the server or any of the screens.
+// It then loses, starts again, quits partway through a fight, and continues that from the main menu.
 // It only checks that everything runs, never how well, how fast, or what the cards did, so that it never fails for no reason.
 // Build first, with `node profiling/build.mjs --shipped`, or have `npm run test:smoke` do both. Then:
 //   node profiling/smoke.mjs [--encounter=quarantineGate] [--seconds=8] [--port=<any that's free>]
 // With --packaged, it plays the app that `npm run package` made for this computer, or another whose path is given, instead of a server and viewscreen that need no Electron.
 // That one uses the real game's port, so it can't run while the game does, and leaves what the app looked like in profiling/dist/packaged-screenshots.
+// With --demo, as well as either of those, it plays the demo, from `node profiling/build.mjs --demo` or `npm run package:demo`.
 // If it fails, what each screen looked like, and what they and the server logged, are left in profiling/dist/smoke-failure.
 import { execFile } from 'child_process';
 import fs from 'fs';
@@ -20,9 +22,12 @@ const gameApp = path.join(root, 'packages', 'game-app');
 const isMac = process.platform === 'darwin';
 
 const options = getOptions();
+const demo = options.demo === 'true';
+/** What it's called, and the folder in profiling/dist that it was built into. */
+const [appName, build] = demo ? ['All Hands Demo', 'demo'] : ['All Hands', 'shipped'];
 /** The packaged app to play, if it's not to be the server and viewscreen that need no Electron. */
 const packagedApp = options.packaged === 'true'
-    ? path.join(gameApp, 'release', ...isMac ? ['mac-arm64', 'All Hands.app', 'Contents', 'MacOS', 'All Hands'] : ['win-unpacked', 'All Hands.exe'])
+    ? path.join(gameApp, 'release', ...demo ? ['demo'] : [], ...isMac ? ['mac-arm64', `${appName}.app`, 'Contents', 'MacOS', appName] : ['win-unpacked', `${appName}.exe`])
     : options.packaged;
 const port = packagedApp
     ? JSON.parse(fs.readFileSync(path.join(gameApp, 'config', 'server.json'), 'utf8')).httpPort
@@ -36,8 +41,8 @@ const stepLimit = 60_000;
 const failureFolder = path.join(here, 'dist', 'smoke-failure');
 const screenshotFolder = path.join(here, 'dist', 'packaged-screenshots');
 
-/** Where one of the UIs was built. */
-const getUiFolder = name => packagedApp ? path.join(root, 'packages', name, 'dist') : path.join(here, 'dist', 'shipped', 'app', name);
+/** Where one of the UIs was built. The demo's have no source maps, so its errors aren't pointed at our source. */
+const getUiFolder = name => packagedApp && !demo ? path.join(root, 'packages', name, 'dist') : path.join(here, 'dist', build, 'app', name);
 
 /** A port that nothing is using, and nor is the one after it, so that this can run in two worktrees at once. */
 async function getFreePort() {
@@ -104,6 +109,9 @@ async function listen(client) {
         // React logs the errors it catches, as do our error boundaries, and the browser logs anything it couldn't load.
         if (message.type() === 'error') {
             const { url } = message.location();
+            if (betweenGames && client !== viewscreen && /^(Failed to load resource|join error|WebSocket connection)/.test(text)) {
+                return;
+            }
             addProblem(`${where} logged an error: ${text}${text.startsWith('Failed to load') ? ` ${url}` : ''}`);
         }
     });
@@ -250,7 +258,22 @@ const showsGame = ({ page }) => page.getByTitle('Menu', { exact: true }).waitFor
 /** How many cards the server has accepted from a phone, not counting any that were discarded, or used to charge a weapon. */
 const countPlayed = ({ name }) => server.getLog().split('\n').filter(line => line.startsWith('playCard ') && line.includes(` from ${name} of ship `) && !line.includes('"targetType":"any"')).length;
 
+/** Has the viewscreen start a new game after losing one, and the crew claim the same roles, without anyone joining again. */
+async function startNewGame(phones) {
+    await server.ask('lose');
+    await Promise.all(phones.map(({ page }) => page.getByText('To play again').waitFor()));
+    betweenGames = true;
+    await viewscreen.page.getByRole('button', { name: 'New game' }).click();
+    await Promise.all(phones.map(({ page }) => page.getByText('Choose your role').waitFor()));
+    betweenGames = false;
+    await claimRoles(phones);
+}
+
+const saveFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'all-hands-smoke-save-'));
 const clients = [];
+/** Whether the viewscreen has left one game, and the phones aren't all in the next. Until there is one, they keep trying to join it, and log each time that they can't. */
+let betweenGames = false;
+let viewscreen;
 let browser;
 let sustaining;
 let server;
@@ -259,7 +282,6 @@ try {
     fs.rmSync(failureFolder, { recursive: true, force: true });
     fs.rmSync(screenshotFolder, { recursive: true, force: true });
 
-    let viewscreen;
     if (packagedApp) {
         await step('Start the app, and see it fill the screen', async () => {
             server = await startPackagedApp(packagedApp, { onError: addProblem });
@@ -268,12 +290,19 @@ try {
             await becomesFullscreen(true);
             await viewscreen.page.getByText('Start single-crew game').waitFor();
             await keepScreenshot('1-menu');
+            if (isMac) {
+                const quitLabel = await server.electronApp.evaluate(({ Menu }) => Menu.getApplicationMenu().items[0].submenu.items.at(-1).label);
+                if (quitLabel !== `Quit ${appName}`) {
+                    throw new Error(`The menu says "${quitLabel}", rather than "Quit ${appName}"`);
+                }
+            }
         });
     } else {
         await step('Start the server', async () => {
-            server = startServer(port, 'shipped', {
+            server = startServer(port, build, {
                 execArgv: ['--enable-source-maps'],
                 onError: addProblem,
+                savedRunFile: path.join(saveFolder, 'single-crew.json'),
             });
             await server.ready;
         });
@@ -313,7 +342,8 @@ try {
         await Promise.all(phones.map(async (phone) => {
             let lastError;
             while (performance.now() - start < seconds * 1000 || (countPlayed(phone) === 0 && performance.now() - start < (seconds + 30) * 1000)) {
-                await playCard(phone).catch(error => lastError = error);
+                // Until it has played one, as however unlikely it is, one that kept discarding them all would fail this for no reason.
+                await playCard(phone, { mayDiscard: countPlayed(phone) > 0 }).catch(error => lastError = error);
                 await wait(400);
             }
             if (countPlayed(phone) === 0) {
@@ -357,14 +387,63 @@ try {
         await showsGame(viewscreen);
     });
 
+    await step('Lose, and start a new game with the same crew', async () => {
+        clearInterval(sustaining);
+        await startNewGame(phones);
+    });
+
+    let fight;
+    await step('Play on to the first fight', async () => {
+        await until(() => server.ask('playOn'), () => 'The crew never got to a fight');
+        fight = await server.ask('fight');
+        await Promise.all(phones.map(phone => showsHand(phone, { mustHaveCards: false })));
+    });
+
+    await step('Quit to the main menu', async () => {
+        betweenGames = true;
+        await viewscreen.page.getByTitle('Menu', { exact: true }).click();
+        await viewscreen.page.getByText('Quit to main menu').click();
+        await viewscreen.page.getByText('Your progress will be saved').waitFor();
+        await viewscreen.page.getByRole('button', { name: 'OK' }).click();
+        await viewscreen.page.getByText('Continue game').waitFor();
+        await keepScreenshot('8-continue');
+    });
+
+    await step('Continue the game, and see every phone rejoin it', async () => {
+        await viewscreen.page.getByText('Continue game').click();
+        await viewscreen.page.getByText('Continuing saved game').waitFor();
+        await Promise.all(phones.map(({ page }) => page.getByText('This continues your saved game').waitFor()));
+        betweenGames = false;
+        await keepScreenshot('9-continued-lobby');
+    });
+
+    await step('See the crew back in the same fight', async () => {
+        await claimRoles(phones);
+        let continued;
+        await until(async () => continued = await server.ask('fight'), () => 'The saved game never started');
+        if (JSON.stringify(continued) !== JSON.stringify(fight)) {
+            throw new Error(`They were in ${JSON.stringify(fight)}, and are now in ${JSON.stringify(continued)}`);
+        }
+        await Promise.all(phones.map(phone => showsHand(phone, { mustHaveCards: false })));
+        await showsGame(viewscreen);
+    });
+
+    await step('Lose that, and see that it can\'t be continued again', async () => {
+        await startNewGame(phones);
+        const saved = await viewscreen.page.evaluate(() => window.electronAPI.getSavedRun());
+        if (saved) {
+            throw new Error('The game that was lost is still saved');
+        }
+    });
+
     await step('See that nothing goes wrong afterwards', () => wait(1000));
 
     if (packagedApp) {
         await step('Quit, and see the app stop its server first', async () => {
-            clearInterval(sustaining);
+            const logged = server.getLog().length;
             // Cmd+Q quits a Mac's app with its window still open. Elsewhere, closing the window is what quits it.
             await server.quit(isMac ? ({ app }) => app.quit() : ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
-            if (!server.getLog().includes('Stopping server')) {
+            if (!server.getLog().slice(logged).includes('Stopping server')) {
                 throw new Error('It never stopped its server');
             }
         });
@@ -380,6 +459,7 @@ try {
     clearInterval(sustaining);
     server?.stop();
     await browser?.close();
+    fs.rmSync(saveFolder, { recursive: true, force: true, maxRetries: 5 });
     // Don't wait for anything that a failed step was still in the middle of.
     setTimeout(() => process.exit(), 1000).unref();
 }

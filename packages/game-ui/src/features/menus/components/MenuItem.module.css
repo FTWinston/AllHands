@@ -44,6 +44,13 @@
     line-height: 1.1;
 }
 
+.detail {
+    display: block;
+    margin-top: 0.3em;
+    font-size: 0.65em;
+    font-weight: 400;
+}
+
 .toggleState {
     flex-shrink: 0;
     font-family: var(--readout-font-family);

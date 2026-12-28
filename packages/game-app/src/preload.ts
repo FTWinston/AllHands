@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getClientConfig: () => ipcRenderer.invoke('get-client-config'),
     startServer: (configOverride?: Partial<ServerConfig>) => ipcRenderer.invoke('start-server', configOverride),
     stopServer: () => ipcRenderer.invoke('stop-server'),
+    getSavedRun: () => ipcRenderer.invoke('get-saved-run'),
     quit: () => ipcRenderer.invoke('quit'),
     resolution,
 });

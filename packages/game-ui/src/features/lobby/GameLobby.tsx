@@ -122,6 +122,8 @@ export const GameLobby: FC<Props> = (props) => {
         room.send('tutorial', chosen);
     }, [room]);
 
+    const isContinued = useRoomState(room, state => state.isContinued) ?? false;
+
     return (
         <>
             <GameLobbyDisplay
@@ -141,6 +143,7 @@ export const GameLobby: FC<Props> = (props) => {
                 setShipType={setShipType}
                 startsWithTutorial={startsWithTutorial}
                 setStartsWithTutorial={setStartsWithTutorial}
+                isContinued={isContinued}
                 startCountdown={startCountdown}
                 launching={sceneChange === 'start'}
             />

@@ -498,6 +498,40 @@ describe('GameRoom starting a new game', () => {
         expect((viewscreen.state as unknown as GameState).gameStatus).toBe('setup');
     });
 
+    it("starts the new lobby with the crew's last ship and difficulty, but nobody's role", async () => {
+        const { room, crewId, shipClient, clients } = await setup();
+        room.state.gameStatus = 'ended';
+        await send(room, shipClient, 'newGame');
+
+        const { sdk } = rooms.getServer();
+        const viewscreen = await sdk.joinOrCreate(roomIdentifier, { type: 'ship', crewId, shipType: 'standard', difficulty: 'easy' });
+        viewscreen.onMessage('*', () => {});
+        const player = await sdk.join(roomIdentifier, { type: 'crew', crewId, rejoinToken: clients.helm.reconnectionToken });
+        player.onMessage('*', () => {});
+        await settle();
+
+        const state = viewscreen.state as unknown as GameState;
+        expect(state.difficulty).toBe('easy');
+        expect(state.runDifficulty).toBe('easy');
+        const crew = state.crews.get(crewId)!;
+        expect(crew.shipType).toBe('standard');
+        expect(crew.helmClientId).toBe('');
+    });
+
+    it('ignores choices that there are no such things as', async () => {
+        const { room, crewId, shipClient } = await setup();
+        room.state.gameStatus = 'ended';
+        await send(room, shipClient, 'newGame');
+
+        const viewscreen = await rooms.getServer().sdk.joinOrCreate(roomIdentifier, { type: 'ship', crewId, shipType: 'toString', difficulty: 11 });
+        viewscreen.onMessage('*', () => {});
+        await settle();
+
+        const state = viewscreen.state as unknown as GameState;
+        expect(state.difficulty).toBe('normal');
+        expect(state.crews.get(crewId)?.shipType).toBe('standard');
+    });
+
     it('leaves a finished multi-crew game open, as its crews might not all be done with it', async () => {
         const { room, shipClient } = await setup();
         Object.assign(room, { allowMultipleCrews: true });

@@ -46,7 +46,7 @@ A line of JSON for each event. Each is in the file as soon as it happens, so if 
 
 | Events | What they say |
 |---|---|
-| `runStarted` | Commit, content hash, source, seed, time scale, starting decks |
+| `runStarted` | Commit, content hash, source, seed, time scale, starting decks, and if it was continued from a save, `continuedFrom` |
 | `sectorEntered`, `routesOffered`, `routeChosen` | The way through each sector, and what else was on offer |
 | `encounterStarted` | Which encounter, each deck, and the ship's condition |
 | `encounterDecided` | Outcome, score, how long it took, the ship's condition, and how long each station had an empty hand, nothing ready to play, or a full hand |
@@ -60,11 +60,17 @@ A line of JSON for each event. Each is in the file as soon as it happens, so if 
 
 A card's fate is `played`, `spent` (on a weapon's charge or on repairs), `discarded`, `lost` (the game took it) or `held` (still there when the encounter was decided).
 
+## Runs that are saved and continued
+
+A single-crew game can be quit and continued later, which starts a new log, with its own `runId`. Its `continuedFrom` is the `runId` of the log that it carries on from, and it starts with the decks as they were then, and a `sectorEntered` for the sector they were in. The report has all of a run's logs in one row of its table of runs.
+
+Continuing goes back to the start of the encounter that the crew was in, or to the map if they'd left it. So a fight that was quit partway through is in one log as `abandoned`, and in the next with how it went. Likewise, what was taken at a station, or as salvage, can be in both, so is counted twice.
+
 ## Reading them
 
 The report does all of this. For anything that it doesn't cover:
 
-- **Only compare runs with the same `contentHash`.** It covers the `*.shared.ts` and `*.engine.ts` files in `content/`, so it changes whenever a card, effect, ship or encounter does, even by a comment. It doesn't cover rules in `packages/`, which `commit` does. A commit ending in `+` had other changes on top.
+- **Only compare runs with the same `contentHash`.** It covers the `*.shared.ts` and `*.engine.ts` files in `content/` (for the demo, only those that it has, so its runs are never mixed with the full game's), so it changes whenever a card, effect, ship or encounter does, even by a comment. It doesn't cover rules in `packages/`, which `commit` does. A commit ending in `+` had other changes on top.
 - **Leave out** runs with a `devCommand`, and encounters marked `standalone`, which dev tools started.
 - **Every encounter but a station has one `encounterDecided`**, even if the ship was `lost` first, or the game was closed (`abandoned`). One without it means that the app was killed.
 - **Don't ask how often decks with a card win.** Longer runs collect more cards, so every card looks good. Ask how often it's taken when offered, and compare results in the same encounter.

@@ -59,6 +59,13 @@ export const MultipleCrewEmpty: Story = {
     },
 };
 
+export const ContinuingSavedGame: Story = {
+    args: {
+        ...SoloCrewNoRole.args,
+        isContinued: true,
+    },
+};
+
 export const MultipleCrewPartiallyOccupied: Story = {
     args: {
         crewId: 'ABC',

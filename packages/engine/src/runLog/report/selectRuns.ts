@@ -53,6 +53,34 @@ export function selectRuns(candidates: readonly NamedRun[], { sources, content }
     return { runs, leftOut };
 }
 
+/**
+ * Puts together the logs of each run that was saved, quit and continued, so that it counts as the one run, ending as its last log does.
+ * Continuing the same save twice leaves two logs that carry on from the same one, and both are part of it.
+ */
+export function joinContinuedRuns(runs: readonly NamedRun[]): NamedRun[][] {
+    const byId = new Map(runs.map(named => [named.run.started.runId, named]));
+    const joined = new Map<NamedRun, NamedRun[]>();
+
+    for (const named of [...runs].sort((a, b) => a.run.started.at - b.run.started.at)) {
+        let first = named;
+        // Logs that each say they continue from the other must have been changed by hand, but shouldn't hang the report.
+        const followed = new Set<NamedRun>();
+        for (;;) {
+            followed.add(first);
+            const { runId, continuedFrom } = first.run.started;
+            const previous = continuedFrom === undefined || continuedFrom === runId ? undefined : byId.get(continuedFrom);
+            // If the log before this one was left out, this is as far back as it goes.
+            if (!previous || followed.has(previous) || previous.run.started.at > first.run.started.at) {
+                break;
+            }
+            first = previous;
+        }
+        joined.set(first, [...joined.get(first) ?? [], named]);
+    }
+
+    return [...joined.values()];
+}
+
 /** Anything about how the given runs differ that could make adding them together misleading. */
 export function getCautions(runs: readonly NamedRun[]): string[] {
     const cautions: string[] = [];

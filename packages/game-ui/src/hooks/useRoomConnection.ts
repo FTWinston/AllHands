@@ -42,6 +42,16 @@ export function useRoomConnection(
         // Sent when rejoining, to get the same crew back.
         let joinedCrewId: string | undefined;
 
+        // What the crew last chose, which the server only uses if it has a new lobby for them, such as when they try again after losing.
+        let lastState: GameState | undefined;
+        const getLastChoices = () => joinedCrewId && lastState?.crews
+            ? {
+                shipType: lastState.crews.get(joinedCrewId)?.shipType,
+                difficulty: lastState.difficulty,
+                newGame: lastState.gameStatus === 'ended' || !lastState.isContinued,
+            }
+            : {};
+
         const leave = keepConnected({
             url: wsUrl,
             // Cards known from earlier games count as seen by the crew from the start.
@@ -51,6 +61,7 @@ export function useRoomConnection(
                 rejoinToken,
                 knownCardTypes: [...getKnownCardTypes()],
                 startsWithTutorial: getStartsWithTutorial(),
+                ...getLastChoices(),
             }),
             onRoom: (joinedRoom) => {
                 setConnectedRoom(joinedRoom);
@@ -65,6 +76,7 @@ export function useRoomConnection(
                     joinedCrewId = message.crewId;
                     setCrewId(message.crewId);
                     setConnectionState('connected');
+                    lastState = joinedRoom.state;
                 });
 
                 joinedRoom.onMessage('ship', (message) => {

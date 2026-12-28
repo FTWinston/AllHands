@@ -61,7 +61,7 @@ The names in a card's text (`<Parameter name="duration" />`) are checked by a te
 
 Other `*.engine.ts` files hold encounter classes and their helpers; `*.test.ts` files are type-checked with the engine, and `*.test.tsx` files with common-ui.
 
-Each part's content is listed in a manifest: `content.shared.ts`, `content.engine.ts` or `content.ui.ts`, which take in `general.<part>.ts` and each sector's `sector.<part>.ts` list.
+Each part's content is listed in a manifest: `demo.shared.ts`, `demo.engine.ts` or `demo.ui.ts` for what's in the demo, which `content.shared.ts`, `content.engine.ts` and `content.ui.ts` add the rest of the full game to. They take in `general.<part>.ts` and each sector's `sector.<part>.ts` list.
 common-data builds `cardDefinitions`, `systemEffectDefinitions` and `shipAppearanceDefinitions` (in `ObjectAppearance.ts`) from the shared manifest. The engine (in `index.ts`) and game-ui (in `main.tsx`) register the other two when they start, as do Storybook and the test setup (`vitest.setup.ts`). player-ui registers its content when it loads the in-game UI (in `LazyCrewUI.tsx`), as the lobby doesn't need it.
 After that, content is reached through the registries: `getCardDefinition`, `getSystemEffectDefinition`, `createShipSetup`, `getShipDrawing`, `getEncounterDefinition` and `sectorThemes`.
 
@@ -80,11 +80,29 @@ A trait that a card gains during play isn't counted. One of those takes a card t
 - each file only imports what its part of the game has (shared content: only common-data; engine content: no UI; UI content: only the engine's types),
 - content files import other folders (even a module's own `cards/`, `effects/` and `ships/`) by their `content/...` path, never `../`,
 - nothing imports from a sector except the manifests, and nothing in an encounter's folder imports from another encounter's,
+- nothing in the demo imports what's only for the full game (see below), other than its types,
 - the packages only import the manifests where content is registered, and otherwise only import content's types.
 
-`registration.test.ts` and `registration.test.tsx` check that every piece of content that a content file exports is in its manifest, that every `cards`, `effects`, `appearances`, `designs` and `drawings` a module's `cards/`, `effects/` and `ships/` files export is put into content in its manifest, that each piece of shared content is given its behaviour (where it has cards or effects) and its look exactly once, and that designs and drawings sit together as above.
+`registration.test.ts` and `registration.test.tsx` check that every piece of content that a content file exports is in its manifest (and in the demo's, unless it's only for the full game), that every `cards`, `effects`, `appearances`, `designs` and `drawings` a module's `cards/`, `effects/` and `ships/` files export is put into content in its manifest, that each piece of shared content is given its behaviour (where it has cards or effects) and its look exactly once, and that designs and drawings sit together as above.
 
-## Leaving a sector out
+## The demo
 
-As only the manifests import a sector, leaving one out of all three of them leaves its code out of the build (e.g. for a demo with only the first sector).
-Types still come from every sector, so a build like that has to swap the manifests in at build time (an esbuild and a Vite alias), rather than editing them, to keep type-checking the full game.
+The demo is the full game without some of its content: it has only the first sector, and a game is won at the end of that. What it doesn't have isn't in its build at all.
+`demoCampaign.test.ts` plays it through to victory with only the demo's content.
+
+What the screens say differently in the demo, such as when it's won, goes by common-ui's `DemoContext`, which the build sets. Stories can provide it, to show what the demo would.
+
+These are only for the full game (`isFullOnly.shared.ts` is what decides):
+
+- every sector but the first,
+- anything in a folder called `full`,
+- ship drawings that no design uses yet (`general/appearances/`), as they'd show what's to come.
+
+To keep some cards out of the demo, move them to a module of their own in a `full/` folder, such as `systems/tactical/full/`, with its own `tacticalFull.shared.ts`, `.engine.ts` and `.ui.tsx` and `cards/` folder, and list it in the three `content.<part>.ts` manifests, rather than the demo's.
+Status effects that only those cards cause go with them, as does anything in `general/` that only later sectors use (`general/full/`).
+Shops only sell the cards there are, so need nothing doing. What names a card itself, such as a starting deck, an enemy's deck or a choice card, can't be in the demo if the card isn't: `demo.test.ts` checks for that, as types come from the full game, so the compiler doesn't.
+
+A demo build (`npm run build:demo`, or anything else with `DEMO=true`) swaps the demo's manifests in for the full game's, with an esbuild and a Vite alias (`edition.mjs`), and fails if it comes across a file that's only for the full game. It has no source maps, as those hold the whole of every file they're for.
+`npm run build:demo` then checks everything it built (`packages/game-app/checkDemo.mjs`), as does `npm run test:smoke:demo`, for source maps, and for code that names a later sector, or an encounter or ship from one. `npm run package:demo` checks the whole packaged app in the same way, before making an installer.
+It doesn't check for the names of cards, as code outside `content/` has rules for a few of them (helm's map draws Juke in its own way, for example), and those stay in the demo.
+Music isn't content, so a song or a choice of song for a later sector's encounter would need leaving out of the demo in some way of its own. Naming the encounter in `music.ts` fails `demo.test.ts` until then.
