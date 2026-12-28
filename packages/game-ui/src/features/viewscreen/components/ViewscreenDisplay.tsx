@@ -17,6 +17,7 @@ import { getCombatShake } from '../effects/combatShake';
 import { drawCombatEffects } from '../effects/drawCombatEffects';
 import { drawSpaceBackground } from '../effects/drawSpaceBackground';
 import { getWarpedAwayIds } from '../effects/drawWarpAway';
+import { EngineTrails } from '../effects/engineTrails';
 import { ObjectTracker, trackObjects } from '../effects/objectTracker';
 import { ActionCamera, normalCellRadius, type CameraView } from '../utils/ActionCamera';
 import { useCombatLabels, useShakeAndFlashes } from '../utils/combatEffectSettings';
@@ -63,6 +64,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
 
     const lastCenter = useRef<Vector2D>({ x: 0, y: 0 });
     const tracker = useRef<ObjectTracker>(new Map()).current;
+    const [engineTrails] = useState(() => new EngineTrails());
     const [camera] = useState(() => new ActionCamera());
 
     /** What the frame being drawn is showing. This is worked out as each frame is drawn, so that frames don't need to re-render this component. */
@@ -77,11 +79,12 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
                 : Object.fromEntries(Object.entries(allObjects).filter(([id]) => !warpedAwayIds.has(id)));
 
             trackObjects(tracker, objects, viewer, time);
+            engineTrails.update(tracker, time);
             frame.current.objects = objects;
 
             return objects;
         },
-        [allObjects, weaponEffectsRef, tracker, viewer]
+        [allObjects, weaponEffectsRef, tracker, engineTrails, viewer]
     );
 
     // This is called after `getObjects`, so the tracker is up to date, and before `getCenter`.
@@ -146,8 +149,10 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
             if (scannedTarget && scannedWeaponSlots) {
                 drawWeaponArcs(ctx, interpolatePosition(scannedTarget.motion, drawTime), scannedWeaponSlots, ENEMY_WEAPON_ARC_COLORS, pixelSize);
             }
+
+            engineTrails.draw(ctx, tracker, drawTime);
         },
-        [timeProvider, viewer.shipId, fields]
+        [timeProvider, viewer.shipId, fields, engineTrails, tracker]
     );
 
     const drawExtraForeground = useCallback(

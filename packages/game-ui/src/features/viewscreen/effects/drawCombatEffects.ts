@@ -8,7 +8,8 @@ import { drawExplosion, drawWreck, wreckDuration } from './drawExplosion';
 import { drawHullHit, drawShieldHit, hullFireDuration } from './drawImpacts';
 import { drawBeam, drawDeflector, drawProjectile } from './drawShots';
 import { drawWarpAway, warpAwayDuration, warpAwayHideDuration } from './drawWarpAway';
-import { findHullPoint, getHullDistance, getPointOnShip } from './hullEdge';
+import { getEngineColor, getEngines } from './engines';
+import { findHullPoint, getPointOnShip } from './hullEdge';
 import { getLayer, getPaintedLayer, glow } from './light';
 import { ObjectTracker, TrackedObject, litShipColor } from './objectTracker';
 import { ShotAim, findBeamImpact, getEffectSeed, getShotAim } from './shotPaths';
@@ -16,10 +17,9 @@ import { ShotAim, findBeamImpact, getEffectSeed, getShotAim } from './shotPaths'
 /** How long an effect's shot stays around after it's finished, for what comes after it, in milliseconds. */
 const shotLinger = 1200;
 
-/** How far from a ship's center its beams start, hits on its hull land, and its engine glow goes, until its drawing has loaded. */
+/** How far from a ship's center its beams start, and hits on its hull land, until its drawing has loaded. */
 const defaultMuzzleDistance = 0.8;
 const defaultContactDistance = 0.55;
-const defaultEngineDistance = 0.85;
 
 /** How many CSS pixels wide each pixel of the bloom is. It's blurred too much to need any more, however many pixels the canvas has. */
 const bloomScale = 4;
@@ -145,17 +145,20 @@ function drawImpact(ctx: CanvasRenderingContext2D, impact: ImpactEffect, tracker
     }
 }
 
-/** A small, soft glow at the back of a moving ship. */
+/** A small, soft glow at each of a moving ship's engines. */
 function drawEngineGlow(ctx: CanvasRenderingContext2D, ship: TrackedObject, time: number) {
     const strength = Math.min(1, ship.speed / 2);
 
     if (strength > 0.02) {
         const flicker = 0.88 + 0.12 * Math.sin(time * 0.05 + ship.x);
-        // A ship with a notch in its back has its engine in the notch, rather than out in the space between its tails.
-        const engineDistance = getHullDistance(ship.appearance, Math.PI, defaultEngineDistance);
-        const { x, y } = getPointOnShip(ship, { x: -engineDistance, y: 0 });
+        const color = getEngineColor(ship.relationship);
+        const engines = getEngines(ship.appearance);
+        const radius = engines.length > 1 ? 0.3 : 0.4;
 
-        glow(ctx, x, y, 0.4 * flicker, '#6ea8ff', 0.25 + strength * 0.45);
+        for (const engine of engines) {
+            const { x, y } = getPointOnShip(ship, engine);
+            glow(ctx, x, y, radius * flicker, color, 0.25 + strength * 0.45);
+        }
     }
 }
 

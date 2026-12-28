@@ -1,5 +1,6 @@
 import { GameObjectInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Keyframes } from 'common-data/features/space/types/Keyframes';
+import { getTwinEngines, shipAppearances, type ObjectAppearance } from 'common-data/features/space/types/ObjectAppearance';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { WeaponEffect, projectileFlightTime } from 'common-data/features/space/types/WeaponEffect';
@@ -126,12 +127,14 @@ const cruiserPosition = { x: -8, y: -4 };
 
 const combatTime = Date.now();
 
-/** Everything drifts along together, slowly enough to stay on screen for as long as anyone's watching. */
+/** Everything drifts along together, at one unit a second. There's an hour either side of the hour it's for, as motion eases in from its first keyframe, and out to its last. */
 function drift(x: number, y: number, angle: number) {
-    return [
-        { time: combatTime, x, y, angle },
-        { time: combatTime + 3600000, x: x + 3600 * Math.cos(angle), y: y - 3600 * Math.sin(angle), angle },
-    ];
+    return [-1, 0, 1, 2].map(hour => ({
+        time: combatTime + hour * 3600000,
+        x: x + hour * 3600 * Math.cos(angle),
+        y: y - hour * 3600 * Math.sin(angle),
+        angle,
+    }));
 }
 
 const combatObjects = {
@@ -203,7 +206,7 @@ const CombatStory = ({ showLabels, ...args }: ComponentProps<typeof Component> &
     return (
         <Component
             {...args}
-            center={[{ time: combatTime, x: 0, y: 0 }, { time: combatTime + 3600000, x: 3600, y: 0 }]}
+            center={drift(0, 0, 0)}
             objects={combatObjects}
             viewer={{ shipId: 'player', faction: 'player', relations: { raiders: RelationshipType.Hostile } }}
             weaponEffectsRef={weaponEffectsRef}
@@ -242,6 +245,71 @@ export const CombatWithEverything: Story = {
     ),
 };
 
+/** Round and round in a circle, for a few minutes. */
+function circle(x: number, y: number, radius: number, speed: number) {
+    return Array.from({ length: 300 }, (_, second) => {
+        const angle = second * speed / radius;
+        return { time: combatTime + second * 1000, x: x + radius * Math.sin(angle), y: y + radius * Math.cos(angle), angle };
+    });
+}
+
+function makeShip(id: string, appearance: ObjectAppearance, faction: string, motion: GameObjectInfo['motion']) {
+    return { id, name: id, appearance, faction, motion } as GameObjectInfo;
+}
+
+const trailRelations = { raiders: RelationshipType.Hostile, traders: RelationshipType.Neutral, allies: RelationshipType.Friendly, strangers: RelationshipType.Unknown };
+
+const trailObjects = Object.fromEntries([
+    makeShip('player', 'chevron', 'player', circle(0, 0, 3, 2)),
+    makeShip('raider', 'trimaran-cutter', 'raiders', circle(-10, -4, 3, 1.5)),
+    makeShip('interceptor', 'swallowtail-interceptor', 'raiders', circle(10, -4, 3, 3)),
+    makeShip('trader', 'ring-courier', 'traders', circle(-10, 5, 2.5, 1)),
+    makeShip('ally', 'outrigger-pod-cruiser', 'allies', circle(10, 5, 2.5, 0.7)),
+    makeShip('stranger', 'wedge-destroyer', 'strangers', circle(0, 7, 2, 0.4)),
+].map(ship => [ship.id, ship]));
+
+/** Ships leave trails from their engines, which fade over a few seconds: turquoise for our own, and otherwise by how each ship gets on with us. Slower ones leave thinner trails. */
+export const EngineTrails: Story = {
+    render: (args) => {
+        const weaponEffectsRef = useWeaponEffects(null);
+
+        return (
+            <Component
+                {...args}
+                center={[{ time: combatTime, x: 0, y: 1 }]}
+                objects={trailObjects}
+                viewer={{ shipId: 'player', faction: 'player', relations: trailRelations }}
+                weaponEffectsRef={weaponEffectsRef}
+            />
+        );
+    },
+};
+
+const twinEngined = (['chevron', ...shipAppearances] as const).filter(appearance => getTwinEngines(appearance));
+
+const twinEngineObjects = Object.fromEntries(twinEngined.map((appearance, i) => {
+    const x = (i % 5 - 2) * 5;
+    const y = (Math.floor(i / 5) - 1.5) * 4;
+    return [appearance, makeShip(appearance, appearance, 'raiders', drift(x, y, 0))];
+}));
+
+/** Every design with an engine on each side, to check that they're where its drawing has them. */
+export const TwinEngines: Story = {
+    render: (args) => {
+        const weaponEffectsRef = useWeaponEffects(null);
+
+        return (
+            <Component
+                {...args}
+                center={drift(0, 0, 0)}
+                objects={twinEngineObjects}
+                viewer={{ shipId: null, faction: 'player', relations: trailRelations }}
+                weaponEffectsRef={weaponEffectsRef}
+            />
+        );
+    },
+};
+
 const warpOrder = ['fighter', 'cruiser', 'player'];
 
 function useScriptedWarps(effects: RefObject<WeaponEffect[]>) {
@@ -274,7 +342,7 @@ const WarpAwayStory = (args: ComponentProps<typeof Component>) => {
     return (
         <Component
             {...args}
-            center={[{ time: combatTime, x: 0, y: 0 }, { time: combatTime + 3600000, x: 3600, y: 0 }]}
+            center={drift(0, 0, 0)}
             objects={combatObjects}
             viewer={{ shipId: 'player', faction: 'player', relations: { raiders: RelationshipType.Hostile } }}
             weaponEffectsRef={weaponEffectsRef}

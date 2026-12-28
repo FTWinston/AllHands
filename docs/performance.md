@@ -102,6 +102,7 @@ Every "after" run was better than every "before" one, apart from one of tactical
 
     With Chromium kept from drawing with the graphics card, a fight ran at 33 to 34 frames a second at 4K, and 60 at 1920x1080. Drawing only space with fewer pixels got 35 to 36, so that isn't offered as a setting. Neither has been tried on weak graphics.
 - **The hex grid's lines are never thicker than one of the canvas's pixels**, as those are far cheaper for Chromium to draw. Where they'd need to be, each is several thin ones, side by side. With a single thick line for each instead, the first row of that table went from 268ms to 511ms a second in Electron 45.
+- **Engine trails** take the viewscreen's page around 0.3ms a frame with four ships, and 1.3ms with 18 that all have two engines (the Combat and Twin Engines stories at 1920x1080, on an RTX 4070, still at 60 frames a second). Each step of a trail's fade is a single outline, shared by every ship of the same color: with a shape for each length of trail instead, a profile put 18 ships at about twice that. What they take the graphics process hasn't been measured.
 
 ## What was fine
 
