@@ -1,6 +1,7 @@
 import { sharedContent } from 'content/content.shared';
 import { mergeSharedContent, type MergedAppearances } from '../../../content/SharedContent';
-import type { ShipSize } from './AppearanceDefinition';
+import type { AppearanceDefinition, ShipSize } from './AppearanceDefinition';
+import type { Vector2D } from './Vector2D';
 
 type AllAppearances = MergedAppearances<(typeof sharedContent)[number]>;
 
@@ -27,4 +28,17 @@ export function isShipAppearance(appearance: string): appearance is ShipAppearan
 /** How big a ship of the given appearance is, or undefined for anything that isn't a ship drawing. */
 export function getShipSize(appearance: ObjectAppearance): ShipSize | undefined {
     return isShipAppearance(appearance) ? shipAppearanceDefinitions[appearance].size : undefined;
+}
+
+/** The crew's own engines are each halfway from the notch in the chevron's back to one of its back corners. */
+const chevronTwinEngines: Readonly<Vector2D> = { x: -0.375, y: 0.266 };
+
+/** Where the starboard one of a ship's two engines is on its drawing (see `AppearanceDefinition.twinEngines`), or undefined if it only has the one, in the middle. */
+export function getTwinEngines(appearance: ObjectAppearance): Readonly<Vector2D> | undefined {
+    if (!isShipAppearance(appearance)) {
+        return appearance === 'chevron' ? chevronTwinEngines : undefined;
+    }
+
+    const definition: AppearanceDefinition = shipAppearanceDefinitions[appearance];
+    return definition.twinEngines;
 }

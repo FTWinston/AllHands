@@ -1,6 +1,8 @@
 import { WarpAwayEffect, WeaponEffect, warpAwayWindUp } from 'common-data/features/space/types/WeaponEffect';
 import { getSvgBitmap } from 'common-ui/features/spacemap/utils/svgBitmapCache';
 import { getBlastSize } from './blastSize';
+import { getEngines } from './engines';
+import { getPointOnShip } from './hullEdge';
 import { glow, line } from './light';
 import { warpColor } from './objectTracker';
 
@@ -69,7 +71,14 @@ export function drawWarpAway(ctx: CanvasRenderingContext2D, effect: WarpAwayEffe
 
     // A growing glow at the engines as it gathers itself.
     if (jump === 0) {
-        glow(ctx, x - forwardX * 0.8, y - forwardY * 0.8, (0.5 + windUp) * size * 0.6, warpColor, windUp * 0.8);
+        const engines = getEngines(effect.appearance);
+        const radius = (0.5 + windUp) * size * (engines.length > 1 ? 0.45 : 0.6);
+
+        for (const engine of engines) {
+            // They're stretched forward along with the rest of the ship.
+            const point = getPointOnShip(effect.position, { x: (engine.x + 1) * stretch - 1, y: engine.y });
+            glow(ctx, point.x, point.y, radius, warpColor, windUp * 0.8);
+        }
     }
 
     if (jump > 0) {
