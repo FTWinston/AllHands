@@ -30,8 +30,8 @@ export function getShipSize(appearance: ObjectAppearance): ShipSize | undefined 
     return isShipAppearance(appearance) ? shipAppearanceDefinitions[appearance].size : undefined;
 }
 
-/** The crew's own engines are each halfway from the notch in the chevron's back to one of its back corners. */
-const chevronTwinEngines: Readonly<Vector2D> = { x: -0.375, y: 0.266 };
+/** The crew's own engines are each halfway from the middle of the chevron's flat back to one of its corners. */
+const chevronTwinEngines: Readonly<Vector2D> = { x: -0.578, y: 0.266 };
 
 /** Where the starboard one of a ship's two engines is on its drawing (see `AppearanceDefinition.twinEngines`), or undefined if it only has the one, in the middle. */
 export function getTwinEngines(appearance: ObjectAppearance): Readonly<Vector2D> | undefined {

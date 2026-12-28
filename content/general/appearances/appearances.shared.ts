@@ -2,6 +2,8 @@ import { defineAppearances, defineSharedContent } from 'common-data/content/Shar
 
 /** Ship drawings that no design uses yet. When one does, its drawing moves to the folder of that design. */
 export const appearances = defineAppearances({
+    // The crew's own ship, in full: the same hull as its chevron on the map. It's for when other crews can see and target it.
+    'player-ship': { size: 'capital', twinEngines: { x: -0.84, y: 0.36 } },
     'box-wing-patrol': { size: 'small' },
     'chevron-patrol': { size: 'small' },
     'crab-gunboat': { size: 'small', twinEngines: { x: -0.27, y: 0.5 } },
