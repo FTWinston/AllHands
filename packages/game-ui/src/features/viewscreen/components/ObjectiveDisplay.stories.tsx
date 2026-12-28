@@ -38,6 +38,11 @@ export const Disable: Story = {
     args: { objective: { type: 'disable', subject: 'Customs Platform 7' } },
 };
 
+/** One of the longest of the tutorial's, which takes a second line. */
+export const Trial: Story = {
+    args: { objective: { type: 'trial', index: 3, count: 8, text: 'Pass between the buoys to Marker B' } },
+};
+
 export const Complete: Story = {
     args: { outcome: 'success' },
 };

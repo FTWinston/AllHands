@@ -17,6 +17,7 @@ export const defaultExpectedDurationMs = 180_000;
  * - boss: how much of its hull the boss has lost; it's all gone once the boss is.
  * - disable: how much of the health of the subject's crew systems it has lost, on average.
  * - reach: the share of the distance to the subject, from where the nearest player ship was when it was named, that's been covered.
+ * - trial: the share of the trials that have been passed, which are all those before the current one.
  * - protect, recover: the time spent, out of how long the encounter is expected to last.
  *
  * Boss, disable and reach need the encounter to name the object it's about (see `Encounter.setObjectiveSubject`). Until it has, a boss counts
@@ -64,6 +65,8 @@ export class ObjectiveProgress {
                 return subject ? this.crewSystemsLost(subject) : this.elapsedOutOf(expectedDurationMs);
             case 'reach':
                 return subject ? this.distanceCovered(subject) : this.elapsedOutOf(expectedDurationMs);
+            case 'trial':
+                return objective.count > 0 ? (objective.index - 1) / objective.count : 0;
             case 'protect':
             case 'recover':
                 return this.elapsedOutOf(expectedDurationMs);

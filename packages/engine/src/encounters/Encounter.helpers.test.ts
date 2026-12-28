@@ -437,6 +437,15 @@ describe('Encounter objective', () => {
         expect(encounter.node.objective).toEqual({ type: 'clear' });
     });
 
+    it('can go through a series of trials', () => {
+        const { state, encounter } = createEncounter();
+
+        for (const index of [1, 2]) {
+            encounter.changeObjective({ type: 'trial', index, count: 2, text: `Do thing ${index}` });
+            expect(state.objective).toMatchObject({ type: 'trial', index, count: 2, text: `Do thing ${index}`, subject: '' });
+        }
+    });
+
     it('is the next encounter\'s own once this one is over', () => {
         const { state, campaign, encounter } = createEncounter();
         encounter.changeObjective({ type: 'protect', subject: 'the keepers\' boat' });

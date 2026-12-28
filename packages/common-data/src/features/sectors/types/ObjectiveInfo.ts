@@ -7,6 +7,7 @@
  * - disable: stop the named `subject`, without destroying it.
  * - recover: get the named `subject` back from whoever has it.
  * - reach: get to the named `subject`.
+ * - trial: one of a numbered series of things to do, described by `text`. The encounter moves on to the next by changing its objective.
  */
 export type ObjectiveInfo
     = | { type: 'clear' }
@@ -15,7 +16,8 @@ export type ObjectiveInfo
         | { type: 'protect'; subject: string }
         | { type: 'disable'; subject: string }
         | { type: 'recover'; subject: string }
-        | { type: 'reach'; subject: string };
+        | { type: 'reach'; subject: string }
+        | { type: 'trial'; index: number; count: number; text: string };
 
 export type ObjectiveType = ObjectiveInfo['type'];
 
