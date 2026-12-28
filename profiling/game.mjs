@@ -32,10 +32,10 @@ export const getOptions = () => Object.fromEntries(process.argv.slice(2).map((ar
 
 /**
  * Starts the server of a build in profiling/dist, on the given port, with the viewscreen's page on the one after it.
- * If it logs an error, or exits before it's stopped, `onError` is told.
+ * If it logs an error, or exits before it's stopped, `onError` is told. Games are only saved if it's given a `savedRunFile`.
  */
-export function startServer(port, build, { execArgv, onError } = {}) {
-    const server = fork(path.join(here, 'server.cjs'), [String(port), build], { execArgv, silent: true });
+export function startServer(port, build, { execArgv, onError, savedRunFile } = {}) {
+    const server = fork(path.join(here, 'server.cjs'), [String(port), build, ...savedRunFile ? [savedRunFile] : []], { execArgv, silent: true });
     let log = '';
     for (const stream of [server.stdout, server.stderr]) {
         stream.setEncoding('utf8').on('data', data => log += data);
@@ -171,12 +171,16 @@ export const hostGame = ({ page }) => page.getByText('Start single-crew game').c
 /** Opens the viewscreen, and has it host a game. That has to come before any phones, which can't join until there's a game. */
 export async function openViewscreen(browser, port, server, contextOptions, prepare) {
     const viewscreen = await openClient(browser, 'viewscreen', `http://127.0.0.1:${port + 1}/`, contextOptions, async (client) => {
+        await client.page.exposeFunction('askServer', server.ask);
         await client.page.addInitScript((serverPort) => {
             window.electronAPI = {
                 getClientConfig: async () => ({}),
-                startServer: async () => ({ ip: '127.0.0.1', port: serverPort }),
-                stopServer: async () => {},
-                getSavedRun: async () => null,
+                startServer: async ({ continueRun }) => {
+                    await window.askServer('host', continueRun);
+                    return { ip: '127.0.0.1', port: serverPort };
+                },
+                stopServer: () => window.askServer('stopHosting'),
+                getSavedRun: () => window.askServer('savedRun'),
                 quit: () => {},
             };
         }, port);

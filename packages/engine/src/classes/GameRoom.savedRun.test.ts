@@ -1,17 +1,28 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { ArraySchema, MapSchema } from '@colyseus/schema';
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { getShopRole, isStationKind } from 'common-data/features/sectors/utils/isStationKind';
 import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
+import { defaultMaxDeckSize } from 'common-data/features/ships/utils/antimatter';
 import { roomIdentifier, soloCrewIdentifier } from 'common-data/utils/constants';
 import { sectorThemes } from 'src/campaign/sectorThemes';
+import { createCrew } from 'src/crewBots/CrewBot';
+import { CrewTalk } from 'src/crewBots/crewTalk';
+import { tickDelayed } from 'src/crewBots/MockUp';
+import { CardTracker } from 'src/crewBots/tracker';
+import { CardState } from 'src/state/CardState';
+import { Ship } from 'src/state/Ship';
 import { settle, settleRewards, setupGameRoom, testServerConfig } from 'src/testUtils';
+import { seededRandom } from 'src/utils/seededRandom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSavedRunInfo } from '../savedRun/savedRunFile';
 import type { GameRoom } from './GameRoom';
 import type { SavedRun } from '../savedRun/SavedRun';
+import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 
 const rooms = setupGameRoom();
 let directory: string;
@@ -372,6 +383,134 @@ describe('GameRoom continuing a run', () => {
         expect(continued.continuedFrom).toBe(started.runId);
         expect(continued.runId).not.toBe(started.runId);
         expect(events.slice(0, 2)).toMatchObject([{ type: 'sectorEntered', sector: 1 }, { type: 'encounterStarted' }]);
+    });
+});
+
+/** Has bots play the fight that the crew is in for a while, to change all that a fight can change about their ship, before winning it for them if they haven't. */
+function playFight(run: Run, seconds: number) {
+    const { room, state, campaign, ship } = run;
+    const crew = createCrew({
+        state,
+        campaign,
+        ship,
+        decks: Object.fromEntries(crewRoleNames.map(role => [role, getCards(ship.getCrewSystem(role).deck) as CardType[]])) as Record<CrewRoleName, CardType[]>,
+        tracker: new CardTracker(ship),
+        talk: new CrewTalk(1500),
+        random: seededRandom(1),
+        skill: 1,
+        // There's no knowing which cards leave something behind.
+        tryEverything: true,
+        report: () => {},
+    });
+
+    // However badly they play, they mustn't lose the run.
+    vi.spyOn(ship, 'destroy').mockImplementation(() => {});
+
+    for (let elapsed = 0; elapsed < seconds * 1000 && state.encounter && !state.encounter.outcome; elapsed += 50) {
+        state.tick(50);
+        tickDelayed(room.clock, 50);
+        for (const member of crew) {
+            member.update();
+        }
+        ship.hullState.adjustHealth(1);
+        if (ship.hullState.health === 0) {
+            ship.hullState.fullyRepair();
+        }
+    }
+
+    // Having won it, they may have left already.
+    if (state.encounter) {
+        winFight(run);
+    }
+}
+
+/** What a continued ship needn't have in common with one that was never saved, wherever in the ship it is. Anything else that a save leaves out is a fault. */
+const mayDiffer = new Set([
+    // These lead back out of the ship.
+    'world', '_world', '_ship', 'crew', '_knownObjects',
+    // Cards and ships are numbered afresh.
+    'nextCardId', 'deflectorCardId', 'orderableCardIds', 'contactLabels',
+    // When things happen, and where the ship has been, start again with each encounter.
+    'startTime', 'endTime', 'lastMovedTime', 'motion',
+    // Every ship is made with these at random: how its systems are laid out for whoever scans it, and which cards will be damaged first.
+    'scannedSystemIndex', 'unslotted',
+    // These say nothing until a card is next drawn, or loaded into the slot.
+    'lastDrawnCard', 'decayDuration',
+    // The viewscreen remembers these itself, from one game to the next.
+    'seenCardTypes',
+]);
+
+/** Everything about a run's ship, synced or not, by where in the ship it is. Cards are described by only what a save has of them. */
+function describeShip({ ship, state }: Run): Record<string, unknown> {
+    const description: Record<string, unknown> = {};
+    const seen = new Set<unknown>();
+
+    const describeValue = (place: string, value: unknown) => {
+        if (value instanceof CardState) {
+            description[place] = [value.type, ...value.extraTraits.keys()].join(' ');
+        } else if (typeof value === 'object' && value !== null) {
+            if (!seen.has(value) && (value === ship || !(value instanceof Ship))) {
+                seen.add(value);
+                for (const [key, item] of getParts(value)) {
+                    if (!mayDiffer.has(key)) {
+                        describeValue(`${place}/${key}`, item);
+                    }
+                }
+            }
+        } else if (typeof value !== 'function') {
+            description[place] = value;
+        }
+    };
+
+    // It forgets the last fight's ships when it first looks around, a moment into the next one.
+    ship.updateKnownObjects(state.currentTime);
+    // What its systems copy from each other is only brought up to date as it ticks, though no time needs to pass.
+    ship.tick(0, state.currentTime);
+    describeValue('', ship);
+    return description;
+}
+
+function getParts(value: object): [key: string, part: unknown][] {
+    if (value instanceof Map || value instanceof MapSchema) {
+        return [...value.entries()].map(([key, part]) => [String(key), part]);
+    }
+    if (value instanceof Set || value instanceof ArraySchema || Array.isArray(value)) {
+        return [...value].map((part, index) => [String(index), part]);
+    }
+
+    const parts: [string, unknown][] = [];
+    // Synced fields belong to the prototype, so wouldn't be among its entries.
+    for (const key in value) {
+        parts.push([key, (value as Record<string, unknown>)[key]]);
+    }
+    return parts;
+}
+
+describe('a ship that was continued', () => {
+    const shopCards = crewRoleNames.map(role => [role, getShopCardTypes(role)] as const);
+    const cardsAtOnce = 8;
+    const deckCount = Math.ceil(Math.max(...shopCards.map(([, types]) => types.length)) / cardsAtOnce);
+
+    // If this fails after adding something that a ship keeps from one encounter to the next, add that to `SavedShip`.
+    it.each(Array.from({ length: deckCount }, (_, index) => index))('is as it would have been without quitting, after a fight with any of the cards that shops sell (part %i)', async (part) => {
+        // So that it's the same run every time.
+        vi.spyOn(Math, 'random').mockReturnValue((part + 0.5) / deckCount);
+        let run: Run = await playToFight();
+        changeFile(({ ship: { decks } }) => {
+            for (const [role, types] of shopCards) {
+                const cards = types.slice(part * cardsAtOnce, (part + 1) * cardsAtOnce).map(type => ({ type }));
+                decks[role] = [...cards, ...decks[role].slice(0, defaultMaxDeckSize - cardsAtOnce)];
+            }
+        });
+        run = await quitAndContinue(run);
+
+        playFight(run, 60);
+        while (isStationKind(travel(run, 'fight').kind)) {
+            leaveStation(run);
+        }
+
+        const uninterrupted = describeShip(run);
+        expect(describeShip(await quitAndContinue(run))).toEqual(uninterrupted);
     });
 });
 

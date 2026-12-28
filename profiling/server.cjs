@@ -1,11 +1,11 @@
 // Runs a build of the engine from profiling/dist without Electron, timing each tick and patch. Started by game.mjs, which talks to it over IPC.
-// Usage: node --expose-gc profiling/server.cjs <port> [build]
+// Usage: node --expose-gc profiling/server.cjs <port> [build] [file to save single-crew games in]
 const os = require('os');
 const path = require('path');
 const util = require('util');
 const Module = require('module');
 
-const [port, build = 'current'] = process.argv.slice(2);
+const [port, build = 'current', savedRunFile] = process.argv.slice(2);
 const dist = path.join(__dirname, 'dist', build);
 
 // Never the real docs/card-range.json.
@@ -45,7 +45,50 @@ Room.prototype.broadcastPatch = function (...args) {
     return result;
 };
 
+const { startServer, getSavedRunInfo } = require(path.join(dist, 'engine.cjs'));
+
+/** The game being served, if there is one. */
+let hosting;
+let lastChange = Promise.resolve();
+
+/** Starts or stops serving the game once any earlier start or stop is done. */
+function changeHosting(change) {
+    const result = lastChange.then(change);
+    lastChange = result.catch(() => {});
+    return result;
+}
+
+async function stopHosting() {
+    const { stop } = hosting ?? {};
+    hosting = undefined;
+    await stop?.();
+}
+
 const commands = {
+    /** Serves the game, as the app does when it's hosted from the main menu: one that's already being served carries on, unless it's the other kind. */
+    host: (continueRun = false) => changeHosting(async () => {
+        if (hosting?.continueRun === continueRun) {
+            return;
+        }
+        await stopHosting();
+        hosting = {
+            continueRun,
+            stop: await startServer({
+                ipAddress: '127.0.0.1',
+                httpPort: Number(port),
+                pingInterval: 1000,
+                tickRate: 20,
+                patchRate: 20,
+                simulateLatencyMs: 0,
+                multiship: false,
+                timeScale: 1,
+                savedRunFile,
+                continueRun,
+            }),
+        };
+    }),
+    stopHosting: () => changeHosting(stopHosting),
+    savedRun: () => savedRunFile ? getSavedRunInfo(savedRunFile) : null,
     reset() {
         ticks = [];
         patches = [];
@@ -68,18 +111,7 @@ process.on('message', async ({ id, command, argument }) => {
 });
 process.on('disconnect', () => process.exit());
 
-const { startServer } = require(path.join(dist, 'engine.cjs'));
-
 // The viewscreen is a file in the real app, but modules can't load from file:// in a browser, so serve it.
 express().use(express.static(path.join(dist, 'app', 'game-ui'))).listen(Number(port) + 1);
 
-startServer({
-    ipAddress: '127.0.0.1',
-    httpPort: Number(port),
-    pingInterval: 1000,
-    tickRate: 20,
-    patchRate: 20,
-    simulateLatencyMs: 0,
-    multiship: false,
-    timeScale: 1,
-}).then(() => process.send({ ready: true }));
+commands.host().then(() => process.send({ ready: true }));
