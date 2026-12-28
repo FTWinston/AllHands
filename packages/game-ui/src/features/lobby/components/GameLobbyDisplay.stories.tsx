@@ -51,7 +51,8 @@ export const SingleCrewEmpty: Story = {
         const tutorial = canvas.getByRole('checkbox', { name: 'Tutorial Shakedown Cruise' });
         await expect(tutorial).toBeChecked();
         await userEvent.click(tutorial);
-        await expect(args.setStartsWithTutorial).toHaveBeenCalledExactlyOnceWith(false);
+        await expect(args.setStartsWithTutorial).toHaveBeenCalledTimes(1);
+        await expect(args.setStartsWithTutorial).toHaveBeenCalledWith(false);
     },
 };
 
