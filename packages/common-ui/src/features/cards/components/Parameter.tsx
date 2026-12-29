@@ -11,21 +11,17 @@ type Props = {
     name: string;
 };
 
-export const Parameter: FC<Props> = ({ name }) => {
+/** The value of one of the card's parameters, with any modifiers, and the class name to show it with. */
+export function useParameter(name: string): { value: number | string; className: string | undefined } {
     const { parameters, modifiers } = useContext(CardParametersContext);
 
     const base = parameters?.[name] ?? 0;
 
     if (typeof base === 'string') {
-        return (
-            <span className={styles.parameter}>
-                {base}
-            </span>
-        );
+        return { value: base, className: styles.parameter };
     }
 
     const modifier = modifiers?.[name] ?? 0;
-    const value = base + modifier;
 
     let modifierClass: string | undefined;
     if (modifier < 0) {
@@ -34,11 +30,11 @@ export const Parameter: FC<Props> = ({ name }) => {
         modifierClass = styles.increased;
     }
 
-    return (
-        <span
-            className={classNames(styles.parameter, modifierClass)}
-        >
-            {value}
-        </span>
-    );
+    return { value: base + modifier, className: classNames(styles.parameter, modifierClass) };
+}
+
+export const Parameter: FC<Props> = ({ name }) => {
+    const { value, className } = useParameter(name);
+
+    return <span className={className}>{value}</span>;
 };

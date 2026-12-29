@@ -1,5 +1,6 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
 import { CardImage } from 'common-ui/features/cards/components/CardImage';
+import { Distance } from 'common-ui/features/cards/components/Distance';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { WarpAwayIcon } from 'common-ui/icons/cards/WarpAway';
@@ -171,9 +172,9 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             Spend all Momentum: slide onwards, turning to face a point. Each level adds
             {' '}
-            <Parameter name="distancePerMomentum" />
+            <Distance name="distancePerMomentum" />
             {' '}
-            units and
+            and
             {' '}
             <Parameter name="evasionPerMomentum" />
             % evasion. Draw a card.
@@ -263,9 +264,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             seconds, keep facing the target, backing away if it closes in. Stay at least
             {' '}
-            <Parameter name="range" />
+            <Distance name="range" />
             {' '}
-            units from it.
+            from it.
         </>,
         image: <ExampleIcon />,
     },
@@ -310,9 +311,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             seconds, circle
             {' '}
-            <Parameter name="radius" />
+            <Distance name="radius" />
             {' '}
-            units from the target, side-on to it. Gain
+            from the target, side-on to it. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
@@ -333,9 +334,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             seconds, circle
             {' '}
-            <Parameter name="radius" />
+            <Distance name="radius" />
             {' '}
-            units from the target, always facing it.
+            from the target, always facing it.
         </>,
         image: <ExampleIcon />,
     },
@@ -390,9 +391,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             Momentum: dart to
             {' '}
-            <Parameter name="radius" />
+            <Distance name="radius" />
             {' '}
-            units from the target and swing round to its far side, always facing it. Draw a card.
+            from the target and swing round to its far side, always facing it. Draw a card.
         </>,
         image: <ExampleIcon />,
     },

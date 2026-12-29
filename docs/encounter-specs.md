@@ -249,7 +249,7 @@ A second `bulwark`, "Warden Cruiser *Tithe*", arrives 120 seconds in at 14 units
 
 ### As built
 
-- **The defend radius is 30, not 16.** A defending ship ignores anything outside its radius, and a fusion torpedo reaches 20 (25 with Extended Range), so at 16 the cruiser could be shelled for free.
+- **The defend radius is 30, not 16.** A defending ship ignores anything outside its radius, and a fusion torpedo reaches 20 (30 with Extended Range), so at 16 the cruiser could be shelled for free.
 - **Shields are polled each tick.** There's no event for them reaching 0.
 - **A fleeing ship used to ignore hostiles outside the area it was defending or guarding**, so a withdrawing cruiser wouldn't have moved. Fleeing ships now run from every hostile they know of.
 - **Departing ships jump to warp**, as does the player ship when it leaves a fight: the ship stretches and streaks off the way it was facing, with a tag naming who left. The player ship is still in the game until the scene changes, so the viewscreen hides a ship once its jump starts.

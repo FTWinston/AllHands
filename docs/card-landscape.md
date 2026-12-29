@@ -9,6 +9,7 @@ The deck styles each crew station can be built towards, and the cards that belon
 - Most styles are built around a **resource**: a levelled status effect that builder cards raise and payoff cards spend. Resources are named so they can be said aloud ("I've got three Charge on tactical").
 - Each card's **synergy tags** (its engine definition's `synergy`) follow its style: builders provide the style's tag and payoffs want it, so a work order for one offers the other. Work orders only match cards of the same station, so cross-station pairs (below) are left to the crew to find.
 - **Rarity** sets how often a shop offers a card and its price (common 15, uncommon 25, rare 40 antimatter; a rare card is offered a quarter as often as a common one). Builders stay common, a style's payoffs are uncommon, and only game-changing cards are rare (Extreme Measures, Relocate System, Manual Override, Alpha Strike, Photonic Cannon, Coherent Chroniton Scan). Uncommon and rare cards are marked with one or two diamonds.
+- **Distances** here are in units, as in the code. Players are told them in cells of the map's grid, to the nearest whole one (`Distance` on a card, `describeDistance` elsewhere). The middles of neighbouring cells are 1.73 units apart, so 4 units is given as 2 cells, and 10 as 6.
 - Existing cards are listed under the style they already fit, so the starter deck can stay mostly neutral and the shop and rewards can pull a deck one way.
 - Status: **built** cards exist in `content/systems/`; **planned** ones don't yet.
 
@@ -222,7 +223,7 @@ The starter weapons and stat modifiers belong to no style.
 | High Yield | 2 | Torpedoes only. 30% more damage: a Fusion Torpedo does 52. For its power it does about as much as firing another torpedo would, but in one harder hit. It used to take more charge as well, which made it a poor deal. |
 | Precision Focus | 3 | 30% more accurate: enough to all but cancel a target's evasion. |
 | Dynamic Lensing | 2 | Energy weapons only. A wider field of fire, by 40° either side: a Laser Cannon gets 74° either side, and a Laser Array reaches all but dead astern. |
-| Extended Range | 2 | Reaches 5 further. |
+| Extended Range | 2 | Reaches 10 units further, which its card gives as 6 cells: a Laser Cannon gets a Fusion Torpedo's range of 20, and a Laser Array 16. It was 5, which was rarely worth more than extra damage. |
 | Proximity Fuse | 3 | Torpedoes only. Blast, and 15% more accurate. |
 
 ### Gun Line

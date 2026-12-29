@@ -4,6 +4,7 @@ import {
     resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
 import { overloadingDrainPercent, phasingAbsorptionPercent } from 'common-data/features/ships/utils/shieldStats';
+import { describeDistance } from 'common-data/features/space/utils/cells';
 import { DisplayableTrait } from './getTraitDisplayName';
 
 export const getTraitDescription = (trait: DisplayableTrait): string => {
@@ -50,7 +51,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'torpedoWeapon':
             return 'A weapon that fires a projectile';
         case 'blast':
-            return `Other ships within ${blastRadius} of the target, apart from the one firing, take ${blastDamagePercent}% of the damage.`;
+            return `Other ships within ${describeDistance(blastRadius)} of the target, apart from the one firing, take ${blastDamagePercent}% of the damage.`;
         case 'cumbersome':
             return 'Needs to hold aim for 2 seconds';
         case 'draining':

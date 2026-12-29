@@ -56,7 +56,8 @@ export const cards = defineCards({
     extendedRange: {
         targetType: 'weapon',
         system: 'tactical',
-        parameters: { cost: 2, maxRangeIncrease: 5 },
+        // 6 cells. Enough to give a Laser Cannon a torpedo's range, so it's worth taking over a modifier that adds damage.
+        parameters: { cost: 2, maxRangeIncrease: 10 },
     },
     proximityFuse: {
         targetType: 'weapon',

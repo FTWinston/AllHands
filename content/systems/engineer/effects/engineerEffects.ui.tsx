@@ -1,4 +1,5 @@
 import { extendedShieldsRange } from 'common-data/features/ships/utils/extendedShields';
+import { describeDistance } from 'common-data/features/space/utils/cells';
 import { EffectLevel } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { HelmIcon, ScienceIcon, TacticalIcon } from 'common-ui/icons/systems';
@@ -53,7 +54,7 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     shieldsExtended: {
         name: 'Shields Extended',
-        description: <>{`The shields are extended over friendly ships within ${extendedShieldsRange} units: hits on them drain these shields, not theirs.`}</>,
+        description: <>{`The shields are extended over friendly ships within ${describeDistance(extendedShieldsRange)}: hits on them drain these shields, not theirs.`}</>,
         image: ShieldsExtendedIcon,
     },
     powerReceived: {
@@ -286,7 +287,7 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     autoDestructing: {
         name: 'Auto-destruct',
-        description: <>{`When this runs out, the ship explodes, doing ${autoDestructDamage} damage to every ship within ${autoDestructRange} units. Play Abort Auto-destruct to stop it.`}</>,
+        description: <>{`When this runs out, the ship explodes, doing ${autoDestructDamage} damage to every ship within ${describeDistance(autoDestructRange)}. Play Abort Auto-destruct to stop it.`}</>,
         image: AutoDestructingIcon,
     },
     cannibalised: {

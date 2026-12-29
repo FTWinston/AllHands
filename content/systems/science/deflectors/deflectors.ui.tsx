@@ -1,3 +1,4 @@
+import { describeDistance } from 'common-data/features/space/utils/cells';
 import { defineUiContent } from 'common-ui/content/UiContent';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
@@ -40,8 +41,8 @@ function describeShips(outcome: DeflectorOutcome) {
     }
 
     return outcome.friendly
-        ? `your ship and each friendly ship within ${deflectorBurstRadius} of it`
-        : `each hostile ship within ${deflectorBurstRadius} of yours`;
+        ? `your ship and each friendly ship within ${describeDistance(deflectorBurstRadius)} of it`
+        : `each hostile ship within ${describeDistance(deflectorBurstRadius)} of yours`;
 }
 
 /** Which systems of which ships a deflector hits. */

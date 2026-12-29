@@ -171,7 +171,7 @@ describe('the basic modifiers', () => {
         expect(createFight().load('fusionTorpedo', 0, 'precisionFocus').getParameters()).toMatchObject({ accuracy: 30, chargePerShot: 3, totalCharge: 4, damage: 40 });
         expect(createFight().load('laserCannon', 0, 'dynamicLensing').getParameters()).toMatchObject({ chargePerShot: 2, totalCharge: 8 });
         expect(createFight().load('laserCannon', 0, 'dynamicLensing').getParameter('firingArc')).toBeCloseTo(0.6 + 0.7);
-        expect(createFight().load('laserCannon', 0, 'extendedRange').getParameters()).toMatchObject({ maxRange: 15, damage: 15, chargePerShot: 2 });
+        expect(createFight().load('laserCannon', 0, 'extendedRange').getParameters()).toMatchObject({ maxRange: 20, damage: 15, chargePerShot: 2 });
     });
 });
 
