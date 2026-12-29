@@ -29,6 +29,8 @@ The cards, effects and ships themselves are in `cards/`, `effects/` and `ships/`
 
 An `effects/` folder also holds its icons: an svg for each effect, named after it (`auxPower`'s is `aux-power.svg`), which its `*.ui.tsx` imports as its `image`. `docs/effect-icons.md` says how to draw one that fits in with the rest. An effect about a station's power can use the station's own icon, from `common-ui/icons/systems`, instead.
 
+A `cards/` folder also holds its cards' pictures, in `images/`, for those that have one: a 750 × 510 WebP for each, named after the card (`zigZag`'s is `zig-zag.webp`), which its `*.ui.tsx` imports and gives to common-ui's `CardImage`. Phones download them all, so keep each to a few tens of KB. A card that's another's mirror image, such as Sweep Left, can use the same picture, `mirrored`. Cards without a picture yet have `ExampleIcon`.
+
 A `ships/` folder also holds its drawings: an svg for each appearance, named after it, drawn nose-right, and `shieldOutlines.generated.ui.ts`, the outline each one's shields are drawn along.
 A drawing with an engine on each side, such as a pair of nozzles, says where in its `twinEngines`, for the viewscreen's engine glows and trails. Without that, it has a single one in the middle of its back, as does one whose nozzles are too close together to tell apart.
 Run `npm run generate:shield-outlines` after adding or changing a drawing: `shieldOutlines.test.ts` fails until the generated files match.

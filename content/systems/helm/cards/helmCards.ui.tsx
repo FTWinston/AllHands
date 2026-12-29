@@ -1,9 +1,18 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
+import { CardImage } from 'common-ui/features/cards/components/CardImage';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { WarpAwayIcon } from 'common-ui/icons/cards/WarpAway';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { cards as sharedCards } from './helmCards.shared';
+import broadsideImage from './images/broadside.webp';
+import burnImage from './images/burn.webp';
+import lockOnImage from './images/lock-on.webp';
+import pivotImage from './images/pivot.webp';
+import slowAndSteadyImage from './images/slow-and-steady.webp';
+import strafeImage from './images/strafe.webp';
+import sweepImage from './images/sweep.webp';
+import zigZagImage from './images/zig-zag.webp';
 
 /** What each Work the Angle option says, for the side it keeps off. */
 const workTheAngleDescription = (side: string) => (
@@ -39,7 +48,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             Get under way slowly, coming round towards a point as the ship picks up speed, then fly straight to it at a steady pace.
         </>,
-        image: <ExampleIcon />,
+        image: <CardImage src={slowAndSteadyImage} />,
     },
     backAway: {
         name: 'Back Away',
@@ -49,7 +58,7 @@ export const cards = defineUiCards(sharedCards, {
     zigZag: {
         name: 'Zig-zag',
         description: 'Weave gently from side to side while advancing towards a point, facing it the whole time. Longer moves zig and zag more.',
-        image: <ExampleIcon />,
+        image: <CardImage src={zigZagImage} />,
     },
     sharpTurn: {
         name: 'Sharp Turn',
@@ -59,27 +68,27 @@ export const cards = defineUiCards(sharedCards, {
     strafe: {
         name: 'Strafe',
         description: 'Slowly move a short distance without rotating at all.',
-        image: <ExampleIcon />,
+        image: <CardImage src={strafeImage} />,
     },
     sweep: {
         name: 'Sweep',
         description: 'Curve towards a point, swinging round to finish facing the closest hostile ship.',
-        image: <ExampleIcon />,
+        image: <CardImage src={sweepImage} />,
     },
     sweepLeft: {
         name: 'Sweep Left',
         description: 'Curve left towards a point, swinging round to finish facing the closest hostile ship.',
-        image: <ExampleIcon />,
+        image: <CardImage src={sweepImage} mirrored />,
     },
     sweepRight: {
         name: 'Sweep Right',
         description: 'Curve right towards a point, swinging round to finish facing the closest hostile ship.',
-        image: <ExampleIcon />,
+        image: <CardImage src={sweepImage} />,
     },
     pivot: {
         name: 'Pivot',
         description: 'Turn quickly on the spot to face a point.',
-        image: <ExampleIcon />,
+        image: <CardImage src={pivotImage} />,
     },
     burn: {
         name: 'Burn',
@@ -90,7 +99,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             Momentum.
         </>,
-        image: <ExampleIcon />,
+        image: <CardImage src={burnImage} />,
     },
     thrusterKick: {
         name: 'Thruster Kick',
@@ -223,7 +232,7 @@ export const cards = defineUiCards(sharedCards, {
     broadside: {
         name: 'Broadside',
         description: 'Turn towards a point and move briskly to it, turning side-on towards the closest hostile ship half way there, then straightening up again.',
-        image: <ExampleIcon />,
+        image: <CardImage src={broadsideImage} />,
     },
     slingshot: {
         name: 'Slingshot',
@@ -248,7 +257,7 @@ export const cards = defineUiCards(sharedCards, {
             <Parameter name="accuracy" />
             % more accurate while it does.
         </>,
-        image: <ExampleIcon />,
+        image: <CardImage src={lockOnImage} />,
     },
     standOff: {
         name: 'Stand Off',

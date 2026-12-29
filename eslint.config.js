@@ -16,6 +16,7 @@ export default defineConfig([
         '**/dist/**',
         'packages/engine/src/generated/', // Generated at build time.
         'packages/game-app/live/', // Bundled by dev-live.mjs.
+        '.claude/worktrees/', // Other branches, which are linted from their own folders.
     ]),
     {
         files: ['packages/*/src/**/*.{js,mjs,cjs,ts,jsx,tsx}', 'content/**/*.{ts,tsx}'],

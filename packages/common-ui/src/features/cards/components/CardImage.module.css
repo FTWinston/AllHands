@@ -1,0 +1,12 @@
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Presses are for the card, not for the picture, which phones would otherwise offer to save. */
+  pointer-events: none;
+}
+
+.mirrored {
+  transform: scaleX(-1);
+}
