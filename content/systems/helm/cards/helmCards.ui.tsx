@@ -21,13 +21,13 @@ const workTheAngleDescription = (side: string) => (
         {' '}
         <Parameter name="duration" />
         {' '}
-        seconds, keep off the target ship&apos;s
+        seconds, hold position off the target's
         {' '}
         {side}
-        , facing it. While the ship is there, its weapons are
+        , facing it, for
         {' '}
         <Parameter name="accuracy" />
-        % more accurate against the systems on that side.
+        % better accuracy against systems on that side.
     </>
 );
 
@@ -46,43 +46,43 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             <Trait trait="primary" />
             {' '}
-            Get under way slowly, coming round towards a point as the ship picks up speed, then fly straight to it at a steady pace.
+            Fly to a point, slowly turning towards it as you go.
         </>,
         image: <CardImage src={slowAndSteadyImage} />,
     },
     backAway: {
         name: 'Back Away',
-        description: 'Turn away from a point then reverse slowly towards it.',
+        description: 'Turn away from a point, then reverse slowly toward it.',
         image: <ExampleIcon />,
     },
     zigZag: {
         name: 'Zig-zag',
-        description: 'Weave gently from side to side while advancing towards a point, facing it the whole time. Longer moves zig and zag more.',
+        description: 'Weave from side to side towards a point, facing it all the way.',
         image: <CardImage src={zigZagImage} />,
     },
     sharpTurn: {
         name: 'Sharp Turn',
-        description: 'Carry straight on the way the ship is facing for a while, without turning first, then turn hard towards a point and fly straight to it.',
+        description: 'Carry straight on, then turn hard and fly to a point.',
         image: <ExampleIcon />,
     },
     strafe: {
         name: 'Strafe',
-        description: 'Slowly move a short distance without rotating at all.',
+        description: 'Slide slowly to a nearby point, without turning.',
         image: <CardImage src={strafeImage} />,
     },
     sweep: {
         name: 'Sweep',
-        description: 'Curve towards a point, swinging round to finish facing the closest hostile ship.',
+        description: 'Curve left or right to a point, ending up facing the closest hostile ship.',
         image: <CardImage src={sweepImage} />,
     },
     sweepLeft: {
         name: 'Sweep Left',
-        description: 'Curve left towards a point, swinging round to finish facing the closest hostile ship.',
+        description: 'Curve left to a point, ending up facing the closest hostile ship.',
         image: <CardImage src={sweepImage} mirrored />,
     },
     sweepRight: {
         name: 'Sweep Right',
-        description: 'Curve right towards a point, swinging round to finish facing the closest hostile ship.',
+        description: 'Curve right to a point, ending up facing the closest hostile ship.',
         image: <CardImage src={sweepImage} />,
     },
     pivot: {
@@ -93,7 +93,7 @@ export const cards = defineUiCards(sharedCards, {
     burn: {
         name: 'Burn',
         description: <>
-            Turn towards a point then race straight to it. Gain
+            Turn towards a point, then race to it. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
@@ -104,7 +104,7 @@ export const cards = defineUiCards(sharedCards, {
     thrusterKick: {
         name: 'Thruster Kick',
         description: <>
-            A quick hop to a point ahead of the ship, or well off to one side, turning as it goes. Gain
+            Hop quickly to a point ahead or off to one side, turning on the way. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
@@ -115,32 +115,32 @@ export const cards = defineUiCards(sharedCards, {
     punchIt: {
         name: 'Punch It',
         description: <>
-            Race to a point ahead of the ship, turning as it goes. For each level of Momentum, it's
+            Race to a point ahead. Spend all Momentum: each level adds
             {' '}
             <Parameter name="speedPerMomentum" />
-            % faster and has
+            % speed and
             {' '}
             <Parameter name="evasionPerMomentum" />
-            % more evasion. Spends it all, and draws a card for each level spent.
+            % evasion, and draws a card.
         </>,
         image: <ExampleIcon />,
     },
     overdrive: {
         name: 'Overdrive',
         description: <>
-            Push the engines past their limit for
+            For
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds. Each maneuver started meanwhile gains
+            seconds, each maneuver you start gains
             {' '}
             <Parameter name="momentum" />
             {' '}
-            more Momentum, and puts
+            extra Momentum, and puts
             {' '}
             <Parameter name="flux" />
             {' '}
-            Flux on the helm system.
+            Flux on helm.
         </>,
         image: <ExampleIcon />,
     },
@@ -151,48 +151,43 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentumCost" />
             {' '}
-            Momentum to sidestep
-            {' '}
-            <Parameter name="distance" />
-            {' '}
-            units, away from the closest hostile ship, and draw a card. Every ship aiming at this one loses its aim: Lock on it is dropped, and weapons that hold aim start over.
+            Momentum: sidestep away from the closest hostile ship. Ships aiming at you lose their aim and Lock. Draw a card.
         </>,
         image: <ExampleIcon />,
     },
     snapRoll: {
         name: 'Snap Roll',
         description: <>
-            Only during another maneuver. Cut it short by flipping round to face back the way the ship is going, sliding on as it does. Counts as finishing that maneuver, so it gains
+            Only during a maneuver. Cut it short, flipping round to face the way you came as you slide on. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
-            Momentum, and the next maneuver can follow on.
+            Momentum.
         </>,
         image: <ExampleIcon />,
     },
     drift: {
         name: 'Drift',
         description: <>
-            Cut the engines and slide on the way the ship is going, turning to face a point.
-            Needs Momentum, which it all spends: it slides
+            Spend all Momentum: slide onwards, turning to face a point. Each level adds
             {' '}
             <Parameter name="distancePerMomentum" />
             {' '}
-            units, and has
+            units and
             {' '}
             <Parameter name="evasionPerMomentum" />
-            % more evasion, for each level. Draws a card.
+            % evasion. Draw a card.
         </>,
         image: <ExampleIcon />,
     },
     evasiveManeuvers: {
         name: 'Evasive Maneuvers',
         description: <>
-            Fly a fixed pattern of turns for
+            For
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds. The ship has high evasion, but its weapons are
+            seconds, fly a set pattern of turns. Your weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -202,7 +197,7 @@ export const cards = defineUiCards(sharedCards, {
     patternAlpha: {
         name: 'Pattern Alpha',
         description: <>
-            Loop round to the right through a whole circle, crossing its own path, and carry on. Ends about 12 units ahead, facing the way it started. The ship has high evasion, but its weapons are
+            Loop right, ending up further ahead, facing the same way. Your weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -212,7 +207,7 @@ export const cards = defineUiCards(sharedCards, {
     patternBeta: {
         name: 'Pattern Beta',
         description: <>
-            Break hard right, round through three quarters of a circle, then cut back across its own path. Ends beside where it started, facing right. The ship has high evasion, but its weapons are
+            Break right and loop back, ending up near where you started, facing right. Your weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -222,7 +217,7 @@ export const cards = defineUiCards(sharedCards, {
     patternGamma: {
         name: 'Pattern Gamma',
         description: <>
-            Hook hard left, round across its own path, and back the way it came. Ends about 9 units to the right, facing back. The ship has high evasion, but its weapons are
+            Hook left and loop back, ending up off to the right, facing back. Your weapons are
             {' '}
             <Parameter name="accuracyLoss" />
             % less accurate.
@@ -231,13 +226,13 @@ export const cards = defineUiCards(sharedCards, {
     },
     broadside: {
         name: 'Broadside',
-        description: 'Turn towards a point and move briskly to it, turning side-on towards the closest hostile ship half way there, then straightening up again.',
+        description: 'Fly to a point, turning side-on to the closest hostile ship half way there.',
         image: <CardImage src={broadsideImage} />,
     },
     slingshot: {
         name: 'Slingshot',
         description: <>
-            Fly at the closest hostile ship, swing round its far side, and out to a point. Gain
+            Swing round the far side of the closest hostile ship, then out to a point. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
@@ -248,14 +243,14 @@ export const cards = defineUiCards(sharedCards, {
     lockOn: {
         name: 'Lock On',
         description: <>
-            Stop the ship, then keep turning to face the target ship for
+            For
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds. The ship's weapons are
+            seconds, stop and keep facing the target. Your weapons are
             {' '}
             <Parameter name="accuracy" />
-            % more accurate while it does.
+            % more accurate.
         </>,
         image: <CardImage src={lockOnImage} />,
     },
@@ -266,43 +261,43 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, keep facing the target ship, backing away to keep at least
+            seconds, keep facing the target, backing away if it closes in. Stay at least
             {' '}
             <Parameter name="range" />
             {' '}
-            units from it (or the range it started at, if further) as it closes in.
+            units from it.
         </>,
         image: <ExampleIcon />,
     },
     holdFast: {
         name: 'Hold Fast',
         description: <>
-            Only while flying Pivot, Strafe, Broadside, Lock On, Stand Off or Whip Round. Make it last
+            Add
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds longer, holding still where it ends, and the ship's weapons
+            seconds and
             {' '}
             <Parameter name="accuracy" />
-            % more accurate until it ends.
+            % weapon accuracy to your current Pivot, Strafe, Broadside, Lock On, Stand Off or Whip Round.
         </>,
         image: <ExampleIcon />,
     },
     whipRound: {
         name: 'Whip Round',
         description: <>
-            Spend all Momentum to snap round onto the target ship and keep facing it for
+            Spend all Momentum: snap round to face the target for
             {' '}
             <Parameter name="baseDuration" />
             {' '}
-            seconds, plus
+            seconds. Each level adds
             {' '}
             <Parameter name="durationPerMomentum" />
             {' '}
-            for each level spent. The ship's weapons are
+            second and
             {' '}
             <Parameter name="accuracyPerMomentum" />
-            % more accurate for each level. Draws a card.
+            % weapon accuracy. Draw a card.
         </>,
         image: <ExampleIcon />,
     },
@@ -313,19 +308,19 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, close to
+            seconds, circle
             {' '}
             <Parameter name="radius" />
             {' '}
-            units from the target ship and circle it at a steady pace, keeping one side to it. Gain
+            units from the target, side-on to it. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
-            Momentum for every
+            Momentum every
             {' '}
             <Parameter name="momentumInterval" />
             {' '}
-            seconds spent circling.
+            seconds.
         </>,
         image: <ExampleIcon />,
     },
@@ -336,11 +331,11 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, close to
+            seconds, circle
             {' '}
             <Parameter name="radius" />
             {' '}
-            units from the target ship and circle it at a steady pace, always facing it.
+            units from the target, always facing it.
         </>,
         image: <ExampleIcon />,
     },
@@ -351,7 +346,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, hold the point between the target ship and the hostile ship closest to it, blocking shots at the target ship that pass through.
+            seconds, stay between the target and the hostile ship closest to it, blocking shots at the target with your ship.
         </>,
         image: <ExampleIcon />,
     },
@@ -362,17 +357,13 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, keep close behind the target ship, in its rear arc. While the ship is within
-            {' '}
-            <Parameter name="rearArc" />
-            {' '}
-            degrees of straight behind it, the target ship's evasion doesn't count against its weapons.
+            seconds, stay close behind the target, facing it. While you're behind it, your weapons ignore its evasion.
         </>,
         image: <ExampleIcon />,
     },
     workTheAngle: {
         name: 'Work the Angle',
-        description: 'Keep off the bow, port or starboard side of the target ship, facing it, so the ship\'s weapons can get at the systems on that side.',
+        description: 'Hold position off the target\'s bow, port or starboard, for better accuracy against systems on that side.',
         image: <ExampleIcon />,
     },
     workTheAngleBow: {
@@ -382,12 +373,12 @@ export const cards = defineUiCards(sharedCards, {
     },
     workTheAnglePort: {
         name: 'Work the Port Side',
-        description: workTheAngleDescription('port side'),
+        description: workTheAngleDescription('port'),
         image: <ExampleIcon />,
     },
     workTheAngleStarboard: {
         name: 'Work the Starboard Side',
-        description: workTheAngleDescription('starboard side'),
+        description: workTheAngleDescription('starboard'),
         image: <ExampleIcon />,
     },
     pirouette: {
@@ -397,26 +388,26 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentumCost" />
             {' '}
-            Momentum to dart in to
+            Momentum: dart to
             {' '}
             <Parameter name="radius" />
             {' '}
-            units from the target ship, swing half way round it whichever way the ship is already going, facing it all the way, and stop on its far side, looking at the side of it opposite the one it started from. Draws a card.
+            units from the target and swing round to its far side, always facing it. Draw a card.
         </>,
         image: <ExampleIcon />,
     },
     attackRun: {
         name: 'Attack Run',
         description: <>
-            Make a pass at the target ship, facing it all the way: fly in alongside it, then round behind it, for
+            For
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds. Tactical has
+            seconds, fly in alongside the target, then round behind it, always facing it. Tactical has
             {' '}
             <Parameter name="power" />
             {' '}
-            more power while it lasts.
+            more power.
         </>,
         image: <ExampleIcon />,
     },
