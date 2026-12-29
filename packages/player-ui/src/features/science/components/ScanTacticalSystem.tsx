@@ -67,6 +67,8 @@ export const ScanTacticalSystem = (props: Props) => {
         <ScanBase
             system="tactical"
             power={props.power}
+            effects={props.effects}
+            side={props.side}
             hand={props.hand}
             vulnerability={props.vulnerability}
             weakPoint={props.weakPoint}

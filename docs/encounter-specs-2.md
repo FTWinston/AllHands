@@ -109,11 +109,12 @@ A scan card played on a system that's already revealed now does one of two thing
 - **Find a vulnerability**, as before.
 - **Read the hand:** science sees the cards that system is holding, kept up to date as it draws and plays, until they scan something else. Then it has to be paid for again. No scan card has a side effect when it reads.
 
-So a system gives up three things, at two prices. Its power and what it's doing now come with the first card. What it's about to do, or how to hurt it, each cost a second.
+So a system gives up three things, at two prices. Its power, what it's doing now and the status effects on it come with the first card. What it's about to do, or how to hurt it, each cost a second.
 
 For encounters:
 
 - What science sees is `scienceState.scannedHelm` (or `scannedTactical`, `scannedScience`, `scannedEngineer`), and its `hand`: null until read, then copies of the cards.
+- Each also has the system's `effects`. Scanning the engineer shows those on all six systems (`engineerTiles`), which is the only way to see the hull's and reactor's, as neither can be scanned. An effect whose `progress` is changed directly, rather than by `addEffect` or `adjustEffectLevel`, needs its tile's `scienceScanDataChanged` invoked for the scan to show it. Tactical isn't told of effects, so it has to ask science when Exploit would pay off.
 - `scienceState.readHand(target, system)` reads one from code, if science is scanning that system.
 - **Change a hand through `SystemState`'s own methods** (`addCardToHand`, `drawFromTop`, `discard`, `removeCard`, `playCard`), or a hand that's being read won't show the change. Changing a trait on a card that's already held doesn't show either, until `scienceScanDataChanged` is invoked.
 - The AI never reads a hand.

@@ -73,6 +73,7 @@ export const UI: Story = {
             targetId: 'target1',
             power: 4,
             hand: null,
+            effects: [],
             activeManeuver: null,
             maneuverProgress: null,
             evasionChance: 0,

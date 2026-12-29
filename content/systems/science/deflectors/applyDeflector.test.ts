@@ -164,6 +164,15 @@ describe('deflector substances', () => {
         expect(target.scienceState.scheduledDraw.invoke()).toBe(false);
     });
 
+    it('shows the scanning ship how long its effect lasts, which isn\'t as long as it usually does', () => {
+        const { target, science, fire, reveal, effect } = createWorld();
+        reveal('science');
+        fire('Phased', 'Chroniton', 'Pulse');
+
+        const shown = science.scannedScience!.effects.find(({ type }) => type === 'chronitonSaturation');
+        expect(shown!.progress!.endTime).toBe(effect(target, 'science', 'chronitonSaturation')!.progress!.endTime);
+    });
+
     it('Polaron takes power from a system', () => {
         const { target, fire, reveal, level } = createWorld();
         const power = target.engineerState.powerLevel;

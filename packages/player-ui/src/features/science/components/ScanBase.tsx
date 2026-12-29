@@ -18,6 +18,7 @@ import { ContactLabel } from 'src/components/ContactLabel';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { default as PowerIcon } from 'src/features/header/assets/power.svg?react';
 import styles from './ScanBase.module.css';
+import { ScanEffects } from './ScanEffects';
 import { ScanHand } from './ScanHand';
 
 type Props = PropsWithChildren<{
@@ -31,6 +32,10 @@ type Props = PropsWithChildren<{
     system: CrewRoleName;
     /** The scanned system's current power level. */
     power: number;
+    /** The status effects on the scanned system, unless the scan shows them itself. */
+    effects?: Snapshot<ScannedBaseInfo>['effects'];
+    /** Which side of the ship the scanned system is on, if any, for effects that depend on it. */
+    side?: Snapshot<ScannedBaseInfo>['side'];
     /** The cards in the scanned system's hand, or null (or undefined) if science hasn't read it. */
     hand: Snapshot<ScannedBaseInfo>['hand'] | undefined;
     /** The deflector that would best open up this system, as its card, if science has found its vulnerability. */
@@ -115,6 +120,7 @@ export const ScanBase = (props: Props) => {
 
             <div className={classNames(styles.content, props.contentClassName)}>
                 {props.children}
+                {props.effects && <ScanEffects effects={props.effects} side={props.side} />}
             </div>
 
             {props.hand && <ScanHand className={styles.hand} cards={props.hand} />}

@@ -33,6 +33,14 @@
     corner-shape: bevel;
 }
 
+/* One that isn't a button, so doesn't have a button's background. */
+.iconOnly {
+    display: inline-flex;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    background-color: var(--color-darkest);
+}
+
 .icon {
     z-index: 1;
     width: 1.5em;

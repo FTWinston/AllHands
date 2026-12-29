@@ -221,5 +221,6 @@ export function leaveEffect(world: World, system: SystemState, outcome: Deflecto
     const currentTime = world.currentTime;
     if (effect && currentTime + duration > previousEnd) {
         effect.progress = new CooldownState(currentTime, currentTime + duration);
+        system.getShip().engineerState.getTile(system.system).scienceScanDataChanged.invoke();
     }
 }

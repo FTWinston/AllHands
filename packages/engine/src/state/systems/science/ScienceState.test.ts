@@ -11,6 +11,7 @@ import { shipSetup, setupGameRoom } from 'src/testUtils';
 import { describe, it, expect } from 'vitest';
 import { chargeDecayInterval } from '../tactical/WeaponSlotState';
 import type { HullSystemTile } from '../engineer/HullSystemTile';
+import type { SystemEffect } from '../engineer/SystemEffect';
 
 const rooms = setupGameRoom();
 
@@ -279,6 +280,66 @@ describe('ScienceState scanned systems', () => {
         target.scienceState.addEffect('reducedCardCost');
 
         expect(scanned.deflectorCard!.getParameter('cost')).toBe(cost - 1);
+    });
+});
+
+describe('ScienceState scanning a system with effects', () => {
+    const describeEffects = (effects: Iterable<SystemEffect> | undefined) => [...effects ?? []].map(({ type, level, progress }) => ({ type, level, endTime: progress?.endTime ?? null }));
+
+    const scannedFields = { helm: 'scannedHelm', tactical: 'scannedTactical', science: 'scannedScience', engineer: 'scannedEngineer' } as const;
+
+    it.each(['helm', 'tactical', 'science', 'engineer'] as const)('shows the effects on a scanned %s, as they come and go', (system) => {
+        const { scanner, target } = createWorld();
+        const tile = target.engineerState.getTile(system);
+        tile.addEffect('hacked');
+        scanner.scienceState.subscribeToSystem(target, system);
+        const shown = () => describeEffects(scanner.scienceState[scannedFields[system]]?.effects);
+        expect(shown()).toEqual(describeEffects(tile.effects));
+        expect(shown()).toHaveLength(1);
+
+        tile.adjustEffectLevel('tetryonSaturation', 10);
+        tile.adjustEffectLevel('tetryonSaturation', 10);
+        expect(shown()).toEqual(describeEffects(tile.effects));
+        expect(shown()[1]).toMatchObject({ type: 'tetryonSaturation', level: 20 });
+
+        tile.removeEffect('hacked', 'early');
+        expect(shown()).toEqual(describeEffects(tile.effects));
+        expect(shown()).toHaveLength(1);
+    });
+
+    it('doesn\'t show the effects on any system but the one scanned, unless that\'s the engineer', () => {
+        const { scanner, target } = createWorld();
+        target.tacticalState.addEffect('hacked');
+
+        scanner.scienceState.subscribeToSystem(target, 'helm');
+
+        expect(scanner.scienceState.scannedHelm!.effects).toHaveLength(0);
+    });
+
+    it('shows the effects on all six systems when scanning the engineer', () => {
+        const { scanner, target } = createWorld();
+        scanner.scienceState.subscribeToSystem(target, 'engineer');
+        const { systems } = target.engineerState;
+
+        for (const tile of systems) {
+            tile.adjustEffectLevel('tetryonSaturation', 10);
+        }
+
+        const tiles = [...scanner.scienceState.scannedEngineer!.engineerTiles];
+        expect(tiles.map(({ system, side }) => ({ system, side }))).toEqual(systems.map(({ system, side }) => ({ system, side })));
+        expect(tiles.map(tile => describeEffects(tile.effects))).toEqual(systems.map(tile => describeEffects(tile.effects)));
+        expect(tiles.every(tile => tile.effects.length === 1)).toBe(true);
+    });
+
+    it('stops keeping up once the scan is closed', () => {
+        const { scanner, target } = createWorld();
+        scanner.scienceState.subscribeToSystem(target, 'helm');
+        const scan = scanner.scienceState.scannedHelm!;
+        scanner.scienceState.closeScan();
+
+        target.helmState.addEffect('hacked');
+
+        expect(scan.effects).toHaveLength(0);
     });
 });
 

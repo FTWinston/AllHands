@@ -1,4 +1,4 @@
-import { EffectLevel, EffectSide } from 'common-ui/components/EffectLevelContext';
+import { EffectAdvice, EffectLevel, EffectSide } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as AntiprotonResidueIcon } from './antiproton-residue.svg?react';
 import { default as AntiprotonShieldingIcon } from './antiproton-shielding.svg?react';
@@ -36,7 +36,7 @@ export const effects = defineUiEffects(sharedEffects, {
     chronitonSaturation: {
         name: 'Chroniton Saturation',
         description: <>
-            Saturated by chroniton particles from hostile sensors, this system fails every other card draw.
+            Saturated by chroniton particles from another ship's sensors, this system fails every other card draw.
         </>,
         image: ChronitonSaturationIcon,
     },
@@ -60,7 +60,7 @@ export const effects = defineUiEffects(sharedEffects, {
     tetryonSaturation: {
         name: 'Tetryon Saturation',
         description: <>
-            Saturated by tetryon particles from hostile sensors: shots aimed at this system are
+            Saturated by tetryon particles from another ship's sensors: shots aimed at this system are
             {' '}
             <EffectLevel />
             % more accurate.
@@ -88,7 +88,7 @@ export const effects = defineUiEffects(sharedEffects, {
     predictiveModel: {
         name: 'Predictive Model',
         description: <>
-            Hostile sensors are predicting this ship's fire: its shots are
+            Another ship's sensors are predicting this ship's fire: its shots are
             {' '}
             <EffectLevel />
             % less accurate.
@@ -105,7 +105,7 @@ export const effects = defineUiEffects(sharedEffects, {
     gravitonDrag: {
         name: 'Graviton Drag',
         description: <>
-            Gravitons from hostile sensors are dragging on this ship: maneuvers it starts are
+            Gravitons from another ship's sensors are dragging on this ship: maneuvers it starts are
             {' '}
             <EffectLevel />
             % slower.
@@ -115,7 +115,7 @@ export const effects = defineUiEffects(sharedEffects, {
     chronitonEcho: {
         name: 'Chroniton Echo',
         description: <>
-            Phased chronitons from hostile sensors are echoing through this system. When this runs out, the timer of every particle effect on the system restarts.
+            Phased chronitons from another ship's sensors are echoing through this system. When this runs out, the timer of every particle effect on the system restarts.
         </>,
         image: ChronitonEchoIcon,
     },
@@ -136,26 +136,28 @@ export const effects = defineUiEffects(sharedEffects, {
     weakPointForming: {
         name: 'Weak Point Forming',
         description: <>
-            A hostile deflector is opening a weak point on the ship's
+            Another ship's deflector is opening a weak point on the ship's
             {' '}
             <EffectSide />
             . Once it's open, the next shot to hit it from that side does
             {' '}
             <EffectLevel />
-            % more damage. Purge it, or have helm turn that side away.
+            % more damage.
+            <EffectAdvice> Purge it, or have helm turn that side away.</EffectAdvice>
         </>,
         image: WeakPointFormingIcon,
     },
     weakPoint: {
         name: 'Weak Point',
         description: <>
-            A hostile deflector has opened a weak point on the ship's
+            Another ship's deflector has opened a weak point on the ship's
             {' '}
             <EffectSide />
             . The next shot to hit it from that side does
             {' '}
             <EffectLevel />
-            % more damage. Purge it, or have helm turn that side away.
+            % more damage.
+            <EffectAdvice> Purge it, or have helm turn that side away.</EffectAdvice>
         </>,
         image: WeakPointIcon,
     },

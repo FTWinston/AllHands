@@ -201,6 +201,9 @@ export interface ScannedEngineerTileInfo {
     system: ShipSystem;
     power: number;
     health: number;
+    /** Which side of the ship it's on, if any, for effects that depend on it. */
+    side?: SystemSide | null;
+    effects: IArray<SystemEffectInstance>;
 }
 
 export interface ScannedSystemOrderInfo {
@@ -212,6 +215,10 @@ export interface ScannedBaseInfo {
     targetId: string;
     /** The scanned system's current power level. */
     power: number;
+    /** Which side of the ship the scanned system is on, if any, for effects that depend on it. */
+    side?: SystemSide | null;
+    /** The status effects on the scanned system. */
+    effects: IArray<SystemEffectInstance>;
     /**
      * The cards in the scanned system's hand, once science has read it (with a scan card dropped on a revealed system), kept up to date as they're drawn and played.
      * Null while the hand hasn't been read: reading it lasts only as long as science goes on scanning this system.
