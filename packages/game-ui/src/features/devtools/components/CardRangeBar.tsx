@@ -27,6 +27,10 @@ function describeExtras({ extras, setup }: CardRangeInfo): string[] {
         extras.ally && !setup.ally && 'ally',
         extras.damageSystems && !setup.damageSystems && 'systems damaged',
         extras.enemiesFire && !setup.enemiesFire && 'enemies firing',
+        ...extras.readyWeapons.map(weapon => `${getCardDefinition(weapon).name} ready to fire`),
+        extras.targetsEvade && setup.enemyMove === 'still' && 'enemies evading',
+        extras.systemsIdentified && 'enemy systems identified',
+        extras.extraPower > 0 && `${extras.extraPower} more power than usual`,
         ...extras.helpers.map(helper => getCardDefinition(helper).name),
     ].filter((extra): extra is string => !!extra);
 }
