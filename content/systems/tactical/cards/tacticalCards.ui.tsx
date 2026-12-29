@@ -436,10 +436,11 @@ export const cards = defineUiCards(sharedCards, {
     phaseShift: {
         name: 'Phase Shift',
         description: <>
-            A weapon gains
+            A weapon that isn't already
             {' '}
             <Trait trait="phasing" />
-            , but does
+            {' '}
+            gains it, but does
             {' '}
             <Parameter name="damageReductionPercent" />
             % less damage.
