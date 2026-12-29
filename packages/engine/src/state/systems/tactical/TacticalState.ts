@@ -731,8 +731,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     }
 
     /**
-     * Raise the `steadyAim` effect by a level, and start its time over, for a shot from a weapon with a `steadiesAim` parameter.
-     * Once it has started, a shot from any weapon does the same, for as long as it lasts.
+     * Start the `steadyAim` effect, for a shot from a weapon with a `steadiesAim` parameter.
+     * Once it has started, a shot from any weapon starts its time over, for as long as it lasts.
      */
     private gainSteadyAim(slot: WeaponSlotState) {
         // One that holds its target isn't shooting at it.
@@ -740,12 +740,11 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return;
         }
 
-        this.adjustEffectLevel('steadyAim', 1);
         // Adding an effect that's already there only starts its time over.
         this.linkedEngineerSystemTile.addEffect('steadyAim');
     }
 
-    /** Called by the `steadyAim` effect as its level changes, with the accuracy it now gives every weapon. It goes on the weapons themselves, so tactical sees it on them. */
+    /** Called by the `steadyAim` effect as it starts and ends, with the accuracy it now gives every weapon. It goes on the weapons themselves, so tactical sees it on them. */
     steadyAimChanged(accuracy: number) {
         this.steadyAccuracy = accuracy;
         for (const slot of this.slots) {

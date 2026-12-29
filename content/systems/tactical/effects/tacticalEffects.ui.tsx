@@ -32,7 +32,7 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     steadyAim: {
         name: 'Steady Aim',
-        description: <>{`Each level makes every weapon ${steadyAimAccuracy}% more accurate. Every shot adds a level, and keeps this going. It ends after ${steadyAimDuration / 1000} seconds without one.`}</>,
+        description: <>{`Every weapon is ${steadyAimAccuracy}% more accurate, until ${steadyAimDuration / 1000} seconds pass without a shot.`}</>,
         image: SteadyAimIcon,
     },
     lock: {

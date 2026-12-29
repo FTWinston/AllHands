@@ -236,6 +236,7 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: chargingModifierEvaluator('lowYield'),
         prime: (world, _ship, slot, parameters) => {
             scaleParameter(slot, 'damage', 100 - parameters.damageReductionPercent);
+            slot.adjustParameter('accuracy', parameters.accuracyIncrease);
             makeSingleShot(slot, slot.getParameter('totalCharge') - parameters.totalChargeReduction);
             slot.receiveCharge(parameters.chargeGain, world.currentTime);
             return true;
@@ -245,7 +246,14 @@ export const cards = defineEngineCards(sharedCards, {
     powerCell: {
         synergy: { provides: ['weaponCharge'] },
         // Refused by a weapon with no room for any more.
-        prime: (world, _ship, slot, parameters) => slot.receiveCharge(parameters.chargeGain, world.currentTime) > 0,
+        prime: (world, ship, slot, parameters) => {
+            if (slot.receiveCharge(parameters.chargeGain, world.currentTime) <= 0) {
+                return false;
+            }
+
+            ship.tacticalState.drawFromTop();
+            return true;
+        },
     },
     autocharge: {
         synergy: { provides: ['weaponCharge'] },

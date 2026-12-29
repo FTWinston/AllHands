@@ -13,7 +13,7 @@ const leeway = 0.5;
 
 /** Cards whose text is still too long. Take one off once it's been shortened, and don't add any more. */
 const tooLong = new Set<CardType>([
-    'hullVolatileEmitter', 'steadyFire', 'photonicCannon', 'acquireLock', 'calledShot', 'alphaStrike',
+    'hullVolatileEmitter', 'acquireLock', 'calledShot',
     'siegeLance', 'tractorBeam', 'logicBomb', 'tetryonScan', 'coherentChronitonScan', 'invertedAntiprotonScan',
     'phasedChronitonScan', 'sensorGhost', 'focusShields', 'autoDestruct',
 

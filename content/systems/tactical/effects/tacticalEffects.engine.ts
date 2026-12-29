@@ -198,12 +198,11 @@ export const effects = defineEngineEffects(sharedEffects, {
     },
     // The tactical system gives its weapons the accuracy, and to any loaded while this lasts.
     steadyAim: {
-        apply: (system, level) => {
-            system.systemState.getShip().tacticalState.steadyAimChanged(level * steadyAimAccuracy);
+        apply: (system) => {
+            system.systemState.getShip().tacticalState.steadyAimChanged(steadyAimAccuracy);
             return true;
         },
         remove: system => system.systemState.getShip().tacticalState.steadyAimChanged(0),
-        onLevelChanged: (system, newLevel) => system.systemState.getShip().tacticalState.steadyAimChanged(newLevel * steadyAimAccuracy),
     },
     paintingTarget: {
         apply: () => true,

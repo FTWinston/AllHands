@@ -345,6 +345,31 @@ describe('Power Cell', () => {
         expect(play('precisionFocus', slot.id)).toBe(false);
     });
 
+    it('played on a weapon, draws a card, even with a full hand, but not when spent as charge', () => {
+        const { ship, tactical, play, spend, load } = createFight(['laserCannon']);
+        const first = load('laserCannon', 0, 0);
+        const second = load('laserCannon', 1, 0);
+        const addToDeck = (cardType: CardType) => {
+            const card = new CardState(ship.getCardId(), cardType);
+            tactical.deck.unshift(card);
+            return card;
+        };
+        while (tactical.hand.length < tactical.maxHandSize - 1) {
+            tactical.addCardToHand(new CardState(ship.getCardId(), 'laserArray'));
+        }
+
+        // It's the fifth card in the hand.
+        const drawn = addToDeck('highYield');
+        expect(play('powerCell', first.id)).toBe(true);
+        expect(tactical.hand).toContain(drawn);
+        expect(tactical.hand).toHaveLength(tactical.maxHandSize);
+
+        tactical.hand.pop();
+        const notDrawn = addToDeck('highYield');
+        expect(spend('powerCell', second.id)).toBe(true);
+        expect(tactical.hand).not.toContain(notDrawn);
+    });
+
     it('leaves a basic weapon a point short of ready', () => {
         const { play, spend, load } = createFight(['fusionTorpedo']);
         const slot = load('fusionTorpedo', 0, 0);

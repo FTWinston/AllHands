@@ -19,11 +19,8 @@ export const paintTargetDuration = 12000;
 /** How often Paint Target gains a level of Lock on the painted ship, while helm is holding steady. */
 export const paintTargetInterval = 3000;
 
-/** The percentage points of accuracy that each level of steady aim gives every weapon (see the Steady Fire card). */
-export const steadyAimAccuracy = 10;
-
-/** The most levels of steady aim there can be. */
-export const steadyAimMaxLevel = 2;
+/** The percentage points of accuracy that steady aim gives every weapon (see the Steady Fire card). */
+export const steadyAimAccuracy = 20;
 
 /** How long steady aim lasts after the last shot. */
 export const steadyAimDuration = 30000;
@@ -62,14 +59,13 @@ export const effects = defineEffects({
         tickInterval: paintTargetInterval,
     },
     /**
-     * On a ship's tactical system: its weapons are getting steadier as they fire (see the Steady Fire card). Each level makes every weapon more accurate.
-     * Every shot, from any weapon, adds a level and starts its time over.
+     * On a ship's tactical system: every weapon is more accurate, for as long as it keeps firing (see the Steady Fire card).
+     * Every shot, from any weapon, starts its time over.
      */
     steadyAim: {
         category: SystemEffectCategory.Positive,
         systems: ['tactical'],
-        usesLevels: true,
-        maxLevel: steadyAimMaxLevel,
+        usesLevels: false,
         duration: steadyAimDuration,
     },
     /** On a ship's tactical system: Lock held against one other ship (see `TacticalState.lockTargetId`). Each level makes every shot at that ship more accurate. */

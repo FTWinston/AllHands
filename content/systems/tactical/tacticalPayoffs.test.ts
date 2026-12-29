@@ -289,27 +289,23 @@ describe('Steady Fire', () => {
         return { ...fight, steady, other };
     };
 
-    it('makes each shot 10% more accurate than the last, up to 20%, for every weapon', () => {
+    it('makes every weapon 20% more accurate from its first shot on, and no more than that', () => {
         const { steady, other, fire } = createSteadyFight();
         // Steady Fire adds nothing until the weapon fires.
         expect(steady.getParameter('accuracy')).toBe(0);
 
-        const seen: number[][] = [];
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 3; i++) {
             expect(fire(0)).toBe(true);
-            seen.push([steady.getParameter('accuracy'), other.getParameter('accuracy')]);
+            expect([steady.getParameter('accuracy'), other.getParameter('accuracy')]).toEqual([20, 20]);
         }
-
-        expect(seen).toEqual([[10, 10], [20, 20], [20, 20], [20, 20], [20, 20], [20, 20]]);
     });
 
-    it('is only started by the weapon it\'s on, but then shots from any weapon add to it', () => {
+    it('is only started by the weapon it\'s on', () => {
         const { steady, other, fire } = createSteadyFight();
         fire(1);
         expect(other.getParameter('accuracy')).toBe(0);
 
         fire(0);
-        fire(1);
         expect(steady.getParameter('accuracy')).toBe(20);
     });
 
@@ -319,7 +315,7 @@ describe('Steady Fire', () => {
         tactical.ejectWeapon(steady.id);
         expect(steady.getParameter('accuracy')).toBe(0);
         const next = load('laserCannon', 0);
-        expect(next.getParameter('accuracy')).toBe(10);
+        expect(next.getParameter('accuracy')).toBe(20);
 
         wait(steadyAimDuration - 1);
         fire(1);

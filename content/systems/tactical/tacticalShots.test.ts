@@ -366,7 +366,7 @@ describe('the Gun Line modifiers', () => {
         play(torpedo, slot.id);
         expect(play('lowYield', slot.id)).toBe(true);
 
-        expect(slot.getParameters()).toMatchObject({ chargePerShot: 1, totalCharge: 1, damage });
+        expect(slot.getParameters()).toMatchObject({ chargePerShot: 1, totalCharge: 1, damage, accuracy: 25 });
         expect(slot.charge).toBe(1);
         expect(fire()).toMatchObject({ damage });
         expect(slot.card).toBeNull();

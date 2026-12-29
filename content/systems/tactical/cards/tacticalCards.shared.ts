@@ -1,5 +1,5 @@
 import { defineCards } from 'common-data/content/SharedContent';
-import { calledShotDuration, flareDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval, steadyAimAccuracy, steadyAimDuration, steadyAimMaxLevel } from 'content/systems/tactical/effects/tacticalEffects.shared';
+import { calledShotDuration, flareDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval, steadyAimAccuracy, steadyAimDuration } from 'content/systems/tactical/effects/tacticalEffects.shared';
 
 // Every weapon loads with its totalCharge, and each shot uses its chargePerShot, so a full load fires as many shots as that fits, with any charge left over spare.
 // A weapon that only fires one shot has a point of charge to spare (the Siege Lance, which is slow to aim, has two), so it can wait for a shot a little longer before it loses enough charge to be used up.
@@ -90,10 +90,10 @@ export const cards = defineCards({
         system: 'tactical',
         requiredWeaponTrait: 'torpedoWeapon',
         // It loads with this much less charge, and gains some at once: all that an ordinary torpedo then needs, but not one as heavy as a Quantum Torpedo.
-        // It does this much less damage (in percent).
-        parameters: { cost: 1, totalChargeReduction: 3, chargeGain: 1, damageReductionPercent: 25 },
+        // It does this much less damage (in percent), but is more accurate, which makes up for that against a ship that's dodging: one for nimble targets, where High Yield is for big ones.
+        parameters: { cost: 1, totalChargeReduction: 3, chargeGain: 1, accuracyIncrease: 25, damageReductionPercent: 25 },
     },
-    // As a modifier, a weapon gains much more charge than the card costs. On a meter, it's only worth its cost, like any other.
+    // As a modifier, a weapon gains much more charge than the card costs, and the card replaces itself. On a meter, it's only worth its cost, like any other.
     powerCell: {
         targetType: 'weapon',
         system: 'tactical',
@@ -120,7 +120,7 @@ export const cards = defineCards({
         rarity: 'uncommon',
         system: 'tactical',
         // Its shots steady the aim of every weapon (see the `steadyAim` effect).
-        parameters: { cost: 2, accuracyPerShot: steadyAimAccuracy, maxAccuracy: steadyAimAccuracy * steadyAimMaxLevel, duration: steadyAimDuration / 1000 },
+        parameters: { cost: 2, accuracyIncrease: steadyAimAccuracy, duration: steadyAimDuration / 1000 },
     },
     ionicSurge: {
         targetType: 'weapon',
