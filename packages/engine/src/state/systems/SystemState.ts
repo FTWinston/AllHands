@@ -151,12 +151,17 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
     };
 
+    /** Whether the hand can take another card from the deck. */
+    protected hasRoomToDraw(): boolean {
+        return this.hand.length < this.maxHandSize;
+    }
+
     /**
      * Take card(s) from the front of the deck and add them to the hand.
      */
     drawFromTop(number = 1) {
         for (let i = 0; i < number; i++) {
-            if (this.hand.length >= this.maxHandSize) {
+            if (!this.hasRoomToDraw()) {
                 break;
             }
 
@@ -185,7 +190,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
      */
     drawFromBottom(number = 1) {
         for (let i = 0; i < number; i++) {
-            if (this.hand.length >= this.maxHandSize) {
+            if (!this.hasRoomToDraw()) {
                 break;
             }
 
@@ -784,6 +789,11 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
     }
 
+    /** Whether a card stays in (or comes back to) the hand once it's played: a primary one does, unless another copy is already there. */
+    protected returnsToHand(card: CardState): boolean {
+        return card.hasTrait('primary') && !this.hand.some(handCard => handCard !== card && handCard.type === card.type && handCard.hasTrait('primary'));
+    }
+
     /**
      * Handle where a card goes once it has been played, or leaves the slot it was played into, based on its traits.
      * - expendable: Card is destroyed (not added anywhere)
@@ -798,8 +808,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         if (playedIntoSlot) {
             // If playing into a slot, it leaves the hand
             addToDeck = false;
-        } else if (card.hasTrait('primary') && !this.hand.some(handCard => handCard !== card && handCard.type === card.type && handCard.hasTrait('primary'))) {
-            // Primary cards stay in (or come back to) the hand, unless another copy is already there.
+        } else if (this.returnsToHand(card)) {
             removeFromHand = false;
             addToDeck = false;
         } else if (card.hasTrait('expendable')) {

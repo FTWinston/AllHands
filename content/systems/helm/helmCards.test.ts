@@ -271,6 +271,18 @@ describe('Spending Momentum', () => {
         expect(helm.hand[0]).not.toBe(card);
     });
 
+    it('draws a card in place of the one played, when the hand is full', () => {
+        const { helm, play } = createSpendingShip(4);
+        helm.drawFromTop(4);
+        helm.deck.push(new CardState(helm.getShip().getCardId(), 'strafe'), new CardState(helm.getShip().getCardId(), 'strafe'));
+
+        // It's the fifth card in the hand.
+        const { card, played } = play('punchIt', '14,0');
+        expect(played).toBe(true);
+        expect(helm.hand).not.toContain(card);
+        expect(helm.hand).toHaveLength(helm.maxHandSize);
+    });
+
     it('draws nothing when there was no Momentum to spend', () => {
         const { helm, play, momentum } = createRelativeWorld();
         helm.hand.splice(0, helm.hand.length);
