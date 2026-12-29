@@ -351,6 +351,8 @@ The deflector is science's finisher in every style. Rather than eighty separate 
 - **Delivery is its shape.** Beam: one system, strongly. Pulse: every system of one ship, weakly. Burst: everything near this ship. Field: an oval zone left around the target, which keeps affecting ships inside it for a while.
 - **Modifier is its twist.** Modulated: as it is. Phased: ignores shields (the others are weakened by up to half by the target's shields). Coherent: lasts longer. Inverted: the opposite effect, on friendly ships.
 
+Once fired, it takes 10 seconds to cool down (`deflectorCooldownDuration`, a guess to be playtested) before it can be fired again, whoever's ship it is. A ring takes the place of its card on science's screen until then, but its slots can be loaded in the meantime.
+
 ### Vulnerabilities (built)
 
 Finding a vulnerability tells science, and only science, a deflector that the system is weak to: a modifier, a substance and a delivery, such as Phased Chroniton Burst. It belongs to the ship that has it (`Ship.getWeakness`), so everyone who looks finds the same one. It's picked at random from the 36 combinations with nothing an empty slot gives (Modulated, Graviton, Field), whatever is in anyone's deck, so lacking a part is a reason to buy a card with it. The starting deck can build 27 of them, and two parts of the other nine.

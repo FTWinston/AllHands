@@ -5,6 +5,7 @@ import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
+import { deflectorCooldownDuration } from 'engine/state/systems/science/ScienceState';
 import { leaveSectorStart, settleRewards, setupGameRoom, shipSetup, startCampaign } from 'engine/testUtils';
 import { getHostileShips } from 'engine/utils/shipQueries';
 import { describe, expect, it, vi } from 'vitest';
@@ -615,6 +616,44 @@ describe('playing the deflector', () => {
             expect(science.deck).toContain(card);
         }
         expect(science.deflectorCard.type).toBe('deflectorModulatedGravitonField');
+    });
+
+    it('has to cool down before it can be fired again, but can be loaded while it does', () => {
+        const world = createWorld();
+        const { state, ship, science } = world;
+        const firedAt = state.currentTime;
+        expect(playDeflector(world)).not.toBeNull();
+        expect(science.deflectorCooldown).toMatchObject({ startTime: firedAt, endTime: firedAt + deflectorCooldownDuration });
+
+        state.currentTime = firedAt + deflectorCooldownDuration - 1;
+        ship.tick(1, state.currentTime);
+        const card = load(world, 'antiprotonScan', 'substance');
+        expect(playDeflector(world)).toBeNull();
+        expect(science.substanceSlotCard).toBe(card);
+        expect(science.deflectorCooldown).not.toBeNull();
+
+        state.currentTime = firedAt + deflectorCooldownDuration;
+        ship.tick(1, state.currentTime);
+        expect(science.deflectorCooldown).toBeNull();
+        expect(playDeflector(world)).not.toBeNull();
+    });
+
+    it('doesn\'t have to cool down if it couldn\'t be fired', () => {
+        const { science } = createWorld();
+        const { id, type } = science.deflectorCard;
+
+        expect(science.playCard(id, type, 'enemy', 'nothing')).toBeNull();
+
+        expect(science.deflectorCooldown).toBeNull();
+    });
+
+    it('is ready again for the next encounter', () => {
+        const world = createWorld();
+        expect(playDeflector(world)).not.toBeNull();
+
+        world.ship.cleanupAfterEncounter();
+
+        expect(world.science.deflectorCooldown).toBeNull();
     });
 
     it('fires an Inverted Pulse onto your own ship', () => {

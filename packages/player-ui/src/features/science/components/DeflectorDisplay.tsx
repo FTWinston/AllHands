@@ -2,6 +2,8 @@ import { Snapshot } from '@colyseus/react';
 import { DefaultDeflectorEffectDelivery, DefaultDeflectorEffectModifier, DefaultDeflectorEffectSubstance } from 'common-data/features/cards/types/CardDefinition';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { Cooldown } from 'common-data/types/Cooldown';
+import { RadialProgress } from 'common-ui/components/RadialProgress';
 import { CardDisplay } from 'common-ui/features/cards/components/CardDisplay';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { resolveParameter } from 'common-ui/types/resolveParameters';
@@ -15,6 +17,8 @@ type Props = {
     substanceSlot: CardType | null;
     deliverySlot: CardType | null;
     deflectorCard: Snapshot<CardInstance>;
+    /** The time after firing the deflector in which it can't be fired again, shown in place of its card, or null when it's ready. */
+    cooldown?: Cooldown | null;
     availablePower: number;
     unmountModifier: () => void;
     unmountSubstance: () => void;
@@ -27,7 +31,7 @@ const defaultSubstance: DefaultDeflectorEffectSubstance = 'Graviton';
 const defaultDelivery: DefaultDeflectorEffectDelivery = 'Field';
 
 export const DeflectorDisplay = (props: Props) => {
-    const { modifierSlot, substanceSlot, deliverySlot, deflectorCard, availablePower, unmountModifier, unmountSubstance, unmountDelivery } = props;
+    const { modifierSlot, substanceSlot, deliverySlot, deflectorCard, cooldown, availablePower, unmountModifier, unmountSubstance, unmountDelivery } = props;
 
     const deflectorCardDefinition = getCardDefinition(deflectorCard.type);
     const deflectorCardCost = resolveParameter('cost', deflectorCardDefinition.parameters, deflectorCard.modifiers);
@@ -53,25 +57,38 @@ export const DeflectorDisplay = (props: Props) => {
                 </svg>
 
                 <div className={styles.deflectorCard}>
-                    {/* A copy stays behind while the card is dragged, as the deflector keeps it. */}
-                    <div className={styles.copy} aria-hidden="true">
-                        <CardDisplay
-                            {...deflectorCardDefinition}
-                            className={styles.card}
-                            modifiers={deflectorCard.modifiers}
-                            sufficientPower={availablePower >= deflectorCardCost}
-                        />
-                    </div>
-                    <DraggableCard
-                        className={styles.card}
-                        index={0}
-                        id={deflectorCard.id}
-                        type={deflectorCard.type}
-                        modifiers={deflectorCard.modifiers}
-                        availablePower={availablePower}
-                        targetType="enemy"
-                        discardable={false}
-                    />
+                    {cooldown
+                        ? (
+                            <div className={styles.cooldown}>
+                                <div className={styles.cooldownRing}>
+                                    <RadialProgress progress={cooldown} title="Deflector cooling down" backgroundColor="var(--space)" />
+                                </div>
+                                <span className={styles.cooldownLabel} aria-hidden="true">Cooling down</span>
+                            </div>
+                        )
+                        : (
+                            <>
+                                {/* A copy stays behind while the card is dragged, as the deflector keeps it. */}
+                                <div className={styles.copy} aria-hidden="true">
+                                    <CardDisplay
+                                        {...deflectorCardDefinition}
+                                        className={styles.card}
+                                        modifiers={deflectorCard.modifiers}
+                                        sufficientPower={availablePower >= deflectorCardCost}
+                                    />
+                                </div>
+                                <DraggableCard
+                                    className={styles.card}
+                                    index={0}
+                                    id={deflectorCard.id}
+                                    type={deflectorCard.type}
+                                    modifiers={deflectorCard.modifiers}
+                                    availablePower={availablePower}
+                                    targetType="enemy"
+                                    discardable={false}
+                                />
+                            </>
+                        )}
                 </div>
             </div>
         </section>

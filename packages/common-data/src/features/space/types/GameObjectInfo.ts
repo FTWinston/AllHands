@@ -264,6 +264,8 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     substanceSlotCard: CardInstance | null;
     deliverySlotCard: CardInstance | null;
     deflectorCard: CardInstance;
+    /** The time after firing the deflector in which it can't be fired again, or null when it's ready. */
+    deflectorCooldown: Cooldown | null;
     scannedShipId: string | null;
     systemOrderByTarget: IMap<string, ScannedSystemOrderInfo>;
     /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */

@@ -3,6 +3,7 @@ import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType, EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { GameObjectInfo, RelationshipViewer, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedSystemOrderInfo, ScannedTacticalInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { Cooldown } from 'common-data/types/Cooldown';
 import { Screen } from 'common-ui/components/Screen';
 import crewStyles from 'common-ui/CrewColors.module.css';
 import { ComponentProps, useCallback } from 'react';
@@ -38,6 +39,8 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     substanceSlot: CardType | null;
     deliverySlot: CardType | null;
     deflectorCard: Snapshot<CardInstance>;
+    /** The time after firing the deflector in which it can't be fired again, or null when it's ready. */
+    deflectorCooldown?: Cooldown | null;
     viewer: RelationshipViewer;
     /** What the crew calls each contact, by object id. */
     contactLabels?: Partial<Record<string, string>>;
@@ -54,7 +57,7 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
 export const ScienceDisplay = (props: Props) => {
     const {
         cards, playCard, targets, scannedShipId, systemOrderByTarget, modifierSlot, substanceSlot, deliverySlot,
-        deflectorCard, viewer, contactLabels, scannedHelm, scannedTactical, scannedScience, scannedEngineer, scannedHull, identifiedVulnerability,
+        deflectorCard, deflectorCooldown, viewer, contactLabels, scannedHelm, scannedTactical, scannedScience, scannedEngineer, scannedHull, identifiedVulnerability,
         weakPoint, canFindVulnerability = true,
         insight, ghostExposedTime, closeRevealedSystem, ...headerProps
     } = props;
@@ -108,6 +111,7 @@ export const ScienceDisplay = (props: Props) => {
                     substanceSlot={substanceSlot}
                     deliverySlot={deliverySlot}
                     deflectorCard={deflectorCard}
+                    cooldown={deflectorCooldown}
                     availablePower={headerProps.power}
                     unmountModifier={props.unmountDeflectorModifier}
                     unmountSubstance={props.unmountDeflectorSubstance}

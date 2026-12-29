@@ -1,3 +1,6 @@
+import { TimeProviderContext } from 'common-ui/contexts/TimeProviderContext';
+import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
+import { expect, within } from 'storybook/test';
 import { DeflectorDisplay as Component } from './DeflectorDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -22,5 +25,30 @@ export const Deflector: Story = {
             id: 4,
             type: 'deflectorCoherentTetryonPulse',
         },
+    },
+};
+
+/** A game clock that has stopped partway through the cooldown. */
+const clock = { getServerTime: () => 6500 };
+
+/** For a while after it's fired, a ring that fills takes the place of its card. Its slots can be loaded in the meantime. */
+export const CoolingDown: Story = {
+    args: {
+        ...Deflector.args,
+        cooldown: { startTime: 0, endTime: 10_000 },
+    },
+    decorators: [
+        Story => (
+            <TimeProviderContext.Provider value={clock}>
+                <Story />
+            </TimeProviderContext.Provider>
+        ),
+    ],
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+
+        await expect(canvas.getByRole('progressbar', { name: 'Deflector cooling down' })).toHaveAttribute('aria-valuenow', '65');
+        await expect(canvas.queryByText(getCardDefinition('deflectorCoherentTetryonPulse').name)).toBeNull();
+        await expect(canvas.getByText('Tetryon')).toBeVisible();
     },
 };

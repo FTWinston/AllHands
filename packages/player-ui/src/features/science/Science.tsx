@@ -61,6 +61,7 @@ export const Science = (props: StationProps) => {
             substanceSlot={scienceState.substanceSlotCard?.type ?? null}
             deliverySlot={scienceState.deliverySlotCard?.type ?? null}
             deflectorCard={scienceState.deflectorCard}
+            deflectorCooldown={scienceState.deflectorCooldown}
             power={scienceState.powerLevel}
             playCard={station.playCard}
             viewer={viewer}

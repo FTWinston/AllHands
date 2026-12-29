@@ -150,7 +150,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
         this.reactorState.update(currentTime);
         this.helmState.update(currentTime);
-        // this.scienceState.update(currentTime);
+        this.scienceState.update(currentTime);
         this.tacticalState.update(currentTime);
         this.engineerState.update(currentTime);
     }

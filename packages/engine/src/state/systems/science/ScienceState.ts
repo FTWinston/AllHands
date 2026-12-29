@@ -14,6 +14,7 @@ import { EngineCardDefinition, EngineScanTargetCardDefinition, EngineEnemyTarget
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { resolveParameters } from 'src/cards/resolveParameters';
 import { CardState } from 'src/state/CardState';
+import { CooldownState } from 'src/state/CooldownState';
 import { SectorDestinationState } from 'src/state/SectorDestinationState';
 import { SensorGhost } from 'src/state/SensorGhost';
 import { Ship } from 'src/state/Ship';
@@ -34,6 +35,9 @@ const insightForReveal = 1;
 const insightForReadingHand = 1;
 const insightForVulnerability = 2;
 
+/** How long after firing the deflector it can't be fired again, in ms. */
+export const deflectorCooldownDuration = 10_000;
+
 type ScienceSlotField = 'modifierSlotCard' | 'substanceSlotCard' | 'deliverySlotCard';
 
 export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
@@ -50,6 +54,8 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
     @type(CardState) deliverySlotCard: CardState | null = null;
 
     @type(CardState) deflectorCard: CardState;
+    /** The time after firing the deflector in which it can't be fired again, or null when it's ready. Its slots can still be loaded. */
+    @type(CooldownState) deflectorCooldown: CooldownState | null = null;
     /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
     @type('string') identifiedVulnerability: EnemyTargetedCardType | null = null;
     /** The weak point on that system, if a deflector has made one. */
@@ -388,8 +394,20 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return super.playCard(cardId, cardType, targetType, targetId);
     }
 
+    update(currentTime: number) {
+        if (this.deflectorCooldown && currentTime >= this.deflectorCooldown.endTime) {
+            this.deflectorCooldown = null;
+        }
+    }
+
     private playDeflectorCard(targetId: string): EngineCardDefinition | null {
         if (!this.deflectorCard) {
+            return null;
+        }
+
+        const { currentTime } = this.getWorld();
+        if (this.deflectorCooldown && currentTime < this.deflectorCooldown.endTime) {
+            console.log('deflector is still cooling down');
             return null;
         }
 
@@ -416,14 +434,16 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return null;
         }
 
-        const { x, y } = target.getPosition(this.getWorld().currentTime);
+        this.deflectorCooldown = new CooldownState(currentTime, currentTime + deflectorCooldownDuration);
+
+        const { x, y } = target.getPosition(currentTime);
         this.getWorld().broadcastWeaponEffect({
             type: 'shot',
             weapon: this.deflectorCard.type,
             sourceId: this.getShip().id,
             targetId: target.id,
             targetPosition: { x, y },
-            startTime: this.getWorld().currentTime,
+            startTime: currentTime,
         });
 
         if (target instanceof Ship) {
@@ -770,6 +790,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.deliverySlotCard = null;
         this.substanceSlotCard = null;
         this.modifierSlotCard = null;
+        this.deflectorCooldown = null;
         this.updateDeflectorCard();
         this.foundWeaknesses.clear();
         this.showVulnerability();

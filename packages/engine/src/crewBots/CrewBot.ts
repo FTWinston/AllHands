@@ -467,9 +467,9 @@ export class CrewBot {
             return out.filter(action => !action.fires || (action.message as Play).targetId !== id);
         }
 
-        const { deflectorCard, modifierSlotCard, substanceSlotCard, deliverySlotCard } = ship.scienceState;
+        const { deflectorCard, deflectorCooldown, modifierSlotCard, substanceSlotCard, deliverySlotCard } = ship.scienceState;
         const loaded = [modifierSlotCard, substanceSlotCard, deliverySlotCard].filter(card => card !== null).length;
-        if (this.role === 'science' && ctx.target && loaded > 0) {
+        if (this.role === 'science' && ctx.target && loaded > 0 && !deflectorCooldown) {
             const play = { cardType: deflectorCard.type, targetType: 'enemy' as const, targetId: ctx.target.id };
             const cost = deflectorCard.getParameter('cost');
             const { accepted, gain } = cost <= ship.scienceState.powerLevel ? rehearse(deflectorCard, play) : { accepted: true, gain: 5 };

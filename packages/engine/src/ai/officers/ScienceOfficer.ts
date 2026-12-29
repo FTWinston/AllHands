@@ -45,6 +45,11 @@ export class ScienceOfficer extends Officer {
             return [];
         }
 
+        // Only checked once what it's loaded with has been, so that the time spent cooling down counts towards holding out.
+        if (science.deflectorCooldown) {
+            return [];
+        }
+
         const { deflectorCard } = science;
         const definition = getCardDefinition(deflectorCard.type) as EngineEnemyTargetCardDefinition;
         if (definition.reaches && !definition.reaches(ctx.world, this.ship, scanned.ship)) {
