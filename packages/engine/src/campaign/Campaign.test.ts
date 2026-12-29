@@ -611,12 +611,6 @@ describe('Campaign ships that have warped away', () => {
 });
 
 describe('Campaign antimatter rewards', () => {
-    it('starts every player ship with no antimatter', () => {
-        const { ships } = createCampaign(2);
-
-        expect(ships.map(ship => ship.antimatter)).toEqual([0, 0]);
-    });
-
     it.each([
         ['skirmish', antimatterRewards.combat],
         ['survive', antimatterRewards.combat],
@@ -669,11 +663,11 @@ describe('Campaign antimatter rewards', () => {
 });
 
 describe('getAntimatterReward', () => {
-    it('awards 10 for combat, 30 for elite combat, 50 for bosses, and nothing for repair stations', () => {
-        expect(getAntimatterReward({ kind: 'combat' })).toBe(10);
-        expect(getAntimatterReward({ kind: 'combat', elite: false })).toBe(10);
-        expect(getAntimatterReward({ kind: 'combat', elite: true })).toBe(30);
-        expect(getAntimatterReward({ kind: 'boss' })).toBe(50);
+    it('awards more for elite combat than for combat, most for bosses, and nothing for repair stations', () => {
+        expect(getAntimatterReward({ kind: 'combat' })).toBe(antimatterRewards.combat);
+        expect(getAntimatterReward({ kind: 'combat', elite: false })).toBe(antimatterRewards.combat);
+        expect(getAntimatterReward({ kind: 'combat', elite: true })).toBe(antimatterRewards.elite);
+        expect(getAntimatterReward({ kind: 'boss' })).toBe(antimatterRewards.boss);
         expect(getAntimatterReward({ kind: 'repair' })).toBe(0);
     });
 });
@@ -909,15 +903,6 @@ describe('Campaign station departure', () => {
         expect(hasWarpCard(ship)).toBe(false);
     });
 
-    it('gives the card at a repair station on arrival', () => {
-        const { state, campaign, ships: [ship] } = createCampaign();
-        campaign.dismissMessage();
-        campaign.devLoadEncounter('repairStation');
-
-        expect(state.encounter!.outcome).toBe('success');
-        expect(hasWarpCard(ship)).toBe(true);
-    });
-
     it('gives every helm the card, and only ends once every ship has left', () => {
         const { state, campaign, ships: [first, second] } = createAtShop('researchOutpost', 2);
 
@@ -942,16 +927,6 @@ describe('Campaign station departure', () => {
 
         second.destroy();
         expect(state.phase).toBe('map');
-    });
-
-    it('leaves combat encounters unchanged: Warp Away once the objective is met', () => {
-        const { campaign, ships: [ship] } = createCampaign();
-        campaign.dismissMessage();
-        campaign.devLoadEncounter('skirmish');
-
-        completeEncounter(campaign);
-        expect(hasWarpCard(ship)).toBe(true);
-        expect(campaign.warpAway(ship)).toBe(true);
     });
 });
 

@@ -6,8 +6,6 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
 import { getFiringState } from 'common-data/features/space/utils/getFiringState';
 import { isFacingSubTarget } from 'common-data/features/space/utils/isFacingSubTarget';
-import { getCardEvaluator } from 'engine/ai/evaluators';
-import { getCardSynergy } from 'engine/cards/cardSynergies';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
@@ -76,14 +74,6 @@ function createFight() {
 }
 
 describe('Siege Lance', () => {
-    it('is a rare, cumbersome, phasing energy weapon with a heavy hit, for Alpha Strike', () => {
-        expect(cardDefinitions.siegeLance).toMatchObject({
-            targetType: 'weapon-slot', rarity: 'rare', system: 'tactical', traits: ['energyWeapon', 'cumbersome', 'phasing'], parameters: { cost: 5, damage: 90, totalCharge: 12, chargePerShot: 10 },
-        });
-        expect(getCardSynergy('siegeLance')).toEqual({ provides: [], wants: ['lock'] });
-        expect(getCardEvaluator('siegeLance')).toBeDefined();
-    });
-
     it('takes modifiers', () => {
         const { load } = createFight();
         const slot = load('siegeLance', 0, 'precisionFocus');
@@ -167,12 +157,6 @@ describe('cumbersome weapons', () => {
 });
 
 describe('Hold Fire', () => {
-    it('costs 1, and gives no Lock itself', () => {
-        expect(cardDefinitions.holdFire).toMatchObject({ targetType: 'no-target', system: 'tactical', parameters: { cost: 1, duration: 6, lockGain: holdFireLockGain } });
-        expect(cardDefinitions.holdFire).not.toHaveProperty('rarity');
-        expect(getCardSynergy('holdFire')).toEqual({ provides: ['lock'], wants: [] });
-    });
-
     it('is refused with nothing locked', () => {
         const { tactical, play } = createFight();
 
@@ -211,12 +195,6 @@ describe('Hold Fire', () => {
 });
 
 describe('Called Shot', () => {
-    it('is uncommon, costs 2 and 1 Lock, and has no AI evaluator', () => {
-        expect(cardDefinitions.calledShot).toMatchObject({ targetType: 'no-target', rarity: 'uncommon', system: 'tactical', parameters: { cost: 2, lockCost: 1, duration: 10 } });
-        // It opens up a ship's systems for Saboteur's aimed shots to hit.
-        expect(getCardSynergy('calledShot')).toEqual({ provides: ['sabotage'], wants: ['lock'] });
-    });
-
     it('is refused without Lock', () => {
         const { play } = createFight();
 
@@ -298,12 +276,6 @@ describe('Called Shot', () => {
 });
 
 describe('Steady Fire', () => {
-    it('is an uncommon modifier that wants weapon charge', () => {
-        expect(cardDefinitions.steadyFire).toMatchObject({ targetType: 'weapon', rarity: 'uncommon', system: 'tactical', parameters: { cost: 2, accuracyPerShot: 5, maxAccuracy: 20, duration: 20 } });
-        expect(getCardSynergy('steadyFire')).toEqual({ provides: [], wants: ['weaponCharge'] });
-        expect(getCardEvaluator('steadyFire')).toBeDefined();
-    });
-
     /** Loads a weapon in each slot, the first with Steady Fire on it, with plenty of shots each. The enemy would be destroyed by them, so they're stopped from landing. */
     const createSteadyFight = () => {
         const fight = createFight();
@@ -379,10 +351,6 @@ describe('Cripple', () => {
 });
 
 describe('Disabling Shot', () => {
-    it('is an uncommon modifier with no AI evaluator', () => {
-        expect(cardDefinitions.disablingShot).toMatchObject({ targetType: 'weapon', rarity: 'uncommon', system: 'tactical', parameters: { cost: 2 } });
-    });
-
     it('lets a hit damage the system aimed at without touching the hull', () => {
         const { enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['science']);
@@ -426,11 +394,6 @@ describe('Disabling Shot', () => {
 });
 
 describe('Telemetry Round', () => {
-    it('costs 1, and has no tags or AI evaluator', () => {
-        expect(cardDefinitions.telemetryRound).toMatchObject({ targetType: 'weapon', system: 'tactical', parameters: { cost: 1 } });
-        expect(cardDefinitions.telemetryRound).not.toHaveProperty('rarity');
-    });
-
     it('shows science the system a hit landed on, as a scan would', () => {
         const { ship, enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['helm']);

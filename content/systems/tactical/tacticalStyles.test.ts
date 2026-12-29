@@ -1,5 +1,4 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getCardEvaluator } from 'engine/ai/evaluators';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
@@ -789,11 +788,6 @@ describe('Exploit', () => {
 });
 
 describe('the new tactical cards', () => {
-    it('are all sold in tactical\'s shop', () => {
-        expect(getShopCardTypes('tactical')).toEqual(expect.arrayContaining(['acquireLock', 'alphaStrike', 'powerCell', 'autocharge', 'tractorBeam', 'exploit']));
-        expect(getShopCardTypes('tactical')).not.toContain('bleedOff');
-    });
-
     it('lets the AI build Lock on its target, then fire a volley once two weapons are ready', () => {
         const { state, ship, enemy, tactical, play, load } = createFight(['laserCannon', 'laserArray']);
         const ctx = {

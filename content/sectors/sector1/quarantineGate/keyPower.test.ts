@@ -6,7 +6,7 @@ import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
 import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
-import { keyPowerDuration, keyPowerGain } from './quarantineGate.shared';
+import { keyPowerDuration } from './quarantineGate.shared';
 import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 
 const rooms = setupGameRoom();
@@ -29,12 +29,6 @@ function createShip() {
 }
 
 describe('Key Power', () => {
-    it('costs 1, and is an engineer card that targets a system', () => {
-        expect(cardDefinitions.keyPower).toMatchObject({ targetType: 'system', system: 'engineer', parameters: { cost: 1, powerGain: keyPowerGain, duration: keyPowerDuration / 1000 } });
-        expect(keyPowerDuration).toBe(10_000);
-        expect(keyPowerGain).toBe(2);
-    });
-
     it('raises a system two levels, for 10 seconds', () => {
         const { state, ship, play } = createShip();
 

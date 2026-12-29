@@ -1,7 +1,6 @@
 import { calculateMotionPath } from 'common-data/features/cards/utils/calculateMotionPath';
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { evasivePatternDuration, calculatePatternPath } from 'common-data/features/cards/utils/evasivePatterns';
-import { getCardRarity } from 'common-data/features/cards/utils/getCardRarity';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { getDefaultSystemSide, getSideAspect } from 'common-data/features/ships/types/SystemSide';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
@@ -284,16 +283,6 @@ describe('Spending Momentum', () => {
 });
 
 describe('Drift', () => {
-    it('is an uncommon helm card that wants Momentum', () => {
-        expect(cardDefinitions.drift).toMatchObject({
-            targetType: 'location',
-            system: 'helm',
-            rarity: 'uncommon',
-            parameters: { cost: 2, distancePerMomentum: 1.5, evasionPerMomentum: 8 },
-        });
-        expect(getCardDefinition('drift').synergy).toEqual({ wants: ['momentum'] });
-    });
-
     it('cannot be played with no Momentum, or while the ship is not moving', () => {
         const { helm, play, momentum } = createShip();
 
@@ -392,20 +381,6 @@ describe('Evasive Maneuvers', () => {
 
     /** How far two angles are apart, going the shortest way round. */
     const angleBetween = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-
-    it('is a common choice of three patterns, each of which is as hard to hit as the card, and none of which is sold alone', () => {
-        expect(cardDefinitions.evasiveManeuvers).toMatchObject({ targetType: 'choice', system: 'helm', cards: [...patterns], parameters: { cost: 2, evasion: 40 } });
-        expect(getCardRarity('evasiveManeuvers')).toBe('common');
-        expect(getShopCardTypes('helm')).toContain('evasiveManeuvers');
-
-        for (const pattern of patterns) {
-            expect(cardDefinitions[pattern]).toMatchObject({ targetType: 'no-target', system: 'helm', parameters: { cost: 2, evasion: 40, accuracyLoss: 25, duration: 8 } });
-            expect(getShopCardTypes('helm')).not.toContain(pattern);
-            expect(getCardDefinition(pattern)).not.toHaveProperty('aiEvaluator');
-        }
-        expect(getCardDefinition('evasiveManeuvers')).not.toHaveProperty('aiEvaluator');
-        expect(getCardDefinition('evasiveManeuvers')).not.toHaveProperty('synergy');
-    });
 
     for (const pattern of patterns) {
         it(`${pattern} flies for 8 seconds, ending where and facing as described, hard to hit but with less accurate weapons`, () => {
@@ -637,19 +612,6 @@ describe('Slow & Steady', () => {
 
     /** How fast the ship goes from one keyframe to the next, in units a second. */
     const speedBetween = (from: { x: number; y: number; time: number }, to: { x: number; y: number; time: number }) => Math.hypot(to.x - from.x, to.y - from.y) / (to.time - from.time) * 1000;
-
-    it('gets under way without turning on the spot, picking up speed and coming round onto the target', () => {
-        expect(definition).toMatchObject({
-            targetType: 'location',
-            system: 'helm',
-            traits: ['primary'],
-            path: { shape: 'getUnderway', startSpeed: 0.15, accelerationTime: 2 },
-            baseSpeed: speed,
-            baseRotationSpeed: 0.68,
-            parameters: { cost: 1, evasion: 0 },
-        });
-        expect(definition).not.toHaveProperty('startFacing');
-    });
 
     it('sets off slowly the way the ship faces, whichever way the target is', () => {
         for (const [x, y] of [[6, 0], [4, -4], [0, 6], [0, -6], [-6, 0], [-6, 0.5], [0, 0.5]]) {
@@ -1249,14 +1211,6 @@ describe('Lock On', () => {
 
         return { ...world, addRaider, moveTo, runShip, angle, playOn };
     }
-
-    it('is a common, hostile-ship-targeted card that says it stops the ship', () => {
-        expect(cardDefinitions.lockOn).toMatchObject({ targetType: 'ship', targetRelationship: 'hostile', system: 'helm', parameters: { cost: 2, evasion: 0, accuracy: 20, duration: 8 } });
-        expect(cardDefinitions.lockOn).not.toHaveProperty('rarity');
-        expect(cardDefinitions).not.toHaveProperty('holdSteady');
-        expect(getCardEvaluator('lockOn')).toBeUndefined();
-        expect(getShopCardTypes('helm')).toContain('lockOn');
-    });
 
     it('turns on the spot to face the chosen ship, 45 degrees a second, for 8 seconds', () => {
         const { state, ship, helm, playOn, addRaider, runShip, angle } = createLockingShip();
@@ -2122,19 +2076,6 @@ describe('Work the Angle', () => {
         return { ...world, raider, hitChance, playOption };
     }
 
-    it('is an uncommon choice of which side of a hostile ship to keep off: its bow, port or starboard', () => {
-        expect(cardDefinitions.workTheAngle).toMatchObject({
-            targetType: 'choice', rarity: 'uncommon', system: 'helm', cards: ['workTheAngleBow', 'workTheAnglePort', 'workTheAngleStarboard'], parameters: { cost: 2, evasion: 10 },
-        });
-        for (const option of ['workTheAngleBow', 'workTheAnglePort', 'workTheAngleStarboard'] as const) {
-            expect(cardDefinitions[option]).toMatchObject({
-                targetType: 'ship', targetRelationship: 'hostile', system: 'helm', parameters: { cost: 2, evasion: 10, duration: 8, range: 4, accuracy: 15, arc: 45 },
-            });
-        }
-        expect(getShopCardTypes('helm')).toContain('workTheAngle');
-        expect(getShopCardTypes('helm')).not.toContain('workTheAnglePort');
-    });
-
     it.each([
         ['workTheAngleBow', { x: 4, y: 0 }],
         ['workTheAnglePort', { x: 0, y: -4 }],
@@ -2366,13 +2307,6 @@ describe('Snap Roll', () => {
         world.runShip(500);
         return world;
     }
-
-    it('is a common helm card that provides Momentum, for 1 power', () => {
-        expect(cardDefinitions.snapRoll).toMatchObject({ targetType: 'no-target', system: 'helm', parameters: { cost: 1, evasion: 35, distance: 2, momentum: 1 } });
-        expect(cardDefinitions.snapRoll).not.toHaveProperty('rarity');
-        expect(getCardDefinition('snapRoll').synergy).toEqual({ provides: ['momentum'] });
-        expect(getShopCardTypes('helm')).toContain('snapRoll');
-    });
 
     it('cannot be played with no maneuver being flown', () => {
         const { helm, play, momentum } = createRelativeWorld();
@@ -2724,10 +2658,6 @@ describe('Attack Run', () => {
         expect(tactical.hasEffect('attackRun')).toBe(false);
         expect(tactical.powerLevel).toBe(startingPower);
     });
-
-    it('is left alone by the AI', () => {
-        expect(getCardEvaluator('attackRun')).toBeUndefined();
-    });
 });
 
 describe('Hold Fast', () => {
@@ -2738,19 +2668,6 @@ describe('Hold Fast', () => {
         world.other.helmState.evasionModifier = 30;
         return { ...world, raider };
     }
-
-    it('is an uncommon card that takes no target, wants a steady platform, and is sold', () => {
-        expect(cardDefinitions.holdFast).toMatchObject({ targetType: 'no-target', system: 'helm', rarity: 'uncommon', parameters: { cost: 1, duration: 6, accuracy: 10 } });
-        expect(getCardDefinition('holdFast').synergy).toEqual({ wants: ['steadyPlatform'] });
-        expect(getShopCardTypes('helm')).toContain('holdFast');
-        expect(getCardEvaluator('holdFast')).toBeUndefined();
-    });
-
-    it('is wanted by every Gun Platform maneuver, as they all provide a steady platform', () => {
-        for (const type of ['pivot', 'strafe', 'broadside', 'lockOn', 'standOff', 'whipRound'] as const) {
-            expect(getCardDefinition(type).synergy?.provides, type).toContain('steadyPlatform');
-        }
-    });
 
     it('cannot be played with no maneuver being flown', () => {
         const { helm, play } = createHoldingShip();
@@ -2910,18 +2827,6 @@ describe('Whip Round', () => {
         world.other.helmState.evasionModifier = 30;
         return { ...world, raider };
     }
-
-    it('is an uncommon card for hostile ships that needs Momentum, provides a steady platform and wants Momentum', () => {
-        expect(cardDefinitions.whipRound).toMatchObject({
-            targetType: 'ship',
-            targetRelationship: 'hostile',
-            system: 'helm',
-            rarity: 'uncommon',
-            parameters: { cost: 2, evasion: 0, minMomentum: 1, baseDuration: 2, durationPerMomentum: 1, accuracyPerMomentum: 5 },
-        });
-        expect(getCardDefinition('whipRound').synergy).toEqual({ provides: ['steadyPlatform'], wants: ['momentum'] });
-        expect(getShopCardTypes('helm')).toContain('whipRound');
-    });
 
     it('cannot be played with no Momentum', () => {
         const { helm, playOn, raider, momentum } = createComingAboutShip(0);

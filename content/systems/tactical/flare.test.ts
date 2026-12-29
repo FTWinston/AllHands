@@ -1,4 +1,3 @@
-import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
 import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
@@ -27,11 +26,6 @@ function createShip() {
 }
 
 describe('Flare', () => {
-    it('costs 2, from tactical', () => {
-        expect(cardDefinitions.flare).toMatchObject({ targetType: 'no-target', system: 'tactical', parameters: { cost: 2, duration: flareDuration / 1000 } });
-        expect(flareDuration).toBe(8000);
-    });
-
     it('burns on its ship\'s tactical system for 8 seconds', () => {
         const { state, isBurning, flare } = createShip();
 

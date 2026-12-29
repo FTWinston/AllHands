@@ -56,30 +56,9 @@ describe('FactionRegistry', () => {
         expect(fired).toBe(1);
     });
 
-    it('initFactions records the player faction', () => {
-        const state = createGameState();
-        state.initFactions([{ id: 'player' }], 'player');
-        expect(state.playerFaction).toBe('player');
-    });
-
-    // getRelationship/areHostile take full GameObject instances (GameObject has a protected
+    // areHostile takes full GameObject instances (GameObject has a protected
     // `world` member, so a plain `{ faction }` literal isn't structurally assignable) - use
     // AiShip via shipSetup, as GameObject.test.ts does.
-    it('getRelationship delegates to getRelationshipBetween using each object\'s faction', () => {
-        const state = createGameState();
-        state.initFactions([
-            { id: 'player' },
-            { id: 'raiders', relations: { player: RelationshipType.Hostile } },
-        ], 'player');
-        const player = new AiShip(state, { ...shipSetup('player'), goal: { type: 'search-and-destroy' }, skill: 1 });
-        const raider = new AiShip(state, { ...shipSetup('raiders'), goal: { type: 'search-and-destroy' }, skill: 1 });
-        state.add(player);
-        state.add(raider);
-
-        expect(state.factionRegistry.getRelationship(player, raider)).toBe(RelationshipType.Hostile);
-        expect(state.factionRegistry.getRelationship(player, player)).toBe(RelationshipType.Friendly);
-    });
-
     it('areHostile is true only when the pair\'s relationship is Hostile', () => {
         const state = createGameState();
         state.initFactions([

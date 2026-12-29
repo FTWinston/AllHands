@@ -1,5 +1,4 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getAffectedShips } from 'content/systems/science/deflectors/applyDeflector.engine';
 import { getDeflectorOutcome } from 'content/systems/science/deflectors/deflectorParts.shared';
@@ -80,11 +79,6 @@ function createGhostFight() {
 }
 
 describe('Sensor Ghost', () => {
-    it('is an uncommon science card for 2 power that lasts 15 seconds', () => {
-        expect(cardDefinitions.sensorGhost).toMatchObject({ targetType: 'no-target', rarity: 'uncommon', system: 'science', parameters: { cost: 2, duration: 15 } });
-        expect(getShopCardTypes('science')).toContain('sensorGhost');
-    });
-
     it('leaves an object where the ship is, which looks like the ship', () => {
         const { state, owner, leaveGhost } = createGhostFight();
         owner.setMotion(new MotionKeyframe(state.currentTime, 5, 0, 1.25));

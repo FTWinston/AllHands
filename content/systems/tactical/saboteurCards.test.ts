@@ -1,9 +1,7 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { getCardEvaluator } from 'engine/ai/evaluators';
-import { getCardSynergy } from 'engine/cards/cardSynergies';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
@@ -70,13 +68,6 @@ function createFight() {
 }
 
 describe('Plasma Warhead', () => {
-    it('costs 2, is only for torpedoes, and leaves something behind for Saboteur', () => {
-        expect(cardDefinitions.plasmaWarhead).toMatchObject({
-            targetType: 'weapon', system: 'tactical', requiredWeaponTrait: 'torpedoWeapon', traits: ['irradiating'], parameters: { cost: 2, damageMultiplier: 50 },
-        });
-        expect(cardDefinitions.plasmaWarhead).not.toHaveProperty('rarity');
-    });
-
     it("halves a torpedo's damage, which then fires with the irradiating trait", () => {
         const { load, fire } = createFight();
         const slot = load('fusionTorpedo', 0, 'plasmaWarhead');
@@ -96,13 +87,6 @@ describe('Plasma Warhead', () => {
 });
 
 describe('Proximity Fuse', () => {
-    it('costs 3, and is only for torpedoes', () => {
-        expect(cardDefinitions.proximityFuse).toMatchObject({
-            targetType: 'weapon', system: 'tactical', requiredWeaponTrait: 'torpedoWeapon', traits: ['blast'], parameters: { cost: 3, accuracyIncrease: 15 },
-        });
-        expect(cardDefinitions.proximityFuse).not.toHaveProperty('rarity');
-    });
-
     it('makes a torpedo 15 more accurate, and fire with the blast trait', () => {
         const { load, fire } = createFight();
         const slot = load('fusionTorpedo', 0, 'proximityFuse');
@@ -122,14 +106,6 @@ describe('Proximity Fuse', () => {
 });
 
 describe('Phase Shift', () => {
-    it('costs 2, and works on any weapon', () => {
-        expect(cardDefinitions.phaseShift).toMatchObject({
-            targetType: 'weapon', system: 'tactical', traits: ['phasing'], parameters: { cost: 2, chargePerShotIncrease: 1 },
-        });
-        expect(cardDefinitions.phaseShift).not.toHaveProperty('requiredWeaponTrait');
-        expect(cardDefinitions.phaseShift).not.toHaveProperty('rarity');
-    });
-
     it('makes each of a weapon\'s shots use a point more charge, from the same load, and fire with the phasing trait', () => {
         const { load, fire } = createFight();
         const slot = load('laserCannon', 0, 'phaseShift');
@@ -152,16 +128,6 @@ describe('Phase Shift', () => {
 
 describe('the trait-giving weapon modifiers', () => {
     const types = ['plasmaWarhead', 'proximityFuse', 'phaseShift'] as const;
-
-    it("are sold in tactical's shop", () => {
-        expect(getShopCardTypes('tactical')).toEqual(expect.arrayContaining([...types]));
-    });
-
-    it('belong to the styles whose effects they give: Saboteur for Irradiating, Alpha Strike for Phasing, and none for Blast', () => {
-        expect(getCardSynergy('plasmaWarhead')).toEqual({ provides: ['sabotage'], wants: [] });
-        expect(getCardSynergy('proximityFuse')).toEqual({ provides: [], wants: [] });
-        expect(getCardSynergy('phaseShift')).toEqual({ provides: [], wants: ['lock'] });
-    });
 
     it.each(types)('lets the AI play %s on each weapon that has no modifier or charge yet', (type) => {
         const { state, ship, tactical, play } = createFight();

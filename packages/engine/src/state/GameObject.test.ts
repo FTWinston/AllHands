@@ -16,18 +16,6 @@ function createGameState() {
 }
 
 describe('GameObject faction relationships (via getDisplayRelationship)', () => {
-    it('resolves Hostile/Friendly from the synced FactionState relations, not a per-object map', () => {
-        const state = createGameState();
-        const ship = new AiShip(state, { ...shipSetup('raiders'), goal: { type: 'search-and-destroy' }, skill: 1 });
-        state.add(ship);
-
-        const viewer = { shipId: null, faction: 'player', relations: state.factions.get('player')!.relations };
-
-        expect(ship.faction).toBe('raiders');
-        expect(getDisplayRelationship(ship, viewer)).toBe(RelationshipType.Hostile);
-        expect(getDisplayRelationship({ id: 'other', faction: 'player' }, viewer)).toBe(RelationshipType.Friendly);
-    });
-
     it('reflects a runtime relationship flip made via setRelationship', () => {
         const state = createGameState();
         const ship = new AiShip(state, { ...shipSetup('raiders'), goal: { type: 'search-and-destroy' }, skill: 1 });

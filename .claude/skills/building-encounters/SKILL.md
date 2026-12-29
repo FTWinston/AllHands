@@ -130,7 +130,7 @@ Done when the unit tests, `npm run test:balance`, `npx tsc -b` and `npx eslint` 
 
 ### 8. Register it
 
-- Add the definition to the `encounters` of the folder's `<folder>.engine.ts`, list that (and any shared and UI content) in the sector's `sector.*.ts` files, add its id to a pool in the sector's theme in `sector.engine.ts`, and add the id to the sorted list `Encounter.test.ts` expects. `content/registration.test.ts` fails until every piece is listed.
+- Add the definition to the `encounters` of the folder's `<folder>.engine.ts`, list that (and any shared and UI content) in the sector's `sector.*.ts` files, and add its id to a pool in the sector's theme in `sector.engine.ts`. `content/registration.test.ts` fails until every piece is listed.
 - A boss replaces its sector's `bossEncounterId`. `Campaign.test`'s `completeEncounter` and `SectorGenerator.test`'s boss check both assume how a boss is won, and need telling.
 - Then run every other encounter's unit and balance tests. Adding to a pool changes the random numbers every seeded campaign sees, so a test that leaned on one random answer needs a new seed. If a simulation's "usually" turns out to depend on the seeds, widen it and correct that encounter's "Measured".
 

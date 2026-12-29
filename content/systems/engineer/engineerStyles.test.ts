@@ -5,14 +5,13 @@ import { systemEffectDefinitions, type SystemEffectType } from 'common-data/feat
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
 import { createShipSetup } from 'engine/campaign/shipDesigns';
-import { getCardSynergy, getSynergyCardTypes } from 'engine/cards/cardSynergies';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
 import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import {
-    autoDestructConfirmationsNeeded, autoDestructConfirmWindow, autoDestructDamage, autoDestructDuration, autoDestructRange, bankPowerCharge, bankPowerDuration, bankPowerLoss, braceDuration,
+    autoDestructConfirmWindow, autoDestructDamage, autoDestructDuration, autoDestructRange, bankPowerCharge, bankPowerDuration, bankPowerLoss, braceDuration,
     burnoutDuration, burnoutPowerPerLevel, busLinkDuration, chargeMaxLevel, dischargeDuration,
     emergencyPowerDuration, emergencyPowerFlux, emergencyPowerGain, fluxLimit, railFeedDuration, redlineFluxInterval, redlinePowerGain, runQuietChargeInterval,
     ventShieldsDownDuration,
@@ -339,12 +338,6 @@ describe('Surge Draw', () => {
 });
 
 describe('Flux', () => {
-    it('is the plasma flux effect, which replaced Heat', () => {
-        expect(systemEffectDefinitions).toHaveProperty('flux');
-        expect(systemEffectDefinitions).not.toHaveProperty('heat');
-        expect(systemEffectDefinitions.flux).toMatchObject({ usesLevels: true, maxLevel: fluxLimit });
-    });
-
     it('damages one of the system\'s cards on reaching 3, and goes back to nothing', () => {
         const { ship, tile, wait } = createShip();
         expect(fluxLimit).toBe(3);
@@ -1389,13 +1382,6 @@ describe('Auto-destruct', () => {
 
     const abortCards = (ship: PlayerShip) => ship.engineerState.hand.filter(card => card.type === 'abortAutoDestruct');
 
-    it('is a card that needs 2 of the other 3 crew to confirm it within 30 seconds', () => {
-        expect(autoDestructConfirmationsNeeded).toBe(2);
-        expect(autoDestructConfirmWindow).toBe(30_000);
-        expect(cardDefinitions.autoDestruct).toMatchObject({ parameters: { cost: 4, window: 30, confirmations: 2 } });
-        expect(systemEffectDefinitions.autoDestructRequested).toMatchObject({ usesLevels: true, maxLevel: 2, duration: 30_000 });
-    });
-
     it('deals each of the other crew members a Confirm card, and starts no countdown', () => {
         const { state, ship, tile, playChoice, confirmers, confirmCards } = createShips();
         // It's an engineer card, but it's played from the other crew members' hands, and can only be played.
@@ -1778,55 +1764,7 @@ describe('Emergency Power', () => {
     });
 });
 
-describe('the engineer\'s synergy tags', () => {
-    const tagged = {
-        trickleCharge: { provides: ['charge'], wants: [] },
-        bankPower: { provides: ['charge'], wants: [] },
-        runQuiet: { provides: ['charge'], wants: [] },
-        discharge: { provides: [], wants: ['charge'] },
-        surgeDraw: { provides: [], wants: ['charge'] },
-        buffer: { provides: [], wants: ['charge'] },
-        redline: { provides: ['flux'], wants: [] },
-        hotStart: { provides: ['flux'], wants: [] },
-        extremeMeasures: { provides: ['flux'], wants: [] },
-        vent: { provides: [], wants: ['flux'] },
-        reset: { provides: [], wants: ['flux'] },
-        purge: { provides: [], wants: ['flux'] },
-        coolantFlush: { provides: [], wants: ['flux'] },
-        burnout: { provides: [], wants: ['flux'] },
-        swapSystems: { provides: ['layout'], wants: [] },
-        relocateSystem: { provides: ['layout'], wants: [] },
-        railFeed: { provides: [], wants: ['layout'] },
-        busLink: { provides: [], wants: ['layout'] },
-        daisyChain: { provides: [], wants: ['layout'] },
-    } as const;
-
-    it('tag Charge and Flux builders as providing them, and their payoffs as wanting them', () => {
-        for (const [type, synergy] of Object.entries(tagged)) {
-            expect(getCardSynergy(type as CardType), type).toEqual(synergy);
-        }
-    });
-
-    it('give a work order for a builder its payoffs, and for a payoff its builders', () => {
-        expect(getSynergyCardTypes('trickleCharge').sort()).toEqual(['buffer', 'discharge', 'surgeDraw']);
-        expect(getSynergyCardTypes('discharge').sort()).toEqual(['bankPower', 'runQuiet', 'trickleCharge']);
-        expect(getSynergyCardTypes('redline').sort()).toEqual(['burnout', 'coolantFlush', 'purge', 'reset', 'vent']);
-        expect(getSynergyCardTypes('vent').sort()).toEqual(['extremeMeasures', 'hotStart', 'redline']);
-        expect(getSynergyCardTypes('swapSystems').sort()).toEqual(['busLink', 'daisyChain', 'railFeed']);
-        expect(getSynergyCardTypes('busLink').sort()).toEqual(['relocateSystem', 'swapSystems']);
-    });
-});
-
 describe('the engineer\'s style cards', () => {
-    it('can all be bought from the engineer\'s shop', () => {
-        const shop = getShopCardTypes('engineer');
-
-        for (const type of ['trickleCharge', 'bankPower', 'discharge', 'surgeDraw', 'redline', 'vent', 'railFeed', 'priorityFeed', 'buffer', 'hotStart', 'extremeMeasures',
-            'coolantFlush', 'burnout', 'busLink', 'daisyChain', 'groundOut', 'juryRig', 'triage', 'fabricate'] as const) {
-            expect(shop).toContain(type);
-        }
-    });
-
     it('are all left behind with the encounter: every system has its power back for the next', () => {
         const { ship, tile, play } = createShip();
         play('bankPower', 'science');

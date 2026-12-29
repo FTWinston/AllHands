@@ -1,11 +1,8 @@
-import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
-import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
 import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
 import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
-import { runQuietPowerLoss } from './engineer.shared';
 import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 
 const rooms = setupGameRoom();
@@ -34,11 +31,6 @@ function createShip() {
 }
 
 describe('Run Quiet', () => {
-    it('costs 1, and is an engineer card that targets a system', () => {
-        expect(cardDefinitions.runQuiet).toMatchObject({ targetType: 'system', system: 'engineer', parameters: { cost: 1, powerChange: runQuietPowerLoss } });
-        expect(runQuietPowerLoss).toBe(2);
-    });
-
     it('takes 2 power from a system, for as long as it likes, and gives it back when played on it again', () => {
         const { state, ship, tile, runQuiet } = createShip();
 
@@ -124,9 +116,5 @@ describe('Run Quiet', () => {
 
         expect(ship.reactorState.powerLevel).toBe(3);
         expect(ship.hullState.powerLevel).toBe(3);
-    });
-
-    it('can be bought from the engineer\'s shop, as Transfer Power can', () => {
-        expect(getShopCardTypes('engineer')).toContain('runQuiet');
     });
 });

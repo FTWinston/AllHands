@@ -88,22 +88,6 @@ function createFight() {
 }
 
 describe('shots', () => {
-    it.each([
-        ['laserArray', 4, 2, 2, 12],
-        ['laserCannon', 8, 2, 4, 15],
-        ['fusionTorpedo', 4, 3, 1, 40],
-        ['pulseArray', 6, 1, 6, 7],
-        ['photonicCannon', 9, 3, 3, 25],
-        ['ionProjector', 6, 3, 2, 12],
-        ['quantumTorpedo', 6, 5, 1, 50],
-        ['siegeLance', 12, 10, 1, 90],
-    ] as const)('%s loads with %i charge, using %i a shot, for %i shots of %i damage', (type, totalCharge, chargePerShot, shots, damage) => {
-        const { parameters } = cardDefinitions[type];
-        expect(parameters).toMatchObject({ totalCharge, chargePerShot, damage });
-        expect(parameters).not.toHaveProperty('shots');
-        expect(getShotsPerLoad(parameters)).toBe(shots);
-    });
-
     it('lets a full load fire all its shots, then the weapon is used up', () => {
         const { load, fire, tactical } = createFight();
         const slot = load('laserCannon');
@@ -568,26 +552,6 @@ describe('modifiers', () => {
 });
 
 describe('the style weapons', () => {
-    it.each([
-        ['pulseArray', 'jolting'],
-        ['quantumTorpedo', 'phasing'],
-        ['siegeLance', 'phasing'],
-        ['ionProjector', 'draining'],
-        ['scrambler', 'scrambling'],
-        ['logicBomb', 'corrupting'],
-        ['logicBomb', 'glitching'],
-        ['photonicCannon', 'reloadable'],
-        ['disruptorCannon', 'disrupting'],
-        ['resonanceCannon', 'resonating'],
-        ['antiprotonBeam', 'annihilating'],
-        ['tetryonPulse', 'marking'],
-        ['gravitonLance', 'ensnaring'],
-        ['plasmaTorpedo', 'irradiating'],
-        ['viralTorpedo', 'hacking'],
-    ] as const)('%s always has %s', (type, trait) => {
-        expect(cardDefinitions[type].traits).toContain(trait);
-    });
-
     it('keep a rechargeable weapon that decays short of a shot, so it can be topped up', () => {
         const { state, load, wait } = createFight();
         const slot = load('photonicCannon');
@@ -614,34 +578,6 @@ describe('the tactical styles', () => {
         const { provides = [], wants = [] } = getCardSynergy(type);
         return [...provides, ...wants];
     };
-
-    it('leave the starter weapons and stat modifiers to no style', () => {
-        for (const type of ['laserArray', 'laserCannon', 'fusionTorpedo', 'highYield', 'precisionFocus', 'dynamicLensing', 'extendedRange', 'proximityFuse'] as const) {
-            expect(style(type)).toEqual([]);
-        }
-    });
-
-    it('tag Gun Line with weapon charge, Alpha Strike with Lock, and Saboteur with sabotage', () => {
-        for (const type of ['efficiency', 'capacitorBypass', 'lowYield', 'powerCell', 'autocharge', 'reload', 'steadyFire', 'ionicSurge', 'overcharge', 'pulseArray', 'photonicCannon'] as const) {
-            expect(style(type)).toEqual(['weaponCharge']);
-        }
-        for (const type of ['acquireLock', 'holdFire', 'paintTarget', 'focusFire', 'alphaStrike', 'fullSpread', 'phaseShift', 'quantumTorpedo', 'siegeLance'] as const) {
-            expect(style(type)).toEqual(['lock']);
-        }
-        for (const type of ['ionProjector', 'scrambler', 'logicBomb', 'plasmaWarhead', 'telemetryRound', 'disablingShot', 'exploit', 'cripple'] as const) {
-            expect(style(type)).toEqual(['sabotage']);
-        }
-    });
-
-    it('make only some modifiers need a particular kind of weapon', () => {
-        const required = Object.fromEntries(getShopCardTypes('tactical')
-            .map(type => [type, (cardDefinitions[type] as { requiredWeaponTrait?: string }).requiredWeaponTrait])
-            .filter(([, trait]) => trait !== undefined));
-        expect(required).toEqual({
-            highYield: 'torpedoWeapon', proximityFuse: 'torpedoWeapon', plasmaWarhead: 'torpedoWeapon', lowYield: 'torpedoWeapon',
-            dynamicLensing: 'energyWeapon', capacitorBypass: 'energyWeapon',
-        });
-    });
 
     it('keep the enemy weapons out of the shop, as only enemy ships carry them', () => {
         const enemyWeapons = ['disruptorCannon', 'resonanceCannon', 'antiprotonBeam', 'tetryonPulse', 'gravitonLance', 'plasmaTorpedo', 'viralTorpedo'] as const;

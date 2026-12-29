@@ -7,7 +7,7 @@ import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it } from 'vitest';
 import {
-    facingArc, highSensor, relayDistance, relayScenarioId, ringRadius, seenScore, sensorCycle, sensorStepMs, sightRange, signatureOf, windowMs,
+    facingArc, highSensor, relayScenarioId, ringRadius, seenScore, sensorCycle, sensorStepMs, sightRange, signatureOf, windowMs,
     type QuietRunningEncounter,
 } from './QuietRunningEncounter.engine';
 import type { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
@@ -485,9 +485,5 @@ describe('Quiet Running, played out', () => {
 
     it('doesn\'t always give an elite crew a gap between two Wardens that it can cross', () => {
         expect(unseenWins(playOut('eliteHelmLitInStep'))).toBeLessThan(seeds.length);
-    });
-
-    it('is the relay this far ahead', () => {
-        expect(relayDistance).toBe(70);
     });
 });

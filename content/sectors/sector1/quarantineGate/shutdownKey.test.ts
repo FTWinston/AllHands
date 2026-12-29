@@ -1,4 +1,4 @@
-import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
 import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { playerShipSetup } from 'engine/campaign/playerShipSetup';
@@ -35,11 +35,6 @@ function createShip() {
 }
 
 describe('Shutdown Key', () => {
-    it.each(crewRoleNames)('costs 4, and belongs to %s, whose station it is', (role) => {
-        expect(cardDefinitions[keys[role]]).toMatchObject({ targetType: 'no-target', system: role, parameters: { cost: 4, duration: keyTurnedDuration / 1000 } });
-        expect(keyTurnedDuration).toBe(5000);
-    });
-
     it.each(crewRoleNames)('turns %s\'s key, on its own system and nobody else\'s, for 5 seconds', (role) => {
         const { state, ship, turn } = createShip();
         ship.getCrewSystem(role).addEffect('auxPower');

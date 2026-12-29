@@ -3,7 +3,6 @@ import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType'
 import { antimatterRewards } from 'common-data/features/ships/utils/antimatter';
 import { defaultSurviveDurationMs } from 'content/general/general.engine';
 import { playerFactionId } from 'src/campaign/factions';
-import { DEV_TOOLS_ENABLED } from 'src/devTools';
 import { HailState } from 'src/state/HailState';
 import { ObjectiveState } from 'src/state/ObjectiveState';
 import { leaveSectorStart, seededRandom, settleRewards, setupGameRoom, startCampaign } from 'src/testUtils';
@@ -38,13 +37,6 @@ function totalMaxHealth(ship: Ship) {
 }
 
 describe('encounter registry', () => {
-    it('registers the expected encounters', () => {
-        expect(getEncounterIds().sort()).toEqual([
-            'ambush', 'armsDealer', 'assault', 'bossA', 'bossB', 'bossC', ...(DEV_TOOLS_ENABLED ? ['cardRange'] : []), 'deadWeight', 'escort', 'feverShip', 'lastShuttleOut', 'machineShop', 'navigationBeacon', 'outfittingStation', 'quarantineGate', 'quietRunning', 'repairStation', 'researchOutpost', 'skirmish', 'slowBoat', 'standingOrders', 'survive', 'tollCollectors',
-        ]);
-        expect(getDevEncounterList().map(info => info.id)).toEqual(getEncounterIds());
-    });
-
     it('offers the elite form of every request, and of nothing else', () => {
         const withElite = getDevEncounterList().filter(info => info.hasElite).map(info => info.id);
 

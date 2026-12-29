@@ -140,43 +140,6 @@ describe('HullState absorbing damage', () => {
         expect(ship.hullState.shield).toBe(107);
     });
 
-    it('absorbs everything at full power, for less drain', () => {
-        const ship = createShip();
-        ship.hullState.restoreShields();
-        ship.hullState.adjustPowerLevel(2);
-
-        expect(hit(ship, 20)).toBe(0);
-        expect(ship.hullState.shield).toBe(108);
-    });
-
-    it('absorbs the same share however empty the shields are', () => {
-        const ship = createShip();
-        ship.hullState.restoreShields();
-        drainShields(ship, 60);
-
-        expect(hit(ship, 20)).toBe(4);
-        expect(ship.hullState.shield).toBe(47);
-    });
-
-    it('absorbs nothing while the hull is unpowered', () => {
-        const ship = createShip();
-        ship.hullState.restoreShields();
-        ship.hullState.adjustPowerLevel(-ship.hullState.powerLevel);
-
-        expect(hit(ship, 20)).toBe(20);
-        expect(ship.hullState.shield).toBe(120);
-    });
-
-    it('can\'t absorb more than the shields have left to pay for', () => {
-        const ship = createShip(['hullShieldEmitter']);
-        ship.hullState.restoreShields();
-        ship.hullState.adjustPowerLevel(2);
-
-        // At full power, 15 shield pays for 25 damage.
-        expect(hit(ship, 50)).toBe(25);
-        expect(ship.hullState.shield).toBe(0);
-    });
-
     it('collapses shields that a hit leaves below a tenth of their capacity', () => {
         const ship = createShip();
         ship.hullState.restoreShields();

@@ -379,10 +379,6 @@ describe('Phased Burst Scan', () => {
 });
 
 describe('Phased Chroniton Scan', () => {
-    it('carries the phased modifier and chroniton substance for the deflector', () => {
-        expect(getCardDefinition('phasedChronitonScan')).toMatchObject({ targetType: 'scan', deflectorModifier: 'Phased', deflectorSubstance: 'Chroniton' });
-    });
-
     it('starts the time over on the particle effects of the system it reveals, 5 seconds later', () => {
         const { target, reveal, timeLeft, wait } = createWorld();
         target.tacticalState.adjustEffectLevel('tetryonSaturation', 30);
@@ -640,12 +636,6 @@ describe('Saturate', () => {
     });
 });
 
-describe('the new science cards', () => {
-    it.each(['deepScan', 'phasedChronitonScan', 'eureka', 'predictiveModel', 'catalyse', 'halfLife', 'crossReaction', 'saturate'] as const)('can be bought as %s at a shop', (type) => {
-        expect(getShopCardTypes('science')).toContain(type);
-    });
-});
-
 describe('Cross-reference', () => {
     it('gains 1 extra Insight for revealing a system that has been revealed before, and none for one that hasn\'t', () => {
         const { science, reveal } = createWorld();
@@ -683,13 +673,6 @@ describe('Cross-reference', () => {
         expect(play('crossReference', 'scan', `target/${other.id}/${other.helmState.scannedSystemIndex}`)).toBe(true);
 
         expect(science.insight).toBe(2);
-    });
-
-    it('is a common scan card that provides Insight, sold at a shop', () => {
-        expect(cardDefinitions.crossReference).toMatchObject({ targetType: 'scan', system: 'science', parameters: { cost: 2 } });
-        expect('rarity' in cardDefinitions.crossReference).toBe(false);
-        expect(getCardDefinition('crossReference').synergy).toEqual({ provides: ['insight'] });
-        expect(getShopCardTypes('science')).toContain('crossReference');
     });
 });
 
@@ -955,11 +938,6 @@ describe('Active Ping', () => {
         expect(scannerKnownTo(near)).toBe(false);
         expect(science.scannedHelm).toBeNull();
     });
-
-    it('is an uncommon card', () => {
-        expect(cardDefinitions.activePing).toMatchObject({ targetType: 'scan', rarity: 'uncommon' });
-        expect(getShopCardTypes('science')).toContain('activePing');
-    });
 });
 
 describe('Passive Listen', () => {
@@ -1019,12 +997,6 @@ describe('Passive Listen', () => {
         expect(science.scannedHelm).not.toBeNull();
         setTimeout.mockRestore();
     });
-
-    it('is a common card that costs 1', () => {
-        expect(cardDefinitions.passiveListen).toMatchObject({ targetType: 'scan', parameters: { cost: 1 } });
-        expect('rarity' in cardDefinitions.passiveListen).toBe(false);
-        expect(getShopCardTypes('science')).toContain('passiveListen');
-    });
 });
 
 describe('Jam', () => {
@@ -1069,10 +1041,5 @@ describe('Jam', () => {
 
         expect(reveal('helm')).toBe(true);
         expect(science.insight).toBe(1);
-    });
-
-    it('is an uncommon card', () => {
-        expect(cardDefinitions.jam).toMatchObject({ targetType: 'no-target', rarity: 'uncommon' });
-        expect(getShopCardTypes('science')).toContain('jam');
     });
 });

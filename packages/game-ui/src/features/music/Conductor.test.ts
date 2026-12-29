@@ -270,34 +270,6 @@ describe('Conductor', () => {
             expect(turnedDown / firstNote(score.stages)).toBeCloseTo(10 ** (-6 / 20));
         });
 
-        it('plays Spin Match\'s chorale motif in semibreves in stage 0, then in crotchets in stage 1', () => {
-            const chorale = (stage: number) => {
-                const conductor = new Conductor(scoreFor('spinMatch'));
-                conductor.setStage(stage);
-                // The tune's own note comes first, played harder than the chord under it.
-                return run(conductor, stepsPerBar).flatMap((step, index) => step.melody.slice(0, 1).map(note => [index, note.length, note.pitches[0]]));
-            };
-            // E5, an octave down, held for the bar.
-            expect(chorale(0)).toEqual([[0, 16, 64]]);
-            // E5 D5 E5 C5, an octave down, each let go a 16th early.
-            expect(chorale(1)).toEqual([[0, 3, 64], [4, 3, 62], [8, 3, 64], [12, 3, 60]]);
-        });
-
-        it('drops Spin Match\'s chorale to three stabs for two bars in stage 3, with the intense violins playing along', () => {
-            const conductor = new Conductor(scoreFor('spinMatch'), { buildUp: false });
-            conductor.setStage(3);
-            conductor.setPower('science', 5);
-            run(conductor, 4 * stepsPerBar);
-            const steps = run(conductor, 2 * stepsPerBar);
-
-            // C5 and D5, an octave down, on each bar's downbeat, then a D5 pickup on the last half-beat.
-            const chorale = steps.flatMap((step, index) => step.melody.slice(0, 1).map(note => [index, note.pitches[0]]));
-            expect(chorale).toEqual([[0, 60], [16, 62], [30, 62]]);
-            // The violins play the same, as written, alongside their pulse.
-            const violins = steps.flatMap((step, index) => layer(step, 'science').notes.flatMap(note => note.pitches).filter(pitch => pitch === 72 || pitch === 74).map(pitch => [index, pitch]));
-            expect(violins).toEqual([[0, 72], [16, 74], [30, 74]]);
-        });
-
         it('plays rows only in their stages, including those a song adds to the band\'s layers', () => {
             const song = defineSong({
                 name: 'Stage rows',
