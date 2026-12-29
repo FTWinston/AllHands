@@ -30,6 +30,7 @@ export const EffectIcon = ({ className, effect, hideLevel }: Props) => {
         >
             <EffectSymbol
                 name={definition.name}
+                category={definition.category}
                 image={definition.image}
                 progress={effect.progress}
                 level={definition.usesLevels && !hideLevel ? effect.level : undefined}

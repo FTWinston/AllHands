@@ -36,7 +36,7 @@ export const EffectIndicator = (props: Props) => {
                 description={props.description}
                 palette={getEffectPalette(props.category)}
             >
-                <EffectSymbol name={props.name} image={props.image} progress={props.progress} level={props.level} />
+                <EffectSymbol name={props.name} category={props.category} image={props.image} progress={props.progress} level={props.level} />
             </InfoPopup>
         </EffectLevelContext.Provider>
     );
