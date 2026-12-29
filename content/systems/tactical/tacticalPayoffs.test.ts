@@ -148,11 +148,11 @@ describe('cumbersome weapons', () => {
         wait(0);
         play('acquireLock', enemy.id);
 
-        expect(tactical.fireVolley(5)).toBe(0);
+        expect(tactical.fireVolley(20)).toBe(0);
         expect(tactical.lockLevel).toBe(1);
 
         wait(cumbersomeAimTime);
-        expect(tactical.fireVolley(5)).toBe(1);
+        expect(tactical.fireVolley(20)).toBe(1);
     });
 });
 
@@ -172,7 +172,7 @@ describe('Hold Fire', () => {
         expect(tactical.holdingFire).toBe(true);
 
         expect(fire(0)).toBe(false);
-        expect(tactical.fireVolley(5)).toBe(0);
+        expect(tactical.fireVolley(20)).toBe(0);
 
         wait(holdFireDuration - 1);
         expect(tactical.holdingFire).toBe(true);
@@ -289,7 +289,7 @@ describe('Steady Fire', () => {
         return { ...fight, steady, other };
     };
 
-    it('makes each shot 5% more accurate than the last, up to 20%, for every weapon', () => {
+    it('makes each shot 10% more accurate than the last, up to 20%, for every weapon', () => {
         const { steady, other, fire } = createSteadyFight();
         // Steady Fire adds nothing until the weapon fires.
         expect(steady.getParameter('accuracy')).toBe(0);
@@ -300,7 +300,7 @@ describe('Steady Fire', () => {
             seen.push([steady.getParameter('accuracy'), other.getParameter('accuracy')]);
         }
 
-        expect(seen).toEqual([[5, 5], [10, 10], [15, 15], [20, 20], [20, 20], [20, 20]]);
+        expect(seen).toEqual([[10, 10], [20, 20], [20, 20], [20, 20], [20, 20], [20, 20]]);
     });
 
     it('is only started by the weapon it\'s on, but then shots from any weapon add to it', () => {
@@ -310,21 +310,21 @@ describe('Steady Fire', () => {
 
         fire(0);
         fire(1);
-        expect(steady.getParameter('accuracy')).toBe(10);
+        expect(steady.getParameter('accuracy')).toBe(20);
     });
 
-    it('goes on for weapons loaded later, until 20s pass without a shot', () => {
+    it('goes on for weapons loaded later, until 30s pass without a shot', () => {
         const { tactical, steady, other, load, fire, wait } = createSteadyFight();
         fire(0);
         tactical.ejectWeapon(steady.id);
         expect(steady.getParameter('accuracy')).toBe(0);
         const next = load('laserCannon', 0);
-        expect(next.getParameter('accuracy')).toBe(5);
+        expect(next.getParameter('accuracy')).toBe(10);
 
         wait(steadyAimDuration - 1);
         fire(1);
         wait(steadyAimDuration - 1);
-        expect(next.getParameter('accuracy')).toBe(10);
+        expect(next.getParameter('accuracy')).toBe(20);
 
         wait(1);
         expect(next.getParameter('accuracy')).toBe(0);
@@ -351,6 +351,15 @@ describe('Cripple', () => {
 });
 
 describe('Disabling Shot', () => {
+    it.each(['disablingShot', 'cripple'] as const)('is refused by a Pulse Array, whose many shots could keep a system hacked for good, as is Cripple (%s)', (modifier) => {
+        const { tactical, play } = createFight();
+        const slot = tactical.slots[0];
+        play('pulseArray', slot.id);
+
+        expect(play(modifier, slot.id)).toBe(false);
+        expect(slot.modified).toBe(false);
+    });
+
     it('lets a hit damage the system aimed at without touching the hull', () => {
         const { enemy, tactical, load, fire } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['science']);

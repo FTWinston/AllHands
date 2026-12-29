@@ -30,11 +30,13 @@ describe('canPlayOnWeapon', () => {
 describe('a modifier that would gain a weapon nothing', () => {
     const fresh = { modified: false, charge: 0, hasBeenFullyCharged: false };
 
-    it('can\'t be played on it: Efficiency on one using 1 charge a shot, or Reload on one that can already be reloaded', () => {
+    it('can\'t be played on it: Efficiency on one using 1 charge a shot, Overcharge on one with a single shot, or Reload on one that can already be reloaded', () => {
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: { type: 'pulseArray' }, ...fresh })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.overcharge, { card: { type: 'fusionTorpedo' }, ...fresh })).toBe(false);
         expect(canPlayOnWeapon(cardDefinitions.reload, { card: { type: 'photonicCannon' }, ...fresh })).toBe(false);
 
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: cannon, ...fresh })).toBe(true);
+        expect(canPlayOnWeapon(cardDefinitions.overcharge, { card: cannon, ...fresh })).toBe(true);
         expect(canPlayOnWeapon(cardDefinitions.reload, { card: cannon, ...fresh })).toBe(true);
     });
 

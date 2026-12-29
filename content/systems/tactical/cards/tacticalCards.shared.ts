@@ -70,10 +70,10 @@ export const cards = defineCards({
     efficiency: {
         targetType: 'weapon',
         system: 'tactical',
-        // Not for a weapon whose shots use as little charge as they can already, such as a Pulse Array, as it would only do less damage.
+        // Not for a weapon whose shots use as little charge as they can already, such as a Pulse Array, as there's nothing to halve.
         minChargePerShot: 2,
-        // More shots, but each is this much weaker (in percent).
-        parameters: { cost: 2, chargePerShotReduction: 1, damageReductionPercent: 25 },
+        // Shots use half the charge (rounded up), so every other weapon fires more of them, but each is this much weaker (in percent).
+        parameters: { cost: 2, damageReductionPercent: 25 },
     },
     // Two ways to get a shot off sooner: Capacitor Bypass for energy weapons, and Low Yield for torpedoes.
     capacitorBypass: {
@@ -81,14 +81,16 @@ export const cards = defineCards({
         system: 'tactical',
         requiredWeaponTrait: 'energyWeapon',
         traits: ['hairTrigger'],
-        parameters: { cost: 1 },
+        // Enough for most weapons to fire a shot straight away.
+        parameters: { cost: 1, chargeGain: 2 },
     },
     lowYield: {
         targetType: 'weapon',
         system: 'tactical',
         requiredWeaponTrait: 'torpedoWeapon',
-        // One shot, which takes this much charge, and gets it at once. It does this much less damage (in percent).
-        parameters: { cost: 1, totalCharge: 1, damageReductionPercent: 25 },
+        // It loads with this much less charge, and gains some at once: all that an ordinary torpedo then needs, but not one as heavy as a Quantum Torpedo.
+        // It does this much less damage (in percent).
+        parameters: { cost: 1, totalChargeReduction: 3, chargeGain: 1, damageReductionPercent: 25 },
     },
     // As a modifier, a weapon gains much more charge than the card costs. On a meter, it's only worth its cost, like any other.
     powerCell: {
@@ -129,8 +131,10 @@ export const cards = defineCards({
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
-        // All its shots go into one, this much harder (in percent). Firing it damages both the weapon's card and this one.
-        parameters: { cost: 4, damageMultiplier: 125 },
+        // There's nothing to combine for a weapon that fires a single shot, such as a torpedo or a Siege Lance.
+        minShotsPerLoad: 2,
+        // All its shots go into one, doing this much of their damage (in percent). Firing it damages both the weapon's card and this one.
+        parameters: { cost: 4, damageMultiplier: 200 },
     },
     pulseArray: {
         targetType: 'weapon-slot',
@@ -175,14 +179,14 @@ export const cards = defineCards({
         rarity: 'uncommon',
         system: 'tactical',
         // Each shot at the locked ship spends all the Lock held, for this much more damage per level.
-        parameters: { cost: 2, damagePerLock: 8 },
+        parameters: { cost: 2, damagePerLock: 15 },
     },
     alphaStrike: {
         targetType: 'no-target',
         rarity: 'rare',
         system: 'tactical',
-        // The first shot from each weapon does this much more damage per level of Lock.
-        parameters: { cost: 3, damagePerLock: 5 },
+        // Every shot does this much more damage (in percent) per level of Lock, so twice as much with all the Lock there can be.
+        parameters: { cost: 3, damageIncreasePercentPerLock: 20 },
     },
     fullSpread: {
         targetType: 'weapon',
@@ -194,8 +198,10 @@ export const cards = defineCards({
     phaseShift: {
         targetType: 'weapon',
         system: 'tactical',
+        // Not for a weapon that's phasing already, as it would only do less damage.
+        refusedWeaponTrait: 'phasing',
         traits: ['phasing'],
-        parameters: { cost: 2, chargePerShotIncrease: 1 },
+        parameters: { cost: 2, damageReductionPercent: 25 },
     },
     quantumTorpedo: {
         targetType: 'weapon-slot',
@@ -241,18 +247,11 @@ export const cards = defineCards({
         traits: ['energyWeapon', 'draining'],
         parameters: { cost: 3, totalCharge: 6, chargePerShot: 3, maxRange: 10, firingArc: 1, damage: 12 },
     },
-    scrambler: {
-        targetType: 'weapon-slot',
-        rarity: 'uncommon',
-        system: 'tactical',
-        traits: ['energyWeapon', 'scrambling'],
-        parameters: { cost: 3, totalCharge: 4, chargePerShot: 2, maxRange: 10, firingArc: 1, damage: 10 },
-    },
     logicBomb: {
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
-        traits: ['torpedoWeapon', 'corrupting', 'glitching'],
+        traits: ['torpedoWeapon', 'disrupting', 'glitching'],
         parameters: { cost: 3, totalCharge: 4, chargePerShot: 3, maxRange: 15, firingArc: 0.5, damage: 20 },
     },
     plasmaWarhead: {
@@ -260,7 +259,7 @@ export const cards = defineCards({
         system: 'tactical',
         requiredWeaponTrait: 'torpedoWeapon',
         traits: ['irradiating'],
-        parameters: { cost: 2, damageMultiplier: 50 },
+        parameters: { cost: 2, damageReductionPercent: 25 },
     },
     telemetryRound: {
         targetType: 'weapon',
@@ -272,6 +271,8 @@ export const cards = defineCards({
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
+        // Not for a weapon with lots of light shots, such as a Pulse Array, which could keep a system hacked for most of a fight.
+        minChargePerShot: 2,
         traits: ['hacking'],
         parameters: { cost: 2 },
     },
@@ -285,11 +286,21 @@ export const cards = defineCards({
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
-        // An aimed hit hacks the system for this long for each negative effect on it.
+        // As for Disabling Shot.
+        minChargePerShot: 2,
+        // An aimed hit hacks the system for this long for each negative effect on it, which include being hacked already.
         parameters: { cost: 2, hackSecondsPerNegativeEffect: 4 },
     },
 
-    // Enemy weapons: each leaves a particular effect on the system it hits. Only enemy ships carry them, so shops never offer them.
+    // Enemy weapons: each does something in particular to the system it hits. Only enemy ships carry them, so shops never offer them.
+    scrambler: {
+        targetType: 'weapon-slot',
+        system: 'tactical',
+        // Shuffling an AI ship's deck makes no difference to it.
+        enemyOnly: true,
+        traits: ['energyWeapon', 'scrambling'],
+        parameters: { cost: 3, totalCharge: 4, chargePerShot: 2, maxRange: 10, firingArc: 1, damage: 10 },
+    },
     disruptorCannon: {
         targetType: 'weapon-slot',
         system: 'tactical',

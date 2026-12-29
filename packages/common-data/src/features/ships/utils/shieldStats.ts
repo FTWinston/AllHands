@@ -27,7 +27,7 @@ export const tunedReductionPercent = 40;
 export const phasingAbsorptionPercent = 50;
 
 /** The percentage of their usual drain that the shields are drained by, absorbing a hit from a weapon with the overloading trait. */
-export const overloadingDrainPercent = 150;
+export const overloadingDrainPercent = 200;
 
 /** Shields that a hit leaves below this percentage of their capacity collapse, losing what's left. */
 export const shieldCollapsePercent = 10;

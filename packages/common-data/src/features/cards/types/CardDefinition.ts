@@ -43,12 +43,15 @@ export type WeaponSlotTargetCardDefinition = CommonCardDefinition & {
 export type WeaponTargetCardDefinition = CommonCardDefinition & {
     targetType: 'weapon';
     // Which weapons it can be played on, as their modifier: any, if none of these are given (see `weaponTakesModifier`).
+    // The card's text has to make each of these plain, as one that's refused is spent as charge instead.
     /** Only goes on a weapon with this trait. */
     requiredWeaponTrait?: CardTrait;
     /** Doesn't go on a weapon with this trait. */
     refusedWeaponTrait?: CardTrait;
     /** Only goes on a weapon whose shots each use at least this much charge. */
     minChargePerShot?: number;
+    /** Only goes on a weapon that a full load gives at least this many shots. */
+    minShotsPerLoad?: number;
 };
 
 export type EnemyTargetCardDefinition = CommonCardDefinition & {

@@ -68,15 +68,15 @@ describe('resolveShieldHit', () => {
         expect(resolveShieldHit(50, 100, 100, 3, { ...noMode, phasing: true })).toEqual({ drain: 16, passedThrough: 30, collapsed: false });
     });
 
-    it('is drained half as much again by a overloading hit, for the same damage absorbed', () => {
-        expect(overloadingDrainPercent).toBe(150);
+    it('is drained twice as much by an overloading hit, for the same damage absorbed', () => {
+        expect(overloadingDrainPercent).toBe(200);
 
-        // 40 absorbed, at 120% drain rather than 80%.
-        expect(resolveShieldHit(50, 100, 100, 3, { ...noMode, overloading: true })).toEqual({ drain: 48, passedThrough: 10, collapsed: false });
+        // 40 absorbed, at 160% drain rather than 80%.
+        expect(resolveShieldHit(50, 100, 100, 3, { ...noMode, overloading: true })).toEqual({ drain: 64, passedThrough: 10, collapsed: false });
     });
 
-    it('only absorbs what it can pay for of a overloading hit', () => {
-        // 24 shield pays for 20 of the 40 they'd absorb, at 120% drain, so they collapse.
-        expect(resolveShieldHit(50, 24, 100, 3, { ...noMode, overloading: true })).toEqual({ drain: 24, passedThrough: 30, collapsed: true });
+    it('only absorbs what it can pay for of an overloading hit', () => {
+        // 24 shield pays for 15 of the 40 they'd absorb, at 160% drain, so they collapse.
+        expect(resolveShieldHit(50, 24, 100, 3, { ...noMode, overloading: true })).toEqual({ drain: 24, passedThrough: 35, collapsed: true });
     });
 });

@@ -229,7 +229,7 @@ describe('Lock', () => {
 });
 
 describe('Alpha Strike', () => {
-    it('fires every shot each weapon has left at the locked ship, the first from each with 5 more damage per level of Lock, using each up and spending the Lock', () => {
+    it('fires every shot each weapon has left at the locked ship, each doing 20% more damage per level of Lock, using each up and spending the Lock', () => {
         const { state, enemy, tactical, tile, play, load } = createFight(['laserCannon', 'laserArray']);
         const cannon = load('laserCannon', 0);
         const laserArray = load('laserArray', 1);
@@ -242,12 +242,12 @@ describe('Alpha Strike', () => {
         expect(play('alphaStrike')).toBe(true);
 
         // The first from each goes at once, and the rest one after another, just after.
-        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([15 + 15, 12 + 15]);
+        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([15 * 1.6, 19]);
         expect(later.mock.calls.map(([, delay]) => delay)).toEqual([200, 400, 600, 200]);
         for (const [shoot] of later.mock.calls) {
             shoot();
         }
-        expect(damage.mock.calls.map(([hit]) => hit.amount).slice(2)).toEqual([15, 15, 15, 12]);
+        expect(damage.mock.calls.map(([hit]) => hit.amount).slice(2)).toEqual([24, 24, 24, 19]);
         expect(cannon.card).toBeNull();
         expect(cannon.charge).toBe(0);
         expect(laserArray.card).toBeNull();
@@ -257,10 +257,10 @@ describe('Alpha Strike', () => {
         expect(tile.hasEffect('lock')).toBe(false);
     });
 
-    it('has every weapon fire with the Lock\'s accuracy, and gives one with Focus Fire that bonus instead of its own, not both', () => {
+    it('has every weapon fire with the Lock\'s accuracy, and gives the first shot from one with Focus Fire that bonus instead of its own, not both', () => {
         const { enemy, tactical, play, load } = createFight(['laserCannon', 'laserArray']);
         const cannon = load('laserCannon', 0);
-        cannon.adjustParameter('damagePerLockSpent', 8);
+        cannon.adjustParameter('damagePerLockSpent', 15);
         const laserArray = load('laserArray', 1);
         cannon.adjustParameter('accuracy', -50);
         laserArray.adjustParameter('accuracy', -50);
@@ -271,8 +271,8 @@ describe('Alpha Strike', () => {
 
         expect(play('alphaStrike')).toBe(true);
 
-        expect(cannonShots.mock.calls[0][3].damage).toBe(15 + 2 * 8);
-        expect(arrayShots.mock.calls[0][3].damage).toBe(12 + 2 * 5);
+        expect(cannonShots.mock.calls[0][3].damage).toBe(15 + 2 * 15);
+        expect(arrayShots.mock.calls[0][3].damage).toBe(17);
         expect(cannonShots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
         expect(arrayShots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
         expect(tactical.lockLevel).toBe(0);

@@ -154,14 +154,10 @@ export const cards = defineUiCards(sharedCards, {
     efficiency: {
         name: 'Efficiency',
         description: <>
-            A weapon's shots each use
-            {' '}
-            <Parameter name="chargePerShotReduction" />
-            {' '}
-            less charge, but do
+            A weapon's shots each use half the charge (rounded up), but do
             {' '}
             <Parameter name="damageReductionPercent" />
-            % less damage. Can't go on a weapon that only uses 1 a shot.
+            % less damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -174,8 +170,12 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             gains
             {' '}
+            <Parameter name="chargeGain" />
+            {' '}
+            charge and
+            {' '}
             <Trait trait="hairTrigger" />
-            : it can fire before it's fully charged, and keep charging, but what each shot uses can't be charged again.
+            : it can fire as soon as it has charge for a shot.
         </>,
         image: <ExampleIcon />,
     },
@@ -186,11 +186,15 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="torpedoWeapon" external />
             {' '}
-            immediately gains
+            needs
             {' '}
-            <Parameter name="totalCharge" />
+            <Parameter name="totalChargeReduction" />
             {' '}
-            charge, which is all it needs to fire a single shot, doing
+            less charge to load, and gains
+            {' '}
+            <Parameter name="chargeGain" />
+            {' '}
+            at once, but does
             {' '}
             <Parameter name="damageReductionPercent" />
             % less damage.
@@ -262,10 +266,10 @@ export const cards = defineUiCards(sharedCards, {
     overcharge: {
         name: 'Overcharge',
         description: <>
-            All of a weapon's shots as one, at
+            A weapon with several shots fires them all as one, at
             {' '}
             <Parameter name="damageMultiplier" />
-            % of their damage. Firing it damages both the weapon's card and this one.
+            % damage. Firing it damages both cards.
         </>,
         image: <ExampleIcon />,
     },
@@ -406,11 +410,10 @@ export const cards = defineUiCards(sharedCards, {
     alphaStrike: {
         name: 'Alpha Strike',
         description: <>
-            Fire every shot left in every weapon that can fire at the locked ship. Spend all Lock: the first shot from each weapon does
+            Fire every shot left in every weapon that can fire at the locked ship. Spend all Lock: they do
             {' '}
-            <Parameter name="damagePerLock" />
-            {' '}
-            more damage per level.
+            <Parameter name="damageIncreasePercentPerLock" />
+            % more damage per level.
         </>,
         image: <ExampleIcon />,
     },
@@ -436,11 +439,10 @@ export const cards = defineUiCards(sharedCards, {
             A weapon gains
             {' '}
             <Trait trait="phasing" />
-            , but each of its shots uses
+            , but does
             {' '}
-            <Parameter name="chargePerShotIncrease" />
-            {' '}
-            more charge.
+            <Parameter name="damageReductionPercent" />
+            % less damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -597,7 +599,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="corrupting" />
+            <Trait trait="disrupting" />
             {' '}
             and
             {' '}
@@ -630,7 +632,10 @@ export const cards = defineUiCards(sharedCards, {
             gains
             {' '}
             <Trait trait="irradiating" />
-            , but does half damage.
+            , but does
+            {' '}
+            <Parameter name="damageReductionPercent" />
+            % less damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -647,10 +652,14 @@ export const cards = defineUiCards(sharedCards, {
     disablingShot: {
         name: 'Disabling Shot',
         description: <>
-            A weapon gains
+            A weapon using
+            {' '}
+            {sharedCards.disablingShot.minChargePerShot}
+            {' '}
+            or more charge a shot gains
             {' '}
             <Trait trait="hacking" />
-            , and its hits damage the system they land on, but not the ship's hull.
+            . Its hits damage systems, but not the hull.
         </>,
         image: <ExampleIcon />,
     },
@@ -668,14 +677,19 @@ export const cards = defineUiCards(sharedCards, {
     cripple: {
         name: 'Cripple',
         description: <>
-            A weapon's shots aimed at a system with any negative effects are
+            For a weapon using
+            {' '}
+            {sharedCards.cripple.minChargePerShot}
+            {' '}
+            or more charge a shot: aimed hits are
             {' '}
             <Trait trait="hacking" external />
-            , for
+            {' '}
+            for
             {' '}
             <Parameter name="hackSecondsPerNegativeEffect" />
             {' '}
-            seconds per effect.
+            seconds per negative effect on the system.
         </>,
         image: <ExampleIcon />,
     },

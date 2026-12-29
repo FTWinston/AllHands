@@ -68,11 +68,11 @@ function createFight() {
 }
 
 describe('Plasma Warhead', () => {
-    it("halves a torpedo's damage, which then fires with the irradiating trait", () => {
+    it('makes a torpedo do 25% less damage, and fire with the irradiating trait', () => {
         const { load, fire } = createFight();
         const slot = load('fusionTorpedo', 0, 'plasmaWarhead');
 
-        expect(slot.getParameter('damage')).toBe(40 / 2);
+        expect(slot.getParameter('damage')).toBe(30);
         expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'irradiating']));
     });
 
@@ -106,23 +106,30 @@ describe('Proximity Fuse', () => {
 });
 
 describe('Phase Shift', () => {
-    it('makes each of a weapon\'s shots use a point more charge, from the same load, and fire with the phasing trait', () => {
+    it('makes a weapon do 25% less damage, with as many shots, and fire with the phasing trait', () => {
         const { load, fire } = createFight();
         const slot = load('laserCannon', 0, 'phaseShift');
 
-        expect(slot.getParameter('totalCharge')).toBe(8);
-        expect(slot.getParameter('chargePerShot')).toBe(2 + 1);
-        expect(getShotsLeft(slot.charge, slot.getParameters())).toBe(2);
+        expect(slot.getParameter('damage')).toBe(11);
+        expect(getShotsLeft(slot.charge, slot.getParameters())).toBe(4);
         expect(fire(0)).toEqual(expect.arrayContaining(['energyWeapon', 'phasing']));
     });
 
-    it('works on a torpedo too, using up its spare charge', () => {
+    it('works on a torpedo too', () => {
         const { load, fire } = createFight();
         const slot = load('fusionTorpedo', 0, 'phaseShift');
 
-        expect(slot.getParameter('chargePerShot')).toBe(slot.getParameter('totalCharge'));
-        expect(slot.hasBeenFullyCharged).toBe(true);
+        expect(slot.getParameter('damage')).toBe(30);
         expect(fire(0)).toEqual(expect.arrayContaining(['torpedoWeapon', 'phasing']));
+    });
+
+    it.each(['quantumTorpedo', 'siegeLance'] as const)('is refused by a %s, which is phasing already', (weapon) => {
+        const { tactical, play } = createFight();
+        const slot = tactical.slots[0];
+        play(weapon, slot.id);
+
+        expect(play('phaseShift', slot.id)).toBe(false);
+        expect(slot.modified).toBe(false);
     });
 });
 

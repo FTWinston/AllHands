@@ -20,13 +20,13 @@ export const paintTargetDuration = 12000;
 export const paintTargetInterval = 3000;
 
 /** The percentage points of accuracy that each level of steady aim gives every weapon (see the Steady Fire card). */
-export const steadyAimAccuracy = 5;
+export const steadyAimAccuracy = 10;
 
 /** The most levels of steady aim there can be. */
-export const steadyAimMaxLevel = 4;
+export const steadyAimMaxLevel = 2;
 
 /** How long steady aim lasts after the last shot. */
-export const steadyAimDuration = 20000;
+export const steadyAimDuration = 30000;
 
 export const effects = defineEffects({
     /** On a ship's tactical system: a flare it launched is burning. It does nothing itself: an encounter decides what that's worth. */

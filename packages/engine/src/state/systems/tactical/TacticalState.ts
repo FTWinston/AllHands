@@ -574,12 +574,12 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /**
      * Fire every weapon that can fire at the locked ship, at once: each fires every shot it has left, one after another, and is used up.
-     * The first shot from each does extra damage for every level of Lock, and all of them get Lock's accuracy. All Lock is then spent.
-     * A weapon that spends Lock itself (see `getLockDamageBonus`) gets the better of the two bonuses, not both, as Lock is only spent once.
+     * Every shot does the given percentage more damage for each level of Lock, and gets Lock's accuracy. All Lock is then spent.
+     * The first shot from a weapon that spends Lock itself (see `getLockDamageBonus`) gets the better of the two bonuses, not both, as Lock is only spent once.
      * Returns how many weapons fired: if none could, nothing happens, and Lock is kept.
      * A weapon that stays active once fired (see `WeaponSlotState.staysActive`) holds its target rather than shooting it, so it isn't part of the volley.
      */
-    fireVolley(damagePerLockLevel: number): number {
+    fireVolley(damagePercentPerLockLevel: number): number {
         const target = this.lockLevel > 0 ? this.resolveTarget(this.lockTargetId) : null;
         if (!target || this.health <= 0 || this.holdingFire) {
             return 0;
@@ -591,12 +591,14 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         for (const slot of ready) {
             const cardType = slot.card!.type as WeaponSlotTargetedCardType;
             const cardsToDamage = getCardsDamagedByFiring(slot);
-            const lockDamage = lockLevel * Math.max(damagePerLockLevel, slot.getParameter('damagePerLockSpent'));
+            const focusedDamage = lockLevel * slot.getParameter('damagePerLockSpent');
             const shots = getShotsLeft(slot.charge, slot.getParameters());
 
             let delay = 0;
             for (let shot = 0; shot < shots; shot++) {
-                delay += this.launchShot(slot, cardType, target, undefined, shot === 0 ? lockDamage : 0, delay);
+                // Worked out for each shot, as something may only change the first one's damage.
+                const lockDamage = Math.round(slot.getParameter('damage') * lockLevel * damagePercentPerLockLevel / 100);
+                delay += this.launchShot(slot, cardType, target, undefined, shot === 0 ? Math.max(lockDamage, focusedDamage) : lockDamage, delay);
             }
 
             slot.charge = 0;

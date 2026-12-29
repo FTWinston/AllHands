@@ -56,7 +56,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'draining':
             return `The system hit loses ${drainingPowerLoss} power for a while.`;
         case 'overloading':
-            return `Drains the target's shields by ${overloadingDrainPercent - 100}% more than usual.`;
+            return `Drains the target's shields by ${overloadingDrainPercent}% of the usual amount.`;
         case 'irradiating':
             return `The system hit takes ${irradiationDamagePerTick} damage every few seconds for a while.`;
         case 'hacking':

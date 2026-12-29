@@ -617,7 +617,7 @@ describe('TacticalState weapons that drain once fired', () => {
         const { tactical, enemy, slot } = createDrainingWeapon();
         tactical.addLock(enemy, 1);
 
-        expect(tactical.fireVolley(5)).toBe(0);
+        expect(tactical.fireVolley(20)).toBe(0);
         expect(slot.isActive).toBe(false);
         expect(slot.card).not.toBeNull();
     });
