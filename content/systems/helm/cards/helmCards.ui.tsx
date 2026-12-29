@@ -52,7 +52,7 @@ export const cards = defineUiCards(sharedCards, {
     },
     backAway: {
         name: 'Back Away',
-        description: 'Turn away from a point, then reverse slowly toward it.',
+        description: 'Turn away from a point, then reverse slowly towards it.',
         image: <ExampleIcon />,
     },
     zigZag: {
