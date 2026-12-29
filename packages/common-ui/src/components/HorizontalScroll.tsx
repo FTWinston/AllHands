@@ -15,7 +15,8 @@ export type Props = PropsWithChildren<{
     /** What each thing in it is, such as "target". When given, buttons at the sides step between them, for anyone who can't easily swipe. */
     itemName?: string;
     /**
-     * Optional callback that receives the horizontal scroll fraction (0-1) of the Viewport.
+     * Optional callback that receives the horizontal scroll fraction (0-1) of the Viewport, whenever it scrolls or this is rendered.
+     * The same fraction can be given again, as what it means depends on how much there is to scroll through.
      */
     onScrollFractionChange?: (fraction: number) => void;
 }>;
@@ -26,7 +27,6 @@ const quickStepDuration = 500;
 export const HorizontalScroll: FC<Props> = (props) => {
     const { onScrollFractionChange, itemName } = props;
     const viewportRef = useRef<HTMLDivElement | null>(null);
-    const lastFraction = useRef<number | null>(null);
     const lastStep = useRef({ left: 0, time: -Infinity });
 
     const handleScroll = useCallback(() => {
@@ -36,11 +36,7 @@ export const HorizontalScroll: FC<Props> = (props) => {
         const { scrollLeft, scrollWidth, clientWidth } = viewportRef.current;
         const maxScroll = scrollWidth - clientWidth;
         const fraction = maxScroll > 0 ? scrollLeft / maxScroll : 0;
-        // Only call if changed
-        if (lastFraction.current !== fraction) {
-            lastFraction.current = fraction;
-            onScrollFractionChange(fraction);
-        }
+        onScrollFractionChange(fraction);
     }, [onScrollFractionChange]);
 
     useEffect(() => {

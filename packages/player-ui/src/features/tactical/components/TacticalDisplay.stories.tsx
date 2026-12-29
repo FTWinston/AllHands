@@ -4,7 +4,7 @@ import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacin
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useState } from 'react';
 import { setViewport } from 'src/utils/setViewport';
-import { expect, fn, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
 import { getChargeValue } from '../utils/weaponCards';
 import { TacticalDisplay as Component } from './TacticalDisplay';
@@ -328,6 +328,46 @@ export const HelmEverything: Story = {
         helmWorkedSideTargetId: 'target1',
         helmWorkedSide: 'port',
         helmWorkedSideAccuracy: 15,
+    },
+};
+
+/**
+ * All the targets go, and then there are new ones, as happens between encounters. That scrolls back to the first,
+ * so the weapons have to be aimed at that too, whichever target was being shown before.
+ */
+export const TargetsReplaced: Story = {
+    args: {
+        ...UI.args,
+        onTargetSelected: fn(),
+    },
+    render: function Render(args) {
+        const [targets, setTargets] = useState(args.targets.slice(0, 2));
+
+        return (
+            <Component {...args} targets={targets} playCard={fn()} ejectWeapon={fn()}>
+                <div style={{ position: 'absolute', top: 0, zIndex: 100 }}>
+                    <button type="button" onClick={() => setTargets([])}>Remove targets</button>
+                    <button type="button" onClick={() => setTargets(args.targets.slice(0, 2).map(target => ({ ...target, id: `new-${target.id}` })))}>Add targets</button>
+                </div>
+            </Component>
+        );
+    },
+    play: async ({ args, canvasElement }) => {
+        const canvas = within(canvasElement);
+        const [first, second] = args.targets;
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith(first.id));
+
+        await userEvent.click(await canvas.findByRole('button', { name: 'Next target' }));
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith(second.id), { timeout: 3000 });
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Remove targets' }));
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith(''));
+        // Long enough for it to have scrolled back.
+        await new Promise(resolve => setTimeout(resolve, 200));
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Add targets' }));
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith(`new-${first.id}`));
+        await expect(canvas.queryByRole('button', { name: 'Previous target' })).toBeNull();
     },
 };
 

@@ -30,14 +30,10 @@ export const TacticalTargetList = (props: Props) => {
 
     // Handler for HorizontalScroll's onScrollFractionChange
     const handleScrollFractionChange = (fraction: number) => {
-        if (!onVisibleTargetChange || targets.length === 0) {
-            return;
-        }
-
         // Clamp fraction to [0, 1]
         const clamped = Math.max(0, Math.min(1, fraction));
-        // Compute index (round to nearest)
-        const index = Math.round(clamped * (targets.length - 1));
+        // Compute index (round to nearest). With no targets it's back to the first, as that's what will be shown once there are some.
+        const index = Math.round(clamped * Math.max(0, targets.length - 1));
         onVisibleTargetChange(index);
     };
 
