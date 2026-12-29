@@ -44,11 +44,13 @@
   border-radius: 1em 1em 0.25em 0.25em;
 }
 
+/* On the left, as that's the part of a card that others don't cover in a full hand. */
 .name {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
+  text-align: left;
   transition: color 0.2s ease-in-out;
   flex-shrink: 0;
   line-height: 1em;
