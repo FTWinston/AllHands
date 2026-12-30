@@ -838,7 +838,7 @@ describe('the new tactical cards', () => {
         expect(evaluate('alphaStrike')).toEqual([]);
 
         load('laserArray', 1);
-        expect(evaluate('alphaStrike')).toEqual([expect.objectContaining({ cost: 3, action: expect.objectContaining({ targetType: 'no-target' }) })]);
+        expect(evaluate('alphaStrike')).toEqual([expect.objectContaining({ cost: 4, action: expect.objectContaining({ targetType: 'no-target' }) })]);
 
         tactical.addLock(enemy, maxLock);
         expect(evaluate('acquireLock')).toEqual([]);

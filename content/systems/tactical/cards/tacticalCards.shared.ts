@@ -187,7 +187,7 @@ export const cards = defineCards({
         rarity: 'rare',
         system: 'tactical',
         // Every shot does this much more damage (in percent) per level of Lock, so twice as much with all the Lock there can be.
-        parameters: { cost: 3, damageIncreasePercentPerLock: 20 },
+        parameters: { cost: 4, damageIncreasePercentPerLock: 20 },
     },
     fullSpread: {
         targetType: 'weapon',
