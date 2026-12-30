@@ -1,6 +1,7 @@
 import { ImpactEffect, ShotEffect } from 'common-data/features/space/types/WeaponEffect';
+import { boltFlightTime } from 'common-ui/features/spacemap/utils/boltBursts';
 import { describe, expect, it } from 'vitest';
-import { findBeamImpact, getProjectilePoint, getShotAim, shieldRadius } from './shotPaths';
+import { findBeamImpact, getImpactDelay, getProjectilePoint, getShotAim, shieldRadius } from './shotPaths';
 
 const source = { x: 0, y: 0, angle: 0 };
 const target = { x: 10, y: 0 };
@@ -44,6 +45,21 @@ describe('findBeamImpact', () => {
 
     it('finds nothing for a shot that has not landed', () => {
         expect(findBeamImpact(shot, [])).toBeUndefined();
+    });
+});
+
+describe('getImpactDelay', () => {
+    it('holds back a hit from bolts until they arrive, even once the shot has gone', () => {
+        const hit = impact(1);
+
+        expect(getImpactDelay(hit, [shot, hit])).toBe(boltFlightTime);
+        expect(getImpactDelay(hit, [hit])).toBe(boltFlightTime);
+    });
+
+    it('shows any other hit straight away', () => {
+        const hit = impact(1);
+
+        expect(getImpactDelay(hit, [{ ...shot, weapon: 'laserArray' }, { ...shot, targetId: 'c' }, hit])).toBe(0);
     });
 });
 

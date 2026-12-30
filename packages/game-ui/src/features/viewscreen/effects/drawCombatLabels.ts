@@ -4,6 +4,7 @@ import { contactLabelOffsetX } from 'common-ui/features/spacemap/utils/drawConta
 import { getColors } from 'common-ui/features/spacemap/utils/relationshipColors';
 import { getWeaponVisual } from 'common-ui/features/spacemap/utils/weaponVisuals';
 import { ObjectTracker } from './objectTracker';
+import { getImpactDelay } from './shotPaths';
 
 const tagDuration = 1100;
 const destroyedDuration = 3600;
@@ -78,7 +79,7 @@ export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonl
     };
 
     for (const effect of effects) {
-        const dt = time - effect.startTime;
+        const dt = time - effect.startTime - (effect.type === 'impact' ? getImpactDelay(effect, effects) : 0);
 
         if (effect.type === 'explosion') {
             const name = tracker.get(effect.sourceId)?.name ?? 'Target';

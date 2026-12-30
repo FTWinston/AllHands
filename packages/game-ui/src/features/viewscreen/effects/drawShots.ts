@@ -1,5 +1,6 @@
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { ShotEffect } from 'common-data/features/space/types/WeaponEffect';
+import { boltFlightTime, getBoltsInFlight, lastBoltTime, missedBoltReach } from 'common-ui/features/spacemap/utils/boltBursts';
 import { WeaponVisual, getDeflectorParts } from 'common-ui/features/spacemap/utils/weaponVisuals';
 import { glow, line, seededRandom } from './light';
 import { ShotAim, getEffectSeed, getProjectilePoint } from './shotPaths';
@@ -29,6 +30,58 @@ export function drawBeam(ctx: CanvasRenderingContext2D, shot: ShotEffect, visual
     if (!shot.missed) {
         glow(ctx, aim.endX, aim.endY, 0.4 + width * 2, visual.color, envelope * 0.9);
     }
+}
+
+/** How far apart the two sides that bolts are fired from are, in world units. */
+const boltSpread = 0.3;
+
+/**
+ * Draw a quick burst of short bolts of light, fired from each side of the ship in turn. Ones that miss carry on, fading away.
+ * The light at each end stays lit throughout, rather than flashing with each bolt, as they're too quick for that to be comfortable to look at.
+ */
+export function drawBolts(ctx: CanvasRenderingContext2D, shot: ShotEffect, visual: WeaponVisual, aim: ShotAim, muzzle: Vector2D, time: number) {
+    const elapsed = time - shot.startTime;
+    const { color } = visual;
+    const width = visual.thickness * visual.brightness;
+    const length = 0.6 + width;
+
+    // One that misses is aimed to the side of its target, but passes it after going just as far.
+    const toTarget = shot.missed ? Math.max(0, aim.distance - Math.hypot(muzzle.x - aim.source.x, muzzle.y - aim.source.y)) : Math.hypot(aim.endX - muzzle.x, aim.endY - muzzle.y);
+    const reach = Math.hypot(aim.endX - muzzle.x, aim.endY - muzzle.y) || 1;
+    const dx = (aim.endX - muzzle.x) / reach;
+    const dy = (aim.endY - muzzle.y) / reach;
+
+    ctx.lineCap = 'round';
+
+    for (const { side, progress } of getBoltsInFlight(elapsed, !!shot.missed)) {
+        const head = toTarget * progress;
+        const tail = Math.max(0, head - length);
+        // Both sides come together at the target.
+        const offset = side * boltSpread / 2 * Math.max(0, 1 - progress);
+        const x = muzzle.x - dy * offset;
+        const y = muzzle.y + dx * offset;
+        const alpha = progress > 1 ? 1 - (progress - 1) / (missedBoltReach - 1) : 1;
+
+        line(ctx, x + dx * tail, y + dy * tail, x + dx * head, y + dy * head, width * 2.6, color, 0.3 * alpha);
+        line(ctx, x + dx * tail, y + dy * tail, x + dx * head, y + dy * head, width * 1.2, color, alpha);
+        line(ctx, x + dx * tail, y + dy * tail, x + dx * head, y + dy * head, width * 0.5, '#ffffff', 0.95 * alpha);
+        glow(ctx, x + dx * head, y + dy * head, width * 2.4, color, 0.7 * alpha);
+    }
+
+    glow(ctx, muzzle.x, muzzle.y, 0.4 + width * 1.5, color, getBurstGlow(elapsed));
+
+    if (!shot.missed) {
+        glow(ctx, aim.endX, aim.endY, 0.4 + width * 2, color, getBurstGlow(elapsed - boltFlightTime) * 0.9);
+    }
+}
+
+/** How brightly to light up the place that bolts are leaving or hitting, given how long it is since the first one did: it's lit until the last one has, then fades. */
+function getBurstGlow(elapsed: number) {
+    if (elapsed < 0) {
+        return 0;
+    }
+
+    return Math.min(1, elapsed / 40, 1 - (elapsed - lastBoltTime) / 180);
 }
 
 /** Draw a projectile: a bright point with a fading trail. One that misses burns out some way past its target. */

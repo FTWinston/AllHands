@@ -1,7 +1,7 @@
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { getBlastSize } from './blastSize';
-import { getEffectSeed } from './shotPaths';
+import { getEffectSeed, getImpactDelay } from './shotPaths';
 
 /**
  * How far to shake the view right now, in pixels. Hits on our own ship shake it, more violently the more damage got
@@ -12,7 +12,7 @@ export function getCombatShake(effects: readonly WeaponEffect[], ownShipId: stri
     let y = 0;
 
     const add = (effect: WeaponEffect, amplitude: number, decay: number) => {
-        const dt = time - effect.startTime;
+        const dt = time - effect.startTime - (effect.type === 'impact' ? getImpactDelay(effect, effects) : 0);
 
         if (dt >= 0 && dt <= decay * 6) {
             const seed = getEffectSeed(effect);
