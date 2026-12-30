@@ -181,7 +181,7 @@ describe('TacticalState weapon slot charging', () => {
         expect(tactical.playCard(card.id, 'reload', 'weapon', slot.id)).not.toBeNull();
 
         expect(slot.modified).toBe(true);
-        expect(slot.card!.hasTrait('reloadable')).toBe(true);
+        expect(slot.card!.hasTrait('reloading')).toBe(true);
     });
 
     it('does not let a modifier card charge a slot when played on it', () => {
@@ -280,7 +280,7 @@ describe('TacticalState weapon slot charging', () => {
 
         tactical.ejectWeapon(slot.id);
 
-        expect(weapon.hasTrait('reloadable')).toBe(false);
+        expect(weapon.hasTrait('reloading')).toBe(false);
     });
 
     it('lets a new weapon be loaded into an ejected slot', () => {

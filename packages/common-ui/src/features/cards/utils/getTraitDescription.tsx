@@ -30,7 +30,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
             return 'Card shuffles back into the deck when played, instead of going to the bottom.';
         case 'rechargeable':
             return 'Weapon can go on being charged after being fully charged, any number of times, even while it\'s active.';
-        case 'reloadable':
+        case 'reloading':
             return 'Once this weapon is used up, it can be charged again. This only works once.';
         case 'autocharging':
             return 'Weapon gains charge by itself every few seconds, until it\'s fully charged.';

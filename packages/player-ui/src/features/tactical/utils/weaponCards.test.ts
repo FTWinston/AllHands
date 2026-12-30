@@ -44,7 +44,7 @@ describe('a modifier that would gain a weapon nothing', () => {
         const pulseArray = { type: 'pulseArray' as const };
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: { ...pulseArray, modifiers: { chargePerShot: 1 } }, ...fresh })).toBe(true);
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: pulseArray, modifiers: { chargePerShot: 1 }, ...fresh })).toBe(true);
-        expect(canPlayOnWeapon(cardDefinitions.reload, { card: { ...cannon, extraTraits: { reloadable: 0 } }, ...fresh })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.reload, { card: { ...cannon, extraTraits: { reloading: 0 } }, ...fresh })).toBe(false);
     });
 });
 

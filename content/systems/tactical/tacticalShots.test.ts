@@ -275,7 +275,7 @@ describe('the Gun Line modifiers', () => {
         const slot = tactical.slots[0];
         play('laserCannon', slot.id);
         play('capacitorBypass', slot.id);
-        slot.card!.addTrait('reloadable', ExtraTraitType.Normal);
+        slot.card!.addTrait('reloading', ExtraTraitType.Normal);
         for (let shot = 0; shot < 4; shot++) {
             if (shot > 0) {
                 slot.addCharge(2, 0);
@@ -305,7 +305,7 @@ describe('the Gun Line modifiers', () => {
         expect(slot.charge).toBe(1);
         expect(slot.hasBeenFullyCharged).toBe(false);
         expect(slot.decay).toBeNull();
-        expect(weapon.hasTrait('reloadable')).toBe(false);
+        expect(weapon.hasTrait('reloading')).toBe(false);
         expect(slot.canBeModified()).toBe(false);
         expect(fire()).toBeNull();
 

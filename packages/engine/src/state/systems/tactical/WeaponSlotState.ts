@@ -41,7 +41,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     private autochargeInterval = 0;
     /** When an autocharging weapon next gains a point of charge, once it has started. */
     private autochargeDue: number | null = null;
-    /** Whether a reloadable weapon has been reloaded, which only happens once. */
+    /** Whether a weapon with the `reloading` trait has been reloaded, which only happens once. */
     private reloaded = false;
     /** The id of the target the weapon is active on, if it stays active once fired (see `staysActive`). Empty while it isn't active. */
     @type('string') activeTargetId = '';
@@ -308,7 +308,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     /**
      * Empty the slot once its weapon is used up: when it has no charge left, or, once loaded, not enough for another shot,
      * which is lost with it as it could never be fired. A rechargeable weapon stays until its charge is gone, as it can still be topped up,
-     * and a reloadable one stays to be charged again (see `useUp`). Return whether the slot was emptied.
+     * and one with the `reloading` trait stays to be charged again (see `useUp`). Return whether the slot was emptied.
      */
     private discardIfEmpty(): boolean {
         const spent = this.hasBeenFullyCharged && !this.staysActive && !this.card?.hasTrait('rechargeable') && getShotsLeft(this.charge, this.getParameters()) === 0;
@@ -320,16 +320,16 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     }
 
     /**
-     * Called once the weapon is used up. A reloadable one goes back to being charged, along with any charge it has left, but won't a second time.
+     * Called once the weapon is used up. One with the `reloading` trait goes back to being charged, along with any charge it has left, but won't a second time.
      * Any other leaves its slot. Return whether it did.
      */
     useUp(): boolean {
-        if (this.card?.hasTrait('reloadable') && !this.reloaded) {
+        if (this.card?.hasTrait('reloading') && !this.reloaded) {
             this.reloaded = true;
             // A modifier is only chosen when a weapon's first loaded. From here, it can only be charged.
             this.modified = true;
             // A trait the Reload card gave goes, but a Photonic Cannon's own stays, so this flag is what stops a second reload.
-            this.card.removeTrait('reloadable');
+            this.card.removeTrait('reloading');
             this.hasBeenFullyCharged = false;
             // A new load, which shots fired early haven't taken anything off.
             this.adjustParameter('totalCharge', this.expendedCharge);
