@@ -16,6 +16,8 @@ const Component: FC = () => {
         ...sounds,
         beamFired: () => sounds.beamFired(true),
         enemyBeamFired: () => sounds.beamFired(false),
+        cannonFired: () => sounds.cannonFired(true),
+        enemyCannonFired: () => sounds.cannonFired(false),
         projectileFired: () => sounds.projectileFired(true),
         enemyProjectileFired: () => sounds.projectileFired(false),
         shipHit: () => sounds.shipHit(0),
