@@ -38,6 +38,7 @@ function createFight(tacticalCards: CardType[], enemyX = 5, enemyY = 0) {
 
     const tactical = ship.tacticalState;
     (tactical as { powerLevel: number }).powerLevel = 5;
+    tactical.selectTarget(enemy.id);
     const tile = ship.engineerState.systems.find(candidate => candidate.system === 'tactical')!;
 
     /** Adds a card to the hand if there's none of its type there, and plays it. Says whether it was played. */
@@ -82,31 +83,31 @@ describe('Lock', () => {
         const { enemy, tactical, tile, play, load } = createFight(['laserCannon']);
         load('laserCannon', 0);
 
-        expect(play('acquireLock', enemy.id)).toBe(true);
-        expect(play('acquireLock', enemy.id)).toBe(true);
+        expect(play('acquireLock')).toBe(true);
+        expect(play('acquireLock')).toBe(true);
 
         expect(tile.getEffectLevel('lock')).toBe(2);
         expect(tactical.lockLevel).toBe(2);
         expect(tactical.lockTargetId).toBe(enemy.id);
     });
 
-    it('can be gained by dropping the card on one of a ship\'s sub-targets', () => {
-        const { enemy, tactical, play } = createFight([]);
-        tactical.setSystemSubTargets(enemy.id, ['helm']);
+    it('can\'t be gained with no target chosen', () => {
+        const { tactical, play } = createFight([]);
+        tactical.selectTarget('');
 
-        expect(play('acquireLock', `${enemy.id}:helm`)).toBe(true);
-        expect(tactical.lockTargetId).toBe(enemy.id);
+        expect(play('acquireLock')).toBe(false);
+        expect(tactical.lockLevel).toBe(0);
     });
 
     it(`stops at ${maxLock} levels, keeping the card that would have gone over`, () => {
-        const { enemy, tactical, play, load } = createFight(['laserCannon']);
+        const { tactical, play, load } = createFight(['laserCannon']);
         load('laserCannon', 0);
 
         for (let i = 0; i < maxLock; i++) {
-            expect(play('acquireLock', enemy.id)).toBe(true);
+            expect(play('acquireLock')).toBe(true);
         }
 
-        expect(play('acquireLock', enemy.id)).toBe(false);
+        expect(play('acquireLock')).toBe(false);
         expect(tactical.lockLevel).toBe(maxLock);
         expect(tactical.hand.some(card => card.type === 'acquireLock')).toBe(true);
     });
@@ -122,10 +123,14 @@ describe('Lock', () => {
         const { enemy, addEnemy, tactical, tile, play, load } = createFight(['laserCannon']);
         load('laserCannon', 0);
         const other = addEnemy(6, 0);
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
+        play('acquireLock');
 
-        expect(play('acquireLock', other.id)).toBe(true);
+        // Choosing another target makes no difference until it's locked.
+        tactical.selectTarget(other.id);
+        expect(tactical.lockTargetId).toBe(enemy.id);
+
+        expect(play('acquireLock')).toBe(true);
 
         expect(tactical.lockTargetId).toBe(other.id);
         expect(tactical.lockLevel).toBe(1);
@@ -138,8 +143,8 @@ describe('Lock', () => {
         // The enemy is dead astern, outside every weapon's arc, which makes no difference.
         const { enemy, tactical, play, load, wait } = createFight(['laserCannon'], -5, 0);
         load('laserCannon', 0);
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
+        play('acquireLock');
 
         wait(lockFadeInterval - 100);
         expect(tactical.lockLevel).toBe(2);
@@ -154,11 +159,11 @@ describe('Lock', () => {
     });
 
     it('starts its time over whenever more is gained', () => {
-        const { enemy, tactical, play, wait } = createFight([]);
-        play('acquireLock', enemy.id);
+        const { tactical, play, wait } = createFight([]);
+        play('acquireLock');
         wait(lockFadeInterval - 100);
 
-        play('acquireLock', enemy.id);
+        play('acquireLock');
         wait(lockFadeInterval - 1);
         expect(tactical.lockLevel).toBe(2);
 
@@ -168,8 +173,8 @@ describe('Lock', () => {
 
     it('is dropped when the locked ship leaves sensor range', () => {
         const { state, ship, enemy, tactical, tile, play, wait } = createFight([]);
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
+        play('acquireLock');
 
         enemy.setMotion(new MotionKeyframe(state.currentTime, 10_000, 0, 0));
         ship.updateKnownObjects(state.currentTime);
@@ -183,8 +188,8 @@ describe('Lock', () => {
     it('is dropped when the locked ship is destroyed', () => {
         const { enemy, tactical, tile, play, load, wait } = createFight(['laserCannon']);
         load('laserCannon', 0);
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
+        play('acquireLock');
 
         enemy.destroy();
         wait(0);
@@ -195,14 +200,14 @@ describe('Lock', () => {
     });
 
     it('is forgotten when the effect is removed some other way, and at the end of an encounter', () => {
-        const { enemy, tactical, tile, play } = createFight([]);
-        play('acquireLock', enemy.id);
+        const { tactical, tile, play } = createFight([]);
+        play('acquireLock');
 
         tile.removeEffect('lock', 'early');
         expect(tactical.lockLevel).toBe(0);
         expect(tactical.lockTargetId).toBe('');
 
-        play('acquireLock', enemy.id);
+        play('acquireLock');
         tactical.cleanupAfterEncounter();
         expect(tactical.lockLevel).toBe(0);
         expect(tactical.lockTargetId).toBe('');
@@ -218,8 +223,8 @@ describe('Lock', () => {
         slot.adjustParameter('accuracy', -50);
         const fire = vi.spyOn(getCardDefinition('laserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
 
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
+        play('acquireLock');
         tactical.playWeapon(slot, 'laserCannon', enemy.id);
         tactical.playWeapon(slot, 'laserCannon', other.id);
 
@@ -234,9 +239,9 @@ describe('Alpha Strike', () => {
         const cannon = load('laserCannon', 0);
         const laserArray = load('laserArray', 1);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
+        play('acquireLock');
+        play('acquireLock');
         const later = vi.spyOn(state, 'setTimeout').mockReturnValue(null as never);
 
         expect(play('alphaStrike')).toBe(true);
@@ -257,21 +262,22 @@ describe('Alpha Strike', () => {
         expect(tile.hasEffect('lock')).toBe(false);
     });
 
-    it('has every weapon fire with the Lock\'s accuracy, and gives the first shot from one with Focus Fire that bonus instead of its own, not both', () => {
-        const { enemy, tactical, play, load } = createFight(['laserCannon', 'laserArray']);
+    it('has every weapon fire with the Lock\'s accuracy, and adds Focus Fire\'s bonus to its own', () => {
+        const { tactical, play, load } = createFight(['laserCannon', 'laserArray']);
         const cannon = load('laserCannon', 0);
-        cannon.adjustParameter('damagePerLockSpent', 15);
+        cannon.adjustParameter('damagePercentPerLock', 15);
         const laserArray = load('laserArray', 1);
         cannon.adjustParameter('accuracy', -50);
         laserArray.adjustParameter('accuracy', -50);
         const cannonShots = vi.spyOn(getCardDefinition('laserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
         const arrayShots = vi.spyOn(getCardDefinition('laserArray') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
+        play('acquireLock');
 
         expect(play('alphaStrike')).toBe(true);
 
-        expect(cannonShots.mock.calls[0][3].damage).toBe(15 + 2 * 15);
+        // 20% and 15% for each of the 2 levels.
+        expect(cannonShots.mock.calls[0][3].damage).toBe(26);
         expect(arrayShots.mock.calls[0][3].damage).toBe(17);
         expect(cannonShots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
         expect(arrayShots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
@@ -286,7 +292,7 @@ describe('Alpha Strike', () => {
         // Not yet fully charged.
         const laserArray = load('laserArray', 1, 1);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
 
         expect(play('alphaStrike')).toBe(true);
 
@@ -309,9 +315,9 @@ describe('Alpha Strike', () => {
 
     it('can\'t be played, and keeps its Lock, with no weapon able to fire at the locked ship', () => {
         // The enemy is dead astern.
-        const { enemy, tactical, play, load } = createFight(['laserCannon'], -5, 0);
+        const { tactical, play, load } = createFight(['laserCannon'], -5, 0);
         load('laserCannon', 0);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
 
         expect(play('alphaStrike')).toBe(false);
         expect(tactical.lockLevel).toBe(1);
@@ -825,9 +831,9 @@ describe('the new tactical cards', () => {
         const evaluate = (cardType: CardType) => getCardEvaluator(cardType)!(new CardState(ship.getCardId(), cardType), ctx);
 
         expect(evaluate('alphaStrike')).toEqual([]);
-        expect(evaluate('acquireLock')).toEqual([expect.objectContaining({ cost: 1, action: expect.objectContaining({ targetType: 'enemy', targetId: enemy.id }) })]);
+        expect(evaluate('acquireLock')).toEqual([expect.objectContaining({ cost: 1, action: expect.objectContaining({ targetType: 'no-target' }) })]);
 
-        play('acquireLock', enemy.id);
+        play('acquireLock');
         load('laserCannon', 0);
         expect(evaluate('alphaStrike')).toEqual([]);
 

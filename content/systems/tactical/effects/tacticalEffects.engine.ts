@@ -1,7 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { defineEngineEffects } from 'engine/content/EngineContent';
-import { effects as sharedEffects, holdFireLockGain, sustainedFireAccuracy } from './tacticalEffects.shared';
+import { effects as sharedEffects, holdFireLockGain, paintTargetLockGain, sustainedFireAccuracy } from './tacticalEffects.shared';
 import type { EffectRemoval } from 'engine/effects/EngineSystemEffectDefinition';
 import type { CardState } from 'engine/state/CardState';
 import type { Ship } from 'engine/state/Ship';
@@ -207,7 +207,7 @@ export const effects = defineEngineEffects(sharedEffects, {
     paintingTarget: {
         apply: () => true,
         remove: system => system.systemState.getShip().tacticalState.paintEnded(),
-        tick: system => system.systemState.getShip().tacticalState.paintTick(),
+        tick: system => system.systemState.getShip().tacticalState.paintTick(paintTargetLockGain),
     },
     heldByTractorBeam: tractorBeamEffect(beamsByTargetHelm),
     tractorBeamEngaged: tractorBeamEffect(beamsBySourceHelm),

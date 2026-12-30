@@ -202,10 +202,10 @@ export const MoreAccurate: Story = {
 export const LessAccurate: Story = {
     args: {
         ...MoreAccurate.args,
-        modifiers: { accuracy: -15 },
+        modifiers: { accuracy: -25 },
     },
     play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getAllByText('−15% accuracy').length).toBeGreaterThan(0);
+        await expect(within(canvasElement).getAllByText('−25% accuracy').length).toBeGreaterThan(0);
     },
 };
 

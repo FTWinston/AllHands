@@ -17,7 +17,7 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     holdingFire: {
         name: 'Holding Fire',
-        description: <>Weapons can't fire. When this ends, Lock is gained on the ship that was locked.</>,
+        description: <>Weapons can't fire, and Lock doesn't fade. When this ends, Lock is gained on the ship that was tactical's target when it began.</>,
         image: HoldingFireIcon,
     },
     calledShot: {
@@ -27,7 +27,7 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     paintingTarget: {
         name: 'Painting Target',
-        description: <>Lock on the painted ship goes up a level every few seconds that helm holds steady.</>,
+        description: <>Lock on the painted ship goes up a level every few seconds, as long as it's in a weapon's arc and range.</>,
         image: PaintingTargetIcon,
     },
     sustainedFire: {

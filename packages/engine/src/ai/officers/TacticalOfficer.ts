@@ -5,7 +5,7 @@ import { getFiringState } from 'common-data/features/space/utils/getFiringState'
 import { getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { chargeScore } from '../evaluators/tactical';
-import { CandidatePlay, EvaluationContext } from '../types';
+import { Blackboard, CandidatePlay, EvaluationContext } from '../types';
 import { Officer } from './Officer';
 import type { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import type { FiringSolution } from 'common-data/features/space/types/FiringSolution';
@@ -28,6 +28,12 @@ export class TacticalOfficer extends Officer {
 
     /** While the officer is waiting to unload a weapon it can't use: the target it can't use it on, and when it'll give up waiting. */
     private stuck: { targetId: string; unloadAt: number } | null = null;
+
+    /** What the ship is fighting is what cards that act on tactical's target go for, as if the officer had it on their screen. */
+    override think(blackboard: Blackboard, currentTime: number): void {
+        this.ship.tacticalState.selectTarget(blackboard.targetId ?? '');
+        super.think(blackboard, currentTime);
+    }
 
     protected override standingCandidates(ctx: EvaluationContext): CandidatePlay[] {
         return [...this.firingCandidates(ctx), ...this.chargeCandidates(ctx), ...this.unloadCandidates(ctx), ...this.spentCandidates()];

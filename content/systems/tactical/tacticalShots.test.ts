@@ -8,6 +8,7 @@ import { getCardSynergy } from 'engine/cards/cardSynergies';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
+import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { chargeDecayInterval } from 'engine/state/systems/tactical/WeaponSlotState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
@@ -36,6 +37,7 @@ function createFight() {
 
     const tactical = ship.tacticalState;
     (tactical as { powerLevel: number }).powerLevel = 5;
+    tactical.selectTarget(enemy.id);
 
     /** Adds a card of the given type to the hand and plays it. Says whether it was played. */
     const play = (cardType: CardType, targetId = '') => {
@@ -448,14 +450,12 @@ describe('the Gun Line modifiers', () => {
 });
 
 describe('the Alpha Strike modifiers', () => {
-    it('Full Spread: one volley of three shots, each weaker and less accurate, loading with two and a half shots\' worth of charge', () => {
-        // Two and a half of a torpedo's 3-charge shots, rounded.
-        expect(createFight().load('fusionTorpedo', 0, 'fullSpread').getParameters()).toMatchObject({ chargePerShot: 8, totalCharge: 8, damage: 36, accuracy: -15, extraShots: 2 });
-        // 10% weaker, which leaves a light weapon's shots worth firing.
-        expect(createFight().load('pulseArray', 0, 'fullSpread').getParameter('damage')).toBe(6);
+    it('Full Spread: one volley of three shots, each less accurate, loading with two shots\' worth of charge', () => {
+        expect(createFight().load('fusionTorpedo', 0, 'fullSpread').getParameters()).toMatchObject({ chargePerShot: 6, totalCharge: 6, damage: 40, accuracy: -25, extraShots: 2 });
+        expect(createFight().load('laserCannon', 0, 'fullSpread').getParameters()).toMatchObject({ chargePerShot: 4, totalCharge: 4, damage: 15, accuracy: -25, extraShots: 2 });
     });
 
-    it('Focus Fire: each shot at the locked ship spends all Lock, for 15 more damage a level', () => {
+    it('Focus Fire: each shot at the locked ship does 15% more damage per level of Lock, without spending any', () => {
         const { state, ship, enemy, tactical, load, fire } = createFight();
         const slot = load('laserCannon', 0, 'focusFire');
         expect(slot.modifierCard).toBe('focusFire');
@@ -463,48 +463,58 @@ describe('the Alpha Strike modifiers', () => {
         // With no Lock, it's a plain shot.
         expect(fire()?.damage).toBe(15);
 
-        tactical.addLock(enemy, 3);
-        expect(fire()?.damage).toBe(15 + 3 * 15);
-        expect(tactical.lockLevel).toBe(0);
-        expect(fire()?.damage).toBe(15);
+        tactical.addLock(enemy, 4);
+        expect(fire()?.damage).toBe(15 + 9);
+        expect(fire()?.damage).toBe(15 + 9);
+        expect(tactical.lockLevel).toBe(4);
 
-        // Lock built up again is spent on the next shot too.
-        tactical.addLock(enemy, 1);
-        expect(fire()?.damage).toBe(15 + 15);
-
-        // Lock on another ship isn't spent on a shot at this one.
+        // Lock on another ship makes no difference to a shot at this one.
         const other = new AiShip(state, { ...shipSetup('player', 5, 1), goal: { type: 'search-and-destroy' }, skill: 1 });
         state.add(other);
         ship.updateKnownObjects(0);
-        const reloaded = load('laserCannon', 1, 'focusFire');
         tactical.addLock(other, 2);
-        expect(fire(1)?.damage).toBe(15);
+        expect(fire()?.damage).toBe(15);
         expect(tactical.lockLevel).toBe(2);
-        expect(reloaded.card).not.toBeNull();
     });
 
-    it('Paint Target: Lock on the ship every few seconds that helm holds steady, for a while', () => {
-        const { ship, enemy, tactical, play, wait } = createFight();
+    it('Paint Target: Lock on the target every few seconds that it\'s in a weapon\'s arc and range, for a while', () => {
+        const { state, enemy, tactical, play, load, wait } = createFight();
         expect(paintTargetInterval).toBe(3000);
         expect(paintTargetDuration).toBe(12000);
 
-        expect(play('paintTarget', enemy.id)).toBe(true);
+        // With no weapon there's nothing to have it in the arc of.
+        expect(play('paintTarget')).toBe(true);
         wait(paintTargetInterval);
         expect(tactical.lockLevel).toBe(0);
 
-        ship.helmState.flyingSteadyPlatform = true;
+        // The weapon needn't be charged, and it carries on with the ship it was played on.
+        play('laserCannon', tactical.slots[0].id);
+        tactical.selectTarget('');
         wait(paintTargetInterval);
         expect(tactical.lockLevel).toBe(1);
         expect(tactical.lockTargetId).toBe(enemy.id);
+
+        // Dead astern, it's out of the cannon's arc.
+        enemy.setMotion(new MotionKeyframe(state.currentTime, -5, 0, 0));
         wait(paintTargetInterval);
-        expect(tactical.lockLevel).toBe(2);
+        expect(tactical.lockLevel).toBe(1);
 
         // The last time is just as the painting ends, and no more is gained once it's over.
+        enemy.setMotion(new MotionKeyframe(state.currentTime, 5, 0, 0));
         wait(paintTargetInterval);
-        expect(tactical.lockLevel).toBe(3);
+        expect(tactical.lockLevel).toBe(2);
         expect(tactical.hasEffect('paintingTarget')).toBe(false);
+        load('laserArray', 1);
         wait(paintTargetInterval);
-        expect(tactical.lockLevel).toBe(3);
+        expect(tactical.lockLevel).toBe(2);
+    });
+
+    it('Paint Target can\'t be played with no target', () => {
+        const { tactical, play } = createFight();
+        tactical.selectTarget('');
+
+        expect(play('paintTarget')).toBe(false);
+        expect(tactical.hasEffect('paintingTarget')).toBe(false);
     });
 });
 

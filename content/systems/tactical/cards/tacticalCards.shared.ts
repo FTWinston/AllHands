@@ -1,5 +1,5 @@
 import { defineCards } from 'common-data/content/SharedContent';
-import { calledShotDuration, flareDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval, sustainedFireAccuracy, sustainedFireDuration } from 'content/systems/tactical/effects/tacticalEffects.shared';
+import { calledShotDuration, flareDuration, holdFireDuration, holdFireLockGain, paintTargetDuration, paintTargetInterval, paintTargetLockGain, sustainedFireAccuracy, sustainedFireDuration } from 'content/systems/tactical/effects/tacticalEffects.shared';
 
 // Every weapon loads with its totalCharge, and each shot uses its chargePerShot, so a full load fires as many shots as that fits, with any charge left over spare.
 // A weapon that only fires one shot has a point of charge to spare (the Siege Lance, which is slow to aim, has two), so it can wait for a shot a little longer before it loses enough charge to be used up.
@@ -33,7 +33,7 @@ export const cards = defineCards({
     },
 
     // Basic modifiers: stat changes that suit any style. What makes a weapon stronger or weaker overall is a percentage, on these and any other modifier, so it means the same to every weapon.
-    // What's added per hit for something else, such as Focus Fire's damage for each level of Lock, is a fixed amount, which favours weapons with lots of light shots.
+    // What's added per hit for something wrong with the target, such as Exploit's damage for each negative effect, is a fixed amount, which favours weapons with lots of light shots.
     // High Yield and Proximity Fuse are only for torpedoes, and Dynamic Lensing only for energy weapons: on any other weapon, they can only be spent as charge.
     highYield: {
         targetType: 'weapon',
@@ -153,9 +153,9 @@ export const cards = defineCards({
         parameters: { cost: 5, totalCharge: 9, chargePerShot: 3, maxRange: 15, firingArc: 0.5, damage: 25 },
     },
 
-    // Alpha Strike: build Lock on one ship, towards one volley.
+    // Alpha Strike: build Lock on one ship, towards one volley. These cards act on whichever ship tactical's screen has as its target, or is locked, so none have to be aimed.
     acquireLock: {
-        targetType: 'enemy',
+        targetType: 'no-target',
         system: 'tactical',
         parameters: { cost: 1, lockGain: 1, accuracyPerLevel: 10, fadeSeconds: 8 },
     },
@@ -165,9 +165,9 @@ export const cards = defineCards({
         parameters: { cost: 1, duration: holdFireDuration / 1000, lockGain: holdFireLockGain },
     },
     paintTarget: {
-        targetType: 'enemy',
+        targetType: 'no-target',
         system: 'tactical',
-        parameters: { cost: 1, duration: paintTargetDuration / 1000, interval: paintTargetInterval / 1000, lockGain: 1 },
+        parameters: { cost: 1, duration: paintTargetDuration / 1000, interval: paintTargetInterval / 1000, lockGain: paintTargetLockGain },
     },
     calledShot: {
         targetType: 'no-target',
@@ -179,8 +179,8 @@ export const cards = defineCards({
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
-        // Each shot at the locked ship spends all the Lock held, for this much more damage per level.
-        parameters: { cost: 2, damagePerLock: 15 },
+        // Each shot at the locked ship does this much more damage (in percent) per level of Lock, without spending any: as good as High Yield with 2 levels, on any weapon.
+        parameters: { cost: 2, damageIncreasePercentPerLock: 15 },
     },
     alphaStrike: {
         targetType: 'no-target',
@@ -193,8 +193,8 @@ export const cards = defineCards({
         targetType: 'weapon',
         rarity: 'uncommon',
         system: 'tactical',
-        // One volley of 1 + extraShots shots, which loads with this much (in percent) of one of the weapon's shots.
-        parameters: { cost: 4, damageReductionPercent: 10, accuracyReduction: 15, extraShots: 2, loadMultiplier: 250 },
+        // One volley of 1 + extraShots shots, which loads with the charge of this many. Lock makes up for the accuracy it costs.
+        parameters: { cost: 4, accuracyReduction: 25, extraShots: 2, shotsCharged: 2 },
     },
     phaseShift: {
         targetType: 'weapon',

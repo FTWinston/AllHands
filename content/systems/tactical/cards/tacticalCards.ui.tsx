@@ -334,14 +334,14 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            Lock on a ship, losing any on another. Each level makes shots at it
+            Lock on your target, losing any on others. Shots at it are
             {' '}
             <Parameter name="accuracyPerLevel" />
-            % more accurate. A level fades every
+            % more accurate per level. A level fades every
             {' '}
             <Parameter name="fadeSeconds" />
             {' '}
-            seconds without gaining more.
+            seconds.
         </>,
         image: <ExampleIcon />,
     },
@@ -356,7 +356,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            more Lock on the locked ship.
+            Lock on your target.
         </>,
         image: <ExampleIcon />,
     },
@@ -371,11 +371,11 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            Lock on a ship every
+            Lock every
             {' '}
             <Parameter name="interval" />
             {' '}
-            seconds that helm is holding steady.
+            seconds that your target is in a weapon's arc and range.
         </>,
         image: <ExampleIcon />,
     },
@@ -397,11 +397,10 @@ export const cards = defineUiCards(sharedCards, {
     focusFire: {
         name: 'Focus Fire',
         description: <>
-            A weapon's shots at the locked ship each spend all Lock, doing
+            A weapon's shots do
             {' '}
-            <Parameter name="damagePerLock" />
-            {' '}
-            more damage per level.
+            <Parameter name="damageIncreasePercentPerLock" />
+            % more damage per level of Lock on their target.
         </>,
         image: <ExampleIcon />,
     },
@@ -418,16 +417,10 @@ export const cards = defineUiCards(sharedCards, {
     fullSpread: {
         name: 'Full Spread',
         description: <>
-            One volley of three shots instead, each
-            {' '}
-            <Parameter name="damageReductionPercent" />
-            % weaker and
+            One volley of three shots, for the charge of two. Each is
             {' '}
             <Parameter name="accuracyReduction" />
-            % less accurate, using
-            {' '}
-            <Parameter name="loadMultiplier" />
-            % of a shot's charge.
+            % less accurate.
         </>,
         image: <ExampleIcon />,
     },

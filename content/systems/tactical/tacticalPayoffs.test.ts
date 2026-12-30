@@ -9,6 +9,7 @@ import { isFacingSubTarget } from 'common-data/features/space/utils/isFacingSubT
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
+import { lockFadeInterval } from 'engine/state/systems/tactical/TacticalState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { holdFireDuration, holdFireLockGain, calledShotDuration, sustainedFireDuration } from './effects/tacticalEffects.shared';
@@ -34,6 +35,9 @@ function createFight() {
 
     const tactical = ship.tacticalState;
     (tactical as { powerLevel: number }).powerLevel = 5;
+    tactical.selectTarget(enemy.id);
+
+    const tile = ship.engineerState.getTile('tactical');
 
     /** Adds a card of the given type to the hand and plays it. Says whether it was played. */
     const play = (cardType: CardType, targetId = '') => {
@@ -70,7 +74,7 @@ function createFight() {
         return tactical.playWeapon(slot, slot.card!.type as never, system ? `${enemy.id}:${system}` : enemy.id) !== null;
     };
 
-    return { state, ship, enemy, tactical, play, load, wait, fire };
+    return { state, ship, enemy, tactical, tile, play, load, wait, fire };
 }
 
 describe('Siege Lance', () => {
@@ -143,10 +147,10 @@ describe('cumbersome weapons', () => {
     });
 
     it('keeps an Alpha Strike from firing a weapon that is still aiming', () => {
-        const { enemy, tactical, play, load, wait } = createFight();
+        const { tactical, play, load, wait } = createFight();
         load('siegeLance', 0);
         wait(0);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
 
         expect(tactical.fireVolley(20)).toBe(0);
         expect(tactical.lockLevel).toBe(1);
@@ -157,17 +161,48 @@ describe('cumbersome weapons', () => {
 });
 
 describe('Hold Fire', () => {
-    it('is refused with nothing locked', () => {
+    it('is refused with no target', () => {
         const { tactical, play } = createFight();
+        tactical.selectTarget('');
 
         expect(play('holdFire')).toBe(false);
         expect(tactical.holdingFire).toBe(false);
     });
 
-    it('stops weapons firing for 6s, then gives 2 Lock on the locked ship', () => {
+    it('gives Lock on the target it was played with, though there was none on it before, even if another has been chosen since', () => {
+        const { enemy, tactical, play, wait } = createFight();
+
+        expect(play('holdFire')).toBe(true);
+        tactical.selectTarget('');
+        wait(holdFireDuration);
+
+        expect(tactical.lockLevel).toBe(holdFireLockGain);
+        expect(tactical.lockTargetId).toBe(enemy.id);
+    });
+
+    it('keeps Lock from fading while it lasts', () => {
+        const { tactical, tile, play, wait } = createFight();
+        play('acquireLock');
+        wait(lockFadeInterval - 1000);
+        play('holdFire');
+
+        // Its time would have run out during this, which is cut short.
+        wait(holdFireDuration - 1);
+        expect(tactical.lockLevel).toBe(1);
+        tile.removeEffect('holdingFire', 'early');
+        expect(tactical.lockLevel).toBe(1);
+
+        // It then starts over.
+        wait(lockFadeInterval - 1);
+        expect(tactical.lockLevel).toBe(1);
+        wait(1);
+        expect(tactical.lockLevel).toBe(0);
+    });
+
+    it('stops weapons firing for 6s, then gives 2 Lock on the target', () => {
         const { enemy, tactical, play, load, wait, fire } = createFight();
         load('laserCannon', 0);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
         expect(play('holdFire')).toBe(true);
         expect(tactical.holdingFire).toBe(true);
 
@@ -186,8 +221,8 @@ describe('Hold Fire', () => {
     });
 
     it('can\'t be played again while it lasts', () => {
-        const { enemy, play } = createFight();
-        play('acquireLock', enemy.id);
+        const { play } = createFight();
+        play('acquireLock');
 
         expect(play('holdFire')).toBe(true);
         expect(play('holdFire')).toBe(false);
@@ -203,8 +238,8 @@ describe('Called Shot', () => {
 
     it('spends a level of Lock, and makes every crew system of the locked ship something to aim at', () => {
         const { enemy, tactical, play } = createFight();
-        play('acquireLock', enemy.id);
-        play('acquireLock', enemy.id);
+        play('acquireLock');
+        play('acquireLock');
 
         expect(tactical.subTargetsByTarget.get(enemy.id)).toBeUndefined();
         expect(play('calledShot')).toBe(true);
@@ -224,7 +259,7 @@ describe('Called Shot', () => {
         expect(farSystem).toBeDefined();
         expect(fire(0, farSystem)).toBe(false);
 
-        play('acquireLock', enemy.id);
+        play('acquireLock');
         play('calledShot');
         expect(hidden()).toEqual([]);
         expect(fire(0, farSystem)).toBe(true);
@@ -237,7 +272,7 @@ describe('Called Shot', () => {
         const { enemy, tactical, play, load, fire } = createFight();
         load('laserCannon', 0);
         for (let i = 0; i < 3; i++) {
-            play('acquireLock', enemy.id);
+            play('acquireLock');
         }
         play('calledShot');
 
@@ -253,7 +288,7 @@ describe('Called Shot', () => {
         const { enemy, tactical, play, wait } = createFight();
         tactical.setSystemSubTargets(enemy.id, ['helm']);
         for (let i = 0; i < 3; i++) {
-            play('acquireLock', enemy.id);
+            play('acquireLock');
         }
         play('calledShot');
         expect(tactical.subTargetsByTarget.get(enemy.id)!.subTargets.length).toBe(4);
@@ -266,7 +301,7 @@ describe('Called Shot', () => {
     it('doesn\'t lose the systems science identifies while it lasts', () => {
         const { enemy, tactical, play } = createFight();
         for (let i = 0; i < 3; i++) {
-            play('acquireLock', enemy.id);
+            play('acquireLock');
         }
         play('calledShot');
         tactical.setSystemSubTargets(enemy.id, ['helm']);

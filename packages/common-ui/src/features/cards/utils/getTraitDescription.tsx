@@ -3,7 +3,6 @@ import {
     annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
     resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
-import { overloadingDrainPercent, phasingAbsorptionPercent } from 'common-data/features/ships/utils/shieldStats';
 import { describeDistance } from 'common-data/features/space/utils/cells';
 import { DisplayableTrait } from './getTraitDisplayName';
 
@@ -57,13 +56,15 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'draining':
             return `The system hit loses ${drainingPowerLoss} power for a while.`;
         case 'overloading':
-            return `Drains the target's shields by ${overloadingDrainPercent}% of the usual amount.`;
+            // See `overloadingDrainPercent`.
+            return 'Drains the target\'s shields twice as much.';
         case 'irradiating':
             return `The system hit takes ${irradiationDamagePerTick} damage every few seconds for a while.`;
         case 'hacking':
             return 'The crew system hit can\'t play cards for a while.';
         case 'phasing':
-            return `The target's shields absorb only ${phasingAbsorptionPercent}% of their usual share of the damage.`;
+            // See `phasingAbsorptionPercent`.
+            return 'The target\'s shields absorb half as much damage as usual.';
         case 'jolting':
             return `The ship hit is ${joltingAccuracyLoss}% less accurate for a moment.`;
         case 'telemetry':

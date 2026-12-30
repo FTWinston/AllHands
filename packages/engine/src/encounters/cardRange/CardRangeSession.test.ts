@@ -103,10 +103,8 @@ describe('Card range cards', () => {
         expect(getCardRangeExtras('photonicCannon').extraPower).toBe(2);
     });
 
-    it('deals Hold Fire something to lock on with, and gives cards about Lock weapons to fire', () => {
-        expect(getCardRangeExtras('holdFire').helpers).toContain('acquireLock');
-
-        for (const cardType of ['acquireLock', 'holdFire', 'alphaStrike'] as const) {
+    it('gives cards about Lock weapons to fire', () => {
+        for (const cardType of ['acquireLock', 'holdFire', 'paintTarget', 'alphaStrike'] as const) {
             expect(getCardRangeExtras(cardType).readyWeapons.length).toBe(2);
         }
     });

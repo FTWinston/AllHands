@@ -29,12 +29,6 @@ const chargeForModifier: readonly CardType[] = ['fusionTorpedo', 'overcharge', '
 /** Cards that need targets that shoot, which can't be told from their definitions. */
 const needEnemiesFiring: ReadonlySet<CardType> = new Set<CardType>(['flare']);
 
-/** Cards that can't be played without another having been played first, which can't be told from what they want, as they build that up themselves. */
-const neededFirst: Partial<Record<CardType, readonly CardType[]>> = {
-    // It adds to the Lock on a ship that's already locked.
-    holdFire: ['acquireLock'],
-};
-
 /** Weapons made ready for a card that's about Lock, which does nothing without weapons to fire: one with a few shots, and one with a big one. */
 const weaponsForLock: readonly WeaponSlotTargetedCardType[] = ['laserCannon', 'fusionTorpedo'];
 
@@ -85,7 +79,7 @@ export function getCardRangeExtras(cardType: CardType): CardRangeExtras {
         systemsIdentified: wantsSabotage,
         extraPower: Math.max(0, definition.parameters.cost - getStartingPower(definition.system)),
         // What's needed to charge a weapon comes first, as the card can't be tried without it.
-        helpers: [...new Set([...getChargeHelpers(cardType), ...neededFirst[cardType] ?? [], ...getHelpers(cardType)])]
+        helpers: [...new Set([...getChargeHelpers(cardType), ...getHelpers(cardType)])]
             .filter(helper => !(readyWeapons as readonly CardType[]).includes(helper))
             .slice(0, maxDealtWith),
     };

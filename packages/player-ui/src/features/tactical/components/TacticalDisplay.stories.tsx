@@ -249,6 +249,27 @@ export const LockAndChargeCards: Story = {
     },
 };
 
+/** With no Lock, the cards that need it are outlined in red, and say what they need once zoomed in. Those that build it aren't. */
+export const CardsNeedingLock: Story = {
+    args: {
+        ...UI.args,
+        cards: [
+            { id: 1, type: 'calledShot' },
+            { id: 2, type: 'alphaStrike' },
+            { id: 3, type: 'holdFire' },
+        ],
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(canvasElement.querySelector('[data-card="calledShot"]')!);
+        await expect(await canvas.findByRole('button', { name: 'Play Called Shot, needs 1 lock' })).toBeInTheDocument();
+        await userEvent.click(canvasElement.querySelector('[data-card="alphaStrike"]')!);
+        await expect(await canvas.findByRole('button', { name: 'Play Alpha Strike, needs 1 lock' })).toBeInTheDocument();
+        await userEvent.click(canvasElement.querySelector('[data-card="holdFire"]')!);
+        await expect(await canvas.findByRole('button', { name: 'Play Hold Fire' })).toBeInTheDocument();
+    },
+};
+
 /** A Tractor Beam active on the first target, draining its charge, with cards in hand to keep it up by dropping them on its meter. */
 export const ActiveTractorBeam: Story = {
     args: {

@@ -172,6 +172,7 @@ export class Rehearsals {
         // A ship's angle goes the opposite way round to Math.atan2's.
         target.motion.push(new MotionKeyframe(now, x + Math.cos(angle) * reach, y - Math.sin(angle) * reach, facing));
         ship.updateKnownObjects(now);
+        ship.tacticalState.selectTarget(target.id);
     }
 
     /** Charge the weapons, one after another, and fire whichever can be, at a system if one can be aimed at. */

@@ -7,7 +7,7 @@ export const flareDuration = 8000;
 /** How long weapons are held, once the Hold Fire card is played. */
 export const holdFireDuration = 6000;
 
-/** The levels of Lock gained on the locked ship when Hold Fire ends. */
+/** The levels of Lock gained when Hold Fire ends. */
 export const holdFireLockGain = 2;
 
 /** How long a called shot can be taken for, once the Called Shot card is played. */
@@ -16,8 +16,11 @@ export const calledShotDuration = 10000;
 /** How long Paint Target lasts, once played. */
 export const paintTargetDuration = 12000;
 
-/** How often Paint Target gains a level of Lock on the painted ship, while helm is holding steady. */
+/** How often Paint Target gains Lock on the painted ship, while it's in a weapon's arc and range. */
 export const paintTargetInterval = 3000;
+
+/** The levels of Lock that Paint Target gains each time. */
+export const paintTargetLockGain = 1;
 
 /** The percentage points of accuracy that sustained fire gives every weapon (see the Sustained Fire card). */
 export const sustainedFireAccuracy = 20;
@@ -33,7 +36,7 @@ export const effects = defineEffects({
         usesLevels: false,
         duration: flareDuration,
     },
-    /** On a ship's tactical system: its weapons can't fire (see the Hold Fire card). When it runs out, Lock is gained on the ship that was locked. */
+    /** On a ship's tactical system: its weapons can't fire (see the Hold Fire card). Lock doesn't fade meanwhile, and when it runs out, more is gained on the ship that was tactical's target. */
     holdingFire: {
         category: SystemEffectCategory.Neutral,
         systems: ['tactical'],
@@ -48,8 +51,8 @@ export const effects = defineEffects({
         duration: calledShotDuration,
     },
     /**
-     * On a ship's tactical system: it's painting another ship (see `TacticalState.paintTargetId`). Each time it ticks, it gains a level of Lock on that ship,
-     * if the helm is flying a Gun Platform maneuver (holding steady) just then.
+     * On a ship's tactical system: it's painting another ship (see `TacticalState.paintTargetId`). Each time it ticks, it gains Lock on that ship,
+     * if it's within the arc and range of one of its weapons just then.
      */
     paintingTarget: {
         category: SystemEffectCategory.Positive,

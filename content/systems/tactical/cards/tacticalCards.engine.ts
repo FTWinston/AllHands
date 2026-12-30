@@ -320,12 +320,11 @@ export const cards = defineEngineCards(sharedCards, {
             return [{
                 score: 35,
                 cost: card.getParameter('cost'),
-                action: { kind: 'playCard', cardId: card.id, cardType: 'acquireLock', targetType: 'enemy', targetId },
+                // The officer has what it's fighting as its tactical target, as a player would.
+                action: { kind: 'playCard', cardId: card.id, cardType: 'acquireLock', targetType: 'no-target', targetId: '' },
             }];
         },
-        play: (_world, ship, target, _targetSystem, parameters) => {
-            return !!target && ship.tacticalState.addLock(target, parameters.lockGain);
-        },
+        play: (_world, ship, parameters) => ship.tacticalState.lockTarget(parameters.lockGain),
     },
     // No evaluators for these: the AI has no use for them.
     holdFire: {
@@ -334,7 +333,7 @@ export const cards = defineEngineCards(sharedCards, {
     },
     paintTarget: {
         synergy: { provides: ['lock'] },
-        play: (_world, ship, target) => !!target && ship.tacticalState.paintTarget(target),
+        play: (_world, ship) => ship.tacticalState.paintTarget(),
     },
     calledShot: {
         synergy: { wants: ['lock'], provides: ['sabotage'] },
@@ -344,8 +343,8 @@ export const cards = defineEngineCards(sharedCards, {
     focusFire: {
         synergy: { wants: ['lock'] },
         prime: (_world, _ship, slot, parameters) => {
-            // The tactical system spends all the Lock held on each shot at the locked ship, adding this to its damage per level.
-            slot.adjustParameter('damagePerLockSpent', parameters.damagePerLock);
+            // The tactical system adds this much to the damage of each shot at the locked ship, per level of Lock.
+            slot.adjustParameter('damagePercentPerLock', parameters.damageIncreasePercentPerLock);
             return true;
         },
     },
@@ -380,8 +379,7 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: weaponModifierEvaluator('fullSpread', 2),
         prime: (_world, _ship, slot, parameters) => {
             // One volley of several shots, loading with a few shots' worth of charge.
-            const load = getChargePerShot(slot.getParameters()) * parameters.loadMultiplier / 100;
-            scaleParameter(slot, 'damage', 100 - parameters.damageReductionPercent);
+            const load = getChargePerShot(slot.getParameters()) * parameters.shotsCharged;
             slot.adjustParameter('accuracy', -parameters.accuracyReduction);
             slot.adjustParameter('extraShots', parameters.extraShots);
             makeSingleShot(slot, load);
