@@ -328,6 +328,11 @@ describe('the Gun Line modifiers', () => {
         }
         expect(slot.card?.type).toBe('photonicCannon');
         expect(slot.hasBeenFullyCharged).toBe(false);
+        // Even with no charge left and no modifier yet, it only takes charge.
+        expect(slot.charge).toBe(0);
+        expect(play('highYield', slot.id)).toBe(false);
+        expect(play('precisionFocus', slot.id)).toBe(false);
+        expect(slot.modifierCard).toBeNull();
         // Its own trait stays on its card, but it's been used.
         expect(spend('overcharge', slot.id)).toBe(true);
         expect(spend('overcharge', slot.id)).toBe(true);

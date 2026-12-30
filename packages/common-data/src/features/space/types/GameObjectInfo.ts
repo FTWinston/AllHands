@@ -106,7 +106,7 @@ export interface WeaponSlotInfo {
     modifiers?: IMap<string, number>;
     decay?: Cooldown | null;
     charge: number;
-    /** Whether the weapon has been given a modifier card. */
+    /** Whether the weapon has been given a modifier card, or been reloaded, after which it can't be given one. */
     modified: boolean;
     /** Whether the weapon has reached full charge since it was slotted (or went back to being charged, if it's reloadable). It can't fire before this, unless it has a hair trigger. */
     hasBeenFullyCharged: boolean;

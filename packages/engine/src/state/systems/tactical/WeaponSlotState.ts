@@ -27,6 +27,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     @type(CardState) card: CardState | null = null;
     @type({ map: 'number' }) readonly modifiers = new MapSchema<number>();
     @type('number') charge = 0;
+    /** Whether the weapon has been given a modifier, or has been reloaded, when it's too late for one. Either way, it now only takes charge. */
     @type('boolean') modified = false;
     /** The modifier card played onto this weapon. Not synced to tactical, as only science scans show it. */
     modifierCard: CardType | null = null;
@@ -325,6 +326,8 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     useUp(): boolean {
         if (this.card?.hasTrait('reloadable') && !this.reloaded) {
             this.reloaded = true;
+            // A modifier is only chosen when a weapon's first loaded. From here, it can only be charged.
+            this.modified = true;
             // A trait the Reload card gave goes, but a Photonic Cannon's own stays, so this flag is what stops a second reload.
             this.card.removeTrait('reloadable');
             this.hasBeenFullyCharged = false;
