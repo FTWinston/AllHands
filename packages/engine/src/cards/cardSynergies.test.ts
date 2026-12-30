@@ -42,7 +42,7 @@ describe('findSynergyCardTypes', () => {
 describe('getSynergyCardTypes', () => {
     it('matches real cards of the same style, and none with basic cards', () => {
         const matches = getSynergyCardTypes('efficiency');
-        expect(matches).toContain('steadyFire');
+        expect(matches).toContain('sustainedFire');
         expect(matches).not.toContain('alphaStrike');
         expect(matches).not.toContain('efficiency');
 

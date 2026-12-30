@@ -104,17 +104,17 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.modifiers.set(parameter, current + adjustment);
     }
 
-    /** The part of the weapon's accuracy that comes from the tactical system's steady aim (see `setSteadyAccuracy`). */
-    private steadyAccuracy = 0;
+    /** The part of the weapon's accuracy that comes from the tactical system's sustained fire (see `setSustainedAccuracy`). */
+    private sustainedAccuracy = 0;
 
-    /** Set how much accuracy the tactical system's steady aim gives the weapon, in place of what it gave before. An empty slot, or a weapon that holds its target rather than shooting it, gets none. */
-    setSteadyAccuracy(accuracy: number) {
-        if (!this.card || this.staysActive || accuracy === this.steadyAccuracy) {
+    /** Set how much accuracy the tactical system's sustained fire gives the weapon, in place of what it gave before. An empty slot, or a weapon that holds its target rather than shooting it, gets none. */
+    setSustainedAccuracy(accuracy: number) {
+        if (!this.card || this.staysActive || accuracy === this.sustainedAccuracy) {
             return;
         }
 
-        this.adjustParameter('accuracy', accuracy - this.steadyAccuracy);
-        this.steadyAccuracy = accuracy;
+        this.adjustParameter('accuracy', accuracy - this.sustainedAccuracy);
+        this.sustainedAccuracy = accuracy;
     }
 
     /** What has been added to each parameter for the next shot only (see `adjustParameterForNextShot`). */
@@ -293,7 +293,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.activeTargetId = '';
         this.modifiers.clear();
         this.nextShotAdjustments.clear();
-        this.steadyAccuracy = 0;
+        this.sustainedAccuracy = 0;
         this.aimStartTimes.clear();
         this.card = null;
 

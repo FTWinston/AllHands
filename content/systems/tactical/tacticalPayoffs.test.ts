@@ -11,7 +11,7 @@ import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
-import { holdFireDuration, holdFireLockGain, calledShotDuration, steadyAimDuration } from './effects/tacticalEffects.shared';
+import { holdFireDuration, holdFireLockGain, calledShotDuration, sustainedFireDuration } from './effects/tacticalEffects.shared';
 
 const rooms = setupGameRoom();
 
@@ -275,12 +275,12 @@ describe('Called Shot', () => {
     });
 });
 
-describe('Steady Fire', () => {
-    /** Loads a weapon in each slot, the first with Steady Fire on it, with plenty of shots each. The enemy would be destroyed by them, so they're stopped from landing. */
+describe('Sustained Fire', () => {
+    /** Loads a weapon in each slot, the first with Sustained Fire on it, with plenty of shots each. The enemy would be destroyed by them, so they're stopped from landing. */
     const createSteadyFight = () => {
         const fight = createFight();
         vi.spyOn(fight.enemy, 'damage').mockReturnValue(0);
-        const steady = fight.load('laserCannon', 0, 'steadyFire');
+        const steady = fight.load('laserCannon', 0, 'sustainedFire');
         const other = fight.load('laserCannon', 1);
         for (const slot of [steady, other]) {
             slot.adjustParameter('totalCharge', 20);
@@ -291,7 +291,7 @@ describe('Steady Fire', () => {
 
     it('makes every weapon 20% more accurate from its first shot on, and no more than that', () => {
         const { steady, other, fire } = createSteadyFight();
-        // Steady Fire adds nothing until the weapon fires.
+        // Sustained Fire adds nothing until the weapon fires.
         expect(steady.getParameter('accuracy')).toBe(0);
 
         for (let i = 0; i < 3; i++) {
@@ -317,9 +317,9 @@ describe('Steady Fire', () => {
         const next = load('laserCannon', 0);
         expect(next.getParameter('accuracy')).toBe(20);
 
-        wait(steadyAimDuration - 1);
+        wait(sustainedFireDuration - 1);
         fire(1);
-        wait(steadyAimDuration - 1);
+        wait(sustainedFireDuration - 1);
         expect(next.getParameter('accuracy')).toBe(20);
 
         wait(1);

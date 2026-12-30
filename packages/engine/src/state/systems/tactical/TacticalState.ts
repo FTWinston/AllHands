@@ -104,8 +104,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /** The ship that Paint Target is gaining Lock on, while its `paintingTarget` effect lasts. Empty when nothing is being painted. */
     private paintTargetId = '';
 
-    /** The percentage points of accuracy that the `steadyAim` effect is giving every weapon (see `steadyAimChanged`). */
-    private steadyAccuracy = 0;
+    /** The percentage points of accuracy that the `sustainedFire` effect is giving every weapon (see `sustainedFireChanged`). */
+    private sustainedAccuracy = 0;
 
     /** The systems that science has identified on each ship, which can be aimed at (see `setSystemSubTargets`). */
     private readonly identifiedSystems = new Map<string, ShipSystem[]>();
@@ -424,7 +424,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         slot.insertCard(card, this.getWorld().currentTime);
-        slot.setSteadyAccuracy(this.steadyAccuracy);
+        slot.setSustainedAccuracy(this.sustainedAccuracy);
         this.cardPool.markSlotted(card);
         this.scienceScanDataChanged.invoke();
 
@@ -715,7 +715,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         // Anything that only lasted until this shot has done its work.
         slot.endNextShot();
-        this.gainSteadyAim(slot);
+        this.sustainFire(slot);
 
         // A called shot is used up by the next shot at the ship.
         if (target.id === this.calledShotTargetId) {
@@ -731,24 +731,24 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     }
 
     /**
-     * Start the `steadyAim` effect, for a shot from a weapon with a `steadiesAim` parameter.
+     * Start the `sustainedFire` effect, for a shot from a weapon with a `sustainsFire` parameter.
      * Once it has started, a shot from any weapon starts its time over, for as long as it lasts.
      */
-    private gainSteadyAim(slot: WeaponSlotState) {
+    private sustainFire(slot: WeaponSlotState) {
         // One that holds its target isn't shooting at it.
-        if (slot.staysActive || !(slot.getParameter('steadiesAim') > 0 || this.hasEffect('steadyAim'))) {
+        if (slot.staysActive || !(slot.getParameter('sustainsFire') > 0 || this.hasEffect('sustainedFire'))) {
             return;
         }
 
         // Adding an effect that's already there only starts its time over.
-        this.linkedEngineerSystemTile.addEffect('steadyAim');
+        this.linkedEngineerSystemTile.addEffect('sustainedFire');
     }
 
-    /** Called by the `steadyAim` effect as it starts and ends, with the accuracy it now gives every weapon. It goes on the weapons themselves, so tactical sees it on them. */
-    steadyAimChanged(accuracy: number) {
-        this.steadyAccuracy = accuracy;
+    /** Called by the `sustainedFire` effect as it starts and ends, with the accuracy it now gives every weapon. It goes on the weapons themselves, so tactical sees it on them. */
+    sustainedFireChanged(accuracy: number) {
+        this.sustainedAccuracy = accuracy;
         for (const slot of this.slots) {
-            slot.setSteadyAccuracy(accuracy);
+            slot.setSustainedAccuracy(accuracy);
         }
     }
 

@@ -239,8 +239,8 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    steadyFire: {
-        name: 'Steady Fire',
+    sustainedFire: {
+        name: 'Sustained Fire',
         description: <>
             A weapon's shots make all your weapons
             {' '}

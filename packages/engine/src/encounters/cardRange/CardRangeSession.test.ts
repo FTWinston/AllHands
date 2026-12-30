@@ -131,7 +131,7 @@ describe('Card range cards', () => {
     });
 
     it('puts charge first for a tactical card that also wants its style built up, keeping room in the hand for the card itself', () => {
-        const helpers = getCardRangeExtras('steadyFire').helpers;
+        const helpers = getCardRangeExtras('sustainedFire').helpers;
 
         expect(helpers.slice(0, 3)).toEqual(['fusionTorpedo', 'overcharge', 'fullSpread']);
         expect(helpers.length).toBe(4);

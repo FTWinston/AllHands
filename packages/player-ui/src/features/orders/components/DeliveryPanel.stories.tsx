@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CardInstance } from 'common-data/features/cards/types/CardInstance';
 
 const deliveredCards: Snapshot<CardInstance>[] = [
-    { id: 301, type: 'steadyFire' },
+    { id: 301, type: 'sustainedFire' },
     { id: 302, type: 'ionicSurge' },
     { id: 303, type: 'overcharge' },
 ];

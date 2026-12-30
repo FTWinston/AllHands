@@ -5,8 +5,8 @@ import { default as HeldByTractorBeamIcon } from './held-by-tractor-beam.svg?rea
 import { default as HoldingFireIcon } from './holding-fire.svg?react';
 import { default as LockIcon } from './lock.svg?react';
 import { default as PaintingTargetIcon } from './painting-target.svg?react';
-import { default as SteadyAimIcon } from './steady-aim.svg?react';
-import { effects as sharedEffects, steadyAimAccuracy, steadyAimDuration } from './tacticalEffects.shared';
+import { default as SustainedFireIcon } from './sustained-fire.svg?react';
+import { effects as sharedEffects, sustainedFireAccuracy, sustainedFireDuration } from './tacticalEffects.shared';
 import { default as TractorBeamEngagedIcon } from './tractor-beam-engaged.svg?react';
 
 export const effects = defineUiEffects(sharedEffects, {
@@ -30,10 +30,10 @@ export const effects = defineUiEffects(sharedEffects, {
         description: <>Lock on the painted ship goes up a level every few seconds that helm holds steady.</>,
         image: PaintingTargetIcon,
     },
-    steadyAim: {
-        name: 'Steady Aim',
-        description: <>{`Every weapon is ${steadyAimAccuracy}% more accurate, until ${steadyAimDuration / 1000} seconds pass without a shot.`}</>,
-        image: SteadyAimIcon,
+    sustainedFire: {
+        name: 'Sustained Fire',
+        description: <>{`Every weapon is ${sustainedFireAccuracy}% more accurate, until ${sustainedFireDuration / 1000} seconds pass without a shot.`}</>,
+        image: SustainedFireIcon,
     },
     lock: {
         name: 'Lock',

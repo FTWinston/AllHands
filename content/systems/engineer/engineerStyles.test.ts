@@ -859,7 +859,7 @@ describe('Shunt', () => {
         const { state, ship, tile, play } = createShip();
         const staying = [
             ['helm', 'momentum'], ['helm', 'overdrive'], ['helm', 'jinking'], ['science', 'insight'], ['science', 'jammed'],
-            ['tactical', 'holdingFire'], ['tactical', 'lock'], ['tactical', 'steadyAim'], ['tactical', 'jolted'],
+            ['tactical', 'holdingFire'], ['tactical', 'lock'], ['tactical', 'sustainedFire'], ['tactical', 'jolted'],
             ['hull', 'braced'], ['hull', 'shieldsVented'], ['hull', 'shieldReinforced'], ['reactor', 'shieldFocus'],
         ] as const;
         for (const [system, type] of staying) {

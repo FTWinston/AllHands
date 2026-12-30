@@ -272,12 +272,12 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    steadyFire: {
+    sustainedFire: {
         synergy: { wants: ['weaponCharge'] },
-        aiEvaluator: weaponModifierEvaluator('steadyFire'),
+        aiEvaluator: weaponModifierEvaluator('sustainedFire'),
         prime: (_world, _ship, slot) => {
-            // The tactical system puts the `steadyAim` effect on itself as the weapon fires.
-            slot.adjustParameter('steadiesAim', 1);
+            // The tactical system puts the `sustainedFire` effect on itself as the weapon fires.
+            slot.adjustParameter('sustainsFire', 1);
             return true;
         },
     },
