@@ -167,7 +167,7 @@ export const cards = defineCards({
     paintTarget: {
         targetType: 'no-target',
         system: 'tactical',
-        parameters: { cost: 1, duration: paintTargetDuration / 1000, interval: paintTargetInterval / 1000, lockGain: paintTargetLockGain },
+        parameters: { cost: 3, duration: paintTargetDuration / 1000, interval: paintTargetInterval / 1000, lockGain: paintTargetLockGain },
     },
     calledShot: {
         targetType: 'no-target',
