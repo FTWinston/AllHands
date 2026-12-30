@@ -126,6 +126,21 @@ export const Locked: Story = {
     },
 };
 
+/** The target has Lock on our ship. */
+export const LockedOnUs: Story = {
+    args: {
+        ...ScannedHull.args,
+        lockLevelAgainstUs: 2,
+    },
+};
+
+export const LockedBothWays: Story = {
+    args: {
+        ...Locked.args,
+        lockLevelAgainstUs: 5,
+    },
+};
+
 /** What the helm is doing, laid over the top of the drawing, with Lock held and the hull scanned: none of it is covered, and it doesn't move anything. */
 export const HelmInfluences: Story = {
     args: {

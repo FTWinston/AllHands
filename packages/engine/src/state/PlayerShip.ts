@@ -47,6 +47,7 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
 
         this.tacticalTargetId = this.tacticalState.selectedTargetId;
         this.scienceTargetId = this.scienceState.scannedShipId ?? '';
+        this.updateLocksAgainst();
 
         // Mirroring every system's cards for the engineer is done once per tick, rather than everywhere cards change.
         // AI ships have no engineer to see them, so don't bother.
@@ -197,6 +198,7 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
         this.clearSalvage();
         this.clearOutfitBundles();
         this.clearOutfitPicks();
+        this.locksAgainst.clear();
         super.cleanupAfterEncounter();
     }
 
@@ -250,6 +252,34 @@ export class PlayerShip extends Ship implements PlayerShipInfo {
     /** The id of the ship that science is scanning, or empty if none. Copied from the science system, so that helm's client can show it too. */
     @view(ownShipClientRole | ownHelmClientRole)
     @type('string') scienceTargetId = '';
+
+    /**
+     * How many levels of Lock each other ship holds against this one, by that ship's id, for tactical to be warned of. A ship with none isn't there.
+     * Only ships that this one knows of are included, as a warning about any other would give its crew nothing to look at.
+     */
+    @view(ownTacticalClientRole)
+    @type({ map: 'uint8' }) readonly locksAgainst = new MapSchema<number>();
+
+    private updateLocksAgainst() {
+        for (const shipId of [...this.locksAgainst.keys()]) {
+            if (this.getLockHeldBy(shipId) === 0) {
+                this.locksAgainst.delete(shipId);
+            }
+        }
+
+        for (const shipId of this.knownObjects) {
+            const level = this.getLockHeldBy(shipId);
+            if (level > 0 && this.locksAgainst.get(shipId) !== level) {
+                this.locksAgainst.set(shipId, level);
+            }
+        }
+    }
+
+    /** The levels of Lock that the given object holds against this ship: none if it isn't a ship, or isn't one that this ship knows of. */
+    private getLockHeldBy(objectId: string): number {
+        const other = this.knownObjects.has(objectId) ? this.world.objects.get(objectId) : undefined;
+        return other instanceof Ship && other.tacticalState.lockTargetId === this.id ? other.tacticalState.lockLevel : 0;
+    }
 
     /** Give a contact the first label that no other contact has, if it has none. Returns false for this ship itself, which has no label. */
     private labelContact(objectId: string): boolean {

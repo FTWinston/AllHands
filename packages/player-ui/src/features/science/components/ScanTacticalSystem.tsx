@@ -5,9 +5,12 @@ import { DiscreteProgress } from 'common-ui/components/DiscreteProgress';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { resolveParameter } from 'common-ui/types/resolveParameters';
 import { classNames } from 'common-ui/utils/classNames';
+import { ContactLabel } from 'src/components/ContactLabel';
 import { mergeModifiers } from 'src/features/tactical/utils/mergeModifiers';
+import { AimedAt } from '../utils/getAimedAt';
 import { ScanBase } from './ScanBase';
 import { ScanCardSlot } from './ScanCardSlot';
+import { ScanSection } from './ScanSection';
 import styles from './ScanTacticalSystem.module.css';
 import type { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 
@@ -19,6 +22,8 @@ type Props = Snapshot<ScannedTacticalInfo> & {
     contactLabel?: string;
     vulnerability: EnemyTargetedCardType | null;
     weakPoint?: Snapshot<WeakPointInfo> | null;
+    /** What the scanned ship's weapons are aimed at. */
+    aimedAt: AimedAt;
     canFindVulnerability?: boolean;
     onClose: () => void;
 };
@@ -58,6 +63,27 @@ const SlotDisplay = (props: SlotDisplayProps) => {
     );
 };
 
+const AimedAtDisplay = ({ aimedAt }: { aimedAt: AimedAt }) => {
+    if (aimedAt === null) {
+        return <span className={styles.notAiming}>No target</span>;
+    }
+
+    if (aimedAt === 'ownShip') {
+        return <span className={styles.aimedAtUs}>Your ship</span>;
+    }
+
+    if (aimedAt === 'unseen') {
+        return <span>Not your ship</span>;
+    }
+
+    return (
+        <span>
+            <ContactLabel label={aimedAt.contactLabel} />
+            {aimedAt.name}
+        </span>
+    );
+};
+
 export const ScanTacticalSystem = (props: Props) => {
     const slots = props.weaponSlots.map((slot, index) => (
         <SlotDisplay key={index} label={`Weapon ${index + 1}`} {...slot} />
@@ -79,6 +105,9 @@ export const ScanTacticalSystem = (props: Props) => {
             targetId={props.targetId}
             onClose={props.onClose}
         >
+            <ScanSection label="Target">
+                <AimedAtDisplay aimedAt={props.aimedAt} />
+            </ScanSection>
             {slots}
         </ScanBase>
     );

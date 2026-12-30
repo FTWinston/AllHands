@@ -5,9 +5,14 @@ import { ScannedWeaponSlotState } from './ScannedWeaponSlotState';
 import type { TacticalState } from '../tactical/TacticalState';
 
 export class ScannedTacticalState extends ScannedSystemState<TacticalState> implements ScannedTacticalInfo {
+    /** The id of the object that the scanned ship's tactical is aiming at. Empty if there's none. */
+    @type('string') aimedAtId = '';
+
     @type([ScannedWeaponSlotState]) weaponSlots = new ArraySchema<ScannedWeaponSlotState>();
 
     protected override copySystemData(source: TacticalState) {
+        this.aimedAtId = source.selectedTargetId;
+
         // Make the slots be the same length.
         while (this.weaponSlots.length < source.slots.length) {
             const src = source.slots[this.weaponSlots.length];

@@ -244,6 +244,8 @@ The starter weapons and stat modifiers belong to no style.
 
 ### Alpha Strike
 
+Heavy Cruisers and the Flagship can gain Lock on the crew's ship. Tactical is warned with an alarm as a ship locks on, then a higher pip for each level more, and that ship's target card says "Locked on you". While another target is on screen, a red tab at the side leads to it. A scan of a ship's tactical system says who it's aiming at.
+
 Lock is held against one target ship. It's lost when another ship is locked, or the target is destroyed or lost from sensors, and each level fades 8s after Lock was last gained, though not while holding fire.
 
 "Your target" on these cards is the one on tactical's screen as the card is played, so none of them have to be aimed. Hold Fire and Paint Target stay on that ship if tactical then looks at another. A card that can't be played just now, for want of a target, Lock or a ready weapon, is outlined in red and says what it needs, as helm's and science's are.
@@ -291,7 +293,7 @@ Marked `enemyOnly`, so shops never sell them and the crew is never given them: t
 | Plasma Torpedo | 3 | Long range torpedo, Irradiating: 4 charge, 3 per shot: 1 shot of 30. |
 | Viral Torpedo | 3 | Long range torpedo, Hacking: 4 charge, 3 per shot: 1 shot of 20. |
 
-The Fighter carries a Plasma Torpedo in place of its Fusion Torpedo, the Heavy Cruiser a Tetryon Pulse and a Viral Torpedo, the Flagship a Disruptor Cannon, an Antiproton Beam and a Logic Bomb, Drones a Scrambler, and Quiet Running's pickets a Graviton Lance alongside their cannon. Nothing carries the Resonance Cannon yet.
+The Fighter carries a Plasma Torpedo in place of its Fusion Torpedo, the Heavy Cruiser a Tetryon Pulse and a Viral Torpedo, the Flagship a Disruptor Cannon, an Antiproton Beam and a Logic Bomb (and both an Acquire Lock), Drones a Scrambler, and Quiet Running's pickets a Graviton Lance alongside their cannon. Nothing carries the Resonance Cannon yet.
 
 ### Cut and moved
 

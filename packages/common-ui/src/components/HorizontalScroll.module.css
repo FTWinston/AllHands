@@ -45,6 +45,52 @@
     }
 }
 
+/* A tab in from the edge of the screen, as something that way needs looking at. It's narrower than the button, so as not to cover what's scrolled. */
+.alert {
+    color: var(--danger-lightest);
+
+    &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background-color: var(--danger-mid);
+        border: 0.125rem solid var(--danger-light);
+        corner-shape: bevel;
+        animation: alert-pulse 1s ease-in-out infinite alternate;
+    }
+
+    &.previous {
+        padding-inline: 0 1.25rem;
+
+        &::before {
+            right: 1.125rem;
+            border-left: none;
+            border-radius: 0 0.75rem 0.75rem 0;
+        }
+    }
+
+    &.next {
+        padding-inline: 1.25rem 0;
+
+        &::before {
+            left: 1.125rem;
+            border-right: none;
+            border-radius: 0.75rem 0 0 0.75rem;
+        }
+    }
+}
+
+@keyframes alert-pulse {
+    to { background-color: var(--danger-dark); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alert::before {
+        animation: none;
+    }
+}
+
 .snapViewport {
     scroll-snap-type: x mandatory;
 }

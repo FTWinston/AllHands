@@ -3,6 +3,7 @@ import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefi
 import { GameObjectInfo, RelationshipViewer, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedSystemOrderInfo, ScannedTacticalInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getDisplayRelationship } from 'common-data/features/space/utils/getDisplayRelationship';
 import { HorizontalScroll } from 'common-ui/components/HorizontalScroll';
+import { getAimedAt } from '../utils/getAimedAt';
 import { ScienceTarget } from './ScienceTarget';
 import styles from './ScienceTargetList.module.css';
 
@@ -55,6 +56,9 @@ export const ScienceTargetList = (props: Props) => {
                         canFindVulnerability={props.canFindVulnerability}
                         scannedHelm={target.id === scannedShipId ? scannedHelm : null}
                         scannedTactical={target.id === scannedShipId ? scannedTactical : null}
+                        aimedAt={target.id === scannedShipId && scannedTactical
+                            ? getAimedAt(scannedTactical.aimedAtId, props.viewer.shipId, [...targets], props.contactLabels)
+                            : null}
                         scannedScience={target.id === scannedShipId ? scannedScience : null}
                         scannedEngineer={target.id === scannedShipId ? scannedEngineer : null}
                         scannedHull={scannedHull?.targetId === target.id ? scannedHull : null}

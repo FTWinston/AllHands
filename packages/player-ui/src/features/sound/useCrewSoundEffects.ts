@@ -1,10 +1,11 @@
 import { Snapshot, useRoomState } from '@colyseus/react';
 import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
-import { CrewSystemInfo, GameObjectInfo, HelmSystemInfo, ScienceSystemInfo, ShipInfo, TacticalSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { CrewSystemInfo, GameObjectInfo, HelmSystemInfo, PlayerShipInfo, ScienceSystemInfo, TacticalSystemInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { sounds } from 'common-ui/features/sound/sounds';
 import { HumIntensity, useHum } from 'common-ui/features/sound/useHum';
 import { vibrate, vibrations } from 'common-ui/features/sound/vibrate';
 import { useEffect, useRef } from 'react';
+import { getLockAlarm, LocksAgainst } from '../tactical/utils/locksAgainst';
 import type { ClientRoom } from 'common-ui/types/ClientRoom';
 
 /**
@@ -14,7 +15,7 @@ import type { ClientRoom } from 'common-ui/types/ClientRoom';
  */
 export function useCrewSoundEffects(room: ClientRoom, shipId: string, ownSystem: CrewRoleName) {
     const objects = useRoomState(room, state => state.objects) as Record<string, Snapshot<GameObjectInfo>>;
-    const localShip = objects?.[shipId] as unknown as Snapshot<ShipInfo> | undefined;
+    const localShip = objects?.[shipId] as unknown as Snapshot<PlayerShipInfo> | undefined;
     const systemState = localShip?.[`${ownSystem}State`] as Snapshot<CrewSystemInfo> | undefined;
 
     const phase = useRoomState(room, state => state.phase);
@@ -32,6 +33,8 @@ export function useCrewSoundEffects(room: ClientRoom, shipId: string, ownSystem:
     useChangeSound(ownSystem === 'tactical' ? countReadyWeapons(systemState as Snapshot<TacticalSystemInfo>) : 0, inEncounter, sounds.weaponReady);
     useChangeSound(ownSystem === 'helm' ? (systemState as Snapshot<HelmSystemInfo> | undefined)?.activeManeuver?.startTime ?? 0 : 0, inEncounter, sounds.maneuver);
 
+    useLockAlarm(ownSystem === 'tactical' ? localShip?.locksAgainst as LocksAgainst | undefined : undefined, inEncounter);
+
     useHealthSounds(systemState?.health);
 
     // Every hit shakes the whole ship. (The hit message arrives before the state patch with any damage to this system,
@@ -41,6 +44,29 @@ export function useCrewSoundEffects(room: ClientRoom, shipId: string, ownSystem:
             vibrate(vibrations.shipHit);
         }
     }), [room]);
+}
+
+/** Sound the alarm, and vibrate, when another ship locks onto this one, then once more each time its Lock goes up. */
+function useLockAlarm(locksAgainst: LocksAgainst | undefined, enabled: boolean) {
+    const previousLocks = useRef(locksAgainst);
+
+    useEffect(() => {
+        const previous = previousLocks.current;
+        previousLocks.current = locksAgainst;
+
+        if (!enabled || !previous || !locksAgainst) {
+            return;
+        }
+
+        const alarm = getLockAlarm(previous, locksAgainst);
+        if (alarm?.type === 'locked') {
+            sounds.enemyLocked();
+            vibrate(vibrations.enemyLocked);
+        } else if (alarm?.type === 'raised') {
+            sounds.enemyLockRaised(alarm.level);
+            vibrate(vibrations.enemyLockRaised);
+        }
+    }, [locksAgainst, enabled]);
 }
 
 /** Crunch and vibrate when this station's system is damaged, and chime when it's repaired. */

@@ -434,7 +434,8 @@ describe('Card range', () => {
             expect(target.ai.commander.isWithdrawing).toBe(true);
         }
 
-        runGame(state, 4000);
+        // Long enough for them to have drawn a maneuver, and got the power for it, whatever order their cards are in.
+        runGame(state, 8000);
         expect(Math.min(...targetDistances(state, ship))).toBeGreaterThan(before);
 
         const [target] = getHostileShips(state);

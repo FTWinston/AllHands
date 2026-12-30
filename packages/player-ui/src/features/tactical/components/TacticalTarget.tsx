@@ -28,6 +28,8 @@ type Props = GameObjectInfo & {
     scannedHull?: ScannedHullInfo | null;
     /** How much Lock is held against this target. Zero for every target but the locked one. */
     lockLevel?: number;
+    /** How much Lock this target holds against our ship. */
+    lockLevelAgainstUs?: number;
     /** Laid over the top of the ship's drawing, such as what the helm is doing that affects this target. */
     overlay?: ReactNode;
 };
@@ -41,7 +43,8 @@ export const TacticalTarget = (props: Props) => {
                 styles.target,
                 colorPalettes.primary,
                 props.subTargets && props.subTargets.length > 0 ? styles.hasVulnerabilities : styles.noVulnerabilities,
-                props.lockLevel !== undefined && props.lockLevel > 0 ? styles.locked : undefined
+                props.lockLevel !== undefined && props.lockLevel > 0 ? styles.locked : undefined,
+                props.lockLevelAgainstUs ? styles.lockedOnUs : undefined
             )}
         >
             <CardDropTarget
@@ -80,6 +83,12 @@ export const TacticalTarget = (props: Props) => {
             {props.lockLevel !== undefined && props.lockLevel > 0 && (
                 <TargetReadout label="Lock" side="start" className={styles.lockReadout}>
                     <span role="img" aria-label={`${props.lockLevel} of ${maxLockLevel}`}>{getLockPips(props.lockLevel)}</span>
+                </TargetReadout>
+            )}
+
+            {!!props.lockLevelAgainstUs && (
+                <TargetReadout label="Locked on you" side="end" className={styles.lockedOnUsReadout}>
+                    <span role="img" aria-label={`${props.lockLevelAgainstUs} of ${maxLockLevel}`}>{getLockPips(props.lockLevelAgainstUs)}</span>
                 </TargetReadout>
             )}
 

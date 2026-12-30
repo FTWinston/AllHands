@@ -20,6 +20,8 @@ const Component: FC = () => {
         enemyCannonFired: () => sounds.cannonFired(false),
         projectileFired: () => sounds.projectileFired(true),
         enemyProjectileFired: () => sounds.projectileFired(false),
+        enemyLockRaised: () => sounds.enemyLockRaised(2),
+        enemyLockRaisedToMost: () => sounds.enemyLockRaised(5),
         shipHit: () => sounds.shipHit(0),
         bigShipHit: () => sounds.shipHit(5),
         textPrinting: () => sounds.textPrinting(2),

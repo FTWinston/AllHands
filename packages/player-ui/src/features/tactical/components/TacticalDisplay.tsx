@@ -15,6 +15,7 @@ import { useRootClassName } from 'src/hooks/useRootClassName';
 import { CrewHeader } from '../../header';
 import { useReportSelectedTarget } from '../hooks/useReportSelectedTarget';
 import { getTacticalCardProblem, hasShotReady } from '../utils/getTacticalCardProblem';
+import { describeLocksAgainst, LocksAgainst } from '../utils/locksAgainst';
 import { ShotResult } from '../utils/shotResults';
 import { canPlayOnWeapon } from '../utils/weaponCards';
 import { ShotToasts } from './ShotToasts';
@@ -42,6 +43,8 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
     lockTargetId: string;
     /** How many levels of Lock are held against that ship. */
     lockLevel: number;
+    /** How many levels of Lock each other ship holds against ours, by its id. */
+    locksAgainst?: LocksAgainst;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire?: boolean;
     /** Whether the helm is holding the ship steady, so that cumbersome weapons needn't hold their aim. */
@@ -60,7 +63,7 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
 }>;
 
 export const TacticalDisplay = (props: Props) => {
-    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, holdingFire, aimSteadied, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
+    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, locksAgainst = {}, holdingFire, aimSteadied, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
 
     useRootClassName(crewStyles.tactical);
 
@@ -68,7 +71,8 @@ export const TacticalDisplay = (props: Props) => {
 
     // Store the index, not the target: snapshots go stale when targets move, die or are replaced.
     const [currentTargetIndex, setCurrentTargetIndex] = useState(0);
-    const currentTarget = targets[Math.min(currentTargetIndex, targets.length - 1)] ?? null;
+    const shownTargetIndex = Math.min(currentTargetIndex, targets.length - 1);
+    const currentTarget = targets[shownTargetIndex] ?? null;
 
     useReportSelectedTarget(currentTarget?.id ?? null, onTargetSelected);
 
@@ -128,6 +132,7 @@ export const TacticalDisplay = (props: Props) => {
                 <div className={styles.targets}>
                     <TacticalTargetList
                         targets={targets}
+                        shownTargetIndex={shownTargetIndex}
                         subTargetsByTarget={subTargetsByTarget}
                         scannedHull={scannedHull}
                         onVisibleTargetChange={setCurrentTargetIndex}
@@ -136,6 +141,7 @@ export const TacticalDisplay = (props: Props) => {
                         contactLabels={contactLabels}
                         lockTargetId={lockTargetId}
                         lockLevel={lockLevel}
+                        locksAgainst={locksAgainst}
                         helmInfluence={{
                             accuracy: helmAccuracy,
                             evasionIgnoredId: helmEvasionIgnoredId,
@@ -152,6 +158,11 @@ export const TacticalDisplay = (props: Props) => {
                         getTargetName={getTargetName}
                         persistent={persistentShotResults}
                     />
+
+                    {/* The alarm for this is only a sound, so say it too. Always present, so that it's announced as it changes. */}
+                    <div className={styles.announcement} role="status">
+                        {describeLocksAgainst(targets, locksAgainst, contactLabels)}
+                    </div>
                 </div>
 
                 <WeaponSlots

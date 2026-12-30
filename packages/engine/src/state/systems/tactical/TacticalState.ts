@@ -117,7 +117,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
      */
     selectTarget(targetId: string): boolean {
         if (targetId === '') {
-            this.selectedTargetId = '';
+            this.setSelectedTarget('');
             return true;
         }
 
@@ -125,8 +125,18 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return false;
         }
 
-        this.selectedTargetId = targetId;
+        this.setSelectedTarget(targetId);
         return true;
+    }
+
+    private setSelectedTarget(targetId: string) {
+        if (targetId === this.selectedTargetId) {
+            return;
+        }
+
+        this.selectedTargetId = targetId;
+        // Scans show what's being aimed at.
+        this.scienceScanDataChanged.invoke();
     }
 
     /** What tactical has chosen as its target, if that's a ship, or a sensor ghost it takes for one. */
@@ -137,7 +147,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     update(currentTime: number) {
         if (this.selectedTargetId !== '' && !this.resolveTarget(this.selectedTargetId)) {
-            this.selectedTargetId = '';
+            this.setSelectedTarget('');
         }
 
         this.updateAim(currentTime);
@@ -1046,7 +1056,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         // Clearing the system's effects has already dropped any Lock: this covers a system with none to clear.
         this.lockLevelChanged(0);
-        this.selectedTargetId = '';
+        this.setSelectedTarget('');
         this.holdingFire = false;
         this.holdFireTargetId = '';
         this.calledShotTargetId = '';

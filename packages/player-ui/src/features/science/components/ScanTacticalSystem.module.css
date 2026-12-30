@@ -1,3 +1,12 @@
+.aimedAtUs {
+    color: var(--danger-light);
+}
+
+.notAiming {
+    font-weight: 400;
+    color: var(--label);
+}
+
 /* The card's modifier and charge share a line if there's room, as two weapons, a hand and a vulnerability are a lot to fit. */
 .details {
     display: flex;

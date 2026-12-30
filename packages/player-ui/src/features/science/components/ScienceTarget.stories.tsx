@@ -216,6 +216,7 @@ export const Tactical_NoWeapons: Story = {
         ...NoRevealedSystem.args,
         scannedTactical: {
             targetId: 'Enemy-01',
+            aimedAtId: '',
             power: 3,
             hand: null,
             effects: [],
@@ -232,6 +233,7 @@ export const Tactical_OneWeapon: Story = {
         ...NoRevealedSystem.args,
         scannedTactical: {
             targetId: 'Enemy-01',
+            aimedAtId: '',
             power: 3,
             hand: null,
             effects: [],
@@ -248,6 +250,7 @@ export const Tactical_TwoWeapons: Story = {
         ...NoRevealedSystem.args,
         scannedTactical: {
             targetId: 'Enemy-01',
+            aimedAtId: '',
             power: 3,
             hand: null,
             effects: [],
@@ -256,6 +259,21 @@ export const Tactical_TwoWeapons: Story = {
                 { id: 'slot-2', card: { id: 4, type: 'fusionTorpedo' }, charge: 1, modifierCard: null },
             ],
         },
+    },
+};
+
+export const Tactical_AimedAtUs: Story = {
+    args: {
+        ...Tactical_TwoWeapons.args,
+        aimedAt: 'ownShip',
+    },
+};
+
+/** Its weapons are aimed at someone else, who may need protecting. */
+export const Tactical_AimedAtAnother: Story = {
+    args: {
+        ...Tactical_TwoWeapons.args,
+        aimedAt: { name: 'Clinic Ship Marrow', contactLabel: 'Bravo' },
     },
 };
 
@@ -377,7 +395,7 @@ export const Helm_HandReadEmpty: Story = {
     },
 };
 
-/** The most a scan of one system can show: two weapons, effects, a full hand with a damaged card, and a vulnerability. */
+/** The most a scan of one system can show: what it's aimed at, two weapons, effects, a full hand with a damaged card, and a vulnerability. */
 export const Tactical_HandAndVulnerability: Story = {
     args: {
         ...NoRevealedSystem.args,
@@ -392,6 +410,7 @@ export const Tactical_HandAndVulnerability: Story = {
                 { id: 65, type: 'lowYield' },
             ],
         },
+        aimedAt: { name: 'Clinic Ship Marrow', contactLabel: 'Bravo' },
         identifiedVulnerability: 'deflectorPhasedAntiprotonPulse',
     },
 };

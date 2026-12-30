@@ -234,6 +234,8 @@ export interface ScannedHelmInfo extends ScannedBaseInfo {
 }
 
 export interface ScannedTacticalInfo extends ScannedBaseInfo {
+    /** The id of the object that the scanned ship's tactical is aiming at, which can be the ship scanning it. Empty if there's none. */
+    aimedAtId: string;
     weaponSlots: IArray<ScannedWeaponSlotInfo>;
 }
 
@@ -365,6 +367,9 @@ export interface PlayerShipInfo extends ShipInfo {
 
     /** The id of the ship that science is scanning, or empty. Synced to the ship's game client and helm, which can't see science's own state. */
     scienceTargetId?: string;
+
+    /** How many levels of Lock each other ship that this one knows of holds against it, by that ship's id. Only synced to the ship's tactical, to warn of it. */
+    locksAgainst?: IMap<string, number>;
 
     /**
      * The power and health of all six systems, kept up to date as they change, e.g. for the music to follow.

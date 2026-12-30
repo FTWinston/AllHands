@@ -15,6 +15,7 @@ import { ScannedShieldReadout } from 'src/features/shields/components/ScannedShi
 import { ShieldedObjectIcon } from 'src/features/shields/components/ShieldedObjectIcon';
 import { getShieldPercentage } from 'src/features/shields/utils/getShieldPercentage';
 import { describeTarget } from 'src/utils/describeTarget';
+import { AimedAt } from '../utils/getAimedAt';
 import { ScanEngineerSystem } from './ScanEngineerSystem';
 import { ScanHelmSystem } from './ScanHelmSystem';
 import { ScanScienceSystem } from './ScanScienceSystem';
@@ -33,6 +34,8 @@ type Props = GameObjectInfo & {
     canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
     scannedTactical: Snapshot<ScannedTacticalInfo> | null;
+    /** What this target's weapons are aimed at, if science is scanning its tactical. */
+    aimedAt?: AimedAt;
     scannedScience: Snapshot<ScannedScienceInfo> | null;
     scannedEngineer: Snapshot<ScannedEngineerInfo> | null;
     /** This target's hull, if science is scanning it. */
@@ -152,7 +155,7 @@ export const ScienceTarget = (props: Props) => {
     const content = props.scannedHelm
         ? <ScanHelmSystem {...props.scannedHelm} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
         : props.scannedTactical
-            ? <ScanTacticalSystem {...props.scannedTactical} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+            ? <ScanTacticalSystem {...props.scannedTactical} aimedAt={props.aimedAt ?? null} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
             : props.scannedScience
                 ? <ScanScienceSystem {...props.scannedScience} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
                 : props.scannedEngineer

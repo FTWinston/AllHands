@@ -46,8 +46,8 @@ export const designs = defineDesigns({
             'hullBare', 'hullShieldEmitter', 'hullShieldTuningTorpedo', 'hullBare', 'hullBare', 'hullShieldEmitter',
         ], 0),
         reactor: system(reactorCards(2, 'reactorPowerTactical', 'reactorPowerHull', 'reactorPowerEngineer'), 0),
-        // A Tetryon Pulse marks a system for its torpedoes, and a Viral Torpedo hacks the crew system it hits.
-        tactical: { ...system(['fusionTorpedo', 'tetryonPulse', 'fullSpread', 'viralTorpedo', 'lowYield']), numSlots: 2 },
+        // A Tetryon Pulse marks a system for its torpedoes, and a Viral Torpedo hacks the crew system it hits. Cards are first drawn in this order, so it can lock on early.
+        tactical: { ...system(['fusionTorpedo', 'acquireLock', 'tetryonPulse', 'fullSpread', 'viralTorpedo', 'lowYield']), numSlots: 2 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower']),
         fleeThreshold: 0,
     },
@@ -67,7 +67,7 @@ export const designs = defineDesigns({
         science: system(['passiveScan', 'coherentBeamScan', 'tetryonScan', 'phasedBurstScan', 'chronitonScan', 'passiveScan', 'invertedPulseScan', 'polaronScan', 'antiprotonScan']),
         // A Disruptor Cannon stops the system it hits drawing, and an Antiproton Beam leaves it taking more damage, for its torpedo to finish.
         // A Logic Bomb leaves trouble in a system's cards for later.
-        tactical: { ...system(['fusionTorpedo', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'logicBomb', 'fullSpread']), numSlots: 3 },
+        tactical: { ...system(['fusionTorpedo', 'acquireLock', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'logicBomb', 'fullSpread']), numSlots: 3 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower', 'distributePower']),
         fleeThreshold: 0,
     },

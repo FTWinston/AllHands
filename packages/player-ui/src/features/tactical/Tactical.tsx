@@ -8,6 +8,7 @@ import { CommsPrompt } from './components/CommsPrompt';
 import { SectorMessagePrompt } from './components/SectorMessagePrompt';
 import { TacticalDisplay } from './components/TacticalDisplay';
 import { useShotResults } from './hooks/useShotResults';
+import type { LocksAgainst } from './utils/locksAgainst';
 import type { PromptInfo } from 'common-data/features/sectors/types/PromptInfo';
 import type { SectorMessageInfo } from 'common-data/features/sectors/types/SectorMessageInfo';
 
@@ -72,6 +73,7 @@ export const Tactical = (props: StationProps) => {
                 onTargetSelected={selectTarget}
                 lockTargetId={tacticalState.lockTargetId}
                 lockLevel={tacticalState.lockLevel}
+                locksAgainst={ship.locksAgainst as LocksAgainst | undefined}
                 holdingFire={tacticalState.holdingFire}
                 aimSteadied={tacticalState.aimSteadied}
                 helmAccuracy={tacticalState.helmAccuracy}
