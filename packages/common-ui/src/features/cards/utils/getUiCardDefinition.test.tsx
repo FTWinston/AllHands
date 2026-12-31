@@ -1,23 +1,24 @@
 import { CardType, cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
-import { FC, isValidElement, ReactNode } from 'react';
+import { isValidElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { getSystemEffectDefinition } from '../../../utils/getUiSystemEffectDefinition';
+import { Keyword } from '../components/Keyword';
 import { Parameter } from '../components/Parameter';
 import { Trait } from '../components/Trait';
+import { findElementProps } from './findElementProps';
 import { getCardDefinition } from './getUiCardDefinition';
 
-/** Recursively walk a React element tree and collect the props of every use of the given component. */
-function findProps<TProps>(node: ReactNode, component: FC<TProps>): TProps[] {
+/** The words of a description, leaving out what its components show. */
+function getPlainText(node: ReactNode): string {
+    if (typeof node === 'string') {
+        return node;
+    }
+
     if (Array.isArray(node)) {
-        return node.flatMap(child => findProps(child, component));
+        return node.map(child => getPlainText(child as ReactNode)).join('');
     }
 
-    if (!isValidElement(node)) {
-        return [];
-    }
-
-    const { children } = node.props as { children?: ReactNode };
-    const found = findProps(children, component);
-    return node.type === component ? [node.props as TProps, ...found] : found;
+    return isValidElement(node) ? getPlainText((node.props as { children?: ReactNode }).children) : '';
 }
 
 describe('getUiCardDefinition', () => {
@@ -27,7 +28,7 @@ describe('getUiCardDefinition', () => {
         const uiDef = getCardDefinition(cardType);
         const expectedTraits = uiDef.traits ?? [];
 
-        const displayedTraits = findProps(uiDef.description, Trait)
+        const displayedTraits = findElementProps(uiDef.description, Trait)
             .filter(props => props.external !== true)
             .map(props => props.trait);
 
@@ -38,10 +39,24 @@ describe('getUiCardDefinition', () => {
     it.each(allCardTypes)('%s description only displays parameters the card has', (cardType) => {
         const uiDef = getCardDefinition(cardType);
 
-        const missing = findProps(uiDef.description, Parameter)
+        const missing = findElementProps(uiDef.description, Parameter)
             .map(props => props.name)
             .filter(name => !(name in uiDef.parameters));
 
         expect(missing).toEqual([]);
+    });
+
+    it.each(allCardTypes)('%s description only uses keywords that are explained', (cardType) => {
+        const unexplained = findElementProps(getCardDefinition(cardType).description, Keyword)
+            .map(props => props.effect)
+            .filter(effect => !getSystemEffectDefinition(effect).keyword);
+
+        expect(unexplained).toEqual([]);
+    });
+
+    // Tractor Beam's only mention is of the held ship's Momentum, and it has plenty of traits to explain already.
+    it.each(allCardTypes.filter(cardType => cardType !== 'tractorBeam'))('%s description uses Keyword wherever it mentions Lock or Momentum', (cardType) => {
+        // Lock On is a card.
+        expect(getPlainText(getCardDefinition(cardType).description)).not.toMatch(/\bMomentum\b|\bLock\b(?! On)/);
     });
 });

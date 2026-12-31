@@ -1,5 +1,6 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
 import { Distance } from 'common-ui/features/cards/components/Distance';
+import { Keyword } from 'common-ui/features/cards/components/Keyword';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
@@ -334,14 +335,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            Lock on your target, losing any on others. Shots at it are
+            <Keyword effect="lock" />
             {' '}
-            <Parameter name="accuracyPerLevel" />
-            % more accurate per level. A level fades every
-            {' '}
-            <Parameter name="fadeSeconds" />
-            {' '}
-            seconds.
+            on your target.
         </>,
         image: <ExampleIcon />,
     },
@@ -356,7 +352,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            Lock on your target.
+            <Keyword effect="lock" />
+            {' '}
+            on your target.
         </>,
         image: <ExampleIcon />,
     },
@@ -371,7 +369,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            Lock every
+            <Keyword effect="lock" />
+            {' '}
+            every
             {' '}
             <Parameter name="interval" />
             {' '}
@@ -386,7 +386,8 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockCost" />
             {' '}
-            Lock: for
+            <Keyword effect="lock" />
+            : for
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -400,14 +401,21 @@ export const cards = defineUiCards(sharedCards, {
             A weapon's shots do
             {' '}
             <Parameter name="damageIncreasePercentPerLock" />
-            % more damage per level of Lock on their target.
+            % more damage per level of
+            {' '}
+            <Keyword effect="lock" />
+            {' '}
+            on their target.
         </>,
         image: <ExampleIcon />,
     },
     alphaStrike: {
         name: 'Alpha Strike',
         description: <>
-            Fire every loaded shot at the locked ship. Spend all Lock: they do
+            Fire every loaded shot at the locked ship. Spend all
+            {' '}
+            <Keyword effect="lock" />
+            : they do
             {' '}
             <Parameter name="damageIncreasePercentPerLock" />
             % more damage per level.

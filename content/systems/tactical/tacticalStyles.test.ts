@@ -1,11 +1,11 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { lockAccuracyPerLevel, lockFadeInterval } from 'common-data/features/ships/utils/lock';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getCardEvaluator } from 'engine/ai/evaluators';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { lockAccuracyPerLevel, lockFadeInterval } from 'engine/state/systems/tactical/TacticalState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { effects as sharedEffects } from './effects/tacticalEffects.shared';
@@ -138,8 +138,6 @@ describe('Lock', () => {
     });
 
     it(`fades a level every ${lockFadeInterval / 1000}s since it was last gained, wherever the locked ship is`, () => {
-        expect(cardDefinitions.acquireLock.parameters.fadeSeconds * 1000).toBe(lockFadeInterval);
-
         // The enemy is dead astern, outside every weapon's arc, which makes no difference.
         const { enemy, tactical, play, load, wait } = createFight(['laserCannon'], -5, 0);
         load('laserCannon', 0);
@@ -215,8 +213,6 @@ describe('Lock', () => {
     });
 
     it(`adds ${lockAccuracyPerLevel}% accuracy per level to shots at the locked ship, and none to shots at another`, () => {
-        expect(cardDefinitions.acquireLock.parameters.accuracyPerLevel).toBe(lockAccuracyPerLevel);
-
         const { enemy, addEnemy, tactical, play, load } = createFight(['laserCannon']);
         const other = addEnemy(6, 0);
         const slot = load('laserCannon', 0);

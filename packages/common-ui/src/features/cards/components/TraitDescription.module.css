@@ -27,3 +27,17 @@
   padding-top: 0.25em;
   color: var(--danger-light);
 }
+
+/* Why the card can't be played. Dashed, like the card's own outline, so that it doesn't rely on color alone. */
+.problem {
+  margin: 0;
+  /* Kept short, as on the smallest phones there's barely room for a card's traits as it is. */
+  padding: 0 0.5em;
+  border-radius: 0.5em;
+  font-size: 0.85em;
+  font-weight: bold;
+  line-height: 1.3;
+  color: var(--danger-lightest);
+  background-color: var(--danger-darkest);
+  border: dashed var(--danger-light) 0.1em;
+}

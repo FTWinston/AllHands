@@ -157,12 +157,12 @@ export const cards = defineCards({
     acquireLock: {
         targetType: 'no-target',
         system: 'tactical',
-        parameters: { cost: 1, lockGain: 1, accuracyPerLevel: 10, fadeSeconds: 8 },
+        parameters: { cost: 1, lockGain: 1 },
     },
     holdFire: {
         targetType: 'no-target',
         system: 'tactical',
-        parameters: { cost: 1, duration: holdFireDuration / 1000, lockGain: holdFireLockGain },
+        parameters: { cost: 2, duration: holdFireDuration / 1000, lockGain: holdFireLockGain },
     },
     paintTarget: {
         targetType: 'no-target',

@@ -248,12 +248,12 @@ Heavy Cruisers and the Flagship can gain Lock on the crew's ship. Tactical is wa
 
 Lock is held against one target ship. It's lost when another ship is locked, or the target is destroyed or lost from sensors, and each level fades 8s after Lock was last gained, though not while holding fire.
 
-"Your target" on these cards is the one on tactical's screen as the card is played, so none of them have to be aimed. Hold Fire and Paint Target stay on that ship if tactical then looks at another. A card that can't be played just now, for want of a target, Lock or a ready weapon, is outlined in red and says what it needs, as helm's and science's are.
+"Your target" on these cards is the one on tactical's screen as the card is played, so none of them have to be aimed. Hold Fire and Paint Target stay on that ship if tactical then looks at another. A card that can't be played just now, for want of a target, Lock or a ready weapon, is outlined in red, and says what it needs in a red pop-out once zoomed in, as helm's and science's are.
 
 | Card | Kind | Effect |
 |---|---|---|
 | Acquire Lock | Builder | +1 Lock on your target. Each level makes every shot at it 10% more accurate. It isn't a modifier, as it would take the place of the weapon's only one, and the Lock could fade before the weapon was charged. |
-| Hold Fire | Builder | For 6s, weapons can't fire, and Lock doesn't fade. When it ends, +2 Lock on your target. It used to need Lock already, which often lost a level before it ended. |
+| Hold Fire | Builder | Cost 2. For 6s, weapons can't fire, and Lock doesn't fade. When it ends, +2 Lock on your target. It used to need Lock already, which often lost a level before it ended. |
 | Paint Target | Builder | Cost 3, one less than Alpha Strike. For 12s, +1 Lock on your target every 3s that it's in the arc and range of a weapon in a slot, charged or not. It used to need helm to be flying a Gun Platform maneuver, which its card couldn't explain. It cost 1 at first, the same as Acquire Lock, for up to four times the Lock, with a condition that is usually met anyway. |
 | Focus Fire | Payoff | Uncommon. A modifier: the weapon's shots do 15% more damage per level of Lock on their target, so as much as High Yield with 2, and 75% more with all 5. It doesn't spend the Lock. It used to, on every shot, but Lock can't be built up again between shots, so only the first was worth much. |
 | Called Shot | Payoff | Uncommon. Spend 1 Lock: for the next shot at the locked ship (within 10s), every one of its crew systems can be aimed at, even from the far side of the ship, which science's scans don't allow. Provides `sabotage` too, as it opens a ship's systems to Saboteur's aimed shots. |

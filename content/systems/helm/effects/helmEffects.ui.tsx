@@ -19,6 +19,7 @@ export const effects = defineUiEffects(sharedEffects, {
             <EffectLevel />
             .
         </>,
+        keyword: `Each level makes your maneuvers ${momentumSpeedPerLevel}% faster and adds ${momentumEvasionPerLevel}% evasion, up to ${sharedEffects.momentum.maxLevel} levels. You lose a level when you're hit, and while you sit still.`,
         image: MomentumIcon,
     },
     holdingSteady: {

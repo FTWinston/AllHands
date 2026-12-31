@@ -1,3 +1,4 @@
+import { lockAccuracyPerLevel, lockFadeInterval } from 'common-data/features/ships/utils/lock';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as CalledShotIcon } from './called-shot.svg?react';
 import { default as FlareBurningIcon } from './flare-burning.svg?react';
@@ -37,7 +38,8 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     lock: {
         name: 'Lock',
-        description: <>Weapons are locked onto one ship. Each level makes every shot at it more accurate. Lock fades by a level each time a while passes without any being gained.</>,
+        description: <>{`Weapons are locked onto one ship. Each level makes shots at it ${lockAccuracyPerLevel}% more accurate. A level fades each time ${lockFadeInterval / 1000} seconds pass without gaining more.`}</>,
+        keyword: `Shots at the locked ship are ${lockAccuracyPerLevel}% more accurate per level, up to ${sharedEffects.lock.maxLevel} levels. Only one ship can be locked at a time. A level fades every ${lockFadeInterval / 1000} seconds without gaining more.`,
         image: LockIcon,
     },
     heldByTractorBeam: {

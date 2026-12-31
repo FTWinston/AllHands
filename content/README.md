@@ -62,6 +62,8 @@ const playMomentumBuilder: LocationTargetCardFunctionality<{ cost: number; momen
 One that a weapon only has when a modifier card gives it is optional there (see `ShotParameters` in `tacticalCards.engine.ts`). The names given to `adjustParameter` and `getParameter` aren't checked.
 The names in a card's text (`<Parameter name="duration" />`) are checked by a test, `getUiCardDefinition.test.tsx`, rather than by the compiler.
 
+Where a card's text names a status effect that several cards build or spend, such as Lock or Momentum, use `<Keyword effect="lock" />` rather than the word. What it does is then explained beside the card, along with its traits, so the text needn't say. The explanation is the `keyword` of the effect's own description (in `effects/*.ui.tsx`). It's for effects that need explaining before any of them has been gained, not every effect a card has.
+
 Other `*.engine.ts` files hold encounter classes and their helpers; `*.test.ts` files are type-checked with the engine, and `*.test.tsx` files with common-ui.
 
 Each part's content is listed in a manifest: `demo.shared.ts`, `demo.engine.ts` or `demo.ui.ts` for what's in the demo, which `content.shared.ts`, `content.engine.ts` and `content.ui.ts` add the rest of the full game to. They take in `general.<part>.ts` and each sector's `sector.<part>.ts` list.

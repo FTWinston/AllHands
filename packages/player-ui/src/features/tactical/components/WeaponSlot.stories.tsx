@@ -1,6 +1,6 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import crewStyles from 'common-ui/CrewColors.module.css';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { WeaponSlot as Component } from './WeaponSlot';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -209,6 +209,7 @@ export const LessAccurate: Story = {
     },
 };
 
+/** The target is out of range. Zooming in on the card says so, and its Fire button is disabled. */
 export const CantFire: Story = {
     args: {
         id: 'slot2',
@@ -223,6 +224,26 @@ export const CantFire: Story = {
             relativeBearing: 0,
             targetAspect: 0,
         },
+    },
+    play: async ({ canvasElement }) => {
+        await userEvent.click(canvasElement.querySelector('[data-card]')!);
+        await expect(within(canvasElement).getByRole('button', { name: 'Fire Laser Array, out of range' })).toHaveAttribute('aria-disabled', 'true');
+    },
+};
+
+/** With the target in arc and range, a charged weapon's Fire button is enabled. */
+export const CanFire: Story = {
+    args: {
+        ...CantFire.args,
+        firingSolution: {
+            range: 2,
+            relativeBearing: 0,
+            targetAspect: 0,
+        },
+    },
+    play: async ({ canvasElement }) => {
+        await userEvent.click(canvasElement.querySelector('[data-card]')!);
+        await expect(within(canvasElement).getByRole('button', { name: 'Fire Laser Array' })).not.toHaveAttribute('aria-disabled', 'true');
     },
 };
 

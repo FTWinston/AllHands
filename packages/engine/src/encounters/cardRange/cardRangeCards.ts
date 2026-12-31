@@ -36,7 +36,7 @@ const weaponsForLock: readonly WeaponSlotTargetedCardType[] = ['laserCannon', 'f
 const weaponsForSabotage: readonly WeaponSlotTargetedCardType[] = ['ionProjector'];
 
 /** The parameters of cards that make shots more accurate, which can't be seen to do anything unless they'd otherwise miss sometimes. */
-const accuracyParameters = ['accuracy', 'accuracyIncrease', 'accuracyPerLevel', 'accuracyPerMomentum'] as const;
+const accuracyParameters = ['accuracy', 'accuracyIncrease', 'accuracyPerMomentum', 'lockGain'] as const;
 
 export function getCardRangeDefinition(cardType: CardType): CardDefinition {
     return (cardDefinitions as Record<CardType, CardDefinition>)[cardType];

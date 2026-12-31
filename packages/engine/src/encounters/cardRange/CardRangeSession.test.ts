@@ -98,6 +98,7 @@ describe('Card range cards', () => {
         expect(getCardRangeExtras(weaponCard).loadWeapon).toBe(true);
 
         expect(getCardRangeExtras('precisionFocus').targetsEvade).toBe(true);
+        expect(getCardRangeExtras('holdFire').targetsEvade).toBe(true);
         expect(getCardRangeExtras('highYield').targetsEvade).toBe(false);
         expect(getCardRangeExtras('laserCannon').extraPower).toBe(0);
         expect(getCardRangeExtras('photonicCannon').extraPower).toBe(2);

@@ -97,6 +97,26 @@ export const TurningIntoAnother: Story = {
     },
 };
 
+/** The status effects that a card's text names are explained beside it, as its traits are. Each is only explained once. */
+export const Keywords: Story = {
+    args: {
+        type: 'juke',
+        showTraitDescriptions: true,
+    },
+    render: args => (
+        <div style={{ display: 'flex', gap: '14em', padding: '1em' }}>
+            <Component {...args} />
+            <Component {...args} type="holdFire" />
+        </div>
+    ),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getAllByRole('heading', { name: 'Momentum' })).toHaveLength(1);
+        await expect(canvas.getAllByRole('heading', { name: 'Lock' })).toHaveLength(2);
+        await expect(canvas.getAllByText(/^Shots at the locked ship are 10% more accurate per level/)).toHaveLength(2);
+    },
+};
+
 /** A common card has one bronze pip lit of the three on its top border. */
 export const CommonTactical: Story = {
     args: {

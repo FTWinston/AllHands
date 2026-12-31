@@ -61,6 +61,12 @@ const tactical = (props: Partial<ComponentProps<typeof TacticalDisplay>> = {}) =
     />
 );
 
+/** Its laser array is charged, with the only target just ahead, in its arc and range. */
+const readyToFire = {
+    slots: TacticalUI.args!.slots!.map(slot => slot.card ? { ...slot, charge: 4, hasBeenFullyCharged: true } : slot),
+    targets: [{ ...TacticalUI.args!.targets![3], motion: [{ time: 0, x: 3, y: 0, angle: 0 }] }],
+};
+
 /** A weapon goes in whichever slot is tapped, and everywhere it can go is a button that's named. */
 export const LoadingAWeapon: Story = {
     render: () => tactical(),
@@ -81,7 +87,7 @@ export const LoadingAWeapon: Story = {
 
 /** Tapping a loaded weapon offers to fire it, and then the ship on screen can be tapped, or something on it. */
 export const FiringAWeapon: Story = {
-    render: () => tactical({ targets: TacticalUI.args!.targets!.slice(3, 4) }),
+    render: () => tactical(readyToFire),
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await tapCard(canvasElement, 'laserArray', 'Fire');
@@ -95,6 +101,17 @@ export const FiringAWeapon: Story = {
     },
 };
 
+/** A weapon that can't fire says why, and its button does nothing. */
+export const WeaponThatCantFire: Story = {
+    render: () => tactical({ ...readyToFire, slots: TacticalUI.args!.slots }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await tapCard(canvasElement, 'laserArray', 'Fire');
+        await expect(canvas.getByText('Not charged')).toBeInTheDocument();
+        await expect(canvas.queryByRole('group', { name: /Choose a target/ })).toBeNull();
+    },
+};
+
 /** Something on the ship that can no longer be aimed at shrinks away, and can't be tapped while it does. */
 export const LosingATarget: Story = {
     render: function Render() {
@@ -102,7 +119,7 @@ export const LosingATarget: Story = {
 
         return (
             <>
-                {tactical({ targets: TacticalUI.args!.targets!.slice(3, 4), subTargetsByTarget: { target4: { subTargets } } })}
+                {tactical({ ...readyToFire, subTargetsByTarget: { target4: { subTargets } } })}
                 <button style={{ position: 'absolute', top: 0 }} onClick={() => setSubTargets([subTargets[1]])}>Lose the engines</button>
             </>
         );

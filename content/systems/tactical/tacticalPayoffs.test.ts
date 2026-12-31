@@ -1,6 +1,7 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { cumbersomeAimTime } from 'common-data/features/cards/utils/weaponTraitStats';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
+import { lockFadeInterval } from 'common-data/features/ships/utils/lock';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
@@ -9,7 +10,6 @@ import { isFacingSubTarget } from 'common-data/features/space/utils/isFacingSubT
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
-import { lockFadeInterval } from 'engine/state/systems/tactical/TacticalState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { holdFireDuration, holdFireLockGain, calledShotDuration, sustainedFireDuration } from './effects/tacticalEffects.shared';

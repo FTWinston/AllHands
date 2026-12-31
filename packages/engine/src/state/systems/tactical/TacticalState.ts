@@ -7,6 +7,7 @@ import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { getAspectSide, getSideAspect, SystemSide } from 'common-data/features/ships/types/SystemSide';
+import { lockAccuracyPerLevel, lockFadeInterval } from 'common-data/features/ships/utils/lock';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { TacticalSystemInfo, TacticalSystemSetupInfo, SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
@@ -30,12 +31,6 @@ import type { World } from 'src/state/World';
 
 /** Game-time delay between each shot of a multi-shot weapon, or of a weapon firing everything it has in a volley, in ms. */
 const extraShotDelay = 200;
-
-/** Percentage points of accuracy that every shot at the locked ship gains, for each level of Lock. */
-export const lockAccuracyPerLevel = 10;
-
-/** How long after Lock was last gained it fades by a level, and then by each further level, in ms. */
-export const lockFadeInterval = 8000;
 
 /** What a weak point that a deflector made on a system is called: its sub-target's id is this, after the system's name. */
 const weakPointId = 'weakPoint';

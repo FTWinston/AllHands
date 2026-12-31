@@ -24,6 +24,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
+import { getFiringProblem } from '../utils/getFiringProblem';
 import { mergeModifiers } from '../utils/mergeModifiers';
 import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
 import styles from './WeaponSlot.module.css';
@@ -50,7 +51,7 @@ const canChargeWith = (card: ActiveCardInfo) => (card.targetType === 'weapon' ||
  * The slotted card, which takes a modifier while `canModify`.
  * While a card is dragged that it can't take, it doesn't react to the pointer, so that it doesn't light up as if it would.
  */
-function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, fullyCharged: boolean, canModify: boolean, active: boolean, ignorePointer: boolean) {
+function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, fullyCharged: boolean, canModify: boolean, active: boolean, firingProblem: string | null, ignorePointer: boolean) {
     const { card, modifiers } = props;
 
     if (!card || !cardDefinition) {
@@ -104,6 +105,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                     targetType="enemy"
                     slotted={true}
                     problem={active ? 'Already firing' : null}
+                    firingProblem={firingProblem}
                 />
             </div>
         </CardDropTarget>
@@ -287,7 +289,7 @@ export const WeaponSlot = (props: Props) => {
     const content = (
         <>
             <div className={styles.body}>
-                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive, ignoreCardPointer)}
+                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive, getFiringProblem(firingState, holdingFire), ignoreCardPointer)}
 
                 {isCharging
                     ? <div className={styles.chargeTarget} ref={chargeTargetRef}>{meter}</div>

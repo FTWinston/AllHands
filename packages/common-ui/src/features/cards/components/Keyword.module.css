@@ -1,0 +1,5 @@
+/* Bold as well as colored, so that it doesn't rely on color alone. It has no border or underline, as those are for traits. */
+.keyword {
+  font-weight: bold;
+  color: var(--primary-lightest);
+}

@@ -10,11 +10,14 @@ import { resolveParameter } from '../../../types/resolveParameters';
 import { classNames } from '../../../utils/classNames';
 import { CardTargetIcon } from '../assets/cardTargetTypes';
 import { UICardDefinition } from '../types/UICardDefinition';
+import { getCardKeywords } from '../utils/getCardKeywords';
 import { CardBase } from './CardBase';
 import styles from './CardDisplay.module.css';
+import { KeywordDescription } from './KeywordDescription';
 import { CardParametersContext, Parameter } from './Parameter';
 import { Trait } from './Trait';
 import { TraitDescription } from './TraitDescription';
+import traitStyles from './TraitDescription.module.css';
 
 type Props = UICardDefinition & {
     className?: string;
@@ -28,7 +31,10 @@ type Props = UICardDefinition & {
     extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
     /** When false, extra traits still affect how the card looks, but aren't listed in its description or trait descriptions. */
     listExtraTraits?: boolean;
+    /** Whether to explain the card's traits, and the keywords in its text, beside it. */
     showTraitDescriptions?: boolean;
+    /** Why the card can't be played now, in a few words, shown in red above its trait descriptions, whenever they are. How the card itself looks is up to `blocked` and `sufficientPower`. */
+    problem?: string | null;
 };
 
 export const CardDisplay: FC<Props> = (props) => {
@@ -36,7 +42,7 @@ export const CardDisplay: FC<Props> = (props) => {
     const listedExtraTraits = props.listExtraTraits === false ? undefined : props.extraTraits;
 
     const descriptionContent = useCardDescription(props, listedExtraTraits);
-    const traitDescriptions = useCardTraitDescriptions(props.showTraitDescriptions, props.traits, listedExtraTraits);
+    const traitDescriptions = useCardTraitDescriptions(props.showTraitDescriptions, props.traits, listedExtraTraits, props.description, props.problem);
 
     return (
         <CardParametersContext.Provider value={{ parameters: props.parameters, modifiers: props.modifiers }}>
@@ -223,8 +229,12 @@ function useCardDescription(props: Props, extraTraits: Props['extraTraits']) {
 function useCardTraitDescriptions(
     showTraitDescriptions: Props['showTraitDescriptions'],
     traits: Props['traits'],
-    extraTraits: Props['extraTraits']
+    extraTraits: Props['extraTraits'],
+    description: Props['description'],
+    problem: Props['problem']
 ) {
+    const keywords = useMemo(() => getCardKeywords(description), [description]);
+
     const traitsRef = useCallback((node: HTMLDivElement | null) => {
         if (!node) {
             return;
@@ -270,16 +280,27 @@ function useCardTraitDescriptions(
 
         document.addEventListener('transitionend', handleTransitionEnd);
 
-        return () => document.removeEventListener('transitionend', handleTransitionEnd);
+        // They can get taller while they're showing, as the reason a card can't be played comes and goes.
+        const resizeObserver = new ResizeObserver(updateSide);
+        resizeObserver.observe(node);
+
+        return () => {
+            document.removeEventListener('transitionend', handleTransitionEnd);
+            resizeObserver.disconnect();
+        };
     }, []);
 
     return showTraitDescriptions && (
         <div ref={traitsRef} className={styles.traits}>
+            {problem && <p className={classNames(traitStyles.trait, traitStyles.problem)}>{problem}</p>}
             {traits?.map(trait => (
                 <TraitDescription key={trait} trait={trait} type={ExtraTraitType.Normal} />
             ))}
             {extraTraits && Object.entries(extraTraits).map(([trait, traitType]) => (
                 <TraitDescription key={trait} trait={trait as CardTrait} type={traitType} />
+            ))}
+            {keywords.map(effect => (
+                <KeywordDescription key={effect} effect={effect} />
             ))}
         </div>
     );

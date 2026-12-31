@@ -30,6 +30,8 @@ type Props = {
     highlighted?: boolean;
     /** Why the card can't be played now, for reasons other than its cost (see CardUI's `getCardProblem`). It's then outlined in red, but can still be discarded. */
     problem?: string | null;
+    /** For a slotted weapon, why it can't be fired now. Unlike a `problem`, it isn't outlined in red, as weapons spend most of their time this way. */
+    firingProblem?: string | null;
     /** What playing it is called, if not that, e.g. for a card that claims a role. */
     playLabel?: string;
     modifiers?: CardParametersBase;
@@ -119,7 +121,9 @@ export const DraggableCard: FC<Props> = (props) => {
 
     const focusActions = () => actionsRef.current?.querySelector('button')?.focus();
     const playLabel = props.playLabel ?? (props.slotted ? 'Fire' : 'Play');
-    const problem = cardInfo.isUnaffordable ? 'Not enough power' : props.problem;
+    const problem = cardInfo.isUnaffordable ? 'Not enough power' : props.problem ?? props.firingProblem;
+    // Playing a card from a hand is still offered, as the server may know better by the time it's played, but a weapon that can't fire has nothing to offer.
+    const isPlayDisabled = isPaused || (props.slotted && !!problem);
 
     // A finger that slips a little is too far for the browser to count as a tap, but not far enough to drag the card, so any press that isn't a drag zooms it in.
     const wasPressed = useRef(false);
@@ -204,16 +208,16 @@ export const DraggableCard: FC<Props> = (props) => {
                     extraTraits={props.extraTraits}
                     listExtraTraits={props.definition === undefined}
                     showTraitDescriptions={isFocused && !isActive}
+                    problem={canPlay ? problem : null}
                 />
             </div>
 
             {(canPlay || canDiscard) && (
                 // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Keeps the card focused, and so zoomed in, while a button is pressed.
                 <div ref={actionsRef} className={styles.actions} onMouseDown={event => event.preventDefault()}>
-                    {canPlay && problem && <p className={styles.problem}>{problem}</p>}
                     {/* Pausing the game doesn't take focus from them, so a keyboard needn't find its way back. */}
                     {canPlay && (
-                        <Button palette="good" disabled={isPaused} focusableWhenDisabled onClick={play} aria-label={`${playLabel} ${definition.name}${problem ? `, ${problem.toLowerCase()}` : ''}`}>
+                        <Button palette="good" disabled={isPlayDisabled} focusableWhenDisabled onClick={play} aria-label={`${playLabel} ${definition.name}${problem ? `, ${problem.toLowerCase()}` : ''}`}>
                             {playLabel}
                         </Button>
                     )}
