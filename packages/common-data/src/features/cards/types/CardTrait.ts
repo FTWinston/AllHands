@@ -10,7 +10,7 @@ import type { ShipSystem } from '../../ships/types/ShipSystem';
  * - hacking: the crew system hit can't play cards for a while.
  * - phasing: partly bypasses shields.
  * - jolting: the ship hit is less accurate for a short while.
- * - telemetry: the firing ship's science identifies the system hit, and scans it if it's scanning nothing else.
+ * - telemetry: the firing ship's science identifies the system hit, and scans it if it's scanning nothing else. An unaimed hit lands on a crew system it hasn't identified yet, if there are any.
  * - scrambling: the system hit has its deck shuffled.
  * - corrupting: the next cards the system hit would draw become unstable, so they shuffle back into its deck once played.
  * - glitching: puts a Glitch card in the hand of the crew system hit, which damages it when played.

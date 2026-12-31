@@ -1,5 +1,5 @@
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
-import { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
+import { ImpactEffect, WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
 import { contactLabelOffsetX } from 'common-ui/features/spacemap/utils/drawContactLabels';
 import { getColors } from 'common-ui/features/spacemap/utils/relationshipColors';
 import { getWeaponVisual } from 'common-ui/features/spacemap/utils/weaponVisuals';
@@ -23,6 +23,15 @@ const tagSpacing = 22;
 const nameOffset = { x: contactLabelOffsetX.world, y: 1.15 };
 
 const backgroundColor = '#02070c';
+
+/** What to say that a hit did: whether the shields took it all, and if not, whether the hull was hurt or only the system hit. */
+export function getImpactLabel({ damage, sparedHull }: Pick<ImpactEffect, 'damage' | 'sparedHull'>): string {
+    if (damage <= 0) {
+        return 'SHIELDS HOLD';
+    }
+
+    return sparedHull ? 'SYSTEM DAMAGE' : 'HULL DAMAGE';
+}
 
 /**
  * Draw short text labels saying what's going on: which ship is which, what each shot did, and what torpedoes have left to fly.
@@ -94,11 +103,7 @@ export function drawCombatLabels(ctx: CanvasRenderingContext2D, effects: readonl
         } else if (effect.type === 'impact') {
             // Once a ship has gone, that's all there is to say about it.
             if (tracker.get(effect.targetId)?.isPresent) {
-                if (effect.damage > 0) {
-                    drawTag(effect.targetId, 'HULL DAMAGE', damageColor, dt, tagDuration);
-                } else {
-                    drawTag(effect.targetId, 'SHIELDS HOLD', shieldColor, dt, tagDuration);
-                }
+                drawTag(effect.targetId, getImpactLabel(effect), effect.damage > 0 ? damageColor : shieldColor, dt, tagDuration);
             }
         } else if (effect.targetId) {
             const { kind, duration, color, label } = getWeaponVisual(effect.weapon);

@@ -66,7 +66,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'jolting':
             return `The ship hit is ${joltingAccuracyLoss}% less accurate for a moment.`;
         case 'telemetry':
-            return 'Science identifies the system hit, so it can be aimed at. If science isn\'t scanning anything, it scans that system.';
+            return 'Unaimed hits land on a system that science hasn\'t identified yet, if any are left. Science identifies the system hit, and scans it if it isn\'t scanning anything.';
         case 'scrambling':
             return 'Shuffles the deck of the system hit.';
         case 'glitching':

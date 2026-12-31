@@ -237,7 +237,7 @@ export const WeaponSlot = (props: Props) => {
             break;
         case FiringState.CanFire: {
             const shotsLeft = getShotsLeft(charge, slotParameters);
-            statusTitle = holdSeconds === null ? `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}` : `Ready: ${holdSeconds}s`;
+            statusTitle = holdSeconds === null ? `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}` : 'Ready';
             statusHint = hasBeenFullyCharged ? 'Fire it at a target' : 'Or keep charging';
             mainPallete = 'good';
             break;
@@ -262,7 +262,7 @@ export const WeaponSlot = (props: Props) => {
     // An active weapon is busy with its target, whatever it could otherwise do.
     if (isActive) {
         statusTitle = 'Active';
-        statusHint = `Holds for ${holdSeconds}s`;
+        statusHint = `Holding for ${holdSeconds}s`;
         mainPallete = 'good';
         statusClassName = styles.statusActive;
     }

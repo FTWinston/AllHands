@@ -644,7 +644,7 @@ export const cards = defineUiCards(sharedCards, {
             A weapon gains
             {' '}
             <Trait trait="telemetry" />
-            : science identifies each system it hits, so you can aim at it.
+            : each unaimed hit identifies a new system, so you can aim at it.
         </>,
         image: <ExampleIcon />,
     },

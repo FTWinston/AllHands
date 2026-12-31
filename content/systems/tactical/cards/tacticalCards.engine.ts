@@ -129,6 +129,7 @@ function fireShot(
                 targetId: target.id,
                 damage,
                 system: hit.targetSystem,
+                sparedHull: hit.sparesHull,
                 intercepted: intercepted ? true : undefined,
                 startTime: world.currentTime,
             });

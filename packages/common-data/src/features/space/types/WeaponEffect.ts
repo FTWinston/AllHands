@@ -37,6 +37,8 @@ export interface ImpactEffect {
     damage: number;
     /** The system the hit landed on, whether aimed or picked at random. Not given for a hit that spread from another (area damage). */
     system?: ShipSystem;
+    /** True if the hull took none of the damage, which all went to the system. */
+    sparedHull?: boolean;
     /** True if the ship was hit in place of the one the shot was fired at, as it was interposing for it. */
     intercepted?: boolean;
     /** The server game time at which the effect starts. */

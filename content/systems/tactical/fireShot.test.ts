@@ -37,9 +37,9 @@ function createFight(random?: IRandom) {
     const damage = vi.spyOn(target, 'damage');
     const setTimeout = vi.spyOn(state, 'setTimeout');
 
-    const fire = (weapon: string, accuracy: number, targetSystem: ShipSystem | null = null) => {
+    const fire = (weapon: string, accuracy: number, targetSystem: ShipSystem | null = null, sparesHull = 0) => {
         const card = getCardDefinition(weapon as never) as EngineWeaponSlotCardDefinition;
-        card.fire(state, ship, target, { cost: 0, damage: 5 }, accuracy, [], targetSystem);
+        card.fire(state, ship, target, { cost: 0, damage: 5, sparesHull }, accuracy, [], targetSystem);
     };
 
     const landProjectile = () => setTimeout.mock.calls[0][0]();
@@ -93,6 +93,15 @@ describe('firing weapons', () => {
             expect.objectContaining({ system: 'tactical' }),
             expect.objectContaining({ system: 'helm' }),
         ]);
+    });
+
+    it('tells clients when a hit spared the hull, and only then', () => {
+        const { effects, fire } = createFight();
+
+        fire('laserCannon', 100, 'helm', 1);
+        fire('laserCannon', 100, 'helm');
+
+        expect(effects.filter(effect => effect.type === 'impact').map(({ sparedHull }) => sparedHull)).toEqual([true, undefined]);
     });
 
     it('does no damage when a projectile arrives at a target that has gone', () => {

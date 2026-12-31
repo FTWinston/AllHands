@@ -109,7 +109,7 @@ export const KeepingATractorBeamGoing: Story = {
     }),
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Holds for 5s')).toBeInTheDocument();
+        await expect(canvas.getByText('Holding for 5s')).toBeInTheDocument();
         await userEvent.click(getCard(canvasElement, 'tractorBeam'));
         await expect(canvas.getByRole('button', { name: 'Fire Tractor Beam, already firing' })).toHaveAttribute('aria-disabled', 'true');
 

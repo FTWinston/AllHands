@@ -52,7 +52,7 @@ const weaponVisuals: Record<string, WeaponVisual> = {
     pulseArray: beam('Pulse array', '#3d8bff'),
     siegeLance: beam('Siege lance', '#8a4dff', { thickness: 0.28, brightness: 2, duration: 1400 }),
     ionProjector: beam('Ion projector', '#2fe4ff'),
-    tractorBeam: beam('Tractor beam', '#d5e2f5'),
+    tractorBeam: beam('Tractor beam', '#62a5ff'),
     scrambler: beam('Scrambler', '#c4ff2e'),
     disruptorCannon: bolts('Disruptor cannon', '#2fff5f'),
     resonanceCannon: bolts('Resonance cannon', '#d94dff'),

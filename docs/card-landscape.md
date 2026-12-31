@@ -198,7 +198,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Irradiating** | The system hit takes 1 damage every 2s for 8s | Saboteur | Plasma Warhead |
 | **Draining** | The system hit loses 1 power for 8s | Saboteur | Ion Projector |
 | **Hacking** | The crew system hit can't play cards for 4s (longer from Cripple) | Saboteur | Disabling Shot, Cripple |
-| **Telemetry** | Science identifies the system hit, so tactical can aim at it. If science isn't scanning anything, it scans that system too | Saboteur | Telemetry Round |
+| **Telemetry** | Science identifies the system hit, so tactical can aim at it. An unaimed hit lands on a crew system that science hasn't identified yet, if any are left. If science isn't scanning anything, it scans that system too | Saboteur | Telemetry Round |
 | **Scrambling** | The system hit has its deck shuffled | enemies | Scrambler |
 | **Corrupting** | The next 2 cards the system hit would draw become unstable, so they shuffle back into its deck once played | none | Nothing, since Nanite Torpedo became Disrupting |
 | **Glitching** | A Glitch card goes in the crew system hit's hand, which damages it when played | Saboteur | Nanite Torpedo |
@@ -275,7 +275,7 @@ Helm's Lock On and Whip Round are what make the style work.
 | Ion Projector | Builder weapon | Uncommon. Medium range, Draining: 6 charge, 3 per shot: 2 shots of 12. |
 | Nanite Torpedo | Builder weapon | Uncommon. Long range torpedo, Disrupting and Glitching: 4 charge, 3 per shot: 1 shot of 20. It was Corrupting, which left nothing on the system for Exploit or Cripple to count. The Flagship carries it. |
 | Plasma Warhead | Builder | Torpedoes only. The weapon is Irradiating, and does 25% less damage, so a Fusion Torpedo matches the enemies' Plasma Torpedo. |
-| Telemetry Round | Builder | The weapon has Telemetry, so tactical can find systems to aim at without waiting for science. |
+| Telemetry Round | Builder | The weapon has Telemetry, so tactical can find systems to aim at without waiting for science. Each unaimed hit finds a new one, so a Laser Cannon can identify all four with one load. Its hits used to land anywhere, as other unaimed hits do, so many taught science nothing. |
 | Disabling Shot | Builder | Uncommon. The weapon is Hacking, and its hits damage the system they land on, but not the hull. Only for a weapon that uses 2 or more charge a shot, as a Pulse Array's six shots could keep a system hacked for over 20s. |
 | Exploit | Payoff | Uncommon. An aimed shot does 6 more damage for each negative effect on the system it hits. |
 | Cripple | Payoff | Uncommon. An aimed shot hacks the system for 4s for each negative effect on it. Being hacked is one, so each shot after the first counts it too. Only for a weapon that uses 2 or more charge a shot, like Disabling Shot. |

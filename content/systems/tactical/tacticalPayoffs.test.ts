@@ -530,6 +530,34 @@ describe('Telemetry Round', () => {
         expect(ship.scienceState.getScannedSystemTarget()).toEqual({ ship: enemy, system: 'helm' });
     });
 
+    it('lands each unaimed hit on a system that science hasn\'t identified, until none are left', () => {
+        const { ship, enemy, load, fire } = createFight();
+        ship.scienceState.subscribeToSystem(enemy, 'engineer');
+        const slot = load('laserCannon', 0, 'telemetryRound');
+        // An enemy that lasts, and plenty of shots, of the same charge each.
+        enemy.hullState.applyDamage.addHandler('unhurt', false, () => 0);
+        slot.adjustParameter('totalCharge', 20);
+        slot.addCharge(20, 0);
+        const unidentified = () => crewRoleNames.filter(system => !ship.scienceState.hasRevealed(enemy, system)).length;
+        expect(unidentified()).toBe(3);
+
+        for (const left of [2, 1, 0, 0]) {
+            expect(fire(0)).toBe(true);
+            expect(unidentified()).toBe(left);
+        }
+    });
+
+    it('still lands an aimed hit on the system aimed at', () => {
+        const { ship, enemy, tactical, load, fire } = createFight();
+        ship.scienceState.subscribeToSystem(enemy, 'helm');
+        tactical.setSystemSubTargets(enemy.id, ['helm']);
+        load('laserCannon', 0, 'telemetryRound');
+
+        fire(0, 'helm');
+
+        expect(crewRoleNames.filter(system => ship.scienceState.hasRevealed(enemy, system))).toEqual(['helm']);
+    });
+
     it('does nothing without the modifier', () => {
         const { ship, enemy, load, fire } = createFight();
         load('laserCannon', 0);

@@ -80,7 +80,7 @@ export class TractorBeams {
     }
 }
 
-/** Draw a beam: a cone of pale light that widens to take in the ship it's holding, with bands running down it towards the ship that's pulling. */
+/** Draw a beam: a cone of faint blue light that widens to take in the ship it's holding, with bands running down it towards the ship that's pulling. */
 function drawTractorBeam(ctx: CanvasRenderingContext2D, source: TrackedObject, target: TrackedObject, strength: number, time: number) {
     const { color } = getWeaponVisual('tractorBeam');
     const direction = Math.atan2(target.y - source.y, target.x - source.x);
@@ -103,7 +103,7 @@ function drawTractorBeam(ctx: CanvasRenderingContext2D, source: TrackedObject, t
     fade.addColorStop(0.35, color + '66');
     fade.addColorStop(1, color + '33');
     ctx.fillStyle = fade;
-    ctx.globalAlpha = strength * (0.75 + 0.08 * Math.sin(time * 0.006));
+    ctx.globalAlpha = strength * (0.4 + 0.05 * Math.sin(time * 0.006));
     ctx.beginPath();
     ctx.moveTo(0, -muzzleHalfWidth);
     ctx.lineTo(length, -shieldRadius);
@@ -112,8 +112,8 @@ function drawTractorBeam(ctx: CanvasRenderingContext2D, source: TrackedObject, t
     ctx.closePath();
     ctx.fill();
 
-    line(ctx, 0, -muzzleHalfWidth, length, -shieldRadius, 0.04, color, strength * 0.7);
-    line(ctx, 0, muzzleHalfWidth, length, shieldRadius, 0.04, color, strength * 0.7);
+    line(ctx, 0, -muzzleHalfWidth, length, -shieldRadius, 0.04, color, strength * 0.4);
+    line(ctx, 0, muzzleHalfWidth, length, shieldRadius, 0.04, color, strength * 0.4);
     ctx.beginPath();
     ctx.arc(length, 0, shieldRadius, -Math.PI / 2, Math.PI / 2);
     ctx.stroke();
@@ -123,7 +123,7 @@ function drawTractorBeam(ctx: CanvasRenderingContext2D, source: TrackedObject, t
         // Bowed, like ripples spreading out from the ship that's pulling, though they're going the other way. They fade in and out at each end.
         const bow = Math.sqrt(Math.max(0, 1 - Math.max(0, (along - length) / shieldRadius) ** 2));
         const halfWidth = getHalfWidth(Math.min(along, length)) * bow;
-        ctx.globalAlpha = strength * 0.55 * Math.min(1, along / 1.5, (reach - along) / 0.8);
+        ctx.globalAlpha = strength * 0.35 * Math.min(1, along / 1.5, (reach - along) / 0.8);
         ctx.strokeStyle = color;
         ctx.lineWidth = 0.07;
         ctx.beginPath();
@@ -132,8 +132,8 @@ function drawTractorBeam(ctx: CanvasRenderingContext2D, source: TrackedObject, t
         ctx.stroke();
     }
 
-    glow(ctx, 0, 0, 0.7, color, strength);
-    glow(ctx, 0, 0, 0.3, '#ffffff', strength);
+    glow(ctx, 0, 0, 0.6, color, strength * 0.7);
+    glow(ctx, 0, 0, 0.2, '#ffffff', strength * 0.6);
 
     ctx.restore();
 }
