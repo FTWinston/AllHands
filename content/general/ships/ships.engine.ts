@@ -66,8 +66,8 @@ export const designs = defineDesigns({
         // Cards with deflector parts have it look for weaknesses. Between them these have every part that one can name, so it can always match something. It takes 3 to 5 science power to fire.
         science: system(['passiveScan', 'coherentBeamScan', 'tetryonScan', 'phasedBurstScan', 'chronitonScan', 'passiveScan', 'invertedPulseScan', 'polaronScan', 'antiprotonScan']),
         // A Disruptor Cannon stops the system it hits drawing, and an Antiproton Beam leaves it taking more damage, for its torpedo to finish.
-        // A Logic Bomb leaves trouble in a system's cards for later.
-        tactical: { ...system(['fusionTorpedo', 'acquireLock', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'logicBomb', 'fullSpread']), numSlots: 3 },
+        // A Nanite Torpedo leaves trouble in a system's cards for later.
+        tactical: { ...system(['fusionTorpedo', 'acquireLock', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'naniteTorpedo', 'fullSpread']), numSlots: 3 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower', 'distributePower']),
         fleeThreshold: 0,
     },

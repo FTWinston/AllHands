@@ -39,13 +39,13 @@ export const effects = defineUiEffects(sharedEffects, {
     lock: {
         name: 'Lock',
         description: <>{`Weapons are locked onto one ship. Each level makes shots at it ${lockAccuracyPerLevel}% more accurate. A level fades each time ${lockFadeInterval / 1000} seconds pass without gaining more.`}</>,
-        keyword: `Shots at the locked ship are ${lockAccuracyPerLevel}% more accurate per level, up to ${sharedEffects.lock.maxLevel} levels. Only one ship can be locked at a time. A level fades every ${lockFadeInterval / 1000} seconds without gaining more.`,
+        keyword: `Shots at one ship are ${lockAccuracyPerLevel}% more accurate per level, up to ${sharedEffects.lock.maxLevel} levels. A level fades every ${lockFadeInterval / 1000} seconds without a gain.`,
         image: LockIcon,
     },
     restrained: {
         name: 'Restrained',
         description: <>Another ship has this one in its tractor beam, heavily slowing every maneuver started. The beam breaks if the ships get too far apart, or if this ship starts a maneuver with more power at its helm, plus its Momentum, than the holder has at its tactical.</>,
-        keyword: `Cancels the ship's maneuver and makes new ones ${restrainedSlowdown}% slower. It breaks free by starting one with helm power plus Momentum above the holder's tactical power.`,
+        keyword: `Cancels its maneuver and slows new ones by ${restrainedSlowdown}%. Starting one with helm power + Momentum above your tactical power breaks free.`,
         image: RestrainedIcon,
     },
     tractorBeamEngaged: {

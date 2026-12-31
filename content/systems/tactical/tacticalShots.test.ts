@@ -167,7 +167,7 @@ describe('shots', () => {
 });
 
 describe('the basic modifiers', () => {
-    it.each([['fusionTorpedo', 52], ['quantumTorpedo', 65], ['logicBomb', 26]] as const)('High Yield: 30%% more damage for a %s, to %i', (torpedo, damage) => {
+    it.each([['fusionTorpedo', 52], ['quantumTorpedo', 65], ['naniteTorpedo', 26]] as const)('High Yield: 30%% more damage for a %s, to %i', (torpedo, damage) => {
         expect(createFight().load(torpedo, 0, 'highYield').getParameter('damage')).toBe(damage);
     });
 
@@ -395,7 +395,7 @@ describe('the Gun Line modifiers', () => {
         expect(cannon.canBeCharged()).toBe(true);
     });
 
-    it.each([['fusionTorpedo', 30], ['logicBomb', 15]] as const)('Low Yield: readies a %s at once, for a single shot of %i damage', (torpedo, damage) => {
+    it.each([['fusionTorpedo', 30], ['naniteTorpedo', 15]] as const)('Low Yield: readies a %s at once, for a single shot of %i damage', (torpedo, damage) => {
         const { tactical, play, fire } = createFight();
         const slot = tactical.slots[0];
         play(torpedo, slot.id);

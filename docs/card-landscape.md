@@ -200,10 +200,10 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Hacking** | The crew system hit can't play cards for 4s (longer from Cripple) | Saboteur | Disabling Shot, Cripple |
 | **Telemetry** | Science identifies the system hit, so tactical can aim at it. If science isn't scanning anything, it scans that system too | Saboteur | Telemetry Round |
 | **Scrambling** | The system hit has its deck shuffled | enemies | Scrambler |
-| **Corrupting** | The next 2 cards the system hit would draw become unstable, so they shuffle back into its deck once played | none | Nothing, since Logic Bomb became Disrupting |
-| **Glitching** | A Glitch card goes in the crew system hit's hand, which damages it when played | Saboteur | Logic Bomb |
+| **Corrupting** | The next 2 cards the system hit would draw become unstable, so they shuffle back into its deck once played | none | Nothing, since Nanite Torpedo became Disrupting |
+| **Glitching** | A Glitch card goes in the crew system hit's hand, which damages it when played | Saboteur | Nanite Torpedo |
 | **Blast** | Other ships within 4 take half the damage | none | Proximity Fuse |
-| **Disrupting** | The system hit skips its next 2 card draws (Disrupted) | Saboteur, enemies | Logic Bomb, Disruptor Cannon |
+| **Disrupting** | The system hit skips its next 2 card draws (Disrupted) | Saboteur, enemies | Nanite Torpedo, Disruptor Cannon |
 | **Resonating** | The system hit takes 1 damage each time it draws, for 20s (Feedback) | enemies | Resonance Cannon |
 | **Annihilating** | The system hit takes 25% more damage from everything, for 12s (Antiproton Residue) | enemies | Antiproton Beam |
 | **Marking** | Shots aimed at the system hit are 20% more accurate, for 8s (Tetryon Saturation) | enemies | Tetryon Pulse |
@@ -211,7 +211,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 
 The deck otherwise comes round in order, so Scrambling and Corrupting are mostly for enemies to use on the crew: the engineer has to deal with a system whose cards no longer come in the order everyone knew. They were Dampening, Penetrating, Persistent, Disabling, Disrupting (a name the enemy weapons now use for something else) and Destabilizing (which made hand cards unstable), and Area, and Draining kept its name. Cumbersome and Corrupting share an initial, as do Draining and Disrupting.
 
-The last five effects are only carried by enemy weapons, apart from the Logic Bomb's Disrupting, and each leaves an effect that already existed: a hit tops it up to that level, or starts its time over. Antiproton Residue, Tetryon Saturation and Graviton Drag are particle effects, so science's Catalyst cards work with them too.
+The last five effects are only carried by enemy weapons, apart from the Nanite Torpedo's Disrupting, and each leaves an effect that already existed: a hit tops it up to that level, or starts its time over. Antiproton Residue, Tetryon Saturation and Graviton Drag are particle effects, so science's Catalyst cards work with them too.
 
 ### Basic
 
@@ -273,7 +273,7 @@ Helm's Lock On and Whip Round are what make the style work.
 |---|---|---|
 | Tractor Beam | Builder weapon | Uncommon. *Energised* and *Rechargeable*: loads fully charged, and once fired holds the target while its charge runs down (about 8s from full). The target is *Restrained*, a keyword explained beside the card: its maneuver is cut short and its maneuvers heavily slowed. Yours are slowed a little, and you gain a Lock on it. Everyone's viewscreen shows the beam for as long as it holds. Tactical can keep it up by dropping cards on its slot, which says how long it'll hold for, but can't fire it again meanwhile. The held ship breaks free if it starts a maneuver while its helm's power plus its Momentum is more than the holder's tactical power; Draining its helm keeps it held. Helm can't see whether it would break free, but science can. Wants `weaponCharge`. |
 | Ion Projector | Builder weapon | Uncommon. Medium range, Draining: 6 charge, 3 per shot: 2 shots of 12. |
-| Logic Bomb | Builder weapon | Uncommon. Long range torpedo, Disrupting and Glitching: 4 charge, 3 per shot: 1 shot of 20. It was Corrupting, which left nothing on the system for Exploit or Cripple to count. The Flagship carries it. |
+| Nanite Torpedo | Builder weapon | Uncommon. Long range torpedo, Disrupting and Glitching: 4 charge, 3 per shot: 1 shot of 20. It was Corrupting, which left nothing on the system for Exploit or Cripple to count. The Flagship carries it. |
 | Plasma Warhead | Builder | Torpedoes only. The weapon is Irradiating, and does 25% less damage, so a Fusion Torpedo matches the enemies' Plasma Torpedo. |
 | Telemetry Round | Builder | The weapon has Telemetry, so tactical can find systems to aim at without waiting for science. |
 | Disabling Shot | Builder | Uncommon. The weapon is Hacking, and its hits damage the system they land on, but not the hull. Only for a weapon that uses 2 or more charge a shot, as a Pulse Array's six shots could keep a system hacked for over 20s. |
@@ -295,7 +295,7 @@ Marked `enemyOnly`, so shops never sell them and the crew is never given them: t
 | Plasma Torpedo | 3 | Long range torpedo, Irradiating: 4 charge, 3 per shot: 1 shot of 30. |
 | Viral Torpedo | 3 | Long range torpedo, Hacking: 4 charge, 3 per shot: 1 shot of 20. |
 
-The Fighter carries a Plasma Torpedo in place of its Fusion Torpedo, the Heavy Cruiser a Tetryon Pulse and a Viral Torpedo, the Flagship a Disruptor Cannon, an Antiproton Beam and a Logic Bomb (and both an Acquire Lock), Drones a Scrambler, and Quiet Running's pickets a Graviton Lance alongside their cannon. Nothing carries the Resonance Cannon yet.
+The Fighter carries a Plasma Torpedo in place of its Fusion Torpedo, the Heavy Cruiser a Tetryon Pulse and a Viral Torpedo, the Flagship a Disruptor Cannon, an Antiproton Beam and a Nanite Torpedo (and both an Acquire Lock), Drones a Scrambler, and Quiet Running's pickets a Graviton Lance alongside their cannon. Nothing carries the Resonance Cannon yet.
 
 ### Cut and moved
 

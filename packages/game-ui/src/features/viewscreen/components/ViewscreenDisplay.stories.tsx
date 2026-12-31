@@ -157,7 +157,7 @@ const combatScript: Shot[] = [
     ['quantumTorpedo', 'cruiser', 'player', 6],
     ['plasmaTorpedo', 'fighter', 'player', 0],
     ['viralTorpedo', 'cruiser', 'player', 4],
-    ['logicBomb', 'raider', 'player', 4],
+    ['naniteTorpedo', 'raider', 'player', 4],
     ['laserArray', 'player', 'fighter', 'miss'],
     ['photonicCannon', 'player', 'raider', 5],
     ['fusionTorpedo', 'player', 'raider', 'miss'],

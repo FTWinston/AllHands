@@ -113,7 +113,7 @@ export const Keywords: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getAllByRole('heading', { name: 'Momentum' })).toHaveLength(1);
         await expect(canvas.getAllByRole('heading', { name: 'Lock' })).toHaveLength(2);
-        await expect(canvas.getAllByText(/^Shots at the locked ship are 10% more accurate per level/)).toHaveLength(2);
+        await expect(canvas.getAllByText(/^Shots at one ship are 10% more accurate per level/)).toHaveLength(2);
     },
 };
 

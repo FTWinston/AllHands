@@ -64,7 +64,7 @@ const weaponVisuals: Record<string, WeaponVisual> = {
     quantumTorpedo: projectile('Quantum torpedo', '#89caff'),
     plasmaTorpedo: projectile('Plasma torpedo', '#ff7a1a'),
     viralTorpedo: projectile('Viral torpedo', '#6dff4a'),
-    logicBomb: projectile('Logic bomb', '#c060ff'),
+    naniteTorpedo: projectile('Nanite torpedo', '#c060ff'),
 };
 
 /** What a deflector card's name says about how it looks. */

@@ -435,7 +435,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     ionProjector: { ...weapon('ionProjector'), synergy: { provides: ['sabotage'] } },
-    logicBomb: { ...weapon('logicBomb', projectileFlightTime), synergy: { provides: ['sabotage'] } },
+    naniteTorpedo: { ...weapon('naniteTorpedo', projectileFlightTime), synergy: { provides: ['sabotage'] } },
     plasmaWarhead: {
         synergy: { provides: ['sabotage'] },
         aiEvaluator: weaponModifierEvaluator('plasmaWarhead'),

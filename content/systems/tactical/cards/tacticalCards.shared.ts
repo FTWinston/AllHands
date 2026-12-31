@@ -248,7 +248,7 @@ export const cards = defineCards({
         traits: ['energyWeapon', 'draining'],
         parameters: { cost: 3, totalCharge: 6, chargePerShot: 3, maxRange: 10, firingArc: 1, damage: 12 },
     },
-    logicBomb: {
+    naniteTorpedo: {
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',

@@ -592,8 +592,8 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    logicBomb: {
-        name: 'Logic Bomb',
+    naniteTorpedo: {
+        name: 'Nanite Torpedo',
         description: <>
             A long-range
             {' '}
