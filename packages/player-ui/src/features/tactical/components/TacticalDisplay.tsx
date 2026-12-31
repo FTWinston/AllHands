@@ -47,8 +47,6 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
     locksAgainst?: LocksAgainst;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire?: boolean;
-    /** Whether the helm is holding the ship steady, so that cumbersome weapons needn't hold their aim. */
-    aimSteadied?: boolean;
     /** What the helm is doing to the weapons' chance to hit, and to tactical's power, for the strip that says so. */
     helmAccuracy?: number;
     helmEvasionIgnoredId?: string;
@@ -63,7 +61,7 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
 }>;
 
 export const TacticalDisplay = (props: Props) => {
-    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, locksAgainst = {}, holdingFire, aimSteadied, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
+    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, locksAgainst = {}, holdingFire, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
 
     useRootClassName(crewStyles.tactical);
 
@@ -168,9 +166,7 @@ export const TacticalDisplay = (props: Props) => {
                 <WeaponSlots
                     slots={slots}
                     firingSolution={firingSolution}
-                    targetId={currentTarget?.id ?? null}
                     holdingFire={holdingFire}
-                    aimSteadied={aimSteadied}
                     onEject={ejectWeapon}
                 />
             </CardUI>

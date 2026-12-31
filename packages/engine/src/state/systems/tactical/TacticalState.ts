@@ -26,7 +26,7 @@ import { CrewSystemState } from '../CrewSystemState';
 import { WeakPointState } from '../WeakPointState';
 import { SubTargetState } from './SubTargetState';
 import { TargetSubTargetsState } from './TargetSubTargetsState';
-import { WeaponSlotState } from './WeaponSlotState';
+import { Volley, WeaponSlotState } from './WeaponSlotState';
 import type { World } from 'src/state/World';
 
 /** Game-time delay between each shot of a multi-shot weapon, or of a weapon firing everything it has in a volley, in ms. */
@@ -70,9 +70,6 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /** The ship that was tactical's target when Hold Fire was played, which gets the Lock it gives once it ends. */
     private holdFireTargetId = '';
-
-    /** Whether the helm is holding the ship steady, so that cumbersome weapons needn't hold their aim. Synced, as tactical's client can't see the helm's effects. */
-    @type('boolean') aimSteadied = false;
 
     /**
      * Percentage points that the way the helm is flying the ship adds to the chance of this ship's weapons hitting (negative if it takes away), as tactical's client can't see the helm's effects.
@@ -145,6 +142,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             this.setSelectedTarget('');
         }
 
+        this.updateHelmInfluence();
         this.updateAim(currentTime);
 
         for (const slot of this.slots) {
@@ -166,48 +164,38 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     }
 
     /**
-     * Keep track of which ships each cumbersome weapon has in its firing arc and range, and since when: a ship that leaves either starts over when it's back.
-     * Every ship known to this one is tracked, as which one is being aimed at is up to tactical's client.
+     * See through the shots that cumbersome weapons are holding their aim for: each is fired once it has been aimed for long enough, or straight away if the helm starts holding the ship steady.
+     * It's called off, keeping its charge, as soon as it couldn't be fired: such as if the target leaves the weapon's firing arc or range, or what it's aimed at on the target can no longer be hit.
      */
     private updateAim(currentTime: number) {
-        const ship = this.getShip();
-        const world = this.getWorld();
-        this.aimSteadied = ship.helmState.hasEffect('holdingSteady');
-        this.updateHelmInfluence();
-
         for (const slot of this.slots) {
-            if (!slot.card?.hasTrait('cumbersome')) {
-                if (slot.aimStartTimes.size > 0) {
-                    slot.aimStartTimes.clear();
-                }
+            const { aim, aimedShot, card } = slot;
+            if (!aim || !aimedShot || !card) {
                 continue;
             }
 
-            const inPosition = new Set<string>();
+            const target = this.resolveTarget(aimedShot.targetId);
+            const subTarget = aimedShot.subTargetId === null ? undefined : this.findSubTarget(aimedShot.targetId, aimedShot.subTargetId);
+            const canStillFire = target && (aimedShot.subTargetId === null || subTarget) && !this.holdingFire && this.health > 0
+                && this.getSlotFiringState(slot, target, subTarget) === FiringState.CanFire;
 
-            for (const objectId of ship.knownObjects) {
-                const object = world.objects.get(objectId);
-                if (!object || object === ship) {
-                    continue;
+            if (!canStillFire) {
+                slot.stopAiming();
+            } else if (currentTime >= aim.endTime || !this.hasToAim(slot)) {
+                slot.stopAiming();
+                if (aimedShot.volley) {
+                    this.fireAllShots(slot, target, aimedShot.volley);
+                } else {
+                    this.fireSlot(slot, card.type as WeaponSlotTargetedCardType, target, subTarget);
                 }
-
-                if (this.isInReach(slot, object)) {
-                    inPosition.add(objectId);
-                }
-            }
-
-            for (const objectId of [...slot.aimStartTimes.keys()]) {
-                if (!inPosition.has(objectId)) {
-                    slot.aimStartTimes.delete(objectId);
-                }
-            }
-
-            for (const objectId of inPosition) {
-                if (!slot.aimStartTimes.has(objectId)) {
-                    slot.aimStartTimes.set(objectId, currentTime);
-                }
+                this.scienceScanDataChanged.invoke();
             }
         }
+    }
+
+    /** Whether the weapon in a slot has to hold its aim before it shoots: a cumbersome one does, unless the helm is holding the ship steady. */
+    private hasToAim(slot: WeaponSlotState): boolean {
+        return !!slot.card?.hasTrait('cumbersome') && !this.getShip().helmState.hasEffect('holdingSteady');
     }
 
     /** Whether something is within a weapon's firing arc and range. Its charge doesn't matter, so it's taken to have enough. */
@@ -234,30 +222,16 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.helmWorkedSideAccuracy = workedSide ? helmState.angleAccuracy : 0;
     }
 
-    /**
-     * How long a weapon's target has been held in its firing arc and range, in ms, if the weapon has to hold its aim before it can fire (a cumbersome one).
-     * Undefined for any other weapon, and for any while the helm is holding the ship steady.
-     */
-    getAimedFor(slot: WeaponSlotState, targetId: string): number | undefined {
-        if (!slot.card?.hasTrait('cumbersome') || this.getShip().helmState.hasEffect('holdingSteady')) {
-            return undefined;
-        }
-
-        const startTime = slot.aimStartTimes.get(targetId);
-        return startTime === undefined ? 0 : this.getWorld().currentTime - startTime;
-    }
-
-    /**
-     * Have this ship's weapons lose their aim on a ship, so they have to get it back: any Lock held against it is dropped,
-     * and every cumbersome weapon that had held its aim on it starts over (`updateAim` starts the count again from the next update).
-     */
+    /** Have this ship's weapons lose their aim on a ship: any Lock held against it is dropped, and any shot that a cumbersome weapon is holding its aim on it for is called off, keeping its charge. */
     loseAimOn(targetId: string) {
         if (this.lockTargetId === targetId) {
             this.dropLock();
         }
 
         for (const slot of this.slots) {
-            slot.aimStartTimes.delete(targetId);
+            if (slot.aimedShot?.targetId === targetId) {
+                slot.stopAiming();
+            }
         }
     }
 
@@ -535,6 +509,10 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         return true;
     }
 
+    /**
+     * Fire the weapon in a slot at a target, or at a sub-target of it, if the id has one after a colon. Returns null if it can't fire.
+     * A cumbersome weapon doesn't shoot yet, but starts holding its aim (see `updateAim`).
+     */
     playWeapon(slot: WeaponSlotState, cardType: WeaponSlotTargetedCardType, targetId: string): EngineCardDefinition | null {
         if (slot.card?.type !== cardType) {
             console.error('card type mismatch');
@@ -554,6 +532,11 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         if (slot.isActive) {
             console.warn('cannot fire: weapon is already active');
+            return null;
+        }
+
+        if (slot.isAiming) {
+            console.warn('cannot fire: weapon is already aiming');
             return null;
         }
 
@@ -578,12 +561,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         let subTarget: SubTargetInfo | undefined;
         if (vulnerabilityId !== null) {
-            const targetSubTargets = this.subTargetsByTarget.get(targetObjectId);
-            if (!targetSubTargets) {
-                console.warn(`sub-targets not found for target: ${targetObjectId}`);
-                return null;
-            }
-            subTarget = targetSubTargets.subTargets.find(st => st.id === vulnerabilityId);
+            subTarget = this.findSubTarget(targetObjectId, vulnerabilityId);
             if (!subTarget) {
                 console.warn(`sub-target not found for target: ${targetObjectId}, id: ${vulnerabilityId}`);
                 return null;
@@ -597,17 +575,28 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return null;
         }
 
+        if (this.hasToAim(slot)) {
+            slot.startAiming({ targetId: target.id, subTargetId: vulnerabilityId, volley: null }, this.getWorld().currentTime);
+            return getCardDefinition(cardType);
+        }
+
         const cardDef = this.fireSlot(slot, cardType, target, subTarget);
 
         this.scienceScanDataChanged.invoke();
         return cardDef;
     }
 
+    /** Something on a target that this ship can aim at, by its id. */
+    private findSubTarget(targetId: string, subTargetId: string): SubTargetInfo | undefined {
+        return this.subTargetsByTarget.get(targetId)?.subTargets.find(subTarget => subTarget.id === subTargetId);
+    }
+
     /**
      * Fire every weapon that can fire at the locked ship, at once: each fires every shot it has left, one after another, and is used up.
      * Every shot does the given percentage more damage for each level of Lock, and gets Lock's accuracy. All Lock is then spent.
      * That's on top of what a weapon with Focus Fire gets from the same Lock (see `getLockDamageBonus`).
-     * Returns how many weapons fired: if none could, nothing happens, and Lock is kept.
+     * A cumbersome weapon has to hold its aim first, and then does the same, with the Lock there was now. If it's aiming at that ship already, it doesn't start over.
+     * Returns how many weapons fired, or began to aim: if none could, nothing happens, and Lock is kept.
      * A weapon that stays active once fired (see `WeaponSlotState.staysActive`) holds its target rather than shooting it, so it isn't part of the volley.
      */
     fireVolley(damagePercentPerLockLevel: number): number {
@@ -616,21 +605,18 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             return 0;
         }
 
-        const ready = this.slots.filter(slot => slot.card && !slot.staysActive && this.getSlotFiringState(slot, target, undefined) === FiringState.CanFire);
+        const volley = { lockLevel: this.lockLevel, damagePercentPerLockLevel };
+        // One that's aiming at another ship is left to it.
+        const ready = this.slots.filter(slot => slot.card && !slot.staysActive && (slot.aimedShot?.targetId ?? target.id) === target.id && this.getSlotFiringState(slot, target, undefined) === FiringState.CanFire);
 
         for (const slot of ready) {
-            const cardType = slot.card!.type as WeaponSlotTargetedCardType;
-            const cardsToDamage = getCardsDamagedByFiring(slot);
-            const shots = getShotsLeft(slot.charge, slot.getParameters());
-
-            let delay = 0;
-            for (let shot = 0; shot < shots; shot++) {
-                // Worked out for each shot, as something may only change the first one's damage.
-                delay += this.launchShot(slot, cardType, target, undefined, this.getLockDamageBonus(slot, target, damagePercentPerLockLevel), delay);
+            if (slot.aimedShot) {
+                slot.aimedShot = { targetId: target.id, subTargetId: null, volley };
+            } else if (this.hasToAim(slot)) {
+                slot.startAiming({ targetId: target.id, subTargetId: null, volley }, this.getWorld().currentTime);
+            } else {
+                this.fireAllShots(slot, target, volley);
             }
-
-            slot.charge = 0;
-            this.finishFiring(slot.card!, slot.useUp(), cardsToDamage);
         }
 
         if (ready.length > 0) {
@@ -642,9 +628,25 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         return ready.length;
     }
 
+    /** Fire every shot the weapon in a slot has left at a target, one after another, as part of an Alpha Strike, using it up. */
+    private fireAllShots(slot: WeaponSlotState, target: GameObject, volley: Volley) {
+        const slotCard = slot.card!;
+        const cardsToDamage = getCardsDamagedByFiring(slot);
+        const shots = getShotsLeft(slot.charge, slot.getParameters());
+
+        let delay = 0;
+        for (let shot = 0; shot < shots; shot++) {
+            // What it does is worked out for each shot, as something may only change the first one's damage.
+            delay += this.launchShot(slot, slotCard.type as WeaponSlotTargetedCardType, target, undefined, delay, volley);
+        }
+
+        slot.charge = 0;
+        this.finishFiring(slotCard, slot.useUp(), cardsToDamage);
+    }
+
     private getSlotFiringState(slot: WeaponSlotState, target: GameObject, subTarget: SubTargetInfo | undefined): FiringState {
         const firingSolution = getFiringSolution(this.getShip().motion, target.motion, this.getWorld().currentTime);
-        return getFiringState(firingSolution, slot.isLoaded, slot.charge, slot.getParameters(), subTarget, this.getAimedFor(slot, target.id));
+        return getFiringState(firingSolution, slot.isLoaded, slot.charge, slot.getParameters(), subTarget);
     }
 
     /** Fire one shot from the weapon in a slot at a target, without checking whether it can, using up one shot's charge. */
@@ -653,7 +655,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         const { currentTime } = this.getWorld();
         const cardsToDamage = getCardsDamagedByFiring(slot);
 
-        this.launchShot(slot, cardType, target, subTarget, this.getLockDamageBonus(slot, target), 0);
+        this.launchShot(slot, cardType, target, subTarget, 0);
 
         let usedUp = false;
         if (slot.staysActive) {
@@ -681,26 +683,28 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /**
      * Launch one shot from the weapon in a slot, or one spread, if it has a few at once (its `extraShots`), after the given delay in ms. This doesn't touch its charge.
-     * What the shot does, and how accurate it is, are settled now. The extra damage given is added to each of the spread. Returns how long the shot takes to fire, in ms.
+     * What the shot does, and how accurate it is, are settled now. One that's part of an Alpha Strike gets its bonus. Returns how long the shot takes to fire, in ms.
      */
-    private launchShot(slot: WeaponSlotState, cardType: WeaponSlotTargetedCardType, target: GameObject, subTarget: SubTargetInfo | undefined, extraDamage: number, delay: number): number {
+    private launchShot(slot: WeaponSlotState, cardType: WeaponSlotTargetedCardType, target: GameObject, subTarget: SubTargetInfo | undefined, delay: number, volley?: Volley): number {
         const cardDef = getCardDefinition(cardType) as EngineWeaponSlotCardDefinition;
         const world = this.getWorld();
         const ship = this.getShip();
         const { currentTime } = world;
+        // An Alpha Strike's shots get the Lock it was played with, which has been spent by the time a cumbersome weapon shoots.
+        const lockLevel = volley?.lockLevel ?? this.getLockOn(target);
         // Every shot lands on the system aimed at, if there is one.
         const targetSystem = subTarget?.system ?? null;
 
         const hackSeconds = this.getAimedHackSeconds(slot, target, targetSystem);
         const parameters: CardParameters = {
             ...slot.getParameters(),
-            damage: slot.getParameter('damage') + extraDamage + this.getAimedDamageBonus(slot, target, targetSystem),
+            damage: slot.getParameter('damage') + this.getLockDamageBonus(slot, lockLevel, volley?.damagePercentPerLockLevel) + this.getAimedDamageBonus(slot, target, targetSystem),
             hackSeconds,
             // Whether the shot gets the weak point's bonus is settled when it lands, as only the first to hit does.
             atWeakPoint: subTarget && subTarget.id === `${subTarget.system}:${weakPointId}` ? 1 : 0,
         };
 
-        const accuracy = this.determineAccuracy(target, subTarget, parameters['accuracy'] ?? 0);
+        const accuracy = this.determineAccuracy(target, subTarget, parameters['accuracy'] ?? 0, lockLevel);
         const weaponTraits = this.getWeaponTraits(cardDef, slot.card);
 
         if (hackSeconds > 0 && !weaponTraits.includes('hacking')) {
@@ -748,15 +752,11 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     }
 
     /**
-     * The extra damage a weapon does with a shot at the locked ship: for each level of Lock, the percentage in its `damagePercentPerLock` parameter (see the Focus Fire card),
+     * The extra damage a weapon does with a shot at a ship, with the given levels of Lock on it: for each, the percentage in its `damagePercentPerLock` parameter (see the Focus Fire card),
      * plus any more given. This doesn't spend the Lock.
      */
-    private getLockDamageBonus(slot: WeaponSlotState, target: GameObject, extraPercentPerLevel = 0): number {
-        if (target.id !== this.lockTargetId) {
-            return 0;
-        }
-
-        const percent = this.lockLevel * (slot.getParameter('damagePercentPerLock') + extraPercentPerLevel);
+    private getLockDamageBonus(slot: WeaponSlotState, lockLevel: number, extraPercentPerLevel = 0): number {
+        const percent = lockLevel * (slot.getParameter('damagePercentPerLock') + extraPercentPerLevel);
         return Math.round(slot.getParameter('damage') * percent / 100);
     }
 
@@ -800,7 +800,12 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         return secondsPerEffect ? countNegativeEffects(target, targetSystem) * secondsPerEffect : 0;
     }
 
-    private determineAccuracy(target: GameObject, subTarget: SubTargetInfo | undefined, weaponAccuracy: number) {
+    /** How many levels of Lock are held against something. */
+    private getLockOn(target: GameObject): number {
+        return target.id === this.lockTargetId ? this.lockLevel : 0;
+    }
+
+    private determineAccuracy(target: GameObject, subTarget: SubTargetInfo | undefined, weaponAccuracy: number, lockLevel = this.getLockOn(target)) {
         // The way this ship is being flown can steady its weapons, or throw them off.
         let accuracy = 100 + weaponAccuracy + this.getShip().helmState.weaponAccuracyModifier;
 
@@ -826,9 +831,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         // Every level of Lock held against the target makes each shot at it more accurate.
-        if (this.lockLevel > 0 && target.id === this.lockTargetId) {
-            accuracy += this.lockLevel * lockAccuracyPerLevel;
-        }
+        accuracy += lockLevel * lockAccuracyPerLevel;
 
         // Clamp accuracy to [0, 100] range.
         accuracy = Math.max(0, Math.min(100, accuracy));

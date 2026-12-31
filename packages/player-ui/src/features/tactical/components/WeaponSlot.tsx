@@ -2,7 +2,6 @@ import { Snapshot } from '@colyseus/react';
 import { WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import { CardParameters, CardParametersBase } from 'common-data/features/cards/types/CardParameters';
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
-import { cumbersomeAimTime } from 'common-data/features/cards/utils/weaponTraitStats';
 import { FiringSolution } from 'common-data/features/space/types/FiringSolution';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
@@ -26,19 +25,15 @@ import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/Dr
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
 import { getFiringProblem } from '../utils/getFiringProblem';
 import { mergeModifiers } from '../utils/mergeModifiers';
-import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
 import styles from './WeaponSlot.module.css';
 
 type Props = Snapshot<WeaponSlotInfo> & {
     /** Counting from 1, shown on the slot while it's empty. */
     slotNumber: number;
     firingSolution: FiringSolution | null;
-    /** The id of the ship the firing solution is for, which a cumbersome weapon has to hold its aim on. */
-    targetId?: string | null;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire?: boolean;
-    /** Whether the helm is holding the ship steady, so that cumbersome weapons needn't hold their aim. */
-    aimSteadied?: boolean;
     /** Discard the slotted weapon, losing its charge. */
     onEject?: () => void;
 };
@@ -113,7 +108,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
 }
 
 export const WeaponSlot = (props: Props) => {
-    const { id, card, modifiers, charge, expendedCharge = 0, decay, firingSolution, modified, hasBeenFullyCharged, aimStartTimes, targetId = null, holdingFire = false, aimSteadied = false, onEject } = props;
+    const { id, card, modifiers, charge, expendedCharge = 0, decay, firingSolution, modified, hasBeenFullyCharged, aim, holdingFire = false, onEject } = props;
     const timeProvider = useTimeProvider();
     const chargeTargetRef = useRef<HTMLDivElement>(null);
 
@@ -134,14 +129,13 @@ export const WeaponSlot = (props: Props) => {
 
     const slotParameters = slotCardDefinition && card ? resolveParameters(slotCardDefinition.parameters, card.modifiers, modifiers) : {} as CardParameters;
 
-    const aimedFor = getAimedFor({ card, aimStartTimes }, targetId, timeProvider.getServerTime(), aimSteadied);
     const isLoaded = isWeaponLoaded({ card, hasBeenFullyCharged });
     const firingState = card && slotCardDefinition
-        ? getFiringState(firingSolution, isLoaded, charge, slotParameters, undefined, aimedFor)
+        ? getFiringState(firingSolution, isLoaded, charge, slotParameters)
         : FiringState.NoWeapon;
 
-    // While a weapon holds its aim, the progress has to be redrawn as time passes.
-    const isAiming = firingState === FiringState.Aiming;
+    // A cumbersome weapon that has been fired holds its aim before it shoots. The countdown has to be redrawn as time passes.
+    const isAiming = !!aim;
     const [, setTick] = useState(0);
     useEffect(() => {
         if (!isAiming) {
@@ -226,11 +220,6 @@ export const WeaponSlot = (props: Props) => {
             statusHint = 'Still forming';
             mainPallete = 'danger';
             break;
-        case FiringState.Aiming:
-            statusTitle = 'Aiming';
-            statusHint = `Hold aim: ${Math.min(99, Math.floor((aimedFor ?? 0) / cumbersomeAimTime * 100))}%`;
-            mainPallete = 'primary';
-            break;
         case FiringState.CanFire: {
             const shotsLeft = getShotsLeft(charge, slotParameters);
             statusTitle = `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}`;
@@ -245,6 +234,14 @@ export const WeaponSlot = (props: Props) => {
         statusTitle = 'Holding fire';
         statusHint = 'Weapons held';
         mainPallete = 'primary';
+    }
+
+    // One that's aiming has been fired already, at a target that may not be the one on screen.
+    if (aim) {
+        statusTitle = 'Aiming';
+        statusHint = `Hold aim: ${(Math.max(0, aim.endTime - timeProvider.getServerTime()) / 1000).toFixed(1)}s`;
+        mainPallete = 'good';
+        statusClassName = styles.statusActive;
     }
 
     // An active weapon is busy with its target, whatever it could otherwise do.
@@ -266,8 +263,8 @@ export const WeaponSlot = (props: Props) => {
         colorPalletes[mainPallete],
         card ? null : styles.empty,
         mainPallete === 'primary' ? null : styles.alert,
-        firingState === FiringState.CanFire && !isActive && !holdingFire ? styles.ready : null,
-        isActive ? styles.active : null
+        firingState === FiringState.CanFire && !isActive && !isAiming && !holdingFire ? styles.ready : null,
+        isActive || isAiming ? styles.active : null
     );
 
     const meter = card
@@ -289,7 +286,7 @@ export const WeaponSlot = (props: Props) => {
     const content = (
         <>
             <div className={styles.body}>
-                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive, getFiringProblem(firingState, holdingFire), ignoreCardPointer)}
+                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive, getFiringProblem(firingState, holdingFire, isAiming), ignoreCardPointer)}
 
                 {isCharging
                     ? <div className={styles.chargeTarget} ref={chargeTargetRef}>{meter}</div>

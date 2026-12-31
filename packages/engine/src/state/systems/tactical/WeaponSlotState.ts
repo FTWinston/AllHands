@@ -2,6 +2,7 @@ import { MapSchema, Schema, type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { WeaponModifierRules, weaponTakesModifier } from 'common-data/features/cards/utils/weaponTakesModifier';
+import { cumbersomeAimTime } from 'common-data/features/cards/utils/weaponTraitStats';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { CardState } from 'src/state/CardState';
@@ -15,6 +16,23 @@ const parameterMinimumValues: Readonly<Record<string, number>> = {
 
 /** How long a weapon that has been fully charged takes to lose each point of charge, in ms. */
 export const chargeDecayInterval = 30000;
+
+/** What Alpha Strike gives the weapons it fires. */
+export interface Volley {
+    /** The levels of Lock it was played with, which it then spends. */
+    lockLevel: number;
+    /** How much more damage its shots do for each of those levels, in percent. */
+    damagePercentPerLockLevel: number;
+}
+
+/** The shot that a cumbersome weapon is holding its aim for. */
+export interface AimedShot {
+    targetId: string;
+    /** The id of the sub-target it's aimed at, or null for the target as a whole. */
+    subTargetId: string | null;
+    /** Set if it's part of an Alpha Strike, so fires every shot the weapon has left. */
+    volley: Volley | null;
+}
 
 export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     constructor(id: string) {
@@ -45,8 +63,10 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     private reloaded = false;
     /** The id of the target the weapon is active on, if it stays active once fired (see `staysActive`). Empty while it isn't active. */
     @type('string') activeTargetId = '';
-    /** For a cumbersome weapon: when each ship was last brought into its firing arc and range, and has stayed there since. Updated by the tactical system, which has the ships. */
-    @type({ map: 'number' }) readonly aimStartTimes = new MapSchema<number>();
+    /** How long until a cumbersome weapon that has been fired shoots, while it holds its aim. Null while it isn't aiming. The tactical system, which has the ships, sees it through. */
+    @type(CooldownState) aim: CooldownState | null = null;
+    /** What it's aiming at. Null while it isn't aiming. Not synced. */
+    aimedShot: AimedShot | null = null;
 
     /**
      * Called as an active weapon stops being active, for whatever reason, with its card and the id of the target it was active on.
@@ -62,6 +82,23 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     /** Whether the weapon in this slot has been fired, and is still active on its target. */
     get isActive(): boolean {
         return this.activeTargetId !== '';
+    }
+
+    /** Whether the weapon in this slot is a cumbersome one that has been fired, and is holding its aim before it shoots. */
+    get isAiming(): boolean {
+        return this.aim !== null;
+    }
+
+    /** Have a cumbersome weapon that's being fired start holding its aim. */
+    startAiming(shot: AimedShot, currentTime: number) {
+        this.aimedShot = shot;
+        this.aim = new CooldownState(currentTime, currentTime + cumbersomeAimTime);
+    }
+
+    /** Have the weapon stop aiming, whether or not it's about to shoot. This doesn't touch its charge. */
+    stopAiming() {
+        this.aimedShot = null;
+        this.aim = null;
     }
 
     /**
@@ -295,7 +332,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.modifiers.clear();
         this.nextShotAdjustments.clear();
         this.sustainedAccuracy = 0;
-        this.aimStartTimes.clear();
+        this.stopAiming();
         this.card = null;
 
         if (card && activeTargetId) {

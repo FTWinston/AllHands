@@ -150,7 +150,6 @@ export const HairTrigger: Story = {
                 hairTrigger: ExtraTraitType.RemoveOnPlay,
             },
         },
-        targetId: 'target1',
         firingSolution: {
             range: 5,
             relativeBearing: 0,
@@ -277,7 +276,7 @@ export const Active: Story = {
     },
 };
 
-/** A cumbersome weapon that's in position, but hasn't held its aim for long enough to fire yet. */
+/** A cumbersome weapon that has been fired, counting down to its shot while it holds its aim. It can't be fired again meanwhile. */
 export const Aiming: Story = {
     args: {
         id: 'slot2',
@@ -287,13 +286,22 @@ export const Aiming: Story = {
             type: 'siegeLance',
         },
         decay,
-        targetId: 'target1',
-        aimStartTimes: {},
+        aim: {
+            startTime: Date.now() + 100_000,
+            endTime: Date.now() + 102_000,
+        },
         firingSolution: {
             range: 5,
             relativeBearing: 0,
             targetAspect: 0,
         },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Aiming')).toBeInTheDocument();
+        await expect(canvas.getByText(/^Hold aim: \d+\.\ds$/)).toBeInTheDocument();
+        await userEvent.click(canvasElement.querySelector('[data-card]')!);
+        await expect(canvas.getByRole('button', { name: 'Fire Siege Lance, already aiming' })).toHaveAttribute('aria-disabled', 'true');
     },
 };
 

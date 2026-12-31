@@ -3,7 +3,7 @@ import type { ShipSystem } from '../../ships/types/ShipSystem';
 /**
  * A sub-group of @see CardTrait that applies to weapons, affecting how they behave when fired.
  * - blast: other ships near the target take some of the damage.
- * - cumbersome: needs to hold aim for 2 seconds.
+ * - cumbersome: once fired, needs to hold aim for 2 seconds before it shoots.
  * - draining: the system hit loses power for a while.
  * - overloading: drains the target's shields more than usual.
  * - irradiating: the system hit takes damage every few seconds for a while.

@@ -13,6 +13,7 @@ import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { PlayerShip } from 'engine/state/PlayerShip';
+import { WeaponSlotState } from 'engine/state/systems/tactical/WeaponSlotState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
@@ -2298,15 +2299,19 @@ describe('Juke', () => {
         const tactical = raider.tacticalState;
         expect(tactical.slots.length).toBeGreaterThan(0);
         expect(tactical.addLock(ship, 3)).toBe(true);
-        tactical.slots[0].aimStartTimes.set(ship.id, 0);
-        tactical.slots[0].aimStartTimes.set(other.id, 0);
+        const [atShip, atOther] = [ship, other].map((target) => {
+            const slot = new WeaponSlotState(`aimingAt${target.id}`);
+            slot.startAiming({ targetId: target.id, subTargetId: null, volley: null }, 0);
+            tactical.slots.push(slot);
+            return slot;
+        });
         helm.adjustEffectLevel('momentum', 2);
 
         expect(play('juke').played).toBe(true);
         expect(tactical.lockLevel).toBe(0);
         expect(tactical.lockTargetId).toBe('');
-        expect(tactical.slots[0].aimStartTimes.has(ship.id)).toBe(false);
-        expect(tactical.slots[0].aimStartTimes.has(other.id)).toBe(true);
+        expect(atShip.isAiming).toBe(false);
+        expect(atOther.isAiming).toBe(true);
     });
 });
 

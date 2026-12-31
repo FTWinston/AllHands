@@ -215,7 +215,7 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         rarity: 'rare',
         system: 'tactical',
-        // Cumbersome: its target has to be held in its arc for 2s before it can fire.
+        // Cumbersome: once fired, it aims for 2s before it shoots, and its target has to stay in its arc.
         traits: ['energyWeapon', 'cumbersome', 'phasing'],
         parameters: { cost: 5, totalCharge: 12, chargePerShot: 10, maxRange: 18, firingArc: 0.4, damage: 90 },
     },

@@ -449,7 +449,7 @@ export class CrewBot {
             // The enemy AI only fires a weapon that has been fully charged, but one with a hair trigger can go sooner.
             const solution = getFiringSolution(ship.motion, ctx.target.motion, ctx.currentTime);
             for (const slot of ship.tacticalState.slots) {
-                if (slot.card && slot.isLoaded && !slot.hasBeenFullyCharged && getFiringState(solution, true, slot.charge, slot.getParameters()) === FiringState.CanFire) {
+                if (slot.card && slot.isLoaded && !slot.isAiming && !slot.hasBeenFullyCharged && getFiringState(solution, true, slot.charge, slot.getParameters()) === FiringState.CanFire) {
                     out.push({
                         type: 'playCard',
                         message: { cardId: slot.card.id, cardType: slot.card.type, targetType: 'enemy', targetId: ctx.target.id },

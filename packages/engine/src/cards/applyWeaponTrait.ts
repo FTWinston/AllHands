@@ -79,7 +79,7 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
             }
         }
     },
-    // This changes when the weapon can fire, not what a hit does: it's checked as the weapon is fired (see `TacticalState.getAimedFor`).
+    // This changes when the weapon can fire, not what a hit does: it's checked as the weapon is fired (see `TacticalState.playWeapon`).
     cumbersome: () => { },
     draining: (targetSystem) => {
         addOrRenewEffect(targetSystem, 'drained', drainingPowerLoss);

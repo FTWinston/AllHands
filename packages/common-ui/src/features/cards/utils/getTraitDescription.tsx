@@ -52,7 +52,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'blast':
             return `Other ships within ${describeDistance(blastRadius)} of the target, apart from the one firing, take ${blastDamagePercent}% of the damage.`;
         case 'cumbersome':
-            return 'Needs to hold aim for 2 seconds';
+            return 'Fire, then hold aim for 2 seconds';
         case 'draining':
             return `The system hit loses ${drainingPowerLoss} power for a while.`;
         case 'overloading':

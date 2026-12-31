@@ -31,5 +31,5 @@ export const markingAccuracyIncrease = 20;
 /** How much slower, in percent, the maneuvers of a ship hit by an ensnaring weapon are while its Graviton Drag lasts. */
 export const ensnaringSlowdown = 30;
 
-/** How long a cumbersome weapon's target has to be held in its firing arc and range before it can fire, in ms. */
+/** How long a cumbersome weapon takes to aim once it's fired, in ms, before it shoots. Its target has to stay in its firing arc and range all the while. */
 export const cumbersomeAimTime = 2000;

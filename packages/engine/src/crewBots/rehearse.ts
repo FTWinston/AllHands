@@ -188,7 +188,7 @@ export class Rehearsals {
 
         const aims = [...tacticalState.subTargetsByTarget.get(targetId)?.subTargets ?? []].map(({ id }) => `${targetId}:${id}`);
         for (const slot of tacticalState.slots) {
-            if (slot.card && slot.isLoaded && slot.charge > 0 && !slot.isActive) {
+            if (slot.card && slot.isLoaded && slot.charge > 0 && !slot.isActive && !slot.isAiming) {
                 const cardType = slot.card.type as Parameters<typeof tacticalState.playWeapon>[1];
                 [...aims, targetId].some(aim => tacticalState.playWeapon(slot, cardType, aim) !== null);
             }

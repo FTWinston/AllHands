@@ -1,18 +1,18 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { cumbersomeAimTime } from 'common-data/features/cards/utils/weaponTraitStats';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
-import { lockFadeInterval } from 'common-data/features/ships/utils/lock';
-import { FiringState } from 'common-data/features/space/types/FiringState';
+import { lockAccuracyPerLevel, lockFadeInterval } from 'common-data/features/ships/utils/lock';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
-import { getFiringState } from 'common-data/features/space/utils/getFiringState';
 import { isFacingSubTarget } from 'common-data/features/space/utils/isFacingSubTarget';
+import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import { holdFireDuration, holdFireLockGain, calledShotDuration, sustainedFireDuration } from './effects/tacticalEffects.shared';
+import type { EngineWeaponSlotCardDefinition } from 'engine/cards/EngineCardDefinition';
 
 const rooms = setupGameRoom();
 
@@ -87,76 +87,161 @@ describe('Siege Lance', () => {
 });
 
 describe('cumbersome weapons', () => {
-    it('can\'t fire until their target has been held in arc and range for 2s', () => {
-        const { enemy, tactical, load, wait, fire } = createFight();
-        load('siegeLance', 0);
-        wait(0);
+    /** A fight with a loaded Siege Lance, and what each of its shots does. */
+    const createSiege = () => {
+        const fight = createFight();
+        const damage = vi.spyOn(fight.enemy, 'damage').mockReturnValue(0);
+        const slot = fight.load('siegeLance', 0);
+        slot.adjustParameter('accuracy', 100);
+        // It's been in position for a long time, which doesn't count.
+        fight.wait(cumbersomeAimTime * 2);
 
+        /** Puts the enemy a number of cells ahead. */
+        const moveEnemy = (x: number) => {
+            fight.enemy.setMotion(new MotionKeyframe(fight.state.currentTime, x, 0, 0));
+            fight.ship.updateKnownObjects(fight.state.currentTime);
+        };
+        return { ...fight, damage, slot, moveEnemy };
+    };
+
+    it('hold their aim for 2s once fired, then shoot', () => {
+        const { state, damage, slot, wait, fire } = createSiege();
+        expect(slot.aim).toBeNull();
+
+        expect(fire(0)).toBe(true);
+        expect(slot.aim).toMatchObject({ startTime: state.currentTime, endTime: state.currentTime + cumbersomeAimTime });
+        expect(slot.charge).toBe(12);
+        // It's busy until then.
         expect(fire(0)).toBe(false);
+
         wait(cumbersomeAimTime - 1);
-        expect(fire(0)).toBe(false);
-
-        const slot = tactical.slots[0];
-        const solution = getFiringSolution(tactical.getShip().motion, enemy.motion, tactical.getWorld().currentTime);
-        expect(getFiringState(solution, true, slot.charge, slot.getParameters(), undefined, tactical.getAimedFor(slot, enemy.id))).toBe(FiringState.Aiming);
-
+        expect(damage).not.toHaveBeenCalled();
         wait(1);
-        expect(fire(0)).toBe(true);
+        expect(damage).toHaveBeenCalledOnce();
+        expect(damage.mock.calls[0][0].amount).toBe(90);
+        expect(slot.aim).toBeNull();
+        expect(slot.card).toBeNull();
     });
 
-    it('syncs when each ship came into position, and forgets it when the ship goes out of range, so that the wait starts over', () => {
-        const { state, enemy, tactical, load, wait, fire } = createFight();
-        const slot = load('siegeLance', 0);
-        const start = state.currentTime;
-        wait(1000);
-        expect(slot.aimStartTimes.get(enemy.id)).toBe(start + 1000);
-
-        enemy.setMotion(new MotionKeyframe(state.currentTime, 100, 0, 0));
-        tactical.getShip().updateKnownObjects(state.currentTime);
+    it('call off the shot, keeping their charge, if the target gets out of reach, and can be fired again', () => {
+        const { damage, slot, wait, fire, moveEnemy } = createSiege();
+        fire(0);
         wait(1500);
-        expect(slot.aimStartTimes.has(enemy.id)).toBe(false);
+        moveEnemy(100);
+        wait(100);
+        expect(slot.aim).toBeNull();
+        expect(slot.charge).toBe(12);
 
-        enemy.setMotion(new MotionKeyframe(state.currentTime, 5, 0, 0));
-        tactical.getShip().updateKnownObjects(state.currentTime);
+        moveEnemy(5);
+        wait(cumbersomeAimTime);
+        expect(damage).not.toHaveBeenCalled();
+
+        expect(fire(0)).toBe(true);
+        wait(cumbersomeAimTime);
+        expect(damage).toHaveBeenCalledOnce();
+    });
+
+    it('call off the shot if weapons are held, or the ship they\'re aiming at makes them lose their aim', () => {
+        const held = createSiege();
+        held.fire(0);
+        held.play('holdFire');
+        held.wait(1);
+        expect(held.slot.isAiming).toBe(false);
+        expect(held.slot.charge).toBe(12);
+
+        const juked = createSiege();
+        juked.fire(0);
+        juked.tactical.loseAimOn(juked.enemy.id);
+        juked.wait(cumbersomeAimTime);
+        expect(juked.damage).not.toHaveBeenCalled();
+        expect(juked.slot.charge).toBe(12);
+    });
+
+    it('shoot at what they were aimed at, or not at all if it can no longer be aimed at', () => {
+        const { enemy, tactical, damage, slot, wait, fire } = createSiege();
+        tactical.setSystemSubTargets(enemy.id, ['reactor']);
+        tactical.subTargetsByTarget.get(enemy.id)!.subTargets.forEach(subTarget => Object.assign(subTarget, { aspect: null }));
+        expect(fire(0, 'reactor')).toBe(true);
+        tactical.setSystemSubTargets(enemy.id, []);
+        tactical.subTargetsByTarget.get(enemy.id)?.subTargets.clear();
+        wait(cumbersomeAimTime);
+        expect(damage).not.toHaveBeenCalled();
+        expect(slot.charge).toBe(12);
+
+        tactical.setSystemSubTargets(enemy.id, ['reactor']);
+        tactical.subTargetsByTarget.get(enemy.id)!.subTargets.forEach(subTarget => Object.assign(subTarget, { aspect: null }));
+        fire(0, 'reactor');
+        wait(cumbersomeAimTime);
+        expect(damage.mock.calls[0][0].targetSystem).toBe('reactor');
+    });
+
+    it('are emptied by being ejected while they aim, without shooting', () => {
+        const { tactical, damage, slot, wait, fire } = createSiege();
+        fire(0);
+        tactical.ejectWeapon(slot.id);
+        wait(cumbersomeAimTime);
+        expect(slot.aim).toBeNull();
+        expect(damage).not.toHaveBeenCalled();
+    });
+
+    it('don\'t hold back other weapons', () => {
+        const { slot, load, wait, fire, enemy } = createSiege();
+        load('laserCannon', 1);
+        fire(0);
+
+        expect(fire(1)).toBe(true);
+        expect(enemy.damage).toHaveBeenCalledOnce();
         wait(1);
-        expect(slot.aimStartTimes.get(enemy.id)).toBe(state.currentTime);
-
-        wait(cumbersomeAimTime - 2);
-        expect(fire(0)).toBe(false);
-        wait(2);
-        expect(fire(0)).toBe(true);
+        expect(slot.isAiming).toBe(true);
     });
 
-    it('doesn\'t hold back other weapons', () => {
-        const { load, wait, fire } = createFight();
-        load('laserCannon', 0);
-        wait(0);
+    it('shoot at once while the helm is holding the ship steady, even if that starts while they aim', () => {
+        const steady = createSiege();
+        steady.ship.helmState.adjustEffectLevel('holdingSteady', 20);
+        expect(steady.fire(0)).toBe(true);
+        expect(steady.damage).toHaveBeenCalledOnce();
 
-        expect(fire(0)).toBe(true);
+        const steadied = createSiege();
+        steadied.fire(0);
+        steadied.wait(500);
+        expect(steadied.damage).not.toHaveBeenCalled();
+        steadied.ship.helmState.adjustEffectLevel('holdingSteady', 20);
+        steadied.wait(1);
+        expect(steadied.damage).toHaveBeenCalledOnce();
     });
 
-    it('needn\'t hold aim while the helm is holding the ship steady', () => {
-        const { ship, tactical, load, wait, fire } = createFight();
-        load('siegeLance', 0);
-        wait(0);
+    it('hold their aim in an Alpha Strike too, while other weapons shoot at once, then get the bonus of the Lock it spent', () => {
+        const { enemy, tactical, damage, slot, load, wait } = createSiege();
+        const cannon = load('laserCannon', 1);
+        cannon.charge = 2;
+        slot.adjustParameter('accuracy', -150);
+        const shots = vi.spyOn(getCardDefinition('siegeLance') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
+        tactical.addLock(enemy, 2);
 
-        ship.helmState.adjustEffectLevel('holdingSteady', 20);
-        wait(0);
-        expect(tactical.aimSteadied).toBe(true);
-        expect(fire(0)).toBe(true);
-    });
-
-    it('keeps an Alpha Strike from firing a weapon that is still aiming', () => {
-        const { tactical, play, load, wait } = createFight();
-        load('siegeLance', 0);
-        wait(0);
-        play('acquireLock');
-
-        expect(tactical.fireVolley(20)).toBe(0);
-        expect(tactical.lockLevel).toBe(1);
+        expect(tactical.fireVolley(20)).toBe(2);
+        expect(damage).toHaveBeenCalledOnce();
+        expect(shots).not.toHaveBeenCalled();
+        expect(slot.isAiming).toBe(true);
+        expect(tactical.lockLevel).toBe(0);
 
         wait(cumbersomeAimTime);
+        expect(shots).toHaveBeenCalledOnce();
+        // 20% for each of the 2 levels, and their accuracy.
+        expect(shots.mock.calls[0][3].damage).toBe(126);
+        expect(shots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
+        expect(slot.card).toBeNull();
+        shots.mockRestore();
+    });
+
+    it('join an Alpha Strike without starting over, if they\'re aiming at its target already', () => {
+        const { enemy, tactical, damage, wait, fire } = createSiege();
+        fire(0);
+        wait(1500);
+        tactical.addLock(enemy, 1);
         expect(tactical.fireVolley(20)).toBe(1);
+
+        wait(500);
+        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([108]);
     });
 });
 

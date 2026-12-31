@@ -86,8 +86,8 @@ export class TacticalOfficer extends Officer {
         let furthest: WeaponSlotState | null = null;
         let furthestShortfall = -1;
         for (const slot of slots) {
-            // An active weapon keeps its slot busy until it runs down, so wait for that rather than unloading around it.
-            if (!slot.card || slot.isActive) {
+            // An active weapon keeps its slot busy until it runs down, so wait for that rather than unloading around it. One that's aiming is about to shoot.
+            if (!slot.card || slot.isActive || slot.isAiming) {
                 return null;
             }
 
@@ -157,7 +157,7 @@ export class TacticalOfficer extends Officer {
         }
 
         for (const slot of this.ship.tacticalState.slots) {
-            if (!slot.card || slot.isActive || !this.wouldFire(ctx, slot)) {
+            if (!slot.card || slot.isActive || slot.isAiming || !this.wouldFire(ctx, slot)) {
                 continue;
             }
             const subTarget = this.findAim(ctx, slot, targetId);
@@ -190,8 +190,7 @@ export class TacticalOfficer extends Officer {
 
         const solution = getFiringSolution(this.ship.motion, target.motion, ctx.currentTime);
         for (const subTarget of this.aimPreferences(ctx, targetId)) {
-            const aimedFor = this.ship.tacticalState.getAimedFor(slot, targetId);
-            if (getFiringState(solution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters(), subTarget ?? undefined, aimedFor) === FiringState.CanFire) {
+            if (getFiringState(solution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters(), subTarget ?? undefined) === FiringState.CanFire) {
                 return subTarget; // best available aim for this slot
             }
         }

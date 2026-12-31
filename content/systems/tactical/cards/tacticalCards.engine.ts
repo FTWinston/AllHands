@@ -359,7 +359,7 @@ export const cards = defineEngineCards(sharedCards, {
 
             // Worth it once the volley is more than a single ordinary shot: with two weapons to fire, or one and Lock built up.
             const solution = getFiringSolution(ctx.ship.motion, target.motion, ctx.currentTime);
-            const ready = tactical.slots.filter(slot => getFiringState(solution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters(), undefined, tactical.getAimedFor(slot, target.id)) === FiringState.CanFire).length;
+            const ready = tactical.slots.filter(slot => getFiringState(solution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters()) === FiringState.CanFire).length;
             if (ready === 0 || (ready === 1 && tactical.lockLevel < 2)) {
                 return [];
             }

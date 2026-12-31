@@ -117,11 +117,8 @@ export interface WeaponSlotInfo {
      * While it's active, it loses charge steadily (shown by `decay`) and can't be fired again. It ends when its charge runs out.
      */
     activeTargetId?: string;
-    /**
-     * For a cumbersome weapon: when each ship it could fire at was last brought into its firing arc and range, which it has to have stayed in since (see `cumbersomeAimTime`).
-     * Keyed by the ship's id. A ship that isn't there isn't in position.
-     */
-    aimStartTimes?: IMap<string, number>;
+    /** While a cumbersome weapon that has been fired holds its aim: how long until it shoots (see `cumbersomeAimTime`). Null (or absent) while it isn't aiming. */
+    aim?: Cooldown | null;
 }
 
 export interface ScannedWeaponSlotInfo {
@@ -180,8 +177,6 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     selectedTargetId?: string;
     /** Whether weapons can't fire just now, as the Hold Fire card says. */
     holdingFire?: boolean;
-    /** Whether the helm is holding the ship steady, so that cumbersome weapons don't have to hold their aim. */
-    aimSteadied?: boolean;
     /** Percentage points that the way the helm is flying the ship adds to the chance of its weapons hitting: positive while it's holding steady, negative while it's flying an evasive pattern. */
     helmAccuracy?: number;
     /** The id of the ship whose evasion the weapons ignore, as the helm is shadowing it from within its rear arc. Empty if there's none. */

@@ -40,7 +40,7 @@ const pairs: Pair[] = [
     { slots: [slot('noTarget', loaded), slot('active', { ...tractorBeam, charge: 5 })] },
     { slots: [slot('tooFar', loaded), slot('activeFull', { ...tractorBeam, charge: 8 })], firingSolution: { ...facing, range: 100 } },
     { slots: [slot('notFacing', loaded), slot('activeDraining', { ...tractorBeam, card: { id: 3, type: 'laserCannon' }, charge: 5 })], firingSolution: { ...facing, relativeBearing: 3 } },
-    { slots: [slot('aiming', { ...loaded, card: { id: 4, type: 'siegeLance' }, charge: 12 }), slot('ready', loaded)], firingSolution: facing },
+    { slots: [slot('aiming', { ...loaded, card: { id: 4, type: 'siegeLance' }, charge: 12, aim: { startTime: Date.now() + 100_000, endTime: Date.now() + 102_000 } }), slot('ready', loaded)], firingSolution: facing },
     { slots: [slot('hairTrigger', { card: { id: 5, type: 'laserCannon', extraTraits: { hairTrigger: ExtraTraitType.RemoveOnPlay } }, charge: 2, modified: true }), slot('ready', loaded)], firingSolution: facing },
     { slots: [slot('held', loaded), slot('heldEmpty', { card: null })], holdingFire: true },
 ];
@@ -49,7 +49,7 @@ const pairs: Pair[] = [
 export const EveryStatus: Story = {
     render: () => (
         <div className={crewStyles.tactical} style={{ height: 'var(--frame-height)', overflow: 'auto' }}>
-            {pairs.map((pair, index) => <Component key={index} firingSolution={null} targetId="target1" onEject={() => {}} {...pair} />)}
+            {pairs.map((pair, index) => <Component key={index} firingSolution={null} onEject={() => {}} {...pair} />)}
         </div>
     ),
     play: async ({ canvasElement }) => {
