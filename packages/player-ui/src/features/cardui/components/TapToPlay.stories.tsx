@@ -101,6 +101,26 @@ export const FiringAWeapon: Story = {
     },
 };
 
+/** A Tractor Beam that's holding a ship can't be fired again. A card spent to keep it going can be put anywhere on its slot, as with a weapon that's charging. */
+export const KeepingATractorBeamGoing: Story = {
+    render: () => tactical({
+        ...readyToFire,
+        slots: [{ id: 'slot1', modified: false, hasBeenFullyCharged: true, charge: 5, card: { id: 5, type: 'tractorBeam' }, activeTargetId: 'target4' }],
+    }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Holds for 5s')).toBeInTheDocument();
+        await userEvent.click(getCard(canvasElement, 'tractorBeam'));
+        await expect(canvas.getByRole('button', { name: 'Fire Tractor Beam, already firing' })).toHaveAttribute('aria-disabled', 'true');
+
+        await tapCard(canvasElement, 'laserCannon');
+        const slot = canvas.getByRole('button', { name: 'Charge Tractor Beam, weapon slot 1' });
+        await expect(slot).toContainElement(getCard(canvasElement, 'tractorBeam'));
+        await userEvent.click(slot);
+        await expect(playCard.mock.calls).toEqual([[1, 'laserCannon', 'any', 'charge:slot1']]);
+    },
+};
+
 /** A weapon that can't fire says why, and its button does nothing. */
 export const WeaponThatCantFire: Story = {
     render: () => tactical({ ...readyToFire, slots: TacticalUI.args!.slots }),

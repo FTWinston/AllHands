@@ -114,6 +114,9 @@ export abstract class Ship extends MobileObject implements ShipInfo {
      */
     @view(ownScienceClientRole | ownTacticalClientRole) @type(ScannedHullState) readonly scannedHull = new ScannedHullState();
 
+    /** The id of the ship that this one is holding in its tractor beam, or empty (see the Tractor Beam card, which sets it). Everyone can see it. */
+    @type('string') tractorTargetId = '';
+
     private systems: ReadonlyMap<ShipSystem, SystemState>;
 
     public getSystem(system: ShipSystem): SystemState {

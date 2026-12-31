@@ -13,6 +13,7 @@ import { findHullPoint, getPointOnShip } from './hullEdge';
 import { getLayer, getPaintedLayer, glow } from './light';
 import { ObjectTracker, TrackedObject, litShipColor } from './objectTracker';
 import { ShotAim, findBeamImpact, getEffectSeed, getImpactDelay, getShotAim } from './shotPaths';
+import { TractorBeams } from './tractorBeams';
 
 /** How long an effect's shot stays around after it's finished, for what comes after it, in milliseconds. */
 const shotLinger = 1200;
@@ -240,7 +241,7 @@ function drawEngineGlows(ctx: CanvasRenderingContext2D, tracker: ObjectTracker, 
 }
 
 /** Draw everything that gives off light. There's only much of that to draw when something's going on, which is when this is needed. */
-function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, { allowFlashes, pixelRatio }: CombatEffectsOptions) {
+function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, { allowFlashes, pixelRatio, tractorBeams }: CombatEffectsOptions) {
     const { width, height } = ctx.canvas;
 
     // Wrecks don't give off any light, so they go straight onto the canvas.
@@ -259,6 +260,7 @@ function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly Weap
     energyCtx.globalCompositeOperation = 'lighter';
 
     drawEngineGlows(energyCtx, tracker, time);
+    tractorBeams.draw(energyCtx, tracker, time);
 
     if (allowFlashes) {
         for (const [id, tracked] of tracker) {
@@ -291,6 +293,8 @@ function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly Weap
 }
 
 export type CombatEffectsOptions = {
+    /** The beams that ships are holding each other in, kept up to date by the caller. */
+    tractorBeams: TractorBeams;
     /** Show short text labels saying what's going on. */
     showLabels: boolean;
     /** Allow sudden bright flashes. */
@@ -317,7 +321,7 @@ export function drawCombatEffects(ctx: CanvasRenderingContext2D, effects: Weapon
         }
     }
 
-    if (effects.length > 0) {
+    if (effects.length > 0 || options.tractorBeams.getBeams(time).length > 0) {
         drawActiveEffects(ctx, effects, tracker, time, options);
     } else {
         // With nothing going on, all that's left to light up is engines, so there's no need for bloom.

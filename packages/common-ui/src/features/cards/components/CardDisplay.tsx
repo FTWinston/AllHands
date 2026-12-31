@@ -11,6 +11,7 @@ import { classNames } from '../../../utils/classNames';
 import { CardTargetIcon } from '../assets/cardTargetTypes';
 import { UICardDefinition } from '../types/UICardDefinition';
 import { getCardKeywords } from '../utils/getCardKeywords';
+import { getMover, placeTraits } from '../utils/placeTraits';
 import { CardBase } from './CardBase';
 import styles from './CardDisplay.module.css';
 import { KeywordDescription } from './KeywordDescription';
@@ -244,38 +245,10 @@ function useCardTraitDescriptions(
             return;
         }
 
-        const updateSide = () => {
-            const card = node.parentElement!.getBoundingClientRect();
-            // The body rather than the window, as that's what screens are confined to (see player-ui's frame.css).
-            const screen = document.body.getBoundingClientRect();
-            // They're as zoomed in as the card is.
-            const zoom = card.width / node.parentElement!.offsetWidth;
-
-            node.dataset.side = 'right';
-            node.style.translate = '';
-            const width = node.offsetWidth * zoom + 8;
-
-            if (card.right + width <= screen.right) {
-                return;
-            }
-
-            if (card.left - width >= screen.left) {
-                node.dataset.side = 'left';
-                return;
-            }
-
-            // Most phones have no room for them on either side of a card in the middle. If there isn't enough above it, they cover some of its picture.
-            node.dataset.side = 'above';
-            const traits = node.getBoundingClientRect();
-            const margin = 4;
-            const x = Math.max(screen.left + margin - traits.left, Math.min(0, screen.right - margin - traits.right));
-            const y = Math.max(screen.top + margin - traits.top, 0);
-            node.style.translate = `${x / zoom}px ${y / zoom}px`;
-        };
-
+        const updateSide = () => placeTraits(node);
         updateSide();
 
-        // A card that's just been picked out may still be on its way to where it'll be shown, however long that takes. They've barely begun to fade in by the time it arrives.
+        // Whatever else the card is in may still be on its way to where it'll be shown, however long that takes. They've barely begun to fade in by the time it arrives.
         const handleTransitionEnd = (event: TransitionEvent) => {
             if ((event.target as Node).contains(node)) {
                 updateSide();
@@ -291,6 +264,7 @@ function useCardTraitDescriptions(
         return () => {
             document.removeEventListener('transitionend', handleTransitionEnd);
             resizeObserver.disconnect();
+            getMover(node)?.style.removeProperty('translate');
         };
     }, []);
 

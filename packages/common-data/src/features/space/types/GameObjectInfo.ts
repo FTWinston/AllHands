@@ -333,6 +333,8 @@ export interface ShipInfo extends GameObjectInfo {
     engineerState: EngineerSystemInfo;
     /** The hull of the ship that science is scanning, from when it first scans any of that ship's systems until it scans another ship, or loses this one. */
     scannedHull: ScannedHullInfo;
+    /** The id of the ship that this one is holding in its tractor beam, or empty. Synced to everyone, as the beam is there for all to see. */
+    tractorTargetId?: string;
 }
 
 export interface PlayerShipInfo extends ShipInfo {

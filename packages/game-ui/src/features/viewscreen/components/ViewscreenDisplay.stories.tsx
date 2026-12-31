@@ -248,6 +248,35 @@ export const CombatWithEverything: Story = {
     ),
 };
 
+/** Our ship holding a raider in its tractor beam, while a cruiser holds ours, for as long as they last: about 4 seconds of every 6. */
+export const TractorBeam: Story = {
+    render: function TractorBeamStory(args) {
+        const weaponEffectsRef = useWeaponEffects(null);
+        const [isHolding, setHolding] = useState(true);
+
+        useEffect(() => {
+            const timeout = setTimeout(() => setHolding(holding => !holding), isHolding ? 4000 : 2000);
+            return () => clearTimeout(timeout);
+        }, [isHolding]);
+
+        const objects = {
+            ...combatObjects,
+            player: { ...combatObjects.player, tractorTargetId: isHolding ? 'raider' : '' },
+            cruiser: { ...combatObjects.cruiser, tractorTargetId: isHolding ? 'player' : '' },
+        } as Record<string, GameObjectInfo>;
+
+        return (
+            <Component
+                {...args}
+                center={drift(0, 0, 0)}
+                objects={objects}
+                viewer={{ shipId: 'player', faction: 'player', relations: { raiders: RelationshipType.Hostile } }}
+                weaponEffectsRef={weaponEffectsRef}
+            />
+        );
+    },
+};
+
 /** Round and round in a circle, for a few minutes. */
 function circle(x: number, y: number, radius: number, speed: number) {
     return Array.from({ length: 300 }, (_, second) => {

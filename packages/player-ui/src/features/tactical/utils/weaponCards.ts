@@ -1,4 +1,5 @@
 import { CardDefinition } from 'common-data/features/cards/types/CardDefinition';
+import { CardParametersBase } from 'common-data/features/cards/types/CardParameters';
 import { CardType, cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
 import { WeaponModifierRules, weaponTakesModifier } from 'common-data/features/cards/utils/weaponTakesModifier';
 import { resolveParameters } from 'common-ui/types/resolveParameters';
@@ -43,6 +44,12 @@ export function canPlayOnWeapon(rules: WeaponModifierRules, slot: SlotState): bo
 /** Whether a weapon in a slot that stays active once fired (one with a `drainPerSecond` parameter) has been fired, and is still active on its target. */
 export function isWeaponActive(slot: { activeTargetId?: string }): boolean {
     return !!slot.activeTargetId;
+}
+
+/** Roughly how many seconds a weapon that stays active once fired can hold its target for with the charge it has, or null if it isn't one of those. */
+export function getHoldSeconds(charge: number, parameters: CardParametersBase): number | null {
+    const drainPerSecond = parameters['drainPerSecond'] ?? 0;
+    return drainPerSecond > 0 ? Math.ceil(charge / drainPerSecond) : null;
 }
 
 /**

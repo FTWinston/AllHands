@@ -1,5 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
+import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { Button } from 'common-ui/components/Button';
+import { getCardKeywords } from 'common-ui/features/cards/utils/getCardKeywords';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useState } from 'react';
 import { setViewport } from 'src/utils/setViewport';
@@ -236,43 +238,78 @@ export const Nine: Story = {
     },
 };
 
-/** Checks that a card's trait descriptions are all on the screen, and above its name, once they've faded in. */
-async function expectTraitsOnScreen(card: HTMLElement) {
-    const { name, traits } = getCardDefinition('siegeLance');
+/** Checks that a card's trait descriptions, and those of any keywords, are all on the screen, and don't cover it or its buttons, once they've faded in and it has got to where it's going. */
+async function expectTraitsClear(card: HTMLElement, type: CardType, extraTraitCount = 0) {
+    const { name, traits, description } = getCardDefinition(type);
     const headings = await waitFor(() => {
         const headings = within(card).getAllByRole('heading').filter(heading => heading.textContent !== name);
-        expect(headings).toHaveLength(traits!.length);
-        // They've faded in once the card has got to where it's going.
+        expect(headings).toHaveLength((traits?.length ?? 0) + getCardKeywords(description).length + extraTraitCount);
         expect(getComputedStyle(headings[0].parentElement!.parentElement!).opacity).toBe('1');
+        expect(card.getAnimations()).toHaveLength(0);
         return headings;
     }, { timeout: 3_000 });
 
     const screen = document.body.getBoundingClientRect();
-    for (const heading of headings) {
-        const trait = heading.parentElement!.getBoundingClientRect();
+    const face = within(card).getByText(name).closest('[data-card] > *')!.getBoundingClientRect();
+    const buttons = within(card).getByRole('button', { name: new RegExp(`^Play ${name}`) }).parentElement!.getBoundingClientRect();
+    await expect(face.left).toBeGreaterThanOrEqual(screen.left);
+    await expect(face.right).toBeLessThanOrEqual(screen.right);
+
+    const boxes = headings.map(heading => heading.parentElement!);
+    for (const box of boxes) {
+        const trait = box.getBoundingClientRect();
         await expect(trait.left).toBeGreaterThanOrEqual(screen.left);
         await expect(trait.right).toBeLessThanOrEqual(screen.right);
         await expect(trait.top).toBeGreaterThanOrEqual(screen.top);
-        await expect(trait.bottom).toBeLessThan(within(card).getByText(name).getBoundingClientRect().top + 10);
+        await expect(trait.bottom).toBeLessThanOrEqual(screen.bottom);
+        await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+        // Beside the card, or above it. Being beside the card doesn't stop one from reaching its buttons, if they're wider than it.
+        for (const other of [face, buttons]) {
+            await expect(trait.left >= other.right - 1 || trait.right <= other.left + 1 || trait.bottom <= other.top + 1).toBe(true);
+        }
     }
+
+    return parseFloat(getComputedStyle(boxes[0].parentElement!).fontSize);
 }
 
-/** On the smallest phones, there's no room for a card's trait descriptions beside it, nor always above it, so they cover its picture rather than going off the screen. */
+/** On the smallest phones, there's no room for a card's trait descriptions beside it, nor always above it, so the card moves to the side of the screen, and they shrink to fit beside it. */
 export const TraitsOnASmallPhone: Story = {
     args: {
         cards: [
             { id: 1, type: 'jam' },
-            { id: 2, type: 'siegeLance' },
-            { id: 3, type: 'lowYield' },
+            { id: 2, type: 'tractorBeam' },
+            { id: 3, type: 'siegeLance' },
+            { id: 4, type: 'lowYield' },
         ],
     },
     beforeEach: async () => {
         await setViewport(320, 568);
     },
     play: async ({ canvasElement }) => {
-        const card = canvasElement.querySelector<HTMLElement>('[data-card="siegeLance"]')!;
+        for (const type of ['tractorBeam', 'siegeLance'] as const) {
+            const card = canvasElement.querySelector<HTMLElement>(`[data-card="${type}"]`)!;
+            await userEvent.click(card);
+            await expectTraitsClear(card.closest<HTMLElement>('[data-moves-aside]')!, type);
+        }
+    },
+};
+
+/** This has the width for them beside a card that's at the edge of the screen, but not the height for as many as this at full size, so they still shrink a little. */
+export const TraitsOnAShortPhone: Story = {
+    args: {
+        cards: [
+            { id: 1, type: 'tractorBeam', extraTraits: { expendable: ExtraTraitType.Normal } },
+            { id: 2, type: 'lowYield' },
+            { id: 3, type: 'jam' },
+        ],
+    },
+    beforeEach: async () => {
+        await setViewport(375, 667);
+    },
+    play: async ({ canvasElement }) => {
+        const card = canvasElement.querySelector<HTMLElement>('[data-card="tractorBeam"]')!;
         await userEvent.click(card);
-        await expectTraitsOnScreen(card);
+        await expect(await expectTraitsClear(card.closest<HTMLElement>('[data-moves-aside]')!, 'tractorBeam', 1)).toBeGreaterThan(13);
     },
 };
 
@@ -290,6 +327,6 @@ export const TraitsOnASlowPhone: Story = {
         }
         await Promise.all(moves.map(move => move.finished));
 
-        await expectTraitsOnScreen(card);
+        await expectTraitsClear(card.closest<HTMLElement>('[data-moves-aside]')!, 'siegeLance');
     },
 };

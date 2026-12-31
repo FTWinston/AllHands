@@ -288,7 +288,7 @@ export const Energised: Story = {
     },
 };
 
-/** A Tractor Beam that has been fired, active on its target: its charge drains a point a second, and as it's rechargeable, cards can still be dropped on its meter. */
+/** A Tractor Beam that has been fired, active on its target: its charge drains a point a second, and as it's rechargeable, cards can still be dropped on it as charge. It can't be fired again meanwhile. */
 export const Active: Story = {
     args: {
         id: 'slot2',

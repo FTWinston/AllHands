@@ -527,21 +527,25 @@ describe('Tractor Beam', () => {
 
         expect(slot.isActive).toBe(true);
         expect(slot.charge).toBe(totalCharge);
-        expect(enemyHelm.getEffectLevel('heldByTractorBeam')).toBe(targetSlowdown);
+        expect(enemyHelm.getEffectLevel('restrained')).toBe(targetSlowdown);
         expect(shipHelm.getEffectLevel('tractorBeamEngaged')).toBe(ownSlowdown);
         expect(enemy.helmState.maneuverSpeedModifier).toBe(-targetSlowdown);
         expect(ship.helmState.maneuverSpeedModifier).toBe(-ownSlowdown);
+        // Everyone can see who's being held by whom.
+        expect(ship.tractorTargetId).toBe(enemy.id);
+        expect(enemy.tractorTargetId).toBe('');
 
         waitAll(holdSeconds * 1000 - 250);
         expect(slot.isActive).toBe(true);
-        expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(true);
+        expect(enemyHelm.hasEffect('restrained')).toBe(true);
 
         waitAll(250);
         expect(slot.card).toBeNull();
-        expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(false);
+        expect(enemyHelm.hasEffect('restrained')).toBe(false);
         expect(shipHelm.hasEffect('tractorBeamEngaged')).toBe(false);
         expect(enemy.helmState.maneuverSpeedModifier).toBe(0);
         expect(ship.helmState.maneuverSpeedModifier).toBe(0);
+        expect(ship.tractorTargetId).toBe('');
     });
 
     it('is kept up for longer by every card spent on its meter while it holds, any number of times', () => {
@@ -558,11 +562,11 @@ describe('Tractor Beam', () => {
 
         waitAll(holdSeconds * 1000 - 250);
         expect(slot.isActive).toBe(true);
-        expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(true);
+        expect(enemyHelm.hasEffect('restrained')).toBe(true);
 
         waitAll(250);
         expect(slot.card).toBeNull();
-        expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(false);
+        expect(enemyHelm.hasEffect('restrained')).toBe(false);
     });
 
     it('lets go, for both ships, when ejected', () => {
@@ -571,7 +575,7 @@ describe('Tractor Beam', () => {
 
         expect(tactical.ejectWeapon(slot.id)).toBe(true);
 
-        expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(false);
+        expect(enemyHelm.hasEffect('restrained')).toBe(false);
         expect(shipHelm.hasEffect('tractorBeamEngaged')).toBe(false);
         expect(enemy.helmState.maneuverSpeedModifier).toBe(0);
         expect(ship.helmState.maneuverSpeedModifier).toBe(0);
@@ -591,9 +595,9 @@ describe('Tractor Beam', () => {
         waitAll(250);
 
         expect(helm.activeManeuver).toBeNull();
-        // Its card goes back to the hand, marked as caught like the others there.
+        // Its card goes back to the hand, marked as restrained like the others there.
         expect(helm.hand).toContain(card);
-        expect(card.hasTrait('caught')).toBe(true);
+        expect(card.hasTrait('restrained')).toBe(true);
     });
 
     describe('breaking free', () => {
@@ -615,25 +619,25 @@ describe('Tractor Beam', () => {
             return { ...tow, helm, startManeuver };
         }
 
-        it('marks every card in the held ship\'s helm hand as caught while it holds, and not after', () => {
+        it('marks every card in the held ship\'s helm hand as restrained while it holds, and not after', () => {
             const { enemy, slot, fire, waitAll, tactical } = createTow();
             const helm = enemy.helmState;
             const inHand = new CardState(enemy.getCardId(), 'slowAndSteady');
             helm.addCardToHand(inHand);
-            expect(inHand.hasTrait('caught')).toBe(false);
+            expect(inHand.hasTrait('restrained')).toBe(false);
 
             fire();
-            expect(inHand.hasTrait('caught')).toBe(true);
+            expect(inHand.hasTrait('restrained')).toBe(true);
 
-            // A card that arrives in the hand while the ship is held is caught too.
+            // A card that arrives in the hand while the ship is held is restrained too.
             const drawnWhileHeld = new CardState(enemy.getCardId(), 'pivot');
             helm.addCardToHand(drawnWhileHeld);
-            expect(drawnWhileHeld.hasTrait('caught')).toBe(true);
+            expect(drawnWhileHeld.hasTrait('restrained')).toBe(true);
 
             tactical.ejectWeapon(slot.id);
             waitAll(250);
-            expect(inHand.hasTrait('caught')).toBe(false);
-            expect(drawnWhileHeld.hasTrait('caught')).toBe(false);
+            expect(inHand.hasTrait('restrained')).toBe(false);
+            expect(drawnWhileHeld.hasTrait('restrained')).toBe(false);
         });
 
         it('marks the holder\'s own helm cards as nothing', () => {
@@ -643,7 +647,7 @@ describe('Tractor Beam', () => {
 
             fire();
 
-            expect(card.hasTrait('caught')).toBe(false);
+            expect(card.hasTrait('restrained')).toBe(false);
         });
 
         it('lets a held ship that starts a maneuver with more helm power than the tactical power of its holder break the beam', () => {
@@ -652,9 +656,9 @@ describe('Tractor Beam', () => {
             startManeuver();
 
             expect(slot.card).toBeNull();
-            expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(false);
+            expect(enemyHelm.hasEffect('restrained')).toBe(false);
             expect(shipHelm.hasEffect('tractorBeamEngaged')).toBe(false);
-            expect(enemy.helmState.hand.some(card => card.hasTrait('caught'))).toBe(false);
+            expect(enemy.helmState.hand.some(card => card.hasTrait('restrained'))).toBe(false);
             expect(enemy.helmState.maneuverSpeedModifier).toBe(0);
             expect(ship.helmState.maneuverSpeedModifier).toBe(0);
         });
@@ -666,7 +670,7 @@ describe('Tractor Beam', () => {
                 startManeuver();
 
                 expect(slot.isActive).toBe(true);
-                expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(true);
+                expect(enemyHelm.hasEffect('restrained')).toBe(true);
             }
         });
 
@@ -679,7 +683,7 @@ describe('Tractor Beam', () => {
                 startManeuver();
 
                 expect(slot.isActive).toBe(!breaks);
-                expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(!breaks);
+                expect(enemyHelm.hasEffect('restrained')).toBe(!breaks);
             }
         });
 
@@ -692,7 +696,7 @@ describe('Tractor Beam', () => {
             waitAll(1000);
 
             expect(slot.isActive).toBe(true);
-            expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(true);
+            expect(enemyHelm.hasEffect('restrained')).toBe(true);
         });
 
         it('is not broken by a maneuver started before the beam took hold', () => {
@@ -721,7 +725,7 @@ describe('Tractor Beam', () => {
         waitAll(250);
 
         expect(slot.card).toBeNull();
-        expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(false);
+        expect(enemyHelm.hasEffect('restrained')).toBe(false);
         expect(shipHelm.hasEffect('tractorBeamEngaged')).toBe(false);
         expect(enemy.helmState.maneuverSpeedModifier).toBe(0);
         expect(ship.helmState.maneuverSpeedModifier).toBe(0);
@@ -733,7 +737,7 @@ describe('Tractor Beam', () => {
         expect(fire()).toBe(false);
         expect(slot.isActive).toBe(false);
         expect(slot.charge).toBe(totalCharge);
-        expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(false);
+        expect(enemyHelm.hasEffect('restrained')).toBe(false);
     });
 
     it('stacks with other effects that slow maneuvers, leaving them in place when it breaks', () => {
@@ -744,7 +748,7 @@ describe('Tractor Beam', () => {
         expect(enemy.helmState.maneuverSpeedModifier).toBe(-40 - targetSlowdown);
 
         // The beam's effect being removed some other way ends the weapon too.
-        enemyHelm.removeEffect('heldByTractorBeam', 'early');
+        enemyHelm.removeEffect('restrained', 'early');
         expect(enemy.helmState.maneuverSpeedModifier).toBe(-40);
         waitAll(250);
         expect(slot.card).toBeNull();
@@ -764,7 +768,7 @@ describe('Tractor Beam', () => {
     });
 
     it('is released from one ship when a second Tractor Beam is fired at another, which ends the first', () => {
-        const { enemy, addEnemy, tactical, slot, enemyHelm, fire, waitAll, play } = createTow();
+        const { ship, enemy, addEnemy, tactical, slot, enemyHelm, fire, waitAll, play } = createTow();
         const other = addEnemy(6, 0);
         fire();
 
@@ -775,9 +779,10 @@ describe('Tractor Beam', () => {
 
         expect(slot.card).toBeNull();
         expect(second.isActive).toBe(true);
-        expect(enemyHelm.hasEffect('heldByTractorBeam')).toBe(false);
+        expect(enemyHelm.hasEffect('restrained')).toBe(false);
         expect(enemy.helmState.maneuverSpeedModifier).toBe(0);
         expect(other.helmState.maneuverSpeedModifier).toBe(-targetSlowdown);
+        expect(ship.tractorTargetId).toBe(other.id);
     });
 
     it('is loaded by the AI, rated below a weapon that does damage', () => {

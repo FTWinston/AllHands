@@ -70,7 +70,7 @@ export type ReactorFeedTrait = `${'rerouted' | 'split'}${Capitalize<ShipSystem>}
  *   These five are how a weapon behaves in its slot, not on hitting a target, so they aren't @see WeaponTrait values.
  * - priority: Cannot be discarded, or spent on charging or repairs. It can only be played.
  * - unplayable: Card cannot be played or discarded.
- * - caught: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
+ * - restrained: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
  *   A maneuver started with more helm power than the holder has tactical power breaks free.
  */
-export type CardTrait = WeaponTrait | ReactorFeedTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloading' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'caught';
+export type CardTrait = WeaponTrait | ReactorFeedTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'reloading' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'restrained';

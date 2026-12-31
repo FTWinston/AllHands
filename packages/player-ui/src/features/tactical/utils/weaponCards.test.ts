@@ -2,7 +2,7 @@ import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinition
 import { hasCardTrait } from 'src/features/cardui/utils/cardTraits';
 import { describe, expect, it } from 'vitest';
 import { getLockPips, maxLockLevel } from './lockPips';
-import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getChargeValue, isWeaponActive, isWeaponLoaded } from './weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getChargeValue, getHoldSeconds, isWeaponActive, isWeaponLoaded } from './weaponCards';
 
 const cannon = { type: 'laserCannon' as const };
 const torpedo = { type: 'fusionTorpedo' as const };
@@ -111,6 +111,17 @@ describe('isWeaponLoaded', () => {
         expect(isWeaponLoaded({ card: cannon, hasBeenFullyCharged: true })).toBe(true);
         expect(isWeaponLoaded({ card: { ...cannon, extraTraits: { hairTrigger: 1 } }, hasBeenFullyCharged: false })).toBe(true);
         expect(isWeaponLoaded({ card: null, hasBeenFullyCharged: false })).toBe(false);
+    });
+});
+
+describe('getHoldSeconds', () => {
+    it('is how long a weapon that stays active can go on for, rounded up', () => {
+        expect(getHoldSeconds(5, { cost: 1, drainPerSecond: 1 })).toBe(5);
+        expect(getHoldSeconds(5, { cost: 1, drainPerSecond: 2 })).toBe(3);
+    });
+
+    it('is null for a weapon that fires shots', () => {
+        expect(getHoldSeconds(5, { cost: 1 })).toBeNull();
     });
 });
 

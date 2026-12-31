@@ -28,6 +28,9 @@ export const sustainedFireAccuracy = 20;
 /** How long sustained fire lasts after the last shot. */
 export const sustainedFireDuration = 30000;
 
+/** How much slower a ship's maneuvers are while it's held in a tractor beam, in percent (see the Tractor Beam card). */
+export const restrainedSlowdown = 60;
+
 export const effects = defineEffects({
     /** On a ship's tactical system: a flare it launched is burning. It does nothing itself: an encounter decides what that's worth. */
     flareBurning: {
@@ -83,7 +86,7 @@ export const effects = defineEffects({
      * It lasts for as long as the Tractor Beam weapon holding the ship stays active, unless the ships get too far apart first,
      * or the held ship starts a maneuver with more power at its helm, plus its Momentum, than the holder has at its tactical, which breaks it.
      */
-    heldByTractorBeam: {
+    restrained: {
         category: SystemEffectCategory.Negative,
         systems: ['helm'],
         usesLevels: true,

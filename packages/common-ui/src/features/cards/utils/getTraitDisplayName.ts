@@ -43,8 +43,8 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Priority';
         case 'unplayable':
             return 'Unplayable';
-        case 'caught':
-            return 'Caught';
+        case 'restrained':
+            return 'Restrained';
 
         // Weapon traits
         case 'energyWeapon':

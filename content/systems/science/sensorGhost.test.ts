@@ -271,7 +271,7 @@ describe('Sensor Ghost', () => {
             expect(tactical.playWeapon(slot, 'tractorBeam', ghost.id)).not.toBeNull();
 
             expect(state.objects.has(ghost.id)).toBe(false);
-            expect(owner.helmState.hasEffect('heldByTractorBeam')).toBe(false);
+            expect(owner.helmState.hasEffect('restrained')).toBe(false);
             expect(raider.helmState.hasEffect('tractorBeamEngaged')).toBe(false);
         });
     });

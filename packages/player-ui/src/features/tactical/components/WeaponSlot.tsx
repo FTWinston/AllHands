@@ -24,9 +24,10 @@ import { useEffect, useRef, useState } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
+import { hasCardTrait } from 'src/features/cardui/utils/cardTraits';
 import { getFiringProblem } from '../utils/getFiringProblem';
 import { mergeModifiers } from '../utils/mergeModifiers';
-import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getHoldSeconds, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
 import styles from './WeaponSlot.module.css';
 
 type Props = Snapshot<WeaponSlotInfo> & {
@@ -49,7 +50,7 @@ const canChargeWith = (card: ActiveCardInfo) => (card.targetType === 'weapon' ||
  * The slotted card, which takes a modifier while `canModify`.
  * While a card is dragged that it can't take, it doesn't react to the pointer, so that it doesn't light up as if it would.
  */
-function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, fullyCharged: boolean, canModify: boolean, active: boolean, firingProblem: string | null, ignorePointer: boolean) {
+function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, fullyCharged: boolean, canModify: boolean, busy: boolean, firingProblem: string | null, ignorePointer: boolean) {
     const { card, modifiers } = props;
 
     if (!card || !cardDefinition) {
@@ -107,8 +108,8 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                     availablePower={0}
                     targetType="enemy"
                     slotted={true}
-                    problem={active ? 'Already firing' : null}
                     firingProblem={firingProblem}
+                    busy={busy}
                     powerDamage={powerDamage}
                 />
             </div>
@@ -166,9 +167,14 @@ export const WeaponSlot = (props: Props) => {
     // A weapon that hasn't been touched yet can still be modified. Once it's been modified or given charge, it's charging: it can take no other card,
     // so anything dropped anywhere on the slot goes on its meter.
     const isUnmodified = canBeCharged && charge === 0 && !modified && !hasBeenFullyCharged;
-    // One with a hair trigger goes on charging while it's able to fire, until it does.
-    const isCharging = canBeCharged && !isUnmodified && (firingState === FiringState.NotCharged || !hasBeenFullyCharged);
+    // One with a hair trigger goes on charging while it's able to fire, until it does. A rechargeable one can always be topped up, even while it's active,
+    // so it stays this way while it's full, when it just won't take any.
+    const isCharging = !isUnmodified && (canBeCharged || (hasBeenFullyCharged && !!card && hasCardTrait(card, 'rechargeable')));
     const canTakeModifier = canModify && !isCharging;
+    const canTakeCharge = canBeCharged ? canChargeWith : () => false;
+
+    // One that stays active once fired holds its target for a while, rather than having any shots.
+    const holdSeconds = getHoldSeconds(charge, slotParameters);
 
     // Only an undamaged weapon-target card can go on the slotted card. Dragging the slotted card itself (to fire it) is left alone.
     const cardTakesActiveCard = activeCard?.targetType === 'weapon' && !activeCard.isDamaged && canTakeModifier;
@@ -231,7 +237,7 @@ export const WeaponSlot = (props: Props) => {
             break;
         case FiringState.CanFire: {
             const shotsLeft = getShotsLeft(charge, slotParameters);
-            statusTitle = `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}`;
+            statusTitle = holdSeconds === null ? `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}` : `Ready: ${holdSeconds}s`;
             statusHint = hasBeenFullyCharged ? 'Fire it at a target' : 'Or keep charging';
             mainPallete = 'good';
             break;
@@ -256,11 +262,7 @@ export const WeaponSlot = (props: Props) => {
     // An active weapon is busy with its target, whatever it could otherwise do.
     if (isActive) {
         statusTitle = 'Active';
-        if (canBeCharged) {
-            statusHint = 'Play to hold';
-        } else {
-            statusHint = charge >= totalCharge ? 'Fully charged' : 'Running down';
-        }
+        statusHint = `Holds for ${holdSeconds}s`;
         mainPallete = 'good';
         statusClassName = styles.statusActive;
     }
@@ -284,7 +286,7 @@ export const WeaponSlot = (props: Props) => {
                 value={charge ?? 0}
                 maxValue={totalCharge + expendedCharge}
                 unusableLast={expendedCharge}
-                solidLast={isLoaded && !isActive && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : undefined}
+                solidLast={isLoaded && holdSeconds === null && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : undefined}
                 vertical={true}
                 outlineInactiveBlocks={true}
                 decay={decay}
@@ -295,7 +297,7 @@ export const WeaponSlot = (props: Props) => {
     const content = (
         <>
             <div className={styles.body}>
-                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive, getFiringProblem(firingState, holdingFire, isAiming), ignoreCardPointer)}
+                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive || isAiming, getFiringProblem(firingState, holdingFire, isAiming, isActive), ignoreCardPointer)}
 
                 {isCharging
                     ? <div className={styles.chargeTarget} ref={chargeTargetRef}>{meter}</div>
@@ -341,7 +343,7 @@ export const WeaponSlot = (props: Props) => {
                 targetType="any"
                 id={`charge:${id}`}
                 label={chargeLabel}
-                canAcceptCard={canChargeWith}
+                canAcceptCard={canTakeCharge}
                 arrowTargetRef={chargeTargetRef}
                 couldDropClassName={styles.couldCharge}
                 droppingClassName={styles.willCharge}

@@ -54,8 +54,7 @@ describe('getUiCardDefinition', () => {
         expect(unexplained).toEqual([]);
     });
 
-    // Tractor Beam's only mention is of the held ship's Momentum, and it has plenty of traits to explain already.
-    it.each(allCardTypes.filter(cardType => cardType !== 'tractorBeam'))('%s description uses Keyword wherever it mentions Lock or Momentum', (cardType) => {
+    it.each(allCardTypes)('%s description uses Keyword wherever it mentions Lock or Momentum', (cardType) => {
         // Lock On is a card.
         expect(getPlainText(getCardDefinition(cardType).description)).not.toMatch(/\bMomentum\b|\bLock\b(?! On)/);
     });

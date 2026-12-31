@@ -516,21 +516,23 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="rechargeable" />
             {' '}
-            weapon that holds a ship, cancelling its maneuver, then slowing its maneuvers by
+            weapon that keeps a ship
             {' '}
-            <Parameter name="targetSlowdown" />
-            % and yours by
-            {' '}
-            <Parameter name="ownSlowdown" />
-            %. Gain
-            {' '}
-            <Parameter name="lockGain" />
-            {' '}
-            Lock on it. Uses
+            <Keyword effect="restrained" />
+            , using
             {' '}
             <Parameter name="drainPerSecond" />
             {' '}
-            charge a second. It breaks free by starting a maneuver with more helm power, plus Momentum, than your tactical power.
+            charge a second. Gain
+            {' '}
+            <Parameter name="lockGain" />
+            {' '}
+            <Keyword effect="lock" />
+            {' '}
+            on it. Slows your ship by
+            {' '}
+            <Parameter name="ownSlowdown" />
+            %.
         </>,
         image: <ExampleIcon />,
     },

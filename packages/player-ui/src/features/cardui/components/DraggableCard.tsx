@@ -32,6 +32,8 @@ type Props = {
     problem?: string | null;
     /** For a slotted weapon, why it can't be fired now. Unlike a `problem`, it isn't outlined in red, as weapons spend most of their time this way. */
     firingProblem?: string | null;
+    /** For a slotted weapon that has been fired and is still busy, so can't be picked up to fire it again. It can still be zoomed in and read. */
+    busy?: boolean;
     /** For a slotted weapon, how much of its damage comes from tactical's power. */
     powerDamage?: number;
     /** What playing it is called, if not that, e.g. for a card that claims a role. */
@@ -65,7 +67,7 @@ export const DraggableCard: FC<Props> = (props) => {
     // Pressing it is how it's played, so it's described as the button it is, rather than as something to drag.
     const { attributes: { 'aria-describedby': _instructions, 'aria-roledescription': _roleDescription, ...attributes }, listeners, setNodeRef, transform } = useDraggable({
         id: props.elementId ?? props.id.toString(),
-        disabled: isUnplayable || isPaused,
+        disabled: isUnplayable || isPaused || props.busy,
         data: cardInfo,
     });
 
@@ -147,6 +149,8 @@ export const DraggableCard: FC<Props> = (props) => {
             ref={setNodeRef}
             // A keyboard mustn't get to it when it's about to go.
             inert={props.leaving}
+            // Its trait descriptions can have it move over, to make room for them (see `placeTraits`), along with its buttons.
+            data-moves-aside=""
             className={classNames(
                 styles.card,
                 isBeingDragged || isDropped ? styles.dragging : null,

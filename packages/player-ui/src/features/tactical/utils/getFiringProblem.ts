@@ -1,7 +1,11 @@
 import { FiringState } from 'common-data/features/space/types/FiringState';
 
 /** Why a weapon in a slot can't be fired at the target on screen just now, in a few words, or null if it can. */
-export function getFiringProblem(firingState: FiringState, holdingFire: boolean, isAiming: boolean): string | null {
+export function getFiringProblem(firingState: FiringState, holdingFire: boolean, isAiming: boolean, isActive: boolean): string | null {
+    if (isActive) {
+        return 'Already firing';
+    }
+
     // Weapons that are being held can't fire, whatever else is true of them.
     if (holdingFire) {
         return 'Weapons are holding fire';
