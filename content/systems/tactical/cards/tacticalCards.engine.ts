@@ -155,7 +155,7 @@ export function weapon(type: WeaponSlotTargetedCardType, flightTime = 0) {
 }
 
 /** A modifier that gives the weapon it's played on a trait, for as long as the weapon stays loaded. */
-function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'hairTrigger' | 'reloading' | 'autocharging') {
+function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'hairTrigger' | 'rechargeable' | 'autocharging') {
     slot.card?.addTrait(trait, ExtraTraitType.RemoveOnPlay);
 }
 
@@ -264,11 +264,11 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    reload: {
+    recharge: {
         synergy: { provides: ['weaponCharge'] },
-        aiEvaluator: weaponModifierEvaluator('reload'),
+        aiEvaluator: weaponModifierEvaluator('recharge'),
         prime: (_world, _ship, slot) => {
-            addTrait(slot, 'reloading');
+            addTrait(slot, 'rechargeable');
             return true;
         },
     },

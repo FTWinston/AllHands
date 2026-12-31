@@ -106,9 +106,9 @@ export interface WeaponSlotInfo {
     modifiers?: IMap<string, number>;
     decay?: Cooldown | null;
     charge: number;
-    /** Whether the weapon has been given a modifier card, or been reloaded, after which it can't be given one. */
+    /** Whether the weapon has been given a modifier card, or been recharged, after which it can't be given one. */
     modified: boolean;
-    /** Whether the weapon has reached full charge since it was slotted (or went back to being charged, if it has the `reloading` trait). It can't fire before this, unless it has a hair trigger. */
+    /** Whether the weapon has reached full charge since it was slotted (or went back to being charged, if it has the `rechargeable` trait). It can't fire before this, unless it has a hair trigger. */
     hasBeenFullyCharged: boolean;
     /** How much charge a hair-trigger weapon fired before it was full has taken off its total, as it can't be charged again. */
     expendedCharge?: number;

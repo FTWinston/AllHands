@@ -433,7 +433,7 @@ describe('Autocharge', () => {
         expect(slot.hasBeenFullyCharged).toBe(true);
     });
 
-    it('starts again when a weapon is reloaded', () => {
+    it('starts again when a weapon is recharged', () => {
         const { play, load, wait } = createFight(['photonicCannon']);
         const slot = load('photonicCannon', 0, 0);
         play('autocharge', slot.id);

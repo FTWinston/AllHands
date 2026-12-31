@@ -27,7 +27,7 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
             return 'Card is destroyed when played (not added to the deck).';
         case 'unstable':
             return 'Card shuffles back into the deck when played, instead of going to the bottom.';
-        case 'reloading':
+        case 'rechargeable':
             return 'Once this weapon is used up, it can be charged again. This only works once.';
         case 'autocharging':
             return 'Weapon gains charge by itself every few seconds, until it\'s fully charged.';

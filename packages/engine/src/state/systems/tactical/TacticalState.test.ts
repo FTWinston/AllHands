@@ -174,14 +174,14 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('lets a modifier card add its trait to the weapon', () => {
-        const { tactical } = createTactical(['laserCannon', 'reload']);
+        const { tactical } = createTactical(['laserCannon', 'recharge']);
         const slot = loadWeapon(tactical);
-        const card = handCard(tactical, 'reload');
+        const card = handCard(tactical, 'recharge');
 
-        expect(tactical.playCard(card.id, 'reload', 'weapon', slot.id)).not.toBeNull();
+        expect(tactical.playCard(card.id, 'recharge', 'weapon', slot.id)).not.toBeNull();
 
         expect(slot.modified).toBe(true);
-        expect(slot.card!.hasTrait('reloading')).toBe(true);
+        expect(slot.card!.hasTrait('rechargeable')).toBe(true);
     });
 
     it('does not let a modifier card charge a slot when played on it', () => {
@@ -273,14 +273,14 @@ describe('TacticalState weapon slot charging', () => {
     });
 
     it('strips traits a modifier added when ejecting a weapon', () => {
-        const { tactical } = createTactical(['laserCannon', 'reload']);
+        const { tactical } = createTactical(['laserCannon', 'recharge']);
         const slot = loadWeapon(tactical);
         const weapon = slot.card!;
-        tactical.playCard(handCard(tactical, 'reload').id, 'reload', 'weapon', slot.id);
+        tactical.playCard(handCard(tactical, 'recharge').id, 'recharge', 'weapon', slot.id);
 
         tactical.ejectWeapon(slot.id);
 
-        expect(weapon.hasTrait('reloading')).toBe(false);
+        expect(weapon.hasTrait('rechargeable')).toBe(false);
     });
 
     it('lets a new weapon be loaded into an ejected slot', () => {

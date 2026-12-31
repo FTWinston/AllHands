@@ -28,7 +28,7 @@ const otherTraits: Record<Exclude<CardTrait, ReactorFeedTrait>, true> = {
     primary: true,
     expendable: true,
     unstable: true,
-    reloading: true,
+    rechargeable: true,
     autocharging: true,
     hairTrigger: true,
     energised: true,

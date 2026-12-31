@@ -300,12 +300,12 @@ describe('the Gun Line modifiers', () => {
         expect(slot.card).toBeNull();
     });
 
-    it('Capacitor Bypass: a reloaded weapon gets back the charge it had fired early', () => {
+    it('Capacitor Bypass: a recharged weapon gets back the charge it had fired early', () => {
         const { tactical, play, fire } = createFight();
         const slot = tactical.slots[0];
         play('laserCannon', slot.id);
         play('capacitorBypass', slot.id);
-        slot.card!.addTrait('reloading', ExtraTraitType.Normal);
+        slot.card!.addTrait('rechargeable', ExtraTraitType.Normal);
         for (let shot = 0; shot < 4; shot++) {
             if (shot > 0) {
                 slot.addCharge(2, 0);
@@ -325,9 +325,9 @@ describe('the Gun Line modifiers', () => {
         expect(early.charge).toBe(6);
     });
 
-    it('Reload: once used up, the weapon can be charged again, along with any charge it had spare, but only once', () => {
+    it('Recharge: once used up, the weapon can be charged again, along with any charge it had spare, but only once', () => {
         const { tactical, load, spend, fire } = createFight();
-        const slot = load('fusionTorpedo', 0, 'reload');
+        const slot = load('fusionTorpedo', 0, 'recharge');
         const weapon = slot.card!;
 
         expect(fire()).not.toBeNull();
@@ -335,7 +335,7 @@ describe('the Gun Line modifiers', () => {
         expect(slot.charge).toBe(1);
         expect(slot.hasBeenFullyCharged).toBe(false);
         expect(slot.decay).toBeNull();
-        expect(weapon.hasTrait('reloading')).toBe(false);
+        expect(weapon.hasTrait('rechargeable')).toBe(false);
         expect(slot.canBeModified()).toBe(false);
         expect(fire()).toBeNull();
 
@@ -346,11 +346,11 @@ describe('the Gun Line modifiers', () => {
         expect(tactical.deck.includes(weapon)).toBe(true);
     });
 
-    it('Photonic Cannon: can be charged a second time once it\'s used up, but not a third, and has no use for Reload', () => {
+    it('Photonic Cannon: can be charged a second time once it\'s used up, but not a third, and has no use for Recharge', () => {
         const { tactical, play, spend, fire } = createFight();
         const slot = tactical.slots[0];
         play('photonicCannon', slot.id);
-        expect(play('reload', slot.id)).toBe(false);
+        expect(play('recharge', slot.id)).toBe(false);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
 
         for (let shot = 0; shot < 3; shot++) {
@@ -375,9 +375,9 @@ describe('the Gun Line modifiers', () => {
         expect(slot.card).toBeNull();
     });
 
-    it('Reload: lets a weapon be charged again after decaying, or being emptied by an Alpha Strike, too', () => {
+    it('Recharge: lets a weapon be charged again after decaying, or being emptied by an Alpha Strike, too', () => {
         const decaying = createFight();
-        const laserArray = decaying.load('laserArray', 0, 'reload');
+        const laserArray = decaying.load('laserArray', 0, 'recharge');
         laserArray.charge = 2;
         decaying.wait(chargeDecayInterval);
         expect(laserArray.card).not.toBeNull();
@@ -387,7 +387,7 @@ describe('the Gun Line modifiers', () => {
         expect(laserArray.charge).toBe(1);
 
         const { enemy, tactical, load } = createFight();
-        const cannon = load('laserCannon', 0, 'reload');
+        const cannon = load('laserCannon', 0, 'recharge');
         tactical.addLock(enemy, 1);
         expect(tactical.fireVolley(20)).toBe(1);
         expect(cannon.card).not.toBeNull();
@@ -444,7 +444,7 @@ describe('the Gun Line modifiers', () => {
         }
     });
 
-    // A Photonic Cannon is reloading, so could otherwise stay in its slot.
+    // A Photonic Cannon is rechargeable, so could otherwise stay in its slot.
     it.each(['laserCannon', 'photonicCannon'] as const)('Overcharge: damages its own card and the weapon\'s once it\'s fired, and no others, on a %s', (weaponType) => {
         const { state, ship, tactical, fire } = createFight();
         const [weapon, modifier, other] = ([weaponType, 'overcharge', 'extendedRange'] as const).map((type) => {
@@ -620,7 +620,7 @@ describe('modifiers', () => {
 });
 
 describe('the style weapons', () => {
-    it('keep a reloading weapon that decays short of a shot, so it can be charged again', () => {
+    it('keep a rechargeable weapon that decays short of a shot, so it can be charged again', () => {
         const { state, load, wait } = createFight();
         const slot = load('photonicCannon');
         // Three charge a shot.

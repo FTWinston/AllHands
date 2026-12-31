@@ -107,12 +107,12 @@ export const cards = defineCards({
         parameters: { cost: 2, chargeInterval: 4 },
     },
     // The weapon can be loaded a second time, rather than being discarded once it's used up.
-    reload: {
+    recharge: {
         targetType: 'weapon',
         system: 'tactical',
-        // Not for a weapon that can already be reloaded, such as a Photonic Cannon, as it would gain nothing.
-        refusedWeaponTrait: 'reloading',
-        traits: ['reloading'],
+        // Not for a weapon that can already be recharged, such as a Photonic Cannon, as it would gain nothing.
+        refusedWeaponTrait: 'rechargeable',
+        traits: ['rechargeable'],
         parameters: { cost: 1 },
     },
     sustainedFire: {
@@ -148,7 +148,7 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         rarity: 'rare',
         system: 'tactical',
-        traits: ['energyWeapon', 'reloading'],
+        traits: ['energyWeapon', 'rechargeable'],
         // No better than a basic weapon for its first load: it gets ahead by being charged a second time.
         parameters: { cost: 5, totalCharge: 9, chargePerShot: 3, maxRange: 15, firingArc: 0.5, damage: 25 },
     },

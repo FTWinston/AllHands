@@ -70,7 +70,7 @@ describe('TacticalOfficer', () => {
 
     it.each([
         ['pulseArray', 'efficiency'],
-        ['photonicCannon', 'reload'],
+        ['photonicCannon', 'recharge'],
     ])('charges a %s with %s, which it has no use for as a modifier', (weapon, modifier) => {
         const { ship, officer, bb } = createWorld([weapon, modifier], 5);
         (ship.tacticalState as { powerLevel: number }).powerLevel = 5;

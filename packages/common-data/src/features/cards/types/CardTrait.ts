@@ -62,7 +62,7 @@ export type ReactorFeedTrait = `${'rerouted' | 'split'}${Capitalize<ShipSystem>}
  *   An encounter can deal one that's also expendable, to keep it in a crew member's hand for as long as the encounter lasts.
  * - expendable: Card is destroyed when played, or spent on charging or repairs (not added to the deck).
  * - unstable: Card shuffles back into the deck when played, instead of going on the end.
- * - reloading: Once a weapon with this trait is used up, it stays in its slot to be charged again, losing the trait, so that only happens once.
+ * - rechargeable: Once a weapon with this trait is used up, it stays in its slot to be charged again, losing the trait, so that only happens once.
  * - autocharging: A weapon with this trait gains a point of charge every few seconds by itself, until it's fully charged.
  * - hairTrigger: A weapon with this trait can fire before it has been fully charged, as soon as it has charge for a shot. It goes on charging, but each shot fired before it's full takes its charge off the weapon's total, so its load gives no more shots than usual.
  * - energised: A weapon with this trait enters its slot already fully charged, so it can't be given a modifier. (Instant cards can still be played on it.)
@@ -73,4 +73,4 @@ export type ReactorFeedTrait = `${'rerouted' | 'split'}${Capitalize<ShipSystem>}
  * - restrained: Added to every card in helm's hand while the ship is held in another's tractor beam, to say so.
  *   A maneuver started with more helm power than the holder has tactical power breaks free.
  */
-export type CardTrait = WeaponTrait | ReactorFeedTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'reloading' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'restrained';
+export type CardTrait = WeaponTrait | ReactorFeedTrait | 'damaged' | 'stabilised' | 'critical' | 'primary' | 'expendable' | 'unstable' | 'rechargeable' | 'autocharging' | 'hairTrigger' | 'energised' | 'priority' | 'unplayable' | 'restrained';

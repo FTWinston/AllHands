@@ -230,12 +230,12 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    reload: {
-        name: 'Reload',
+    recharge: {
+        name: 'Recharge',
         description: <>
             A weapon gains
             {' '}
-            <Trait trait="reloading" />
+            <Trait trait="rechargeable" />
             : once used up, it can be charged one more time.
         </>,
         image: <ExampleIcon />,
@@ -311,7 +311,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="reloading" />
+            <Trait trait="rechargeable" />
             . Shots use
             {' '}
             <Parameter name="chargePerShot" />
