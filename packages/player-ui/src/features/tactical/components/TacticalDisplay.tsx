@@ -167,6 +167,7 @@ export const TacticalDisplay = (props: Props) => {
                     slots={slots}
                     firingSolution={firingSolution}
                     holdingFire={holdingFire}
+                    power={headerProps.power}
                     onEject={ejectWeapon}
                 />
             </CardUI>

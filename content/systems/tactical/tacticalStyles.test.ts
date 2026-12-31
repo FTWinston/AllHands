@@ -242,13 +242,13 @@ describe('Alpha Strike', () => {
 
         expect(play('alphaStrike')).toBe(true);
 
-        // The first from each goes at once, and the rest one after another, just after.
-        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([15 * 1.6, 19]);
+        // The first from each goes at once, and the rest one after another, just after. They cost 3 and 2, so having 5 power adds 2 and 3.
+        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([24 + 2, 19 + 3]);
         expect(later.mock.calls.map(([, delay]) => delay)).toEqual([200, 400, 600, 200]);
         for (const [shoot] of later.mock.calls) {
             shoot();
         }
-        expect(damage.mock.calls.map(([hit]) => hit.amount).slice(2)).toEqual([24, 24, 24, 19]);
+        expect(damage.mock.calls.map(([hit]) => hit.amount).slice(2)).toEqual([26, 26, 26, 22]);
         expect(cannon.card).toBeNull();
         expect(cannon.charge).toBe(0);
         expect(laserArray.card).toBeNull();
@@ -272,9 +272,9 @@ describe('Alpha Strike', () => {
 
         expect(play('alphaStrike')).toBe(true);
 
-        // 20% and 15% for each of the 2 levels.
-        expect(cannonShots.mock.calls[0][3].damage).toBe(26);
-        expect(arrayShots.mock.calls[0][3].damage).toBe(17);
+        // 20% and 15% for each of the 2 levels, and 2 and 3 for having 5 power.
+        expect(cannonShots.mock.calls[0][3].damage).toBe(26 + 2);
+        expect(arrayShots.mock.calls[0][3].damage).toBe(17 + 3);
         expect(cannonShots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
         expect(arrayShots.mock.calls[0][4]).toBe(50 + 2 * lockAccuracyPerLevel);
         expect(tactical.lockLevel).toBe(0);
@@ -810,7 +810,8 @@ describe('Exploit', () => {
         tactical.playWeapon(slot, 'laserCannon', `${enemy.id}:science`);
         tactical.playWeapon(slot, 'laserCannon', enemy.id);
 
-        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([15 + 6 * 2, 15, 15]);
+        // Each does 2 more for having 5 power.
+        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([17 + 6 * 2, 17, 17]);
     });
 });
 

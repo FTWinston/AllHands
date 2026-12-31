@@ -2,6 +2,7 @@ import { Snapshot } from '@colyseus/react';
 import { WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import { CardParameters, CardParametersBase } from 'common-data/features/cards/types/CardParameters';
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
+import { getSparePowerDamage } from 'common-data/features/ships/utils/powerLevel';
 import { FiringSolution } from 'common-data/features/space/types/FiringSolution';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
@@ -34,6 +35,8 @@ type Props = Snapshot<WeaponSlotInfo> & {
     firingSolution: FiringSolution | null;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire?: boolean;
+    /** Tactical's power level: each level above the weapon's cost adds to its damage. */
+    power: number;
     /** Discard the slotted weapon, losing its charge. */
     onEject?: () => void;
 };
@@ -69,6 +72,10 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
     ) as CardParametersBase;
 
     const mergedModifiers: Record<string, number> = mergeModifiers(card.modifiers, modifiers);
+    const powerDamage = getSparePowerDamage(props.power, resolveParameters(cardDefinition.parameters, mergedModifiers));
+    if (powerDamage > 0) {
+        mergedModifiers['damage'] = (mergedModifiers['damage'] ?? 0) + powerDamage;
+    }
 
     return (
         <CardDropTarget
@@ -87,6 +94,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                     modifiers={mergedModifiers}
                     extraTraits={card.extraTraits}
                     slotted={true}
+                    powerDamage={powerDamage}
                 />
             </div>
             <div className={classNames(styles.cardWrapper, ignorePointer ? styles.ignorePointer : null)}>
@@ -101,6 +109,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                     slotted={true}
                     problem={active ? 'Already firing' : null}
                     firingProblem={firingProblem}
+                    powerDamage={powerDamage}
                 />
             </div>
         </CardDropTarget>

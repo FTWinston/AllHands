@@ -32,6 +32,8 @@ type Props = {
     problem?: string | null;
     /** For a slotted weapon, why it can't be fired now. Unlike a `problem`, it isn't outlined in red, as weapons spend most of their time this way. */
     firingProblem?: string | null;
+    /** For a slotted weapon, how much of its damage comes from tactical's power. */
+    powerDamage?: number;
     /** What playing it is called, if not that, e.g. for a card that claims a role. */
     playLabel?: string;
     modifiers?: CardParametersBase;
@@ -209,6 +211,7 @@ export const DraggableCard: FC<Props> = (props) => {
                     listExtraTraits={props.definition === undefined}
                     showTraitDescriptions={isFocused && !isActive}
                     problem={canPlay ? problem : null}
+                    powerDamage={props.powerDamage}
                 />
             </div>
 

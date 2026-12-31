@@ -94,6 +94,8 @@ function createWorld() {
         slot.adjustParameter('damage', weaponDamage - slot.getParameter('damage'));
         slot.charge = slot.getParameter('totalCharge');
         slot.hasBeenFullyCharged = true;
+        // No more than the weapon costs, as that would add to its damage.
+        (tactical as { powerLevel: number }).powerLevel = slot.getParameter('cost');
         const fired = tactical.playWeapon(slot, type, `${target.id}${aim}`);
 
         target.hitReceived.removeListener('test');

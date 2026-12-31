@@ -33,6 +33,8 @@ type Props = UICardDefinition & {
     listExtraTraits?: boolean;
     /** Whether to explain the card's traits, and the keywords in its text, beside it. */
     showTraitDescriptions?: boolean;
+    /** How much of a slotted weapon's damage comes from tactical's power being above its cost (see `getSparePowerDamage`). Its `modifiers` have to include it. */
+    powerDamage?: number;
     /** Why the card can't be played now, in a few words, shown in red above its trait descriptions, whenever they are. How the card itself looks is up to `blocked` and `sufficientPower`. */
     problem?: string | null;
 };
@@ -68,6 +70,8 @@ export const CardDisplay: FC<Props> = (props) => {
                 {props.slotted || props.parameters['evasion'] === undefined ? null : <EvasionStat />}
 
                 {props.slotted ? <AccuracyStat /> : null}
+
+                {props.slotted && props.powerDamage ? <div className={styles.powerDamage} title="From tactical power above its cost">{`+${props.powerDamage} damage`}</div> : null}
 
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 

@@ -22,6 +22,7 @@ const meta: Meta<typeof Component> = {
         slotNumber: 1,
         modified: false,
         hasBeenFullyCharged: true,
+        power: 3,
     },
 };
 
@@ -194,6 +195,34 @@ export const MoreAccurate: Story = {
     play: async ({ canvasElement }) => {
         // The card's there twice: in its slot, and to be dragged.
         await expect(within(canvasElement).getAllByText('+30% accuracy').length).toBeGreaterThan(0);
+    },
+};
+
+/** At 5 power, a Laser Cannon, which costs 3, does 2 more damage a shot: in its text, and on its picture to say so. */
+export const PoweredUp: Story = {
+    args: {
+        ...MoreAccurate.args,
+        power: 5,
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getAllByText('+2 damage').length).toBeGreaterThan(0);
+        await expect(canvas.getAllByText('17').length).toBeGreaterThan(0);
+    },
+};
+
+/** A Siege Lance costs 5, so however much power there is, it gets nothing from it. */
+export const NoSparePower: Story = {
+    args: {
+        ...PoweredUp.args,
+        card: {
+            id: 5,
+            type: 'siegeLance',
+        },
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).queryByText(/damage$/)).toBeNull();
+        await expect(within(canvasElement).getAllByText('90').length).toBeGreaterThan(0);
     },
 };
 

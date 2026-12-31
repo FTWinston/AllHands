@@ -8,6 +8,7 @@ import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { getAspectSide, getSideAspect, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { lockAccuracyPerLevel, lockFadeInterval } from 'common-data/features/ships/utils/lock';
+import { getSparePowerDamage } from 'common-data/features/ships/utils/powerLevel';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { TacticalSystemInfo, TacticalSystemSetupInfo, SubTargetInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getFiringSolution } from 'common-data/features/space/utils/getFiringSolution';
@@ -696,9 +697,11 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         const targetSystem = subTarget?.system ?? null;
 
         const hackSeconds = this.getAimedHackSeconds(slot, target, targetSystem);
+        const slotParameters = slot.getParameters();
         const parameters: CardParameters = {
-            ...slot.getParameters(),
-            damage: slot.getParameter('damage') + this.getLockDamageBonus(slot, lockLevel, volley?.damagePercentPerLockLevel) + this.getAimedDamageBonus(slot, target, targetSystem),
+            ...slotParameters,
+            // Power counts as it is now, not as it was when the weapon was slotted or charged.
+            damage: slot.getParameter('damage') + getSparePowerDamage(this.powerLevel, slotParameters) + this.getLockDamageBonus(slot, lockLevel, volley?.damagePercentPerLockLevel) + this.getAimedDamageBonus(slot, target, targetSystem),
             hackSeconds,
             // Whether the shot gets the weak point's bonus is settled when it lands, as only the first to hit does.
             atWeakPoint: subTarget && subTarget.id === `${subTarget.system}:${weakPointId}` ? 1 : 0,

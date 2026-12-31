@@ -49,7 +49,7 @@ const pairs: Pair[] = [
 export const EveryStatus: Story = {
     render: () => (
         <div className={crewStyles.tactical} style={{ height: 'var(--frame-height)', overflow: 'auto' }}>
-            {pairs.map((pair, index) => <Component key={index} firingSolution={null} onEject={() => {}} {...pair} />)}
+            {pairs.map((pair, index) => <Component key={index} firingSolution={null} power={3} onEject={() => {}} {...pair} />)}
         </div>
     ),
     play: async ({ canvasElement }) => {

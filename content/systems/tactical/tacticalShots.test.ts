@@ -68,12 +68,14 @@ function createFight() {
         return slot;
     };
 
-    /** Fires the weapon in a slot at the enemy, aimed at a system if one's given, and returns what it fired with: its parameters and traits. */
+    /** Fires the weapon in a slot at the enemy, aimed at a system if one's given, and returns what it fired with: its parameters and traits. There's no more power than the weapon costs, so that adds nothing to its damage. */
     const fire = (slotIndex = 0, system?: string) => {
         const slot = tactical.slots[slotIndex];
         const cardType = slot.card!.type;
         const fireSpy = vi.spyOn(getCardDefinition(cardType) as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
+        (tactical as { powerLevel: number }).powerLevel = slot.getParameter('cost');
         const fired = tactical.playWeapon(slot, cardType as never, system ? `${enemy.id}:${system}` : enemy.id) !== null;
+        (tactical as { powerLevel: number }).powerLevel = 5;
         const call = fireSpy.mock.calls[0];
         fireSpy.mockRestore();
         return fired && call ? { damage: call[3].damage, hackSeconds: call[3].hackSeconds, traits: call[5] } : null;
@@ -88,6 +90,32 @@ function createFight() {
 
     return { state, ship, enemy, tactical, play, spend, load, fire, wait };
 }
+
+describe('power above a weapon\'s cost', () => {
+    it.each([['laserCannon', 3, 15], ['laserCannon', 4, 16], ['laserCannon', 5, 17], ['laserArray', 3, 13], ['siegeLance', 5, 90]] as const)('has a %s fired at %i power do %i damage a shot', (weapon, power, damage) => {
+        const { ship, enemy, tactical, load } = createFight();
+        // At full power until it's fired, as only the power there is then counts.
+        const slot = load(weapon);
+        ship.helmState.adjustEffectLevel('holdingSteady', 100);
+        (tactical as { powerLevel: number }).powerLevel = power;
+        const hit = vi.spyOn(enemy, 'damage').mockReturnValue(0);
+
+        expect(tactical.playWeapon(slot, weapon, enemy.id)).not.toBeNull();
+        expect(hit.mock.calls.map(([{ amount }]) => amount)).toEqual([damage]);
+    });
+
+    it('isn\'t multiplied by Lock', () => {
+        const { ship, enemy, tactical, load } = createFight();
+        load('laserCannon').charge = 2;
+        ship.helmState.adjustEffectLevel('holdingSteady', 100);
+        tactical.addLock(enemy, 5);
+        const hit = vi.spyOn(enemy, 'damage').mockReturnValue(0);
+
+        expect(tactical.fireVolley(20)).toBe(1);
+        // Twice its 15, and 2 for having 5 power.
+        expect(hit.mock.calls[0][0].amount).toBe(32);
+    });
+});
 
 describe('shots', () => {
     it('lets a full load fire all its shots, then the weapon is used up', () => {
