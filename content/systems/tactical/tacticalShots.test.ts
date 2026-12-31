@@ -444,7 +444,7 @@ describe('the Gun Line modifiers', () => {
         }
     });
 
-    // A Photonic Cannon is rechargeable, so could otherwise stay in its slot.
+    // A Photonic Cannon is reloading, so could otherwise stay in its slot.
     it.each(['laserCannon', 'photonicCannon'] as const)('Overcharge: damages its own card and the weapon\'s once it\'s fired, and no others, on a %s', (weaponType) => {
         const { state, ship, tactical, fire } = createFight();
         const [weapon, modifier, other] = ([weaponType, 'overcharge', 'extendedRange'] as const).map((type) => {
@@ -620,7 +620,7 @@ describe('modifiers', () => {
 });
 
 describe('the style weapons', () => {
-    it('keep a rechargeable weapon that decays short of a shot, so it can be topped up', () => {
+    it('keep a reloading weapon that decays short of a shot, so it can be charged again', () => {
         const { state, load, wait } = createFight();
         const slot = load('photonicCannon');
         // Three charge a shot.

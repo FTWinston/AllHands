@@ -201,13 +201,13 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.autochargeDue = currentTime + interval;
     }
 
-    /** Until first full charge a weapon takes charge freely. After that, only a rechargeable weapon can be charged, as many times as there's room, even while active. */
+    /** Until first full charge a weapon takes charge freely. After that, only an `energised` weapon can be charged, as many times as there's room, even while active. */
     canBeCharged(): boolean {
         if (!this.card || this.charge >= this.getParameter('totalCharge')) {
             return false;
         }
 
-        return !this.hasBeenFullyCharged || this.card.hasTrait('rechargeable');
+        return !this.hasBeenFullyCharged || this.card.hasTrait('energised');
     }
 
     /** Add charge (up to the weapon's total charge). Decay starts once the weapon is first fully charged. */
@@ -221,7 +221,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
 
     /**
      * Take in charge from another weapon or a modifier (up to the weapon's total charge), and return how much of it fitted.
-     * Unlike charging with a card, this works on a weapon that has been fully charged, whether it's rechargeable or not.
+     * Unlike charging with a card, this works on a weapon that has been fully charged, whether it's energised or not.
      */
     receiveCharge(amount: number, currentTime: number): number {
         if (!this.card) {
@@ -344,11 +344,11 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
 
     /**
      * Empty the slot once its weapon is used up: when it has no charge left, or, once loaded, not enough for another shot,
-     * which is lost with it as it could never be fired. A rechargeable weapon stays until its charge is gone, as it can still be topped up,
+     * which is lost with it as it could never be fired. An `energised` weapon stays until its charge is gone, as it can still be topped up,
      * and one with the `reloading` trait stays to be charged again (see `useUp`). Return whether the slot was emptied.
      */
     private discardIfEmpty(): boolean {
-        const spent = this.hasBeenFullyCharged && !this.staysActive && !this.card?.hasTrait('rechargeable') && getShotsLeft(this.charge, this.getParameters()) === 0;
+        const spent = this.hasBeenFullyCharged && !this.staysActive && !this.card?.hasTrait('energised') && getShotsLeft(this.charge, this.getParameters()) === 0;
         if (this.charge > 0 && !spent) {
             return false;
         }

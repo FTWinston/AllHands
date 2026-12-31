@@ -512,9 +512,6 @@ export const cards = defineUiCards(sharedCards, {
             An
             {' '}
             <Trait trait="energised" />
-            ,
-            {' '}
-            <Trait trait="rechargeable" />
             {' '}
             weapon that keeps a ship
             {' '}

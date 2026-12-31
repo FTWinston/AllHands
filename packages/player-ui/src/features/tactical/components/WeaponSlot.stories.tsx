@@ -109,21 +109,6 @@ export const Charged: Story = {
     },
 };
 
-export const Rechargeable: Story = {
-    args: {
-        id: 'slot2',
-        charge: 2,
-        card: {
-            id: 5,
-            type: 'laserArray',
-            extraTraits: {
-                rechargeable: ExtraTraitType.RemoveOnPlay,
-            },
-        },
-        decay,
-    },
-};
-
 /** A Laser Cannon (2 charge per shot) that has lost a point of charge since it was loaded: its meter shows 3 shots, and a point to spare. */
 export const SpareCharge: Story = {
     args: {
@@ -288,7 +273,20 @@ export const Energised: Story = {
     },
 };
 
-/** A Tractor Beam that has been fired, active on its target: its charge drains a point a second, and as it's rechargeable, cards can still be dropped on it as charge. It can't be fired again meanwhile. */
+/** An energised weapon that has lost most of its charge: as well as being ready to fire, it can be topped up. */
+export const EnergisedRunningLow: Story = {
+    args: {
+        id: 'slot2',
+        charge: 2,
+        card: {
+            id: 5,
+            type: 'tractorBeam',
+        },
+        decay,
+    },
+};
+
+/** A Tractor Beam that has been fired, active on its target: its charge drains a point a second, and as it's energised, cards can still be dropped on it as charge. It can't be fired again meanwhile. */
 export const Active: Story = {
     args: {
         id: 'slot2',

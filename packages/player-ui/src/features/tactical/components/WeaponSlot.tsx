@@ -161,15 +161,15 @@ export const WeaponSlot = (props: Props) => {
 
     const totalCharge = slotParameters['totalCharge'] ?? 0;
 
-    // Mirrors the server: free charging until first full, then only rechargeable weapons, as often as there's room.
+    // Mirrors the server: free charging until first full, then only energised weapons, as often as there's room.
     const canBeCharged = canChargeWeapon({ card, charge, hasBeenFullyCharged }, totalCharge);
 
     // A weapon that hasn't been touched yet can still be modified. Once it's been modified or given charge, it's charging: it can take no other card,
     // so anything dropped anywhere on the slot goes on its meter.
     const isUnmodified = canBeCharged && charge === 0 && !modified && !hasBeenFullyCharged;
-    // One with a hair trigger goes on charging while it's able to fire, until it does. A rechargeable one can always be topped up, even while it's active,
+    // One with a hair trigger goes on charging while it's able to fire, until it does. An energised one can always be topped up, even while it's active,
     // so it stays this way while it's full, when it just won't take any.
-    const isCharging = !isUnmodified && (canBeCharged || (hasBeenFullyCharged && !!card && hasCardTrait(card, 'rechargeable')));
+    const isCharging = !isUnmodified && (canBeCharged || (hasBeenFullyCharged && !!card && hasCardTrait(card, 'energised')));
     const canTakeModifier = canModify && !isCharging;
     const canTakeCharge = canBeCharged ? canChargeWith : () => false;
 

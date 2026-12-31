@@ -142,7 +142,7 @@ describe('TacticalState weapon slot charging', () => {
         expect(slot.decay).not.toBeNull();
     });
 
-    it('refuses further charging of a fully charged weapon without the rechargeable trait', () => {
+    it('refuses further charging of a fully charged weapon without the energised trait', () => {
         const { tactical } = createTactical(['laserCannon', 'lowYield']);
         const slot = loadWeapon(tactical);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
@@ -152,17 +152,17 @@ describe('TacticalState weapon slot charging', () => {
         expect(slot.charge).toBe(3);
     });
 
-    it('lets a rechargeable weapon go on being charged after it has been full, any number of times, keeping the trait', () => {
+    it('lets an energised weapon go on being charged after it has been full, any number of times, keeping the trait', () => {
         const { tactical } = createTactical(['laserCannon', 'lowYield', 'highYield', 'overcharge']);
         const slot = loadWeapon(tactical);
-        slot.card!.addTrait('rechargeable', ExtraTraitType.Normal);
+        slot.card!.addTrait('energised', ExtraTraitType.Normal);
         const totalCharge = slot.getParameter('totalCharge');
         slot.addCharge(totalCharge, 0);
         slot.charge = totalCharge - 5;
 
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'lowYield').id, slot.id)).toBe(true);
         expect(slot.charge).toBe(totalCharge - 4);
-        expect(slot.card!.hasTrait('rechargeable')).toBe(true);
+        expect(slot.card!.hasTrait('energised')).toBe(true);
 
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'highYield').id, slot.id)).toBe(true);
         expect(slot.charge).toBe(totalCharge - 2);
@@ -502,7 +502,7 @@ describe('TacticalState energised weapons', () => {
         expect(slot.canBeCharged()).toBe(false);
     });
 
-    it('won\'t take a modifier, but can still be charged if it\'s rechargeable', () => {
+    it('won\'t take a modifier, but can be topped up once it has lost charge', () => {
         const { tactical } = createTactical(['laserCannon', 'precisionFocus', 'extendedRange']);
         handCard(tactical, 'laserCannon').addTrait('energised', ExtraTraitType.Normal);
         const slot = loadWeapon(tactical);
@@ -514,7 +514,6 @@ describe('TacticalState energised weapons', () => {
         // It came in full, so there's no room to charge it.
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'extendedRange').id, slot.id)).toBe(false);
         slot.charge -= 2;
-        slot.card!.addTrait('rechargeable', ExtraTraitType.Normal);
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'extendedRange').id, slot.id)).toBe(true);
         expect(slot.charge).toBe(slot.getParameter('totalCharge'));
         expect(slot.modified).toBe(false);
@@ -573,13 +572,13 @@ describe('TacticalState weapons that drain once fired', () => {
         expect(tactical.deck.at(-1)).toBe(weapon);
     });
 
-    it('can be charged again and again while active, if it\'s rechargeable, and not otherwise', () => {
+    it('can be charged again and again while active, if it\'s energised, and not otherwise', () => {
         const { tactical, enemy, slot, wait } = createDrainingWeapon(2);
         tactical.playWeapon(slot, 'laserCannon', enemy.id);
         wait(1500);
         expect(slot.canBeCharged()).toBe(false);
 
-        slot.card!.addTrait('rechargeable', ExtraTraitType.Normal);
+        slot.card!.addTrait('energised', ExtraTraitType.Normal);
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'lowYield').id, slot.id)).toBe(true);
         expect(tactical.chargeWeaponSlot(handCard(tactical, 'highYield').id, slot.id)).toBe(true);
         expect(slot.isActive).toBe(true);

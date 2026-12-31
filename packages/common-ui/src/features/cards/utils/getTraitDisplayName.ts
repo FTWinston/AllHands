@@ -29,8 +29,6 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Unstable';
         case 'primary':
             return 'Primary';
-        case 'rechargeable':
-            return 'Rechargeable';
         case 'reloading':
             return 'Reloading';
         case 'autocharging':

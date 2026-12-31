@@ -225,7 +225,7 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         rarity: 'uncommon',
         system: 'tactical',
-        traits: ['energised', 'rechargeable'],
+        traits: ['energised'],
         parameters: {
             cost: 3,
             // Loaded fully charged, and once fired, held for as long as it has charge, losing a point a second: about 8s from full, longer for every card fed onto its meter.

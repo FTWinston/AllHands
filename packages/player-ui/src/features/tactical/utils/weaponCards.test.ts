@@ -49,9 +49,8 @@ describe('a modifier that would gain a weapon nothing', () => {
 });
 
 describe('an energised weapon', () => {
-    it('is the Tractor Beam, which is also rechargeable', () => {
+    it('is the Tractor Beam', () => {
         expect(hasCardTrait(tractorBeam, 'energised')).toBe(true);
-        expect(hasCardTrait(tractorBeam, 'rechargeable')).toBe(true);
         expect(hasCardTrait(cannon, 'energised')).toBe(false);
     });
 
@@ -72,14 +71,14 @@ describe('canChargeWeapon', () => {
         expect(canChargeWeapon({ card: null, charge: 0, hasBeenFullyCharged: false }, 8)).toBe(false);
     });
 
-    it('lets a rechargeable weapon go on being charged after it\'s been full, whenever it has room', () => {
-        const rechargeable = { card: { ...cannon, extraTraits: { rechargeable: 1 } }, hasBeenFullyCharged: true };
-        expect(canChargeWeapon({ ...rechargeable, charge: 2 }, 8)).toBe(true);
-        expect(canChargeWeapon({ ...rechargeable, charge: 7 }, 8)).toBe(true);
-        expect(canChargeWeapon({ ...rechargeable, charge: 8 }, 8)).toBe(false);
+    it('lets an energised weapon go on being charged after it\'s been full, whenever it has room', () => {
+        const energised = { card: { ...cannon, extraTraits: { energised: 1 } }, hasBeenFullyCharged: true };
+        expect(canChargeWeapon({ ...energised, charge: 2 }, 8)).toBe(true);
+        expect(canChargeWeapon({ ...energised, charge: 7 }, 8)).toBe(true);
+        expect(canChargeWeapon({ ...energised, charge: 8 }, 8)).toBe(false);
     });
 
-    it('lets a Tractor Beam be charged once it has lost charge, active or not, as it\'s rechargeable', () => {
+    it('lets a Tractor Beam be charged once it has lost charge, active or not, as it\'s energised', () => {
         expect(canChargeWeapon({ card: tractorBeam, charge: 8, hasBeenFullyCharged: true }, 8)).toBe(false);
         expect(canChargeWeapon({ card: tractorBeam, charge: 3, hasBeenFullyCharged: true }, 8)).toBe(true);
     });

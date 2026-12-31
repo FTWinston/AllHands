@@ -500,9 +500,9 @@ describe('Tractor Beam', () => {
     const { maxRange, totalCharge, drainPerSecond, targetSlowdown, ownSlowdown } = cardDefinitions.tractorBeam.parameters;
     const holdSeconds = totalCharge / drainPerSecond;
 
-    it('costs 3, and is an energised, rechargeable weapon that loads fully charged', () => {
+    it('costs 3, and is an energised weapon that loads fully charged', () => {
         expect(cardDefinitions.tractorBeam.parameters.cost).toBe(3);
-        expect(cardDefinitions.tractorBeam.traits).toEqual(['energised', 'rechargeable']);
+        expect(cardDefinitions.tractorBeam.traits).toEqual(['energised']);
         expect(holdSeconds).toBe(8);
 
         const { slot } = createTow();

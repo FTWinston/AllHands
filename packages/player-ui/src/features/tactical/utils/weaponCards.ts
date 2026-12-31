@@ -62,14 +62,14 @@ export function isWeaponLoaded(slot: Pick<ChargeableSlotState, 'card' | 'hasBeen
 
 /**
  * Whether cards can be spent on a weapon slot's charge meter, given its weapon's total charge. It needs a weapon loaded, with room for more charge,
- * that hasn't been fully charged yet, or is rechargeable (any number of times, even while active). Mirrors the server's `WeaponSlotState.canBeCharged`.
+ * that hasn't been fully charged yet, or is energised (any number of times, even while active). Mirrors the server's `WeaponSlotState.canBeCharged`.
  */
 export function canChargeWeapon(slot: ChargeableSlotState, totalCharge: number): boolean {
     if (!slot.card || slot.charge >= totalCharge) {
         return false;
     }
 
-    return !slot.hasBeenFullyCharged || hasCardTrait(slot.card, 'rechargeable');
+    return !slot.hasBeenFullyCharged || hasCardTrait(slot.card, 'energised');
 }
 
 /**

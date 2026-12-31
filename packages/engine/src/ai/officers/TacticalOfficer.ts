@@ -40,8 +40,8 @@ export class TacticalOfficer extends Officer {
     }
 
     /**
-     * Eject a weapon that's been loaded but hasn't enough charge left for another shot. Only a rechargeable one is left like that (any other is discarded),
-     * and this officer only charges a weapon while it's first loading, so it would otherwise sit there until its charge ran down.
+     * Eject a weapon that's been loaded but hasn't enough charge left for another shot. Only an energised one is left like that (any other is discarded),
+     * and this officer only charges a weapon that hasn't been full yet, so it would otherwise sit there until its charge ran down.
      */
     private spentCandidates(): CandidatePlay[] {
         return this.ship.tacticalState.slots
