@@ -3,8 +3,11 @@ import {
     annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
     resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
+import { systemEffectDefinitions } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import { describeDistance } from 'common-data/features/space/utils/cells';
 import { DisplayableTrait } from './getTraitDisplayName';
+
+const describeTime = (ms: number) => `${ms / 1000} seconds`;
 
 export const getTraitDescription = (trait: DisplayableTrait): string => {
     if (isReactorFeedTrait(trait)) {
@@ -52,19 +55,19 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'cumbersome':
             return 'Fire, then hold aim for 2 seconds';
         case 'draining':
-            return `The system hit loses ${drainingPowerLoss} power for a while.`;
+            return `The system hit loses ${drainingPowerLoss} power for ${describeTime(systemEffectDefinitions.drained.duration)}.`;
         case 'overloading':
             // See `overloadingDrainPercent`.
             return 'Drains the target\'s shields twice as much.';
         case 'irradiating':
-            return `The system hit takes ${irradiationDamagePerTick} damage every few seconds for a while.`;
+            return `The system hit takes ${irradiationDamagePerTick} damage every ${describeTime(systemEffectDefinitions.irradiated.tickInterval)}, for ${describeTime(systemEffectDefinitions.irradiated.duration)}.`;
         case 'hacking':
-            return 'The crew system hit can\'t play cards for a while.';
+            return `The crew system hit can't play cards for ${describeTime(systemEffectDefinitions.hacked.duration)}, or longer if the card says so.`;
         case 'phasing':
             // See `phasingAbsorptionPercent`.
             return 'The target\'s shields absorb half as much damage as usual.';
         case 'jolting':
-            return `The ship hit is ${joltingAccuracyLoss}% less accurate for a moment.`;
+            return `The ship hit is ${joltingAccuracyLoss}% less accurate for ${describeTime(systemEffectDefinitions.jolted.duration)}.`;
         case 'telemetry':
             return 'Unaimed hits land on a system that science hasn\'t identified yet, if any are left. Science identifies the system hit, and scans it if it isn\'t scanning anything.';
         case 'scrambling':
@@ -76,13 +79,13 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'disrupting':
             return `The system hit skips its next ${disruptingDrawsSkipped} card draws.`;
         case 'resonating':
-            return `The system hit takes ${resonatingFeedbackDamage} damage each time it draws a card, for a while.`;
+            return `The system hit takes ${resonatingFeedbackDamage} damage each time it draws a card, for ${describeTime(systemEffectDefinitions.feedback.duration)}.`;
         case 'annihilating':
-            return `The system hit takes ${annihilatingDamageIncrease}% more damage from everything, for a while.`;
+            return `The system hit takes ${annihilatingDamageIncrease}% more damage from everything, for ${describeTime(systemEffectDefinitions.antiprotonResidue.duration)}.`;
         case 'marking':
-            return `Shots aimed at the system hit are ${markingAccuracyIncrease}% more accurate, for a while.`;
+            return `Shots aimed at the system hit are ${markingAccuracyIncrease}% more accurate, for ${describeTime(systemEffectDefinitions.tetryonSaturation.duration)}.`;
         case 'ensnaring':
-            return `The ship hit's maneuvers are ${ensnaringSlowdown}% slower for a while, wherever the hit lands.`;
+            return `The ship hit's maneuvers are ${ensnaringSlowdown}% slower for ${describeTime(systemEffectDefinitions.gravitonDrag.duration)}, wherever the hit lands.`;
 
         // Deflector effects
         case 'Phased':
