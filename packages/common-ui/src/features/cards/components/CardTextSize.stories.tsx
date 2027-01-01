@@ -15,7 +15,7 @@ const leeway = 0.5;
 const tooLong = new Set<CardType>([
     'hullVolatileEmitter', 'calledShot',
     'siegeLance', 'tractorBeam', 'naniteTorpedo', 'tetryonScan', 'coherentChronitonScan', 'invertedAntiprotonScan',
-    'phasedChronitonScan', 'sensorGhost', 'focusShields', 'autoDestruct',
+    'phasedChronitonScan', 'focusShields', 'autoDestruct',
 
     // What the deflector fires. These are put together from its parts, so shortening a phrase in deflectors.ui.tsx shortens many of them.
     'deflectorPhasedAntiprotonBeam', 'deflectorPhasedAntiprotonField', 'deflectorPhasedTetryonBeam',

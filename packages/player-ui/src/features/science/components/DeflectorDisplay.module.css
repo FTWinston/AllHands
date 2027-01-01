@@ -70,6 +70,14 @@
     box-shadow: 0 0 0 0.2em var(--space);
 }
 
+/* The narrowest phones have no room to space the longest status out. */
+@media (max-width: 350px) {
+    .titleBar {
+        gap: 0.5em;
+        letter-spacing: 0;
+    }
+}
+
 /* Its slots make plain what it is, where there's no height to spare, but the status isn't shown anywhere else. */
 @media (max-height: 620px) {
     .titleBar:not(.hasStatus) {

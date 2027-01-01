@@ -23,7 +23,7 @@ Each station starts with 8 cards, and a system's maximum health is its card coun
 |---|---|---|
 | Helm | Slow & Steady, Pivot, Strafe, Broadside, Zig-zag, Sweep, Burn, Lock On | Gun Platform (Lock On) and Slipstream (Burn): four Gun Platform cards (Pivot, Strafe, Broadside, Lock On) to three Slipstream ones (Zig-zag, Sweep, Burn), and Slow & Steady |
 | Tactical | Laser Array × 2, Laser Cannon, Fusion Torpedo, Efficiency, High Yield, Power Cell, Acquire Lock | Gun Line (Power Cell) and Alpha Strike (Acquire Lock) |
-| Science | Passive Scan, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Inverted Pulse Scan, Phased Chroniton Scan | Analyst (Coherent Beam Scan) and Catalyst (Phased Chroniton Scan). Between them they have every part a projector slot can take |
+| Science | Passive Scan, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Inverted Pulse Scan, Phased Chroniton Scan, Firing Solution | Analyst (Coherent Beam Scan, and Firing Solution to spend its Insight on) and Catalyst (Phased Chroniton Scan). Between them they have every part a projector slot can take |
 | Engineer | Jury-rig, Purge, Focus Shields, Swap Systems, Priority Feed, Trickle Charge, Redline, Run Quiet | Reserve (Trickle Charge, Run Quiet) and Redline (Redline) |
 
 ## Engineer
@@ -309,18 +309,20 @@ Science's job is knowing things first, and turning what it knows into an opening
 |---|---|---|---|---|
 | **Analyst** (reliable) | Every scan teaches something that can be spent later | **Insight**, on science | `insight` | Low: Insight is kept between targets |
 | **Catalyst** (risky) | Soak one system in particles, then set them off | particle effects on the target | `particles` | Particles decay, and the payoff uses them all up |
-| **Ghost** (technical) | Control who can see what | none: sensor posture | none yet | Loud cards draw fire; quiet ones are slow |
+| **Ghost** (technical) | Be somewhere other than where they're looking | none: who the hostile ships are aiming at, which a scan of their tactical system shows | `ghost` | Weapons fire by themselves once charged, which gives a hidden ship away, so tactical has to hold off |
 
 ### Analyst (built)
 
-Insight is gained whenever science reveals a system (+1), reads a hand (+1) or finds a vulnerability (+2), up to 5. A vulnerability that's been found can't be found again until its weak point has been hit (see "Vulnerabilities", below).
+Insight is gained whenever science scans a system (+1) or finds a vulnerability (+2), up to 5. A vulnerability that's been found can't be found again until its weak point has been hit (see "Vulnerabilities", below).
+
+**Scan cards do what they do every time.** Playing one on a system starts a scan of it. Playing another on the system being scanned finds its vulnerability, if there's one left to find. Either way the card's own effect happens too, and once there's nothing left to find it can still be played for that alone, for no Insight. A scan shows what its system is doing now, with any harmful effects beside its name. An engineer scan shows every effect on all six systems. Nothing shows a hand: until 2027 a second scan card could read one, and was dropped as one thing too many on the screen.
 
 | Card | Kind | Effect |
 |---|---|---|
-| Deep Scan | Builder | A scan card: revealing a system also reads its hand. |
-| Eureka | Payoff | Spend 3 Insight: find a vulnerability on the system being scanned. |
+| Deep Scan | Builder | A scan card: +1 extra Insight for each harmful effect on the system. |
+| Eureka | Payoff | Spend 3 Insight: start a weak point worth 50% on the system being scanned, with no projector. |
 | Predictive Model | Payoff | Spend 2 Insight: the scanned ship's shots are less accurate for 8s. |
-| Cross-reference | Builder | A scan card: +1 extra Insight for revealing a system that has been revealed before. |
+| Cross-reference | Builder | A scan card: +1 extra Insight if the system had been identified already. |
 | Firing Solution | Payoff | Spend 2 Insight: tactical gets an expendable card (Calculated Shot), a free modifier that makes a weapon's next shot 40% more accurate. Like any modifier it goes on a weapon before it's charged, so that's its first shot. On a meter it's worth 1 charge. |
 | Plotted Course | Payoff | Spend 2 Insight, with a ship scanned: helm gets an expendable, fast, high-evasion maneuver. |
 
@@ -332,7 +334,7 @@ The particle effects are the ones that scan cards and the projector leave on a s
 
 | Card | Kind | Effect |
 |---|---|---|
-| Phased Chroniton Scan | Builder | A scan card: revealing a system leaves a Chroniton Echo on it, a particle effect that starts the time over on every particle effect on the system after 5s, unless it's cut short first. |
+| Phased Chroniton Scan | Builder | A scan card: leaves a Chroniton Echo on the system, a particle effect that starts the time over on every particle effect there after 5s, unless it's cut short first. |
 | Half-life | Builder | For 15s, particle effects on the system being scanned don't run down. |
 | Saturate | Builder | Double the level of the strongest particle effect on the system being scanned. |
 | Catalyse | Payoff | Remove every particle effect from the system being scanned. It takes damage for each one removed. |
@@ -344,10 +346,15 @@ Existing cards that fit: the four substance scans, Inverted Antiproton Scan, Coh
 
 | Card | Kind | Effect |
 |---|---|---|
-| Active Ping | Loud | Reveal a system, and identify every other system on the target. For 10s, every hostile ship in range knows where this ship is, even beyond its sensors, and the AI chases it. |
-| Passive Listen | Quiet | A scan card that reveals its system after 3s, sends nothing out, and works while running quiet. |
-| Jam | Loud | For 10s, other ships' scans of this ship fail. |
-| Sensor Ghost | Quiet | Leave a decoy where the ship is for 15s: hostile AI ships nearby head for it instead of the ship. It doesn't fool a human crew; a convincing ghost would need a new kind of object that can be targeted, scanned and shot. |
+| Jam | Builder | Hostile ships lose sight of this ship for 8s, or until it fires (weapons or projector). They drop it as a target, and can't scan it. |
+| Sensor Ghost | Builder | Leave a decoy where the ship is for 15s, flying on the way the ship was going. Hostile ships, crewed or not, take it for the ship until they shoot or scan it, when it vanishes. |
+| Ghost Fleet | Builder | Rare. Leave two ghosts, flying off to either side. |
+| Passive Listen | Builder | A scan card: makes Jam last 4s longer. |
+| Active Ping | Either | A scan card that identifies every system on the target. For 10s, every hostile ship in range knows where this ship is, even beyond its sensors. If it has any ghosts, they learn where those are instead, and a Jam goes on. |
+| Ambush | Payoff | For 6s, this ship's shots do 50% more damage to ships that aren't aiming at it. |
+| Backlash | Payoff | For 15s, any system that shoots or scans one of this ship's ghosts loses 2 power for 10s. That's Polaron Bombardment, a particle effect, so Catalyst can use it. |
+
+Nothing here has a meter or a control of its own. What to ask for is who they're aiming at now, and whether tactical can hold fire. Numbers are first guesses. AI ships don't play any of these but the scans, and none carries one.
 
 ### The projector (built)
 
@@ -367,6 +374,7 @@ Finding a vulnerability tells science, and only science, a projector that the sy
 
 - **Opening it.** A projector that hits the ship while science is scanning that system starts a weak point forming there, on the system's side. It goes by the ship, not by which of its systems are hit, so a projector with a part missing still counts for the parts it has.
 - **Inverted projectors count too.** They act on friendly ships, usually just the crew's own, so they open the ship they would have hit if they weren't Inverted: the crew get a boost and a weak point, but the enemy doesn't get the usual harmful effect.
+- **Eureka needs no projector.** It starts one worth 50% straight away, whatever the system is weak to, for 3 Insight.
 - **It gives warning, then has a time limit.** The weak point takes 5 seconds to form (`weakPointFormingDuration`), when it can be seen but not hit, then stays open for 20 (`weakPointOpenDuration`). Those times are guesses, to be playtested. If it closes without being hit, science can open it again with what it found. A better match raises the bonus of one that's forming or open, without changing how long it has left.
 - **The payoff is tactical's.** The next shot to hit the weak point does 25%, 50% or 100% more damage, for one, two or three matching parts (`weakPointDamageBonuses`). A shot that misses, or is intercepted, doesn't use it up. A weak point can only be hit from off its own side, so it wants the helm's help too.
 - **Hitting it uses the weakness up.** The system is then weak to something new, for everyone, and there's another vulnerability to find.
@@ -407,4 +415,5 @@ A few, not many: about a third of a deck should be better when someone else acts
 | Engineer: Redline | Helm: Slipstream | Both are living on borrowed time, and Hot Start keeps maneuvers coming. |
 | Science: Catalyst | Tactical: Saboteur | Exploit counts the particles science has left behind, and Phased Chroniton Scan keeps them there for longer. |
 | Science: Analyst | Helm: Gun Platform | Predictive Model covers the evasion that Lock On gives up. |
-| Science: Ghost | Engineer: Reserve | Passive Listen and Run Quiet are the same plan. |
+| Science: Ghost | Engineer: Reserve | Jam and Run Quiet are the same plan: go unseen, and build up for when that ends. |
+| Science: Ghost | Tactical: Alpha Strike | Hold Fire keeps Jam from being given away while Lock builds, then Ambush makes the volley count for more. |

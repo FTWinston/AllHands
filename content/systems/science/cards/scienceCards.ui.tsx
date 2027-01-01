@@ -170,15 +170,15 @@ export const cards = defineUiCards(sharedCards, {
     activePing: {
         name: 'Active Ping',
         description: <>
-            Identifies the ship's every system. Hostile ships within
+            Identifies every system. Hostile ships within
             {' '}
             <Distance name="range" />
             {' '}
-            learn where you are for
+            find you for
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, or where your ghosts are instead, if you have any.
+            seconds, or your ghosts instead, if you have any.
         </>,
         image: <ExampleIcon />,
     },
@@ -321,7 +321,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="insightCost" />
             {' '}
-            Insight: start a weak point on the system being scanned, without using the projector. The next shot to hit it does
+            Insight: start a weak point on the system being scanned. The next shot to hit it does
             {' '}
             <Parameter name="damageBonus" />
             % more damage.

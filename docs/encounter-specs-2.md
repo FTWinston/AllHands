@@ -6,7 +6,7 @@ The same rules hold. Every number is a starting value to tune in playtests. Ever
 
 These were written with the first three built, so the numbers are already in the engine's terms: hits are counted in cards, shields by hull power, clues by the field that carries them. Where a design in the plan depended on something the engine doesn't do, the spec says what it does instead, under **Changed from the plan**. Each spec still ends with **Check first**: what I read in the code and didn't run.
 
-**Status:** groundwork H is built, on `aimed-shots`, and so is reading a hand (M below), on `scan-hands`, stacked on it. Fever Ship is built, both forms, on `fever-ship`: see its "As built". It needed one shared fix, to the AI's scan evaluator, and nothing else shared. Groundwork I, K and the `recover` objective from L are built, on `dead-weight`, and so is Dead Weight, both forms, with a new card, Transfer Power: see each one's "As built". Last Shuttle Out is built, both forms, on `last-shuttle-out`, with three new ship designs and nothing shared: see its "As built". Its grid never fires on the crew, which is the largest change from its spec. Groundwork J and the `reach` objective are built, on `quiet-running`, and so is Quiet Running, both forms, with a new card, Run Quiet, and the flare made real: see each one's "As built". It needed one shared fix, to power left behind by effects when an encounter ends. Its captain's call didn't hold as first specified, so it has been redesigned, on `quiet-running-redesign`: see its "Redesigned". The call now holds in shape, **but the flare tactical is given opens any gap in front of the crew**: see its "Measured". `setObjective` from L is built, on `quarantine-gate`, and so is the boss, The Gate That Never Closed, with two ship designs, a Gate Pulse effect, four Shutdown Keys, and a fifth card the spec didn't have, Key Power, as Aux Power can only ever be on one system: see its "As built". **A careful crew survives it, but it kills any crew that guesses which pylon is the master, and its last captain's call doesn't hold**: see its "Measured". Since the review changes, a crew that guesses survives on two seeds of five.
+**Status:** groundwork H is built, on `aimed-shots`. Reading a hand (M below) was built too, but has since been dropped. Fever Ship is built, both forms, on `fever-ship`: see its "As built". It needed one shared fix, to the AI's scan evaluator, and nothing else shared. Groundwork I, K and the `recover` objective from L are built, on `dead-weight`, and so is Dead Weight, both forms, with a new card, Transfer Power: see each one's "As built". Last Shuttle Out is built, both forms, on `last-shuttle-out`, with three new ship designs and nothing shared: see its "As built". Its grid never fires on the crew, which is the largest change from its spec. Groundwork J and the `reach` objective are built, on `quiet-running`, and so is Quiet Running, both forms, with a new card, Run Quiet, and the flare made real: see each one's "As built". It needed one shared fix, to power left behind by effects when an encounter ends. Its captain's call didn't hold as first specified, so it has been redesigned, on `quiet-running-redesign`: see its "Redesigned". The call now holds in shape, **but the flare tactical is given opens any gap in front of the crew**: see its "Measured". `setObjective` from L is built, on `quarantine-gate`, and so is the boss, The Gate That Never Closed, with two ship designs, a Gate Pulse effect, four Shutdown Keys, and a fifth card the spec didn't have, Key Power, as Aux Power can only ever be on one system: see its "As built". **A careful crew survives it, but it kills any crew that guesses which pylon is the master, and its last captain's call doesn't hold**: see its "Measured". Since the review changes, a crew that guesses survives on two seeds of five.
 
 ## Build order
 
@@ -84,7 +84,7 @@ Objectives need objects: a module, a station, a relay. The engine's only objects
 **As built:**
 
 - **Officers switched off aren't enough.** A ship's reactor and hull play their own cards without any officer, so an inert ship with a working reactor still draws, tunes its shields and gets Aux Power. `inertTemplate(appearance, hullCards)` in `shipDesigns.ts` makes the whole design: `inertPriorities` (all four at 0), an empty reactor deck, so every system's power is 0 and nothing is ever drawn, and `fleeThreshold` 0.
-- **Its one card per crew system starts in the deck, not the hand** (initial hand size 0), so a hand read from it is empty. The cards are Slow and Steady, Passive Scan, Laser Array and Distribute Power. Not Aux Power: an expendable card isn't in a system's card pool, so it doesn't count towards health, and an engineer system holding only that has a health of 0.
+- **Its one card per crew system starts in the deck, not the hand** (initial hand size 0). The cards are Slow and Steady, Passive Scan, Laser Array and Distribute Power. Not Aux Power: an expendable card isn't in a system's card pool, so it doesn't count towards health, and an engineer system holding only that has a health of 0.
 - `priorities` on `ShipSpawn` and `ShipSetupOptions` is merged over the design's, so switching one officer off leaves the others as the design had them.
 
 ### L. Objectives
@@ -100,24 +100,14 @@ Objectives need objects: a module, a station, a relay. The engine's only objects
 
 **As built:** `recover`, for Dead Weight, and `reach`, for Quiet Running, each shown as its label and subject ("Reach Ketch Relay"). `ObjectiveState` needed nothing, as it already carries any objective's `subject`. `setObjective` is built, on `quarantine-gate`, as specified: it replaces `state.objective` with a new `ObjectiveState` and the summary's objective, and the node keeps its own. An outcome is then shown against the new objective. The next encounter starts with its own. The viewscreen's objective box just shows the new label, with no sound or flash of its own: the boss says it in a line.
 
-### M. Reading a hand, as built
+### M. Reading a hand (dropped)
 
-Not something these specs asked for: it came out of writing them. The design plan's tells all assume a scan shows what a ship is holding, and no scan did.
-
-A scan card played on a system that's already revealed now does one of two things, chosen by where science drops it:
-
-- **Find a vulnerability**, as before.
-- **Read the hand:** science sees the cards that system is holding, kept up to date as it draws and plays, until they scan something else. Then it has to be paid for again. No scan card has a side effect when it reads.
-
-So a system gives up three things, at two prices. Its power, what it's doing now and the status effects on it come with the first card. What it's about to do, or how to hurt it, each cost a second.
+A second scan card on a system could show the cards it was holding. It was taken out in January 2027, to keep the scan simple: a second scan card only ever finds a vulnerability. No tell can rely on science seeing a hand, so what a ship is up to has to show in its power, its effects, or what it does.
 
 For encounters:
 
-- What science sees is `scienceState.scannedHelm` (or `scannedTactical`, `scannedScience`, `scannedEngineer`), and its `hand`: null until read, then copies of the cards.
-- Each also has the system's `effects`. Scanning the engineer shows those on all six systems (`engineerTiles`), which is the only way to see the hull's and reactor's, as neither can be scanned. An effect whose `progress` is changed directly, rather than by `addEffect` or `adjustEffectLevel`, needs its tile's `scienceScanDataChanged` invoked for the scan to show it. Tactical isn't told of effects, so it has to ask science when Exploit would pay off.
-- `scienceState.readHand(target, system)` reads one from code, if science is scanning that system.
-- **Change a hand through `SystemState`'s own methods** (`addCardToHand`, `drawFromTop`, `discard`, `removeCard`, `playCard`), or a hand that's being read won't show the change. Changing a trait on a card that's already held doesn't show either, until `scienceScanDataChanged` is invoked.
-- The AI never reads a hand.
+- What science sees is `scienceState.scannedHelm` (or `scannedTactical`, `scannedScience`, `scannedEngineer`).
+- Each has the system's `effects`, of which the harmful ones are shown beside its name. Scanning the engineer shows those on all six systems (`engineerTiles`), which is the only way to see the hull's and reactor's, as neither can be scanned. An effect whose `progress` is changed directly, rather than by `addEffect` or `adjustEffectLevel`, needs its tile's `scienceScanDataChanged` invoked for the scan to show it. Tactical isn't told of effects, so it has to ask science when Exploit would pay off.
 
 ---
 
@@ -141,7 +131,7 @@ Each part of that is a different seat's:
 | Part | Who has it | How |
 |---|---|---|
 | **Which system, probably** | Science | Scanning a system shows its power. A hauler's systems run at 2. The one with the update runs at 5, and stays there |
-| **Which system, for certain** | Science | A second scan card reads the system's hand (groundwork M). The infected one is holding a warship's cards |
+| **Which system, for certain** | Science | Keep watching: the infected one is at five and stays there |
 | **What it's doing** | A different seat each time | See "What the update does" below. It's a hint, and science's readings confirm it |
 | **Putting it out** | Tactical | Aiming at that system (groundwork H), with weapons small enough not to hole her |
 | **How much hull she has left** | Science and tactical | The scanned hull, which both see, and nobody else |
@@ -180,7 +170,7 @@ At `populate()`, pick one of the four crew systems at random. Build the ship by 
 | Science | `tetryonScan` × 2, `antiprotonScan`, `polaronScan`, `chronitonScan` | Status effects landing on their own systems | The engineer |
 | Engineer | `redline` × 3, `distributePower`, `drawPower` | Other systems' power jumping to 5 for a few seconds at a time | Science |
 
-The last is the hard case, and it's deliberate. With the update in her engineering, science sees fives come and go on healthy systems. The rule is "five, and stays five", and that takes watching. Reading a hand settles it at once: three Redlines in an engineer's hand, torpedoes in a hauler's tactical. But a hand costs a second card on a system science may be about to rule out, and it's lost the moment they scan another.
+The last is the hard case, and it's deliberate. With the update in her engineering, science sees fives come and go on healthy systems. The rule is "five, and stays five", and that takes watching.
 
 ### Ships
 
@@ -207,12 +197,12 @@ Her 60 shield lasts four or five cannon hits. So the first system costs about 4 
 
 | Station | Sees | Does |
 |---|---|---|
-| Science | One system's power at a time, live, after finding which of four scan slots it is. That system's hand, for a second card. *Ostler*'s hull and shields | Reads each system, calls the one that's at five and staying there, and decides whether a hand is worth a card. Says when her hull is getting short |
+| Science | One system's power at a time, live, after finding which of four scan slots it is. *Ostler*'s hull and shields | Reads each system, calls the one that's at five and staying there. Says when her hull is getting short |
 | Tactical | The systems science has identified, as targets. The same hull science sees | Puts one system out with the smallest weapon that will, and stops. Never fires unaimed |
 | Helm | The flight picture | Holds inside 10 units for the cannon, or 6 for the arrays, of a ship that's hunting them |
 | Engineer | Effects arriving on their own systems. Power | Calls it when *Ostler*'s science is what's hitting them. Feeds science for the scans, then tactical |
 
-**Captain's call:** how sure to be before shooting. There are three levels, each slower than the last: the hint, which arrives in seconds; a power reading, which takes finding the right scan slot; and the hand, which takes another card after that. A wrong shot costs a quarter of her hull and makes her hit harder.
+**Captain's call:** how sure to be before shooting. There are three levels, each slower than the last: the hint, which arrives in seconds; a power reading, which takes finding the right scan slot; and watching that reading long enough to see it stay. A wrong shot costs a quarter of her hull and makes her hit harder.
 
 ### Hails
 
@@ -244,7 +234,7 @@ Her 60 shield lasts four or five cannon hits. So the first system costs about 4 
 
 The update moves, once. When the infected system is put out, it jumps to another crew system that's still working, picked at random: that system gains 3 power and the first loses 3. *Ostler* says "DOCTRINE RESTORED FROM BACKUP." and her crew, "It's moved. It's somewhere else now." Putting that one out ends it.
 
-Only the power moves, not the deck, so the second time there's no hint, and a hand shows nothing but a hauler's cards. Power is the only reading left, with about half the hull budget to spend on it.
+Only the power moves, not the deck, so the second time there's no hint. Power is the only reading left, with about half the hull budget to spend on it.
 
 **Legacy (for when legacies are built):** on success, *Ostler*'s crew bring the update they pulled out of her to the sector boss. It names one of the Gate's pylons as a slave, so the first phase starts with three to choose from. No failure legacy.
 
@@ -262,7 +252,6 @@ Only the power moves, not the deck, so the second time there's no hint, and a ha
 ### Tests
 
 - The infected system starts at power 5 with a warship's deck, and the other three at 2, for each of the four.
-- A hand read from the infected system holds only cards from its warship deck, and one read from a healthy system holds none of them.
 - Putting the infected system out: success, *Ostler* neutral, reward given.
 - Putting a healthy one out: no outcome, the other crew systems gain 1 power, and only the first time for that system.
 - Destroying *Ostler*: failure, nothing said, Warp Away still offered.
@@ -271,7 +260,7 @@ Only the power moves, not the deck, so the second time there's no hint, and a ha
 
 ### Changed from the plan
 
-- **A hand is the second reading, not the first.** The plan had the infected system holding cards the others don't, and when this was first written no scan showed a hand at all, so the tell became power. A hand can now be read for a second card (groundwork M). Power stays as the quick reading, and the cards also show up as behaviour.
+- **Power is the tell, not the hand.** The plan had the infected system holding cards the others don't, but no scan shows a hand, so the tell became power. (For a while a second card could read one: see groundwork M.) The cards still show up as behaviour.
 - **"Erratic" is more power**, as there's nothing else in the engine that makes a ship worse to fight at a stroke.
 
 ### Check first
@@ -292,7 +281,7 @@ Both forms are built, on `fever-ship`. The design held, but the clock and three 
 - **Her engineer can't repair anything** (`repairCapacity` and `maxRepairCapacity` set to 0). An AI engineer repairs without a card, on every think (one a second), whenever a system is a fifth damaged. It would undo each array hit before the next landed, so no system could be put out with small weapons, and her hull would count double. With nothing repairing her, the encounter can check each system's health in `tick`, as nothing can bring it back within a tick.
 - **A healthy system that's put out comes back 20 seconds later** (`rerouteMs`): the update reroutes around it. With nothing repairing her, a healthy tactical put out would disarm her for good, and "shoot tactical first" would cost a few hull and end the clock. Coming back repairs its cards, which leaves them stabilised, so a system put out twice stays out.
 - **The infected tactical is torpedo, cannon, torpedo, cannon, torpedo, in one slot**, with no Full Spread or High Yield. The spec's deck in two slots destroyed an idle crew at 74 and 110 seconds. This one does it at 85. The AI also tried to put the torpedo modifiers on the cannon, as `weaponModifierEvaluator` ignores `requiredWeaponTrait`.
-- **The infected science is Antiproton Scan × 3 and Chroniton Scan × 2.** The AI only ever scans to reveal a system, and only those two leave a mark when they reveal (Antiproton Residue, Chroniton Saturation). They're also deflector parts, so she looks for the crew's weaknesses, which only the infected science does: she can match one part of a weakness at most, for a weak point worth 25%. In 40 runs against an idle crew she opened one in 29, and hit one in 16. She goes on scanning to do it, so the marks keep landing for the whole fight, where they used to be gone by the second minute. The idle crew lasted a median of 188 seconds either way.
+- **The infected science is Antiproton Scan × 3 and Chroniton Scan × 2.** Those two leave a mark when they scan (Antiproton Residue, Chroniton Saturation). They're also deflector parts, so she looks for the crew's weaknesses, which only the infected science does: she can match one part of a weakness at most, for a weak point worth 25%. In 40 runs against an idle crew she opened one in 29, and hit one in 16. She goes on scanning to do it, so the marks keep landing for the whole fight, where they used to be gone by the second minute. The idle crew lasted a median of 188 seconds either way.
 - **The AI couldn't play any scan card but Passive Scan.** `scanEvaluator` named every card it scored as `passiveScan`, and `playCard` refuses a type that doesn't match. It now names the card itself. No other design carries any other scan card, so nothing else plays differently.
 - **The infected engineer gives no hint.** An AI engineer only plays power cards on a system that has asked for power, and none of a hauler's cards cost more than 2, so nothing asks. The AI never plays Redline, as it has no evaluator, so the three in the infected engineer's hand stay there, and engineering is the case with only the two readings, power and hand: the hand is the only tell beyond the power readings.
 - **Digging in doesn't make her hit harder.** Her healthy cards all cost 2 or less, so more power changes nothing they do. What it changes is the reading: healthy systems read 3 after one wrong guess and 4 after two, and an Aux Power from her reactor can then make one read 5.
@@ -311,7 +300,7 @@ From `FeverShipEncounter.balance.test.ts` (`npm run test:balance`), one seed for
 - **One wrong guess first:** success at 60 seconds, with 10 hull left. The wrong system's loss raised the other two healthy ones to 3.
 - **Torpedoes only:** two wrong systems put out with one torpedo each, and the third torpedo, on the right system, destroys her.
 - **Elite, a crew that follows the update:** success at 60 seconds, with 10 hull left.
-- **Science gets a card every six seconds**, after the one it starts with. So the power reading takes 0 to 17 seconds, and a hand reading another 6. That's inside the five-to-twenty window.
+- **Science gets a card every six seconds**, after the one it starts with. So the power reading takes 0 to 17 seconds. That's inside the five-to-twenty window.
 - **Her healthy systems read 2 throughout**, in all eight idle runs of four minutes. Nothing ever asked for power, so her engineer never played anything.
 
 So once the crew knows, arrays win with room to spare. The question is how long knowing takes against a clock of about four minutes, or 85 seconds under torpedoes, and a wrong guess costs about 3 hull of 16 with her shields up.
@@ -329,7 +318,7 @@ So once the crew knows, arrays win with room to spare. The question is how long 
 
 ### Still to check, by playing it
 
-- Whether a crew finds the engineer-scan shortcut, and whether, having found it, they ever pay for a hand.
+- Whether a crew finds the engineer-scan shortcut.
 - Whether anyone notices the science marks in the first minute, or the helm jinking, or connects either to her.
 - Whether the engineer case, with no hint, feels like the hard case or just an unfair one.
 - Whether 20 seconds back is right for a healthy system put out, and whether crews start knocking out her tactical on purpose to buy quiet.

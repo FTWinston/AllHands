@@ -43,7 +43,7 @@ An encounter asks **one** primary question. A boss asks two or three in sequence
 
 These are what actually make people speak. Every encounter should use at least two.
 
-1. **Split information.** Each phone shows something the others can't see. The game already does this: science sees a scanned ship's systems, power, status effects and hands; tactical sees sub-targets and their aspect; engineer sees power and status effects; helm sees the flight picture. Put the pieces of an answer on different phones.
+1. **Split information.** Each phone shows something the others can't see. The game already does this: science sees a scanned ship's systems, power and status effects; tactical sees sub-targets and their aspect; engineer sees power and status effects; helm sees the flight picture. Put the pieces of an answer on different phones.
 2. **Handoffs.** One station's output is another's input. Science finds a vulnerability, tactical targets it, helm holds the facing that exposes it, engineer keeps the power up for all three.
 3. **Shared scarcity.** Power is one pool the engineer divides. When two stations both need 4 power, somebody has to ask, and somebody has to argue.
 4. **Timing windows.** Things that only work together or in sequence within a few seconds. Countdowns get said out loud.
@@ -139,7 +139,7 @@ Replace the current scout / fighter / heavy / flagship roles (which differ mainl
 
 | Design | Behaviour | Tell | Counter | Exit |
 |---|---|---|---|---|
-| **Harrier** | Fast passes at the weakest target, then away | Scan shows its helm hand: a run-in card means a pass is coming | Helm interposes, tactical fires as it commits | Flees at 40% hull (today's scout) |
+| **Harrier** | Fast passes at the weakest target, then away | A helm scan shows its maneuver: a run-in means a pass is coming | Helm interposes, tactical fires as it commits | Flees at 40% hull (today's scout) |
 | **Picket** | Holds a position, engages inside a radius | Doesn't move. Its arc is visible | Helm finds the blind side, engineer runs quiet | Ignores anything outside its radius |
 | **Tug** | Tows the objective away, doesn't fight | A tow line, and engines at full power | Science paints engines, tactical disables them precisely | Cuts the line and leaves once crippled |
 | **Bulwark** | Slow, cycles shield modes, hits hard | Scan shows the next hull cards, so the next shield mode | Science calls the mode, tactical loads the weapon type it isn't tuned for | Withdraws once shields are stripped |
@@ -287,7 +287,7 @@ Eight encounters, covering every question type, one graded encounter, one boss, 
 - **Who asked:** The hauler *Ostler*'s own crew, on a failing comm link. Their ship has taken a Standing Orders update meant for a warship. It's locked them out and is firing on everything nearby.
 - **What they're doing themselves:** Cutting through to their own engine room. They need the ship to stop fighting them for two minutes.
 - **Objective:** Disable *Ostler*'s corrupted system without destroying the ship.
-- **The puzzle:** One of *Ostler*'s four crew systems is the infected one. Scanning each shows its hand, and the infected one holds cards the others don't. Disabling the wrong system makes the ship more erratic. Disabling the right one stops it.
+- **The puzzle:** One of *Ostler*'s four crew systems is the infected one. Scanning each shows its power, and the infected one runs hotter than the others. Disabling the wrong system makes the ship more erratic. Disabling the right one stops it.
 - **Stations:** Science diagnoses. Tactical takes one system down without holing the hull. Helm stays in close, in the firing arc, because disabling shots are short-ranged. Engineer absorbs it.
 - **Talk:** "It's not tactical, tactical looks normal. Check its science." / "Tell me which one before I shoot anything."
 - **Fail:** *Ostler* destroyed.
