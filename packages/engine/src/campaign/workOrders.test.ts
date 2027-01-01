@@ -30,7 +30,7 @@ describe('pickDeliveryCardTypes', () => {
     });
 
     it('offers fewer cards when there are fewer matches', () => {
-        // Ion Projector only matches the two Saboteur payoffs.
+        // Ion Wave only matches the two Saboteur payoffs.
         const picked = pickDeliveryCardTypes(seededRandom(1), 'ionProjector', new Set(['exploit']));
 
         expect([...picked].sort()).toEqual(['cripple', 'exploit']);

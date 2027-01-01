@@ -37,7 +37,7 @@ export function DeflectorSlot({ cardType, slot, label, emptyEffectLabel, onClose
             className={classNames(styles.slotRoot, cardDefinition ? styles.slotNotEmpty : undefined)}
             targetType="scan"
             id={getDeflectorSlotTargetId(slot)}
-            label={`Deflector ${label.toLowerCase()}`}
+            label={`Projector ${label.toLowerCase()}`}
             canAcceptCard={acceptsCard[slot]}
         >
             <span className={styles.slotText}>
@@ -54,7 +54,7 @@ export function DeflectorSlot({ cardType, slot, label, emptyEffectLabel, onClose
                     palette="danger"
                     icon={<EjectIcon />}
                     onClick={onClose}
-                    ariaLabel={`Eject ${cardDefinition.name} from the deflector ${label.toLowerCase()} slot`}
+                    ariaLabel={`Eject ${cardDefinition.name} from the projector ${label.toLowerCase()} slot`}
                 />
             )}
         </CardDropTarget>

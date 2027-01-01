@@ -136,7 +136,7 @@ export const effects = defineUiEffects(sharedEffects, {
     weakPointForming: {
         name: 'Weak Point Forming',
         description: <>
-            Another ship's deflector is opening a weak point on the ship's
+            Another ship's projector is opening a weak point on the ship's
             {' '}
             <EffectSide />
             . Once it's open, the next shot to hit it from that side does
@@ -150,7 +150,7 @@ export const effects = defineUiEffects(sharedEffects, {
     weakPoint: {
         name: 'Weak Point',
         description: <>
-            Another ship's deflector has opened a weak point on the ship's
+            Another ship's projector has opened a weak point on the ship's
             {' '}
             <EffectSide />
             . The next shot to hit it from that side does
@@ -164,7 +164,7 @@ export const effects = defineUiEffects(sharedEffects, {
     antiprotonShielding: {
         name: 'Antiproton Shielding',
         description: <>
-            A friendly deflector has screened this system with antiprotons, reducing its damage taken from all sources by
+            A friendly projector has screened this system with antiprotons, reducing its damage taken from all sources by
             {' '}
             <EffectLevel />
             %.
@@ -174,7 +174,7 @@ export const effects = defineUiEffects(sharedEffects, {
     tetryonScattering: {
         name: 'Tetryon Scattering',
         description: <>
-            Tetryons from a friendly deflector are scattering sensors around this system: shots aimed at it are
+            Tetryons from a friendly projector are scattering sensors around this system: shots aimed at it are
             {' '}
             <EffectLevel />
             % less accurate.
@@ -184,14 +184,14 @@ export const effects = defineUiEffects(sharedEffects, {
     chronitonAcceleration: {
         name: 'Chroniton Acceleration',
         description: <>
-            Chronitons from a friendly deflector are speeding this system up: every other card it draws brings an extra one.
+            Chronitons from a friendly projector are speeding this system up: every other card it draws brings an extra one.
         </>,
         image: ChronitonAccelerationIcon,
     },
     polaronCharge: {
         name: 'Polaron Charge',
         description: <>
-            A friendly deflector has charged this system with polarons, increasing its power by
+            A friendly projector has charged this system with polarons, increasing its power by
             {' '}
             <EffectLevel />
             .
@@ -201,7 +201,7 @@ export const effects = defineUiEffects(sharedEffects, {
     gravitonLift: {
         name: 'Graviton Lift',
         description: <>
-            Gravitons from a friendly deflector are lifting this ship: maneuvers it starts are
+            Gravitons from a friendly projector are lifting this ship: maneuvers it starts are
             {' '}
             <EffectLevel />
             % faster.

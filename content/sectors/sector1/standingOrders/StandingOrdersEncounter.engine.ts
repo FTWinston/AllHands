@@ -42,7 +42,7 @@ const droneSpacing = 3;
 /** In the elite form, how often the platform changes what it's keyed to, once its shields are down. */
 export const rekeyIntervalMs = 30_000;
 
-const briefing = 'Manual says it stands down for an inspection signal: three parts, off your deflector. It only listens with its shields down, and it answers in kind, so match how it shoots. Please don\'t break it. We need the dock.';
+const briefing = 'Manual says it stands down for an inspection signal: three parts, off your projector. It only listens with its shields down, and it answers in kind, so match how it shoots. Please don\'t break it. We need the dock.';
 
 /** The mark that the platform's ping leaves on a system, for each modifier it can be keyed to. A platform keyed to the default doesn't ping at all. */
 const pingEffects: Partial<Record<DeflectorEffectModifier, SystemEffectType>> = {
@@ -245,6 +245,6 @@ export const standingOrdersDefinition: EncounterDefinition = {
     kind: 'combat',
     objective: { type: 'disable', subject: platformName },
     defaultEnvironment: 'deepSpace',
-    request: { from: clerk, subject: 'impounded cargo', text: 'The old customs platform\'s had our supply run for three weeks. I\'ve found its manual. I need someone with a deflector dish.' },
+    request: { from: clerk, subject: 'impounded cargo', text: 'The old customs platform\'s had our supply run for three weeks. I\'ve found its manual. I need someone with a particle projector.' },
     create: (state, node) => new StandingOrdersEncounter(state, node),
 };

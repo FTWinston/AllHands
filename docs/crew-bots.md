@@ -45,7 +45,7 @@ No card is mentioned by name anywhere in the bots. A card is judged by whichever
 | Judged by | Which cards | How |
 |---|---|---|
 | judged | Those with an `aiEvaluator` in the content, shared with the enemy AI | Its evaluator scores it. If that sees no reason to play it, it's rehearsed as well, unless it's a maneuver. |
-| aimed | Scans, and maneuvers with no evaluator of their own | By what it finds out or loads into the deflector, or where the ship ends up. |
+| aimed | Scans, and maneuvers with no evaluator of their own | By what it finds out or loads into the projector, or where the ship ends up. |
 | rehearsed | Everything else | The bot tries it out (see below). |
 | never | Those that ask others to confirm them, like Auto-destruct | Not played. |
 
@@ -158,7 +158,7 @@ Tapping works better than orders typed or chosen on the viewscreen, as nobody is
 |---|---|
 | Helm | Get closer. Back off. Bring it to bear. Hold steady. Evade. |
 | Tactical | My target. Hold fire. Fire at will. Aim for *(a system)*. |
-| Science | Scan *(this ship)*. Find a weak spot. Deflector now. |
+| Science | Scan *(this ship)*. Find a weak spot. Projector now. |
 | Engineer | Power to me. Repair me. Shields first. |
 
 - A request stands for about 20 seconds, or until it's done, then the bot goes back to its own judgement. It changes the scores of what the bot could do, and doesn't pick cards for it.

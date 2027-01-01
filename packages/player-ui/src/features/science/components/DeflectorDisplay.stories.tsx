@@ -5,7 +5,7 @@ import { DeflectorDisplay as Component } from './DeflectorDisplay';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta: Meta<typeof Component> = {
-    title: 'player-ui/Science/Deflector',
+    title: 'player-ui/Science/Projector',
     component: Component,
     parameters: {
         layout: 'fullscreen',
@@ -15,7 +15,7 @@ const meta: Meta<typeof Component> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Deflector: Story = {
+export const Projector: Story = {
     args: {
         modifierSlot: null,
         substanceSlot: 'tetryonScan',
@@ -34,7 +34,7 @@ const clock = { getServerTime: () => 6500 };
 /** For a while after it's fired, a ring that fills takes the place of its card. Its slots can be loaded in the meantime. */
 export const CoolingDown: Story = {
     args: {
-        ...Deflector.args,
+        ...Projector.args,
         cooldown: { startTime: 0, endTime: 10_000 },
     },
     decorators: [
@@ -47,7 +47,7 @@ export const CoolingDown: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
 
-        await expect(canvas.getByRole('progressbar', { name: 'Deflector cooling down' })).toHaveAttribute('aria-valuenow', '65');
+        await expect(canvas.getByRole('progressbar', { name: 'Projector cooling down' })).toHaveAttribute('aria-valuenow', '65');
         await expect(canvas.queryByText(getCardDefinition('deflectorCoherentTetryonPulse').name)).toBeNull();
         await expect(canvas.getByText('Tetryon')).toBeVisible();
     },

@@ -190,7 +190,7 @@ export const PlayingTheDeflector: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         const { name } = getCardDefinition('deflectorCoherentGravitonPulse');
-        const deflector = within(canvas.getByRole('region', { name: 'Deflector' }));
+        const deflector = within(canvas.getByRole('region', { name: 'Projector' }));
 
         // The copy that stays behind while it's dragged isn't read out as well.
         await expect(deflector.getAllByRole('heading', { name })).toHaveLength(1);

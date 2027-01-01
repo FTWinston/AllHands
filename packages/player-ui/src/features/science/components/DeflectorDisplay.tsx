@@ -39,8 +39,8 @@ export const DeflectorDisplay = (props: Props) => {
     const wireClassName = (slot: CardType | null) => classNames(styles.wire, slot ? styles.wireFilled : null);
 
     return (
-        <section className={styles.deflectorDisplay} aria-label="Deflector">
-            <h2 className={styles.title}>Deflector</h2>
+        <section className={styles.deflectorDisplay} aria-label="Projector">
+            <h2 className={styles.title}>Projector</h2>
 
             <div className={styles.body}>
                 <div className={styles.slots}>
@@ -61,7 +61,7 @@ export const DeflectorDisplay = (props: Props) => {
                         ? (
                             <div className={styles.cooldown}>
                                 <div className={styles.cooldownRing}>
-                                    <RadialProgress progress={cooldown} title="Deflector cooling down" backgroundColor="var(--space)" />
+                                    <RadialProgress progress={cooldown} title="Projector cooling down" backgroundColor="var(--space)" />
                                 </div>
                                 <span className={styles.cooldownLabel} aria-hidden="true">Cooling down</span>
                             </div>

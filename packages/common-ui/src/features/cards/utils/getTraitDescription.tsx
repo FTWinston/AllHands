@@ -87,27 +87,27 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'ensnaring':
             return `The ship hit's maneuvers are ${ensnaringSlowdown}% slower for ${describeTime(systemEffectDefinitions.gravitonDrag.duration)}, wherever the hit lands.`;
 
-        // Deflector effects
+        // Projector effects
         case 'Phased':
-            return 'When slotted into the deflector, its effect isn\'t weakened by shields.';
+            return 'When slotted into the projector, its effect isn\'t weakened by shields.';
         case 'Coherent':
-            return 'When slotted into the deflector, its effect lasts longer.';
+            return 'When slotted into the projector, its effect lasts longer.';
         case 'Inverted':
-            return 'When slotted into the deflector, its effect is reversed, and lands on your own and friendly ships instead of hostile ones.';
+            return 'When slotted into the projector, its effect is reversed, and lands on your own and friendly ships instead of hostile ones.';
         case 'Antiproton':
-            return 'When slotted into the deflector, the systems it hits take more damage.';
+            return 'When slotted into the projector, the systems it hits take more damage.';
         case 'Tetryon':
-            return 'When slotted into the deflector, shots at the systems it hits are more accurate, and the ship\'s shields are drained and scrambled.';
+            return 'When slotted into the projector, shots at the systems it hits are more accurate, and the ship\'s shields are drained and scrambled.';
         case 'Chroniton':
-            return 'When slotted into the deflector, the systems it hits fail every other card draw.';
+            return 'When slotted into the projector, the systems it hits fail every other card draw.';
         case 'Polaron':
-            return 'When slotted into the deflector, the systems it hits lose power.';
+            return 'When slotted into the projector, the systems it hits lose power.';
         case 'Beam':
-            return 'When slotted into the deflector, it hits one system of the target: the one being scanned, if any.';
+            return 'When slotted into the projector, it hits one system of the target: the one being scanned, if any.';
         case 'Pulse':
-            return 'When slotted into the deflector, it hits every system of the target, but less strongly than a beam.';
+            return 'When slotted into the projector, it hits every system of the target, but less strongly than a beam.';
         case 'Burst':
-            return 'When slotted into the deflector, it hits every system of every hostile ship near yours, but less strongly than a pulse.';
+            return 'When slotted into the projector, it hits every system of every hostile ship near yours, but less strongly than a pulse.';
 
         default:
             throw new Error(`Card trait not found: ${trait satisfies never}`);
