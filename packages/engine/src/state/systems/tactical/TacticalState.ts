@@ -96,6 +96,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /** The ship that Paint Target is gaining Lock on, while its `paintingTarget` effect lasts. Empty when nothing is being painted. */
     private paintTargetId = '';
 
+    /** How much more damage shots do to ships that aren't aiming at this one, in percent, which the `ambush` effect sets. */
+    ambushDamageIncrease = 0;
+
     /** The percentage points of accuracy that the `sustainedFire` effect is giving every weapon (see `sustainedFireChanged`). */
     private sustainedAccuracy = 0;
 
@@ -695,7 +698,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         const parameters: CardParameters = {
             ...slotParameters,
             // Power counts as it is now, not as it was when the weapon was slotted or charged.
-            damage: slot.getParameter('damage') + getSparePowerDamage(this.powerLevel, slotParameters) + this.getLockDamageBonus(slot, lockLevel, volley?.damagePercentPerLockLevel) + this.getAimedDamageBonus(slot, target, targetSystem),
+            damage: slot.getParameter('damage') + getSparePowerDamage(this.powerLevel, slotParameters) + this.getLockDamageBonus(slot, lockLevel, volley?.damagePercentPerLockLevel) + this.getAimedDamageBonus(slot, target, targetSystem) + this.getAmbushDamageBonus(slot, target),
             hackSeconds,
             shieldBypassPercent: volley ? lockLevel * volley.shieldBypassPercentPerLockLevel : 0,
             // Whether the shot gets the weak point's bonus is settled when it lands, as only the first to hit does.
@@ -723,7 +726,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
                 missed: true,
                 startTime: currentTime,
             });
-            ghost.expose();
+            this.exposeGhost(ghost);
         } else {
             for (let i = 0; i < shots; i++) {
                 const shotDelay = delay + i * extraShotDelay;
@@ -739,6 +742,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
                 }
             }
         }
+
+        // Shooting gives away where it came from.
+        ship.scienceState.endJam();
 
         // Anything that only lasted until this shot has done its work.
         slot.endNextShot();
@@ -759,6 +765,13 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     private getLockDamageBonus(slot: WeaponSlotState, lockLevel: number, extraPercentPerLevel = 0): number {
         const percent = lockLevel * (slot.getParameter('damagePercentPerLock') + extraPercentPerLevel);
         return Math.round(slot.getParameter('damage') * percent / 100);
+    }
+
+    /** The extra damage a shot does to a ship that isn't aiming at this one, while this ship is ambushing (see the Ambush card). */
+    private getAmbushDamageBonus(slot: WeaponSlotState, target: GameObject): number {
+        return target instanceof Ship && target.tacticalState.selectedTargetId !== this.getShip().id
+            ? Math.round(slot.getParameter('damage') * this.ambushDamageIncrease / 100)
+            : 0;
     }
 
     /**

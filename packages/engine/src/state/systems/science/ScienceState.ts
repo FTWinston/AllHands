@@ -28,6 +28,7 @@ import { ScannedScienceState } from './ScannedScienceState';
 import { ScannedSystemOrderState } from './ScannedSystemOrderState';
 import { ScannedSystemState } from './ScannedSystemState';
 import { ScannedTacticalState } from './ScannedTacticalState';
+import type { SystemState } from '../SystemState';
 import type { World } from 'src/state/World';
 
 /** How much Insight science gains for each thing it learns about a ship it's scanning. */
@@ -260,14 +261,40 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.notifyTacticalSystemKnowledge(targetShip);
     }
 
-    /** Whether the ship's science is jamming the scans of other ships. */
+    /** Whether the ship's science is hiding it from hostile ships (see `Ship.isHiddenFrom`). */
     get isJamming(): boolean {
         return this.hasEffect('jammed');
     }
 
-    /** Whether scans of the target ship by this one fail, because the target is jamming them. A ship can always scan itself. */
-    private isJammedBy(target: Ship): boolean {
-        return target !== this.getShip() && target.scienceState.isJamming;
+    /** Hide the ship from hostile ships for a while, or until it fires. Doing so again while it lasts starts its time over, as adding an effect that's already there does. */
+    jam() {
+        this.addEffect('jammed');
+        this.getShip().updateWhoSeesThis();
+    }
+
+    /** Have any jamming last longer, by the given time in ms. Returns whether there was any. */
+    extendJam(duration: number): boolean {
+        const progress = this.linkedEngineerSystemTile.effects.find(({ type }) => type === 'jammed')?.progress;
+        if (!progress) {
+            return false;
+        }
+
+        const { currentTime } = this.getWorld();
+        this.linkedEngineerSystemTile.addEffect('jammed', 1, progress.endTime - currentTime + duration);
+        return true;
+    }
+
+    /** Give the ship away, if it was hidden, such as by firing. */
+    endJam() {
+        this.removeEffect('jammed', 'early');
+    }
+
+    /** What to do to any system that finds one of this ship's sensor ghosts, which the `backlash` effect sets. */
+    onGhostFound: ((finder: SystemState) => void) | null = null;
+
+    /** Called as a hostile ship's system finds that one of this ship's sensor ghosts is nothing but that. */
+    ghostFound(finder: SystemState) {
+        this.onGhostFound?.(finder);
     }
 
     /**
@@ -440,6 +467,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
 
         this.deflectorCooldown = new CooldownState(currentTime, currentTime + deflectorCooldownDuration);
+        this.endJam();
 
         const { x, y } = target.getPosition(currentTime);
         this.getWorld().broadcastWeaponEffect({
@@ -522,11 +550,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         const target = this.resolveTarget(targetId);
         if (!target || !(target instanceof Ship)) {
             console.warn('invalid scan target: ' + targetId);
-            return false;
-        }
-
-        if (this.isJammedBy(target)) {
-            console.log('scan is jammed');
             return false;
         }
 

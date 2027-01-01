@@ -27,10 +27,13 @@ const chargeForWeapon: readonly CardType[] = ['photonicCannon', 'overcharge', 'f
 const chargeForModifier: readonly CardType[] = ['fusionTorpedo', 'overcharge', 'fullSpread', 'precisionFocus'];
 
 /** Cards that need targets that shoot, which can't be told from their definitions. */
-const needEnemiesFiring: ReadonlySet<CardType> = new Set<CardType>(['flare']);
+const needEnemiesFiring: ReadonlySet<CardType> = new Set<CardType>(['flare', 'jam', 'sensorGhost', 'ghostFleet', 'backlash']);
 
 /** Weapons made ready for a card that's about Lock, which does nothing without weapons to fire: one with a few shots, and one with a big one. */
 const weaponsForLock: readonly WeaponSlotTargetedCardType[] = ['laserCannon', 'fusionTorpedo'];
+
+/** Cards of other stations that need weapons to be ready to fire, which are the same as for Lock. */
+const needReadyWeapons: ReadonlySet<CardType> = new Set<CardType>(['ambush']);
 
 /** The weapon made ready alongside the one that a card goes on, if it needs something to be wrong with the system it's aimed at. */
 const weaponsForSabotage: readonly WeaponSlotTargetedCardType[] = ['ionProjector'];
@@ -67,7 +70,7 @@ export function getCardRangeExtras(cardType: CardType): CardRangeExtras {
     const wantsSabotage = loadWeapon && !!synergy?.wants?.includes('sabotage');
     const isAboutLock = definition.system === 'tactical' && !loadWeapon && definition.targetType !== 'weapon-slot'
         && !!(synergy?.wants?.includes('lock') || synergy?.provides?.includes('lock'));
-    const readyWeapons = isAboutLock ? weaponsForLock : wantsSabotage ? weaponsForSabotage : [];
+    const readyWeapons = isAboutLock || needReadyWeapons.has(cardType) ? weaponsForLock : wantsSabotage ? weaponsForSabotage : [];
 
     return {
         loadWeapon,

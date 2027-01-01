@@ -1,6 +1,6 @@
 import { MAX_POWER_LEVEL } from 'common-data/features/ships/utils/powerLevel';
 import { defineEngineEffects } from 'engine/content/EngineContent';
-import { effects as sharedEffects, particleEffects, type ParticleEffect } from './scienceEffects.shared';
+import { ambushDamageIncrease, backlashPowerLoss, effects as sharedEffects, particleEffects, type ParticleEffect } from './scienceEffects.shared';
 import type { SystemEffectFunctionality } from 'engine/effects/EngineSystemEffectDefinition';
 import type { EngineerSystemTile } from 'engine/state/systems/engineer/EngineerSystemTile';
 
@@ -100,9 +100,28 @@ export const effects = defineEngineEffects(sharedEffects, {
         },
     },
     jammed: {
-        // Nothing to do here: scans of the ship fail while it's there (see `ScienceState.isJamming`).
+        // Ships look for this one again as it ends. It's hidden from them by `Ship.isHiddenFrom`, and they only look once the effect is there (see `ScienceState.jam`).
         apply: () => true,
-        remove: () => {},
+        remove: system => system.systemState.getShip().updateWhoSeesThis(),
+    },
+    backlash: {
+        // Put on the science system itself, which is told of every ghost that's found (see `ScienceState.ghostFound`). It's a particle effect, like any other bombardment.
+        apply: (system) => {
+            system.systemState.getShip().scienceState.onGhostFound = finder => finder.adjustEffectLevel('polaronBombardment', backlashPowerLoss);
+            return true;
+        },
+        remove: (system) => {
+            system.systemState.getShip().scienceState.onGhostFound = null;
+        },
+    },
+    ambush: {
+        apply: (system) => {
+            system.systemState.getShip().tacticalState.ambushDamageIncrease = ambushDamageIncrease;
+            return true;
+        },
+        remove: (system) => {
+            system.systemState.getShip().tacticalState.ambushDamageIncrease = 0;
+        },
     },
     gravitonDrag: createManeuverSpeedEffect(-1),
     chronitonEcho: {

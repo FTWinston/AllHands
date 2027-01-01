@@ -314,8 +314,9 @@ export function leaveSectorStart(campaign: Campaign) {
     }
 }
 
+/** Its card does nothing that matters without a sensor ghost, as hulls and reactors play their cards by themselves. */
 const minimalSystemSetup: NonCrewSystemSetupInfo = {
-    cards: ['jam'],
+    cards: ['backlash'],
     maxPowerLevel: 5,
     initialHandSize: 0,
 };

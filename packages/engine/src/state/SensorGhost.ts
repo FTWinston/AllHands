@@ -4,6 +4,7 @@ import { MobileObject } from './MobileObject';
 import { MotionKeyframe } from './MotionKeyframe';
 import type { GameObject } from './GameObject';
 import type { Ship } from './Ship';
+import type { SystemState } from './systems/SystemState';
 import type { World } from './World';
 
 /** How far ahead, in milliseconds, a ship's motion is looked at to tell which way it's going, and how fast: far enough to average out the way a maneuver eases in. */
@@ -23,21 +24,29 @@ const velocityLookAhead = 1000;
  */
 @entity
 export class SensorGhost extends MobileObject {
-    /** `duration` is how long it lasts, in milliseconds. */
-    constructor(world: World, owner: Ship, duration: number) {
+    /**
+     * `duration` is how long it lasts, in milliseconds. It can be turned away from the ship's course, by an angle in radians, and go at some speed at least, in units a second,
+     * the way the ship is facing if it isn't moving.
+     */
+    constructor(world: World, owner: Ship, duration: number, { turn = 0, minSpeed = 0 } = {}) {
         const now = world.currentTime;
         const start = owner.getPosition(now);
         const ahead = owner.getPosition(now + velocityLookAhead);
 
         // It carries on at the speed (and in the direction) that the ship is moving in at this moment, and keeps the ship's facing. A ship that's still leaves a ghost that's still.
-        const velocityX = (ahead.x - start.x) / velocityLookAhead;
-        const velocityY = (ahead.y - start.y) / velocityLookAhead;
+        const shipSpeed = Math.hypot(ahead.x - start.x, ahead.y - start.y) / velocityLookAhead;
+        // A ship's angle goes the opposite way round to Math.atan2's.
+        const course = (shipSpeed > 0 ? Math.atan2(start.y - ahead.y, ahead.x - start.x) : start.angle) + turn;
+        const speed = Math.max(shipSpeed, minSpeed / 1000);
+        const velocityX = Math.cos(course) * speed;
+        const velocityY = -Math.sin(course) * speed;
+        const angle = start.angle + turn;
 
         super(
             world,
             { name: owner.name, appearance: owner.appearance, faction: owner.faction ?? undefined },
-            new MotionKeyframe(now, start.x, start.y, start.angle),
-            new MotionKeyframe(now + duration, start.x + velocityX * duration, start.y + velocityY * duration, start.angle)
+            new MotionKeyframe(now, start.x, start.y, angle),
+            new MotionKeyframe(now + duration, start.x + velocityX * duration, start.y + velocityY * duration, angle)
         );
 
         this.ownerId = owner.id;
@@ -51,7 +60,7 @@ export class SensorGhost extends MobileObject {
     @view(knowsGhostClientRole) @type('boolean') readonly isSensorGhost = true;
 
     /** The id of the ship that left it. */
-    private readonly ownerId: string;
+    readonly ownerId: string;
 
     /** When it vanishes of its own accord. */
     private readonly endTime: number;
@@ -69,10 +78,15 @@ export class SensorGhost extends MobileObject {
         }
     }
 
-    /** Make it vanish, as something has found nothing there. Does nothing if it's gone already. */
-    expose() {
-        if (this.isInGame) {
-            this.destroy();
+    /** Make it vanish, as something has found nothing there: the given system, unless it's only that its time is up. Does nothing if it's gone already. */
+    expose(finder?: SystemState) {
+        if (!this.isInGame) {
+            return;
+        }
+
+        this.destroy();
+        if (finder) {
+            (this.world.objects.get(this.ownerId) as Ship | undefined)?.scienceState.ghostFound(finder);
         }
     }
 }

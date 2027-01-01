@@ -1,15 +1,19 @@
 import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { isLeveledSystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
-import { distance } from 'common-data/features/space/utils/vectors';
 import { particleEffects } from 'content/systems/science/effects/scienceEffects.shared';
 import { scanEvaluator } from 'engine/ai/evaluators/science';
 import { applyMotionCard } from 'engine/cards/applyMotionCard';
 import { defineEngineCards } from 'engine/content/EngineContent';
 import { SensorGhost } from 'engine/state/SensorGhost';
-import { Ship } from 'engine/state/Ship';
 import { cards as sharedCards } from './scienceCards.shared';
+import type { Ship } from 'engine/state/Ship';
 import type { SystemEffect } from 'engine/state/systems/engineer/SystemEffect';
 import type { SystemState } from 'engine/state/systems/SystemState';
+
+/** How far either side of the ship's course Ghost Fleet's ghosts fly off, in radians. */
+const ghostFleetTurn = Math.PI / 3;
+/** How fast they go at the least, in units a second, so that they part even if the ship is still. */
+const ghostFleetMinSpeed = 2;
 
 export const cards = defineEngineCards(sharedCards, {
     passiveScan: {
@@ -156,38 +160,67 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     activePing: {
+        synergy: { wants: ['ghost'] },
         scan: (world, ship, target, _targetSystem, parameters) => {
             ship.scienceState.identifyAllSystems(target);
 
-            // Loud: every hostile ship within range, whether or not it could sense this one before, knows where it is for a while.
-            const range = parameters.range;
-            const duration = parameters.duration * 1000;
-            const position = ship.getPosition(world.currentTime);
+            // Loud: every hostile ship within range, whether or not it could sense this one before, knows where it is for a while. If it has any ghosts, they seem to be what's pinging.
+            const ghosts = [...world.objects.values()].filter(object => object instanceof SensorGhost && object.ownerId === ship.id);
+            if (ghosts.length === 0) {
+                ship.scienceState.endJam();
+            }
 
-            for (const other of world.objects.values()) {
-                if (other instanceof Ship && other !== ship
-                    && world.factionRegistry.areHostile(ship, other)
-                    && distance(position, other.getPosition(world.currentTime)) <= range) {
-                    other.revealObject(ship.id, duration);
+            const loud = ghosts.length > 0 ? ghosts : [ship];
+            for (const other of ship.shipsWithin(parameters.range)) {
+                if (world.factionRegistry.areHostile(ship, other)) {
+                    loud.forEach(({ id }) => other.revealObject(id, parameters.duration * 1000));
                 }
             }
             return true;
         },
     },
     passiveListen: {
+        synergy: { wants: ['ghost'] },
         aiEvaluator: scanEvaluator,
+        // Quiet: a ship that's hidden stays so for longer.
+        scan: (_world, ship, _target, _targetSystem, parameters) => ship.scienceState.extendJam(parameters.jamExtension * 1000),
     },
     jam: {
+        synergy: { provides: ['ghost'] },
         play: (_world, ship) => {
-            // Playing another while one lasts starts its time over, as adding an effect that's already there does.
-            ship.scienceState.addEffect('jammed');
+            ship.scienceState.jam();
             return true;
         },
     },
     sensorGhost: {
+        synergy: { provides: ['ghost'] },
         play: (world, ship, parameters) => {
             // The ghost is left where the ship is, and flies on the way the ship is going now, which the ship is free to change.
             world.add(new SensorGhost(world, ship, parameters.duration * 1000));
+            return true;
+        },
+    },
+    ghostFleet: {
+        synergy: { provides: ['ghost'] },
+        play: (world, ship, parameters) => {
+            for (const turn of [-ghostFleetTurn, ghostFleetTurn]) {
+                world.add(new SensorGhost(world, ship, parameters.duration * 1000, { turn, minSpeed: ghostFleetMinSpeed }));
+            }
+            return true;
+        },
+    },
+    backlash: {
+        synergy: { wants: ['ghost'] },
+        play: (_world, ship) => {
+            // Playing another while one lasts starts its time over, as adding an effect that's already there does.
+            ship.scienceState.addEffect('backlash');
+            return true;
+        },
+    },
+    ambush: {
+        synergy: { wants: ['ghost'] },
+        play: (_world, ship) => {
+            ship.tacticalState.addEffect('ambush');
             return true;
         },
     },

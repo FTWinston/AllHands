@@ -1,7 +1,9 @@
 import { EffectAdvice, EffectLevel, EffectSide } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
+import { default as AmbushIcon } from './ambush.svg?react';
 import { default as AntiprotonResidueIcon } from './antiproton-residue.svg?react';
 import { default as AntiprotonShieldingIcon } from './antiproton-shielding.svg?react';
+import { default as BacklashIcon } from './backlash.svg?react';
 import { default as ChronitonAccelerationIcon } from './chroniton-acceleration.svg?react';
 import { default as ChronitonEchoIcon } from './chroniton-echo.svg?react';
 import { default as ChronitonSaturationIcon } from './chroniton-saturation.svg?react';
@@ -16,7 +18,7 @@ import { default as PolaronBombardmentIcon } from './polaron-bombardment.svg?rea
 import { default as PolaronChargeIcon } from './polaron-charge.svg?react';
 import { default as PredictiveModelIcon } from './predictive-model.svg?react';
 import { default as ReducedCardCostIcon } from './reduced-card-cost.svg?react';
-import { effects as sharedEffects } from './scienceEffects.shared';
+import { ambushDamageIncrease, backlashPowerLoss, effects as sharedEffects } from './scienceEffects.shared';
 import { default as TetryonSaturationIcon } from './tetryon-saturation.svg?react';
 import { default as TetryonScatteringIcon } from './tetryon-scattering.svg?react';
 import { default as WeakPointFormingIcon } from './weak-point-forming.svg?react';
@@ -98,9 +100,30 @@ export const effects = defineUiEffects(sharedEffects, {
     jammed: {
         name: 'Jammed',
         description: <>
-            This ship is jamming sensors: scans of it by other ships fail.
+            This ship is jamming sensors: hostile ships can't see it, until it fires.
         </>,
         image: JammedIcon,
+    },
+    backlash: {
+        name: 'Backlash',
+        description: <>
+            Any system that shoots or scans one of this ship's ghosts loses
+            {' '}
+            {backlashPowerLoss}
+            {' '}
+            power for a while.
+        </>,
+        image: BacklashIcon,
+    },
+    ambush: {
+        name: 'Ambush',
+        description: <>
+            This ship's shots do
+            {' '}
+            {ambushDamageIncrease}
+            % more damage to ships that aren't aiming at it.
+        </>,
+        image: AmbushIcon,
     },
     gravitonDrag: {
         name: 'Graviton Drag',

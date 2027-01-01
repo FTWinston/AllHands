@@ -657,7 +657,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
 
     /** Called when a card is played on a sensor ghost, in place of what it would do. The ghost vanishes. */
     protected exposeGhost(ghost: SensorGhost) {
-        ghost.expose();
+        ghost.expose(this);
     }
 
     protected playWeaponSlotCard(_cardDefinition: EngineWeaponSlotCardDefinition, _card: CardState, _targetId: string, _parameters: CardParameters): boolean {

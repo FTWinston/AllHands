@@ -172,12 +172,27 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
         for (const [objectId, object] of this.world.objects.entries()) {
             const objectPosition = object.getPosition(currentTime);
-            const inRange = distanceSq(ownPosition, objectPosition) <= this.detectionRangeSq || this.isRevealed(objectId, currentTime);
+            const isHidden = object instanceof Ship && object.isHiddenFrom(this);
+            const isVisible = !isHidden && (distanceSq(ownPosition, objectPosition) <= this.detectionRangeSq || this.isRevealed(objectId, currentTime));
 
-            if (inRange && !this._knownObjects.has(objectId)) {
+            if (isVisible && !this._knownObjects.has(objectId)) {
                 this.addKnownObject(objectId, object);
-            } else if (!inRange && this._knownObjects.has(objectId)) {
+            } else if (!isVisible && this._knownObjects.has(objectId)) {
                 this.removeObjectVisibility(objectId, object);
+            }
+        }
+    }
+
+    /** Whether another ship can't see this one, however close it is, as it's hostile and this one is jamming it. */
+    isHiddenFrom(other: Ship): boolean {
+        return this.scienceState.isJamming && this.world.factionRegistry.areHostile(this, other);
+    }
+
+    /** Have every other ship look for this one straight away, as it has just hidden from them, or stopped. */
+    updateWhoSeesThis() {
+        for (const other of this.world.objects.values()) {
+            if (other !== this && other instanceof Ship) {
+                other.updateKnownObjects(this.world.currentTime);
             }
         }
     }

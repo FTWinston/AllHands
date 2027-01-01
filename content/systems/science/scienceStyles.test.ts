@@ -5,6 +5,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
+import { SensorGhost } from 'engine/state/SensorGhost';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cards } from './cards/scienceCards.shared';
@@ -1017,7 +1018,7 @@ describe('Active Ping', () => {
     it('does nothing, and warns no one, if the scan is refused', () => {
         const { target, science, addShip, ping, scannerKnownTo } = createPing();
         const near = addShip('raiders', 150);
-        target.scienceState.addEffect('jammed');
+        target.scienceState.jam();
 
         expect(ping()).toBe(false);
 
@@ -1026,45 +1027,248 @@ describe('Active Ping', () => {
     });
 });
 
+/** The world, with the target knowing where the scanner is and aiming at it, and ways to leave ghosts for it to find. */
+function createHunt() {
+    const world = createWorld();
+    const { state, scanner, target, play } = world;
+    const look = () => target.updateKnownObjects(state.currentTime);
+    look();
+    target.tacticalState.selectTarget(scanner.id);
+
+    const ghosts = () => [...state.objects.values()].filter((object): object is SensorGhost => object instanceof SensorGhost);
+
+    /** The target scans one of the scanner's ghosts. */
+    const scanGhost = () => {
+        look();
+        const card = new CardState(target.getCardId(), 'passiveScan');
+        target.scienceState.adjustPowerLevel(3);
+        target.scienceState.addCardToHand(card);
+        target.scienceState.playCard(card.id, 'passiveScan', 'scan', `target/${ghosts()[0].id}/0`);
+    };
+
+    return { ...world, look, ghosts, scanGhost, isSeen: () => target.knownObjects.has(scanner.id), isJamming: () => scanner.scienceState.isJamming, jam: () => play('jam') };
+}
+
 describe('Jam', () => {
-    it('makes scans of this ship by other ships fail for 10 seconds, whatever kind they are', () => {
-        const { target, science, reveal, wait } = createWorld();
-        expect(cardDefinitions.jam.parameters).toMatchObject({ cost: 2, duration: 10 });
-        target.scienceState.addEffect('jammed');
+    it('hides the ship from hostile ships for 8 seconds, which lose their target', () => {
+        const { target, scanner, look, isSeen, jam, wait } = createHunt();
+        expect(cardDefinitions.jam.parameters).toMatchObject({ cost: 2, duration: 8 });
+        expect(isSeen()).toBe(true);
+        expect(target.tacticalState.selectedTargetId).toBe(scanner.id);
 
-        expect(reveal('helm')).toBe(false);
-        expect(science.scannedHelm).toBeNull();
-        expect(science.insight).toBe(0);
+        expect(jam()).toBe(true);
 
-        wait(9_750);
-        expect(reveal('helm')).toBe(false);
+        expect(isSeen()).toBe(false);
+        target.tacticalState.update(0);
+        expect(target.tacticalState.selectedTargetId).toBe('');
+
+        wait(7_750);
+        look();
+        expect(isSeen()).toBe(false);
 
         wait(500);
-        expect(target.scienceState.hasEffect('jammed')).toBe(false);
-        expect(reveal('helm')).toBe(true);
-        expect(science.insight).toBe(1);
+        expect(isSeen()).toBe(true);
     });
 
-    it('is played with no target, jamming the ship that plays it, and starts over if played again', () => {
-        const { state, scanner, play, wait, tile } = createWorld();
-        const timeLeft = () => tile(scanner, 'science').effects.find(effect => effect.type === 'jammed')!.progress!.endTime - state.currentTime;
+    it('doesn\'t hide the ship from its friends', () => {
+        const { state, scanner, jam } = createHunt();
+        const friend = new AiShip(state, { ...shipSetup('player', 3, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
+        state.add(friend);
+        friend.updateKnownObjects(state.currentTime);
 
-        expect(play('jam')).toBe(true);
-        expect(scanner.scienceState.isJamming).toBe(true);
-        expect(timeLeft()).toBe(10_000);
+        jam();
+
+        expect(friend.knownObjects.has(scanner.id)).toBe(true);
+    });
+
+    it('starts over if played again', () => {
+        const { state, scanner, jam, wait, tile } = createHunt();
+        const left = () => tile(scanner, 'science').effects.find(effect => effect.type === 'jammed')!.progress!.endTime - state.currentTime;
+        jam();
         wait(4_000);
-        expect(timeLeft()).toBe(6_000);
+        expect(left()).toBe(4_000);
 
-        expect(play('jam')).toBe(true);
+        expect(jam()).toBe(true);
 
-        expect(timeLeft()).toBe(10_000);
+        expect(left()).toBe(8_000);
     });
 
-    it('doesn\'t stop the jamming ship\'s own scans of others', () => {
-        const { science, reveal, play } = createWorld();
-        play('jam');
+    it('ends as soon as the ship fires', () => {
+        const { state, scanner, target, isSeen, jam } = createHunt();
+        const tactical = scanner.tacticalState;
+        tactical.adjustPowerLevel(5);
+        const slot = tactical.slots[0];
+        const weapon = new CardState(scanner.getCardId(), 'laserCannon');
+        tactical.addCardToHand(weapon);
+        tactical.playCard(weapon.id, 'laserCannon', 'weapon-slot', slot.id);
+        slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
+        // The shot would destroy the target.
+        vi.spyOn(target, 'damage').mockReturnValue(0);
+        jam();
+
+        expect(tactical.playWeapon(slot, 'laserCannon', target.id)).not.toBeNull();
+
+        expect(scanner.scienceState.isJamming).toBe(false);
+        expect(isSeen()).toBe(true);
+    });
+
+    it('doesn\'t stop the ship scanning others, or give it away when it does', () => {
+        const { reveal, isSeen, jam } = createHunt();
+        jam();
 
         expect(reveal('helm')).toBe(true);
-        expect(science.insight).toBe(1);
+
+        expect(isSeen()).toBe(false);
+    });
+});
+
+describe('Passive Listen', () => {
+    it('scans, and makes Jam last 4 seconds longer', () => {
+        const { state, scanner, science, reveal, jam, tile, wait } = createHunt();
+        const left = () => tile(scanner, 'science').effects.find(effect => effect.type === 'jammed')!.progress!.endTime - state.currentTime;
+        jam();
+        wait(3_000);
+
+        expect(reveal('helm', 'passiveListen')).toBe(true);
+
+        expect(science.scannedHelm).not.toBeNull();
+        expect(left()).toBe(9_000);
+        expect(cardDefinitions.passiveListen.parameters).toMatchObject({ jamExtension: 4 });
+    });
+
+    it('only scans if the ship isn\'t jamming', () => {
+        const { science, reveal, isJamming } = createHunt();
+
+        expect(reveal('helm', 'passiveListen')).toBe(true);
+
+        expect(science.scannedHelm).not.toBeNull();
+        expect(isJamming()).toBe(false);
+    });
+});
+
+describe('Active Ping from a ship that\'s hiding', () => {
+    it('gives the ship away if it has no ghosts', () => {
+        const { reveal, isSeen, isJamming, jam } = createHunt();
+        jam();
+
+        reveal('helm', 'activePing');
+
+        expect(isJamming()).toBe(false);
+        expect(isSeen()).toBe(true);
+    });
+
+    it('gives away its ghosts instead, leaving it hidden', () => {
+        const { state, play, reveal, isSeen, ghosts, jam } = createHunt();
+        const far = new AiShip(state, { ...shipSetup('raiders', 150, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
+        state.add(far);
+        jam();
+        play('sensorGhost');
+
+        reveal('helm', 'activePing');
+
+        expect(isSeen()).toBe(false);
+        expect(far.knownObjects.has(ghosts()[0].id)).toBe(true);
+        expect([...far.knownObjects]).not.toContain(ghosts()[0].ownerId);
+    });
+});
+
+describe('Ghost Fleet', () => {
+    it('leaves two ghosts that fly off to either side, even from a ship that\'s still', () => {
+        const { state, scanner, play, ghosts } = createHunt();
+
+        expect(play('ghostFleet')).toBe(true);
+
+        const now = state.currentTime;
+        const start = scanner.getPosition(now);
+        const [left, right] = ghosts().map(ghost => ghost.getPosition(now + 15_000));
+        expect(ghosts()).toHaveLength(2);
+        // Fifteen seconds at 2 units a second, 60 degrees either side of where the ship is facing.
+        for (const at of [left, right]) {
+            expect(Math.hypot(at.x - start.x, at.y - start.y)).toBeCloseTo(30, 1);
+        }
+        expect(Math.hypot(left.x - right.x, left.y - right.y)).toBeCloseTo(30 * Math.sqrt(3), 1);
+        expect(cardDefinitions.ghostFleet).toMatchObject({ rarity: 'rare', parameters: { cost: 3, duration: 15 } });
+    });
+});
+
+describe('Backlash', () => {
+    it('takes 2 power from a system that scans a ghost, for 10 seconds', () => {
+        const { target, play, scanGhost, ghosts, tile, wait } = createHunt();
+        expect(play('backlash')).toBe(true);
+        play('sensorGhost');
+        scanGhost();
+
+        expect(ghosts()).toHaveLength(0);
+        expect(tile(target, 'science').getEffectLevel('polaronBombardment')).toBe(2);
+        expect(cardDefinitions.backlash.parameters).toMatchObject({ cost: 1, duration: 15, powerLoss: 2, powerLossDuration: 10 });
+
+        wait(10_250);
+        expect(tile(target, 'science').hasEffect('polaronBombardment')).toBe(false);
+    });
+
+    it('does nothing once it\'s over, or to a ghost whose time runs out', () => {
+        const { state, target, play, scanGhost, ghosts, tile, wait } = createHunt();
+        play('backlash');
+        play('sensorGhost');
+        state.currentTime += 15_100;
+        ghosts()[0].tick(0, state.currentTime);
+        expect(ghosts()).toHaveLength(0);
+        wait(250);
+
+        play('sensorGhost');
+        scanGhost();
+
+        expect(ghosts()).toHaveLength(0);
+        expect(tile(target, 'science').hasEffect('polaronBombardment')).toBe(false);
+    });
+});
+
+describe('Ambush', () => {
+    /** Fires a laser cannon at the target, and gives the damage that the shot would do. */
+    function createAmbush() {
+        const hunt = createHunt();
+        const { state, scanner, target } = hunt;
+        const tactical = scanner.tacticalState;
+        tactical.adjustPowerLevel(5);
+        const slot = tactical.slots[0];
+        const weapon = new CardState(scanner.getCardId(), 'laserCannon');
+        tactical.addCardToHand(weapon);
+        tactical.playCard(weapon.id, 'laserCannon', 'weapon-slot', slot.id);
+
+        const fire = vi.spyOn(getCardDefinition('laserCannon') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
+        const shoot = () => {
+            slot.addCharge(slot.getParameter('totalCharge'), state.currentTime);
+            expect(tactical.playWeapon(slot, 'laserCannon', target.id)).not.toBeNull();
+            return fire.mock.lastCall![3].damage!;
+        };
+        return { ...hunt, slot, shoot };
+    }
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('adds 50% to the damage of shots at a ship that isn\'t aiming at this one, for 6 seconds', () => {
+        const { target, slot, shoot, play, wait } = createAmbush();
+        target.tacticalState.selectTarget('');
+        const usual = shoot();
+
+        expect(play('ambush')).toBe(true);
+
+        const bonus = Math.round(slot.getParameter('damage') / 2);
+        expect(shoot()).toBe(usual + bonus);
+        expect(cardDefinitions.ambush.parameters).toMatchObject({ cost: 2, duration: 6, damageIncrease: 50 });
+
+        wait(6_250);
+        expect(shoot()).toBe(usual);
+    });
+
+    it('adds nothing against a ship that\'s aiming at this one', () => {
+        const { shoot, play } = createAmbush();
+        const usual = shoot();
+
+        play('ambush');
+
+        expect(shoot()).toBe(usual);
     });
 });
