@@ -6,7 +6,7 @@ import { getBlastSize } from './blastSize';
 import { drawCombatLabels, warpedAwayTagDuration } from './drawCombatLabels';
 import { drawExplosion, drawWreck, wreckDuration } from './drawExplosion';
 import { drawHullHit, drawShieldHit, hullFireDuration } from './drawImpacts';
-import { drawBeam, drawBolts, drawDeflector, drawProjectile } from './drawShots';
+import { drawBeam, drawBolts, drawDeflector, drawProjectile, drawRipples } from './drawShots';
 import { drawWarpAway, warpAwayDuration, warpAwayHideDuration } from './drawWarpAway';
 import { getEngineColor, getEngines } from './engines';
 import { findHullPoint, getPointOnShip } from './hullEdge';
@@ -125,6 +125,8 @@ function drawShot(ctx: CanvasRenderingContext2D, shot: ShotEffect, effects: read
             drawBeam(ctx, shot, visual, aim, muzzle, time);
         } else if (visual.kind === 'bolts') {
             drawBolts(ctx, shot, visual, aim, muzzle, time);
+        } else if (visual.kind === 'ripples') {
+            drawRipples(ctx, shot, visual, aim, muzzle, time);
         } else {
             drawDeflector(ctx, shot, visual, aim, muzzle, time);
         }

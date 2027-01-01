@@ -1,6 +1,7 @@
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { ShotEffect } from 'common-data/features/space/types/WeaponEffect';
 import { boltFlightTime, getBoltsInFlight, lastBoltTime, missedBoltReach } from 'common-ui/features/spacemap/utils/boltBursts';
+import { getRipplesInFlight, lastRippleTime, missedRippleReach, rippleFlightTime, traceRipple } from 'common-ui/features/spacemap/utils/ripples';
 import { WeaponVisual, getDeflectorParts } from 'common-ui/features/spacemap/utils/weaponVisuals';
 import { glow, line, seededRandom } from './light';
 import { ShotAim, getEffectSeed, getProjectilePoint } from './shotPaths';
@@ -68,20 +69,54 @@ export function drawBolts(ctx: CanvasRenderingContext2D, shot: ShotEffect, visua
         glow(ctx, x + dx * head, y + dy * head, width * 2.4, color, 0.7 * alpha);
     }
 
-    glow(ctx, muzzle.x, muzzle.y, 0.4 + width * 1.5, color, getBurstGlow(elapsed));
+    glow(ctx, muzzle.x, muzzle.y, 0.4 + width * 1.5, color, getBurstGlow(elapsed, lastBoltTime));
 
     if (!shot.missed) {
-        glow(ctx, aim.endX, aim.endY, 0.4 + width * 2, color, getBurstGlow(elapsed - boltFlightTime) * 0.9);
+        glow(ctx, aim.endX, aim.endY, 0.4 + width * 2, color, getBurstGlow(elapsed - boltFlightTime, lastBoltTime) * 0.9);
     }
 }
 
-/** How brightly to light up the place that bolts are leaving or hitting, given how long it is since the first one did: it's lit until the last one has, then fades. */
-function getBurstGlow(elapsed: number) {
+/** Draw ripples: arcs of light, one after another, that widen as they go. They fade in as they set off, and ones that miss carry on, fading away. */
+export function drawRipples(ctx: CanvasRenderingContext2D, shot: ShotEffect, visual: WeaponVisual, aim: ShotAim, muzzle: Vector2D, time: number) {
+    const elapsed = time - shot.startTime;
+    const { color } = visual;
+    const width = visual.thickness * visual.brightness;
+
+    // As with bolts, one that misses passes its target after going just as far.
+    const length = Math.hypot(aim.endX - muzzle.x, aim.endY - muzzle.y) || 1;
+    const reach = shot.missed ? Math.max(0, aim.distance - Math.hypot(muzzle.x - aim.source.x, muzzle.y - aim.source.y)) : length;
+    const dx = (aim.endX - muzzle.x) / length;
+    const dy = (aim.endY - muzzle.y) / length;
+
+    ctx.lineCap = 'round';
+
+    for (const progress of getRipplesInFlight(elapsed, !!shot.missed)) {
+        const alpha = Math.min(1, progress / 0.15) * (progress > 1 ? 1 - (progress - 1) / (missedRippleReach - 1) : 1);
+
+        ctx.beginPath();
+        traceRipple(ctx, muzzle, dx, dy, reach, progress);
+        for (const [thickness, strokeColor, strength] of [[width * 3, color, 0.25], [width * 1.2, color, 0.85], [width * 0.4, '#ffffff', 0.8]] as const) {
+            ctx.globalAlpha = strength * alpha;
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = thickness;
+            ctx.stroke();
+        }
+    }
+
+    glow(ctx, muzzle.x, muzzle.y, 0.4 + width * 1.5, color, getBurstGlow(elapsed, lastRippleTime));
+
+    if (!shot.missed) {
+        glow(ctx, aim.endX, aim.endY, 1 + width * 2, color, getBurstGlow(elapsed - rippleFlightTime, lastRippleTime) * 0.7);
+    }
+}
+
+/** How brightly to light up the place that bolts or ripples are leaving or hitting, given how long it is since the first one did, and how long after that the last one does: it's lit until then, then fades. */
+function getBurstGlow(elapsed: number, lastTime: number) {
     if (elapsed < 0) {
         return 0;
     }
 
-    return Math.min(1, elapsed / 40, 1 - (elapsed - lastBoltTime) / 180);
+    return Math.min(1, elapsed / 40, 1 - (elapsed - lastTime) / 180);
 }
 
 /** Draw a projectile: a bright point with a fading trail. One that misses burns out some way past its target. */

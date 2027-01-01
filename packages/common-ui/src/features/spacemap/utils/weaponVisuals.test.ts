@@ -19,8 +19,10 @@ describe('getWeaponVisual', () => {
         }
     });
 
-    it.each(weapons.filter(([, isTorpedo]) => !isTorpedo))('draws %s as bolts only if it\'s a cannon', (weapon) => {
-        expect(getWeaponVisual(weapon).kind).toBe(weapon.endsWith('Cannon') ? 'bolts' : 'beam');
+    const withRipples = ['ionProjector', 'scrambler', 'tetryonPulse'];
+
+    it.each(weapons.filter(([, isTorpedo]) => !isTorpedo))('draws %s as bolts only if it\'s a cannon, and otherwise as ripples or a beam', (weapon) => {
+        expect(getWeaponVisual(weapon).kind).toBe(weapon.endsWith('Cannon') ? 'bolts' : withRipples.includes(weapon) ? 'ripples' : 'beam');
     });
 
     it('gives every weapon a color of its own, other than the lasers, which share one', () => {

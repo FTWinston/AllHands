@@ -1,5 +1,6 @@
 import { ImpactEffect, ShotEffect } from 'common-data/features/space/types/WeaponEffect';
 import { boltFlightTime } from 'common-ui/features/spacemap/utils/boltBursts';
+import { rippleFlightTime } from 'common-ui/features/spacemap/utils/ripples';
 import { describe, expect, it } from 'vitest';
 import { findBeamImpact, getImpactDelay, getProjectilePoint, getShotAim, shieldRadius } from './shotPaths';
 
@@ -54,6 +55,12 @@ describe('getImpactDelay', () => {
 
         expect(getImpactDelay(hit, [shot, hit])).toBe(boltFlightTime);
         expect(getImpactDelay(hit, [hit])).toBe(boltFlightTime);
+    });
+
+    it('holds back a hit from ripples until they arrive', () => {
+        const hit = impact(1);
+
+        expect(getImpactDelay(hit, [{ ...shot, weapon: 'tetryonPulse' }, hit])).toBe(rippleFlightTime);
     });
 
     it('shows any other hit straight away', () => {
