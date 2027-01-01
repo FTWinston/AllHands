@@ -1,8 +1,6 @@
-import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
-import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { AiShip } from 'src/state/AiShip';
 import { CardCooldownState } from 'src/state/CardCooldownState';
@@ -170,12 +168,12 @@ describe('ScienceState scanned systems', () => {
         expect(scanner.scannedHull.shieldTuning).toBeNull();
     });
 
-    it('scrambles the target\'s shields when a tetryon scan finds a vulnerability', () => {
+    it('scrambles the target\'s shields when a tetryon scan is played on a system', () => {
         const { state, scanner, target } = createWorld();
         hullTile(target).addEffect('shieldTunedEnergy');
 
         const card = getCardDefinition('tetryonScan');
-        card.findVulnerability(state, scanner, target, 'helm', { cost: 2, scrambleCards: 3 });
+        card.scan!(state, scanner, target, 'helm', { cost: 2, scrambleCards: 3 }, { wasIdentified: false, foundVulnerability: false });
 
         expect(hullTile(target).hasEffect('shieldTunedEnergy')).toBe(false);
         expect(hullTile(target).getEffectLevel('shieldScrambled')).toBe(3);
@@ -426,241 +424,22 @@ describe('ScienceState scanning a ship\'s science', () => {
     });
 });
 
-describe('ScienceState reading a hand', () => {
+describe('ScienceState scanning a system', () => {
     function scan(scanner: AiShip, target: AiShip, scannedSystemIndex: number) {
         const card = scanner.scienceState.hand[0];
         return scanner.scienceState.playCard(card.id, card.type, 'scan', `target/${target.id}/${scannedSystemIndex}`);
     }
 
-    function readHand(scanner: AiShip, target: AiShip, system: CrewRoleName) {
-        const card = scanner.scienceState.hand[0];
-        return scanner.scienceState.playCard(card.id, card.type, 'scan', `hand/${target.id}/${system}`);
-    }
-
-    function cardTypes(cards: Iterable<CardState> | null | undefined) {
-        return cards ? [...cards].map(card => card.type) : null;
-    }
-
-    it('doesn\'t show a scanned system\'s hand until it\'s read', () => {
-        const { scanner, target } = createWorld();
-
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-
-        expect(scanner.scienceState.scannedHelm!.hand).toBeNull();
-    });
-
-    it('shows the cards in a scanned system\'s hand once it\'s read, using up the scan card', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        const card = scanner.scienceState.hand[0];
-
-        const played = readHand(scanner, target, 'helm');
-
-        expect(played).not.toBeNull();
-        expect(cardTypes(scanner.scienceState.scannedHelm!.hand)).toEqual(['patternAlpha', 'slowAndSteady']);
-        expect(scanner.scienceState.hand).not.toContain(card);
-        expect(scanner.scienceState.deck).toContain(card);
-    });
-
-    it('shows the hand as read but empty when the system holds no cards', () => {
-        const { scanner, target } = createWorld();
-        target.helmState.discard(2);
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-
-        readHand(scanner, target, 'helm');
-
-        expect(scanner.scienceState.scannedHelm!.hand).not.toBeNull();
-        expect(scanner.scienceState.scannedHelm!.hand).toHaveLength(0);
-    });
-
-    it('shows copies of the cards, with their traits', () => {
-        const { scanner, target } = createWorld();
-        target.helmState.adjustHealth(-target.helmState.maxHealth);
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-
-        readHand(scanner, target, 'helm');
-
-        const shown = scanner.scienceState.scannedHelm!.hand![0];
-        expect(shown).not.toBe(target.helmState.hand[0]);
-        expect(shown.id).toBe(target.helmState.hand[0].id);
-        expect(shown.isDamaged).toBe(true);
-    });
-
-    it('keeps the hand up to date as the target draws and plays cards', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-        const shown = scanner.scienceState.scannedHelm!;
-
-        target.helmState.drawFromTop();
-        expect(cardTypes(shown.hand)).toEqual(['patternAlpha', 'slowAndSteady', 'zigZag']);
-
-        target.helmState.adjustPowerLevel(5);
-        const played = target.helmState.playCard(target.helmState.hand[0].id, 'patternAlpha', 'no-target', '');
-        expect(played).not.toBeNull();
-        expect(cardTypes(shown.hand)).toEqual(['slowAndSteady', 'zigZag']);
-
-        target.helmState.discard(2);
-        expect(shown.hand).toHaveLength(0);
-    });
-
-    it('shows when cards in the hand are damaged', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-
-        target.helmState.adjustHealth(-target.helmState.maxHealth);
-
-        expect([...scanner.scienceState.scannedHelm!.hand!].every(card => card.isDamaged)).toBe(true);
-    });
-
-    it('shows a trait added to or taken from a card in the hand, without the system being told', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-        const shown = scanner.scienceState.scannedHelm!;
-
-        target.helmState.hand[1].addTrait('unstable', ExtraTraitType.RemoveOnPlay);
-        expect(shown.hand![1].hasTrait('unstable')).toBe(true);
-
-        target.helmState.hand[1].removeTrait('unstable');
-        expect(shown.hand![1].hasTrait('unstable')).toBe(false);
-    });
-
-    it('shows a change to the cost of a card in the hand', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-        const card = target.helmState.hand[1];
-        const cost = card.getParameter('cost');
-
-        card.modifyParameter('cost', 1);
-
-        expect(scanner.scienceState.scannedHelm!.hand![1].getParameter('cost')).toBe(cost + 1);
-    });
-
-    it('shows the cards in the hand that a hit has made unstable', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-
-        // A corrupting hit makes the next cards drawn unstable: the ones in the deck, which are drawn into the hand that science sees.
-        applyWeaponTrait('corrupting', target.helmState, { amount: 0, traits: ['corrupting'], targetSystem: 'helm' });
-        target.helmState.drawFromTop(1);
-
-        expect([...scanner.scienceState.scannedHelm!.hand!].some(card => card.hasTrait('unstable'))).toBe(true);
-    });
-
-    it('shows a card that stays in the hand when played losing the traits that go when it\'s played', () => {
-        const { scanner, target } = createWorld();
-        const card = new CardState(995, 'jam');
-        card.addTrait('primary', ExtraTraitType.Normal);
-        card.addTrait('unstable', ExtraTraitType.RemoveOnPlay);
-        target.helmState.addCardToHand(card);
-        target.helmState.adjustPowerLevel(5);
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-        const shown = () => [...scanner.scienceState.scannedHelm!.hand!].find(other => other.id === card.id)!;
-        expect(shown().hasTrait('unstable')).toBe(true);
-
-        target.helmState.playCard(card.id, card.type, 'no-target', '');
-
-        expect(target.helmState.hand).toContain(card);
-        expect(shown().hasTrait('unstable')).toBe(false);
-    });
-
-    it('keeps an engineer\'s hand up to date', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.engineerState.scannedSystemIndex);
-        readHand(scanner, target, 'engineer');
-        expect(scanner.scienceState.scannedEngineer!.hand).toHaveLength(1);
-
-        target.engineerState.drawFromTop();
-
-        expect(scanner.scienceState.scannedEngineer!.hand).toHaveLength(2);
-    });
-
-    it('stops showing the hand when science scans another system, and has to read it again on coming back', () => {
-        const { scanner, target } = createWorld();
-        scanner.scienceState.drawFromTop(2);
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-
-        scan(scanner, target, target.tacticalState.scannedSystemIndex);
-        expect(scanner.scienceState.scannedHelm).toBeNull();
-        expect(scanner.scienceState.scannedTactical!.hand).toBeNull();
-
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        expect(scanner.scienceState.scannedHelm!.hand).toBeNull();
-    });
-
-    it('stops showing the hand when science scans another ship', () => {
-        const { state, scanner, target } = createWorld();
-        const other = new AiShip(state, { ...shipSetup('player', 0, 5), goal: { type: 'search-and-destroy' }, skill: 1 });
-        state.add(other);
-        scanner.updateKnownObjects(0);
-        scanner.scienceState.drawFromTop();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-
-        scan(scanner, other, other.helmState.scannedSystemIndex);
-
-        expect(scanner.scienceState.scannedHelm!.targetId).toBe(other.id);
-        expect(scanner.scienceState.scannedHelm!.hand).toBeNull();
-        // Science no longer follows the first target's hand.
-        target.helmState.drawFromTop();
-        expect(scanner.scienceState.scannedHelm!.hand).toBeNull();
-    });
-
-    it('stops showing the hand when the scan is closed, or the target is lost', () => {
-        const { scanner, target } = createWorld();
-        scanner.scienceState.drawFromTop(2);
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-
-        scanner.scienceState.closeScan();
-        expect(scanner.scienceState.scannedHelm).toBeNull();
-
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        expect(scanner.scienceState.scannedHelm!.hand).toBeNull();
-        readHand(scanner, target, 'helm');
-        scanner.scienceState.unsubscribeFromShip(target.id);
-        expect(scanner.scienceState.scannedHelm).toBeNull();
-    });
-
-    it('can\'t read the hand of a system that isn\'t being scanned, leaving the card in hand', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        const card = scanner.scienceState.hand[0];
-
-        expect(readHand(scanner, target, 'tactical')).toBeNull();
-
-        expect(scanner.scienceState.hand).toContain(card);
-        expect(scanner.scienceState.scannedTactical).toBeNull();
-        expect(scanner.scienceState.scannedHelm!.hand).toBeNull();
-    });
-
-    it('can\'t read a hand before any of the ship\'s systems are scanned', () => {
-        const { scanner, target } = createWorld();
-
-        expect(readHand(scanner, target, 'helm')).toBeNull();
-        expect(scanner.scienceState.hand).toHaveLength(2);
-    });
-
-    it.each(['helm', 'tactical', 'science', 'engineer'] as const)('shows a scanned %s system\'s power and hand, and stops listening to it once the scan is closed', (system) => {
+    it.each(crewRoleNames)('shows a scanned %s system\'s power, and stops listening to it once the scan is closed', (system) => {
         const { scanner, target } = createWorld();
         const source = target.getCrewSystem(system);
-        scanner.scienceState.drawFromTop();
         scan(scanner, target, source.scannedSystemIndex);
-        readHand(scanner, target, system);
         const shown = { helm: scanner.scienceState.scannedHelm, tactical: scanner.scienceState.scannedTactical, science: scanner.scienceState.scannedScience, engineer: scanner.scienceState.scannedEngineer }[system]!;
 
         source.adjustPowerLevel(1);
-        source.addCardToHand(new CardState(996, 'patternAlpha'));
 
         expect(shown.targetId).toBe(target.id);
         expect(shown.power).toBe(source.powerLevel);
-        expect([...shown.hand!].map(card => card.id)).toEqual([...source.hand].map(card => card.id));
 
         scanner.scienceState.closeScan();
 
@@ -669,42 +448,15 @@ describe('ScienceState reading a hand', () => {
         expect(target.engineerState.systems.some(tile => tile.scienceScanDataChanged.hasListener(scanner.id))).toBe(false);
     });
 
-    it('doesn\'t use up a second card reading a hand that\'s already read', () => {
-        const { scanner, target } = createWorld();
-        scanner.scienceState.drawFromTop();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        readHand(scanner, target, 'helm');
-        const card = scanner.scienceState.hand[0];
-
-        expect(readHand(scanner, target, 'helm')).toBeNull();
-        expect(scanner.scienceState.hand).toContain(card);
-    });
-
-    it('still finds a vulnerability on a scanned system, without reading its hand', () => {
+    it('goes on with the same scan, rather than starting another, when a card is played on the system being scanned', () => {
         const { scanner, target } = createWorld();
         scan(scanner, target, target.helmState.scannedSystemIndex);
-        const card = scanner.scienceState.hand[0];
+        const shown = scanner.scienceState.scannedHelm;
 
-        const played = scanner.scienceState.playCard(card.id, card.type, 'scan', `vuln/${target.id}/helm`);
+        scan(scanner, target, target.helmState.scannedSystemIndex);
 
-        expect(played).not.toBeNull();
+        expect(scanner.scienceState.scannedHelm).toBe(shown);
         expect(scanner.scienceState.identifiedVulnerability).not.toBeNull();
-        expect(scanner.scienceState.scannedHelm!.hand).toBeNull();
-    });
-
-    it('has no side effect, whichever scan card reads the hand', () => {
-        const { scanner, target } = createWorld();
-        scan(scanner, target, target.helmState.scannedSystemIndex);
-        // An inverted chroniton scan draws science's whole hand from the bottom of the deck when it finds a vulnerability.
-        const card = new CardState(997, 'invertedChronitonScan');
-        scanner.scienceState.addCardToHand(card);
-        const handBefore = scanner.scienceState.hand.length;
-
-        scanner.scienceState.playCard(card.id, card.type, 'scan', `hand/${target.id}/helm`);
-
-        expect(scanner.scienceState.scannedHelm!.hand).not.toBeNull();
-        expect(scanner.scienceState.hand).toHaveLength(handBefore - 1);
-        expect(scanner.scienceState.identifiedVulnerability).toBeNull();
     });
 });
 

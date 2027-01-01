@@ -62,12 +62,53 @@
     margin-inline-end: 0.5em;
 }
 
+.titleLine {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    min-width: 0;
+}
+
 .systemName {
+    flex-shrink: 0;
     font-size: 1.25em;
     font-weight: 700;
     line-height: 1.1;
     text-transform: capitalize;
     color: var(--text);
+}
+
+/* Small, and overlapping if there are too many to fit. */
+.effects {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    gap: 0.4em;
+}
+
+.effect {
+    /* As wide as an effect is, at this size. */
+    flex: 0 1 1.7em;
+    min-width: 0;
+    display: flex;
+
+    /* Nothing comes after the last, for it to overlap. */
+    &:last-child {
+        flex-shrink: 0;
+    }
+
+    & button {
+        position: relative;
+        flex-shrink: 0;
+        font-size: 0.68em;
+    }
+
+    /* As much room to tap as there is before the next one. */
+    & button::after {
+        content: '';
+        position: absolute;
+        inset: -0.6em -0.29em;
+    }
 }
 
 .power {
@@ -102,7 +143,7 @@
     height: 1.125em;
 }
 
-/* Scrolls if a read hand and a vulnerability leave too little room for the whole readout. */
+/* Scrolls if there's too little room for the whole readout. */
 .content {
     flex-grow: 1;
     min-height: 0;
@@ -111,8 +152,8 @@
     flex-direction: column;
 }
 
-/* A new scan result prints on a row at a time, as if from the ship's computer, then any vulnerability it found. A hand prints on once it's read. */
-.content > *, .hand, .vulnerability {
+/* A new scan result prints on a row at a time, as if from the ship's computer. */
+.content > * {
     /* Hidden while waiting its turn, but not clipped once printed, so focus rings still show. */
     animation: print-on 0.4s steps(16) backwards;
 }
@@ -129,89 +170,31 @@
     animation-delay: 0.6s;
 }
 
-.vulnerability {
-    animation-delay: 0.7s;
-}
-
 @keyframes print-on {
     from { clip-path: inset(0 100% 0 0); }
     to { clip-path: inset(0 0 0 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .content > *, .hand, .vulnerability {
+    .content > * {
         animation: none;
     }
 }
 
-.vulnerability {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 0.625em;
-    padding: 0.5625em 0.75em;
-    border: 0.094em solid color-mix(in oklch, var(--danger-light) 55%, transparent);
-    border-radius: 0 0.875em 0 0.875em;
-    corner-shape: bevel;
-    background-color: color-mix(in oklch, var(--danger-light) 12%, var(--panel));
-}
-
-.vulnerabilityIcon {
-    width: 1.375em;
-    height: 1.375em;
-    flex-shrink: 0;
-    color: var(--danger-light);
-}
-
-.vulnerabilityText {
-    display: flex;
-    flex-direction: column;
-    gap: 0.0625em;
-    font-size: max(0.8125em, 0.75rem);
-    line-height: 1.25;
-    color: var(--text-muted);
-}
-
-/* Fills as a weak point forms, then again until it closes. */
-.weakPointProgress {
-    position: relative;
-    flex-shrink: 0;
-    width: 1.5em;
-    height: 1.5em;
-    margin: 0.2em 0.2em 0.2em auto;
-    border-radius: 50%;
-    box-shadow: 0 0 0 0.2em var(--space);
-    color: var(--danger-light);
-}
-
-.vulnerabilityHeading {
-    font-size: max(0.846em, 0.75rem);
-    letter-spacing: 0.08em;
-    font-family: var(--readout-font-family);
-    text-transform: uppercase;
-    color: var(--danger-light);
-}
-
-.vulnerabilityName {
-    font-weight: 700;
-    color: var(--text);
-}
-
-/* Halves to drop a scan card on, shown over the readout only while dragging one. Once the hand is read, finding a vulnerability takes the whole space. */
-.secondScans {
+/* Where to drop a scan card, shown over the readout only while dragging one. */
+.scanAgain {
     position: absolute;
     inset: 0.5em;
     display: flex;
-    gap: 0.5em;
     pointer-events: none;
 }
 
-/* Hide the readout behind the halves while they show, so that its buttons can't take the focus either. */
-.root:has(.secondScanCouldDrop, .secondScanDropping) > :not(.secondScans) {
+/* Hide the readout behind it while it shows, so that its buttons can't take the focus either. */
+.root:has(.scanAgainCouldDrop, .scanAgainDropping) > :not(.scanAgain) {
     visibility: hidden;
 }
 
-.secondScan {
+.scanAgainTarget {
     flex: 1 1 0;
     min-width: 0;
     display: none;
@@ -229,11 +212,11 @@
     text-align: center;
 }
 
-.secondScanCouldDrop {
+.scanAgainCouldDrop {
     display: flex;
 }
 
-.secondScanDropping {
+.scanAgainDropping {
     display: flex;
     z-index: 1;
     border-style: solid;
@@ -242,22 +225,22 @@
     box-shadow: 0 0 0 0.25em color-mix(in oklch, var(--primary-light) 25%, transparent);
 }
 
-.secondScanIcon {
+.scanAgainIcon {
     width: 2.125em;
     height: 2.125em;
     color: var(--primary-light);
 }
 
-.secondScanName, .secondScanHint {
+.scanAgainName, .scanAgainHint {
     max-width: 100%;
 }
 
-.secondScanName {
+.scanAgainName {
     font-size: 0.9375em;
     font-weight: 700;
 }
 
-.secondScanHint {
+.scanAgainHint {
     font-size: max(0.75em, 0.75rem);
     letter-spacing: 0.08em;
     font-family: var(--readout-font-family);
@@ -277,7 +260,7 @@
     }
 }
 
-/* With little height, as on a short phone, there's less still, and the vulnerability has just its icon rather than a heading. */
+/* With little height, as on a short phone, there's less still. */
 @container (height < 17em) {
     .root {
         padding: 0.625em 0.875em;
@@ -290,13 +273,5 @@
 
     .power {
         height: 2em;
-    }
-
-    .vulnerability {
-        padding-block: 0.3125em;
-    }
-
-    .vulnerabilityHeading {
-        display: none;
     }
 }

@@ -1,6 +1,7 @@
 import { ChoiceCardDefinition, ScanTargetCardDefinition, EnemyTargetCardDefinition, LocationTargetCardDefinition, NoTargetCardDefinition, ShipTargetCardDefinition, SystemTargetCardDefinition, WeaponSlotTargetCardDefinition, WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import { CardParameters, CardParametersBase } from 'common-data/features/cards/types/CardParameters';
 import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
+import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { CardState } from 'src/state/CardState';
@@ -62,10 +63,21 @@ export type EnemyTargetCardFunctionality<TParameters extends CardParametersBase 
     play: (world: World, ship: Ship, target: GameObject | null, targetSystem: ShipSystem | null, parameters: TParameters) => boolean;
 };
 
+/** What came of playing a scan card on a system. */
+export interface ScanResult {
+    /** Whether science had identified the system before this. */
+    wasIdentified: boolean;
+    /** Whether it found a vulnerability. */
+    foundVulnerability: boolean;
+}
+
 export type ScanTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {
-    load: (world: World, ship: Ship, slotId: string, parameters: TParameters) => boolean;
-    revealSystem: (world: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: TParameters) => boolean;
-    findVulnerability: (world: World, ship: Ship, target: Ship, targetSystem: ShipSystem, parameters: TParameters) => boolean;
+    /**
+     * What the card does to a system it's played on, if anything, besides scanning it (see `ScienceState.playScanCard`), which has already been done.
+     * It happens every time, whether or not science was scanning that system already. Nothing happens as the card is slotted into the deflector.
+     * Returns whether it did anything: a card that didn't, and found nothing either, isn't used up.
+     */
+    scan?: (world: World, ship: Ship, target: Ship, targetSystem: CrewRoleName, parameters: TParameters, result: ScanResult) => boolean;
 };
 
 export type SystemTargetCardFunctionality<TParameters extends CardParametersBase = CostOnly> = SharedEngineCardDefinition & {

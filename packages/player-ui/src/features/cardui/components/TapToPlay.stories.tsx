@@ -621,8 +621,8 @@ export const Scanning: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await tapCard(canvasElement, 'passiveScan');
-        await userEvent.click(canvas.getByRole('button', { name: 'Find vulnerability' }));
-        await expect(playCard.mock.calls).toEqual([[1, 'passiveScan', 'scan', 'vuln/target1/helm']]);
+        await userEvent.click(canvas.getByRole('button', { name: 'Find the helm vulnerability' }));
+        await expect(playCard.mock.calls).toEqual([[1, 'passiveScan', 'scan', 'target/target1/1']]);
     },
 };
 

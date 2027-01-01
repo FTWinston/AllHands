@@ -5,7 +5,6 @@ import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
 import { CardType, WeaponSlotTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
-import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { getAspectSide, getSideAspect, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { lockAccuracyPerLevel, lockFadeInterval } from 'common-data/features/ships/utils/lock';
 import { getSparePowerDamage } from 'common-data/features/ships/utils/powerLevel';
@@ -18,7 +17,6 @@ import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils
 import { isWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { EngineCardDefinition, EngineWeaponSlotCardDefinition, EngineWeaponTargetCardDefinition } from 'src/cards/EngineCardDefinition';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
-import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { CardState } from 'src/state/CardState';
 import { GameObject } from 'src/state/GameObject';
 import { SensorGhost } from 'src/state/SensorGhost';
@@ -1066,11 +1064,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
 /** How many negative effects are on the given system of a ship. None for anything that isn't a ship, or no system. */
 function countNegativeEffects(target: GameObject, system: ShipSystem | null): number {
-    if (!system || !(target instanceof Ship)) {
-        return 0;
-    }
-
-    return target.engineerState.getTile(system).effects.filter(effect => getSystemEffectDefinition(effect.type).category === SystemEffectCategory.Negative).length;
+    return system && target instanceof Ship ? target.countNegativeEffects(system) : 0;
 }
 
 /** The cards that firing a weapon with a `damagedByFiring` parameter damages: its own, and its modifier's. None for any other weapon. */

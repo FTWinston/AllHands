@@ -5,7 +5,6 @@ import { CardTargetType } from 'common-data/features/cards/types/CardTargetType'
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { isEligibleShipTarget } from 'common-data/features/cards/utils/isEligibleShipTarget';
-import { CrewRoleName, isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { getDefaultSystemSide, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { LeveledSystemEffectType, NonLeveledSystemEffectType, SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
@@ -583,32 +582,18 @@ export abstract class SystemState extends Schema implements SystemInfo {
             const targetIdParts = targetId.split('/');
 
             if (targetIdParts[0] === 'target') {
-                let systemIndex = parseInt(targetIdParts[2]);
+                const systemIndex = parseInt(targetIdParts[2]);
                 if (targetIdParts.length < 3 || Number.isNaN(systemIndex)) {
-                    console.error('unhandled scan card reveal target:' + targetId);
+                    console.error('unhandled scan card target:' + targetId);
                     return null;
                 }
-                played = this.playScanCardReveal(cardDefinition, targetIdParts[1], systemIndex, parameters);
-            } else if (targetIdParts[0] === 'vuln') {
-                const system = targetIdParts[2];
-                if (targetIdParts.length < 3 || !isCrewRoleName(system)) {
-                    console.error('unhandled scan card vulnerability target:' + targetId);
-                    return null;
-                }
-                played = this.playScanCardIdentify(cardDefinition, targetIdParts[1], system, parameters);
-            } else if (targetIdParts[0] === 'hand') {
-                const system = targetIdParts[2];
-                if (targetIdParts.length < 3 || !isCrewRoleName(system)) {
-                    console.error('unhandled scan card hand target:' + targetId);
-                    return null;
-                }
-                played = this.playScanCardReadHand(targetIdParts[1], system);
+                played = this.playScanCard(cardDefinition, targetIdParts[1], systemIndex, parameters);
             } else if (targetIdParts[0] === 'deflector') {
                 if (targetIdParts.length < 2) {
                     console.error('unhandled scan card deflector target:' + targetId);
                     return null;
                 }
-                played = this.playCardIntoDeflectorSlot(card, cardDefinition, targetIdParts[1], parameters);
+                played = this.playCardIntoDeflectorSlot(card, cardDefinition, targetIdParts[1]);
                 slotted = true;
             } else {
                 console.error('unhandled scan card target:' + targetId);
@@ -658,7 +643,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
             objectId = targetId.split(':')[0];
         } else if (cardTargetType === 'scan') {
             const [kind, id] = targetId.split('/');
-            if (kind !== 'target' && kind !== 'vuln' && kind !== 'hand') {
+            if (kind !== 'target') {
                 return null;
             }
             objectId = id;
@@ -680,22 +665,12 @@ export abstract class SystemState extends Schema implements SystemInfo {
         return false;
     }
 
-    protected playScanCardReveal(_cardDefinition: EngineScanTargetCardDefinition, _targetId: string, _systemIndex: number, _parameters: CardParameters): boolean {
+    protected playScanCard(_cardDefinition: EngineScanTargetCardDefinition, _targetId: string, _systemIndex: number, _parameters: CardParameters): boolean {
         console.warn('non-science system trying to play scan card');
         return false;
     }
 
-    protected playScanCardIdentify(_cardDefinition: EngineScanTargetCardDefinition, _targetId: string, _system: CrewRoleName, _parameters: CardParameters): boolean {
-        console.warn('non-science system trying to play scan card');
-        return false;
-    }
-
-    protected playScanCardReadHand(_targetId: string, _system: CrewRoleName): boolean {
-        console.warn('non-science system trying to play scan card');
-        return false;
-    }
-
-    protected playCardIntoDeflectorSlot(_card: CardState, _cardDefinition: EngineScanTargetCardDefinition, _slotId: string, _parameters: CardParameters): boolean {
+    protected playCardIntoDeflectorSlot(_card: CardState, _cardDefinition: EngineScanTargetCardDefinition, _slotId: string): boolean {
         console.warn('non-science system trying to play deflector slot card');
         return false;
     }

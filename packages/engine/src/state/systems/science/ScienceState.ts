@@ -31,8 +31,7 @@ import { ScannedTacticalState } from './ScannedTacticalState';
 import type { World } from 'src/state/World';
 
 /** How much Insight science gains for each thing it learns about a ship it's scanning. */
-const insightForReveal = 1;
-const insightForReadingHand = 1;
+const insightForScan = 1;
 const insightForVulnerability = 2;
 
 /** How long after firing the deflector it can't be fired again, in ms. */
@@ -224,7 +223,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
         // Revealing a system teaches science something, whichever card did it.
         if (options.gainInsight ?? true) {
-            this.gainInsight(insightForReveal);
+            this.gainInsight(insightForScan);
         }
     }
 
@@ -239,7 +238,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
         this.learnSystemPosition(targetShip, system);
         this.notifyTacticalSystemKnowledge(targetShip);
-        this.gainInsight(insightForReveal);
+        this.gainInsight(insightForScan);
     }
 
     /** Record which of a ship's systems is the given one. */
@@ -253,13 +252,12 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return this.systemOrderByTarget.get(targetShip.id)?.order.includes(shipSystems.indexOf(system)) ?? false;
     }
 
-    /** Identify every crew system of a ship at once, and scan the given one. Together they teach science one thing, rather than one for each. */
-    revealAllSystems(targetShip: Ship, systemToScan: CrewRoleName): void {
+    /** Learn which of a ship's systems is which, for all of them at once. Unlike `identifySystem`, this teaches science nothing more. */
+    identifyAllSystems(targetShip: Ship): void {
         for (const role of crewRoleNames) {
             this.learnSystemPosition(targetShip, role);
         }
-
-        this.subscribeToSystem(targetShip, systemToScan);
+        this.notifyTacticalSystemKnowledge(targetShip);
     }
 
     /** Whether the ship's science is jamming the scans of other ships. */
@@ -515,10 +513,15 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return true;
     }
 
-    override playScanCardReveal(cardDefinition: EngineScanTargetCardDefinition, targetId: string, systemIndex: number, parameters: CardParameters): boolean {
+    /**
+     * Play a scan card on the system in one of a ship's scan slots. Science starts scanning it, or if it was already, finds its vulnerability, if there's one left to find.
+     * The card then does whatever it does to a system, which it does even if there was nothing left to find, though science learns nothing from that.
+     * It's refused if nothing at all would come of it, so that it isn't wasted.
+     */
+    override playScanCard(cardDefinition: EngineScanTargetCardDefinition, targetId: string, systemIndex: number, parameters: CardParameters): boolean {
         const target = this.resolveTarget(targetId);
         if (!target || !(target instanceof Ship)) {
-            console.warn('invalid scan reveal target: ' + targetId);
+            console.warn('invalid scan target: ' + targetId);
             return false;
         }
 
@@ -527,87 +530,28 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return false;
         }
 
-        const crewSystems: Array<[ShipSystem, CrewSystemState]> = [
-            ['helm', target.helmState],
-            ['science', target.scienceState],
-            ['tactical', target.tacticalState],
-            ['engineer', target.engineerState],
-        ];
-
-        const match = crewSystems.find(([, state]) => state.scannedSystemIndex === systemIndex);
-        if (!match) {
+        const system = crewRoleNames.find(role => target.getCrewSystem(role).scannedSystemIndex === systemIndex);
+        if (!system) {
             console.warn('no system in scan slot: ' + targetId);
             return false;
         }
 
-        if (!cardDefinition.revealSystem(this.getWorld(), this.getShip(), target, match[0], parameters)) {
-            console.log('card refused to play');
-            return false;
+        const wasIdentified = this.hasRevealed(target, system);
+        const scanned = this.getScannedSystemTarget();
+        const startsScan = scanned?.ship !== target || scanned.system !== system;
+        let foundVulnerability = false;
+
+        if (startsScan) {
+            this.subscribeToSystem(target, system);
+        } else {
+            foundVulnerability = this.findVulnerability(target, system);
         }
 
-        return true;
-    }
-
-    override playScanCardIdentify(cardDefinition: EngineScanTargetCardDefinition, targetId: string, system: CrewRoleName, parameters: CardParameters): boolean {
-        const target = this.resolveTarget(targetId);
-        if (!target || !(target instanceof Ship)) {
-            console.warn('invalid scan vulnerability target: ' + targetId);
+        const hadEffect = cardDefinition.scan?.(this.getWorld(), this.getShip(), target, system, parameters, { wasIdentified, foundVulnerability }) ?? false;
+        if (!startsScan && !foundVulnerability && !hadEffect) {
+            console.log('nothing left to find with this card');
             return false;
         }
-
-        if (this.isJammedBy(target)) {
-            console.log('scan is jammed');
-            return false;
-        }
-
-        if (!this.isVulnerabilityUnknown(target, system)) {
-            console.log('no vulnerability to find on ' + system);
-            return false;
-        }
-
-        if (!cardDefinition.findVulnerability(this.getWorld(), this.getShip(), target, system, parameters)) {
-            console.log('card refused to play');
-            return false;
-        }
-
-        return true;
-    }
-
-    override playScanCardReadHand(targetId: string, system: CrewRoleName): boolean {
-        const target = this.resolveTarget(targetId);
-        if (!target || !(target instanceof Ship)) {
-            console.warn('invalid scan hand target: ' + targetId);
-            return false;
-        }
-
-        if (this.isJammedBy(target)) {
-            console.log('scan is jammed');
-            return false;
-        }
-
-        if (!this.readHand(target, system)) {
-            console.log('cannot read hand of ' + system);
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Read the hand of a system that science is scanning, so it can see the cards that system will play next.
-     * It's only seen while science goes on scanning that system. Returns false if science isn't scanning it, or has already read its hand.
-     */
-    readHand(target: Ship, system: CrewRoleName): boolean {
-        const scanned = this.getScannedSystem(system);
-        if (!scanned || scanned.targetId !== target.id) {
-            return false;
-        }
-
-        if (!scanned.readHand()) {
-            return false;
-        }
-
-        this.gainInsight(insightForReadingHand);
         return true;
     }
 
@@ -709,7 +653,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.canFindVulnerability = !!scanned && this.isVulnerabilityUnknown(scanned.ship, scanned.system);
     }
 
-    override playCardIntoDeflectorSlot(card: CardState, cardDefinition: EngineScanTargetCardDefinition, slotId: string, parameters: CardParameters): boolean {
+    override playCardIntoDeflectorSlot(card: CardState, cardDefinition: EngineScanTargetCardDefinition, slotId: string): boolean {
         if (!isDeflectorSlotName(slotId)) {
             console.warn('unknown science slot: ' + slotId);
             return false;
@@ -721,11 +665,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
 
         const slot: ScienceSlotField = `${slotId}SlotCard`;
-
-        if (!cardDefinition.load(this.getWorld(), this.getShip(), slotId, parameters)) {
-            console.log('card refused to load');
-            return false;
-        }
 
         // Fill the slot before returning a displaced card to the hand, so the card is never in both at once.
         const previousCard = this[slot];

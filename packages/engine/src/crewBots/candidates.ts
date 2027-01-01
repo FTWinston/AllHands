@@ -213,8 +213,8 @@ function getTargets(type: CardType, ctx: BotContext): Target[] {
 const scannedFields = { helm: 'scannedHelm', tactical: 'scannedTactical', science: 'scannedScience', engineer: 'scannedEngineer' } as const satisfies Record<CrewRoleName, string>;
 
 /**
- * What science could do with a scan card: scan a slot of the target it doesn't know, or the system it's scanning again, for what the card does to it;
- * read that system's hand or find its vulnerability; or load the card into the deflector. Science sees all that this looks at.
+ * What science could do with a scan card: scan a slot of the target it doesn't know, or the system it's scanning again, for its vulnerability, and what the card does to it;
+ * or load the card into the deflector. Science sees all that this looks at.
  */
 function getScans(card: CardState, ctx: BotContext): Target[] {
     const out: Target[] = [];
@@ -235,13 +235,7 @@ function getScans(card: CardState, ctx: BotContext): Target[] {
                 continue;
             }
 
-            out.push({ targetId: `target/${target.id}/${scan.scannedSystemIndex}` });
-            if (!scan.hand) {
-                out.push({ targetId: `hand/${target.id}/${role}`, base: { score: 5 } });
-            }
-            if (science.canFindVulnerability) {
-                out.push({ targetId: `vuln/${target.id}/${role}`, base: { score: 5 } });
-            }
+            out.push({ targetId: `target/${target.id}/${scan.scannedSystemIndex}`, base: science.canFindVulnerability ? { score: 5 } : undefined });
         }
     }
 

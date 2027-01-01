@@ -65,7 +65,8 @@ export const ScienceDisplay = (props: Props) => {
     useRootClassName(crewStyles.science);
 
     const isScanningShip = scannedShipId !== null;
-    const isScanningSystem = isScanningShip && (scannedHelm !== null || scannedTactical !== null || scannedScience !== null || scannedEngineer !== null);
+    const scannedSystem = scannedHelm ? 'helm' : scannedTactical ? 'tactical' : scannedScience ? 'science' : scannedEngineer ? 'engineer' : null;
+    const isScanningSystem = isScanningShip && scannedSystem !== null;
 
     const getCardProblem = useCallback(
         (card: Snapshot<CardInstance>) => getScienceCardProblem(card, { insight, isScanningShip, isScanningSystem, canFindVulnerability }),
@@ -93,8 +94,6 @@ export const ScienceDisplay = (props: Props) => {
                     targets={targets}
                     scannedShipId={scannedShipId}
                     systemOrderByTarget={systemOrderByTarget}
-                    identifiedVulnerability={identifiedVulnerability}
-                    weakPoint={weakPoint}
                     canFindVulnerability={canFindVulnerability}
                     scannedHelm={scannedHelm}
                     scannedTactical={scannedTactical}
@@ -112,6 +111,9 @@ export const ScienceDisplay = (props: Props) => {
                     deliverySlot={deliverySlot}
                     deflectorCard={deflectorCard}
                     cooldown={deflectorCooldown}
+                    scannedSystem={scannedSystem}
+                    vulnerability={identifiedVulnerability}
+                    weakPoint={weakPoint}
                     availablePower={headerProps.power}
                     unmountModifier={props.unmountDeflectorModifier}
                     unmountSubstance={props.unmountDeflectorSubstance}

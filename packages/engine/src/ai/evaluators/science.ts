@@ -107,7 +107,7 @@ export const scanEvaluator: CardEvaluator = (card, ctx) => {
         }
 
         if (exploitsWeaknesses && scanned && science.canFindVulnerability && !hasWeakPoint(ctx, targetId)) {
-            scan(isSideExposed(ctx, targetId, scanned.system) ? FIND_EXPOSED_SCORE : FIND_SCORE, `vuln/${targetId}/${scanned.system}`);
+            scan(isSideExposed(ctx, targetId, scanned.system) ? FIND_EXPOSED_SCORE : FIND_SCORE, `target/${targetId}/${scanned.ship.getCrewSystem(scanned.system).scannedSystemIndex}`);
         }
     }
 

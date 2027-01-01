@@ -209,18 +209,6 @@ describe('Sensor Ghost', () => {
             expect(science.ghostExposedTime).toBe(state.currentTime);
         });
 
-        it('vanishes when any other kind of scan is made of it', () => {
-            for (const targetKind of ['vuln', 'hand']) {
-                const { state, raider, play, leaveGhost } = createGhostFight();
-                const ghost = leaveGhost();
-
-                expect(play(raider, 'science', 'passiveScan', `${targetKind}/${ghost.id}/helm`, 'scan').played).toBe(true);
-
-                expect(state.objects.has(ghost.id)).toBe(false);
-                expect(raider.scienceState.scannedShipId).toBeNull();
-            }
-        });
-
         it('vanishes when the deflector is used on it, which is used as usual', () => {
             const { state, raider, leaveGhost } = createGhostFight();
             const ghost = leaveGhost();

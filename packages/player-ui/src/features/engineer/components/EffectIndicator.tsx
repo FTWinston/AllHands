@@ -18,6 +18,8 @@ type Props = {
     hidden?: boolean;
     progress?: Cooldown | null;
     level?: number;
+    /** Leaves the effect's level off its icon, where it would cover most of a small one. It's still in the effect's name and description. */
+    hideLevel?: boolean;
     /** Which side of the ship the effect's system is on, if any. */
     side?: SystemSide | null;
     /** Whether it's on a ship that's being scanned, rather than the crew's own. */
@@ -36,7 +38,7 @@ export const EffectIndicator = (props: Props) => {
                 description={props.description}
                 palette={getEffectPalette(props.category)}
             >
-                <EffectSymbol name={props.name} category={props.category} image={props.image} progress={props.progress} level={props.level} />
+                <EffectSymbol name={props.name} category={props.category} image={props.image} progress={props.progress} level={props.hideLevel ? undefined : props.level} />
             </InfoPopup>
         </EffectLevelContext.Provider>
     );

@@ -44,7 +44,7 @@ function createWorld() {
         return played;
     };
 
-    /** Plays a scan card to reveal one of the target's systems, which science goes on scanning. */
+    /** Plays a scan card on one of the target's systems, which science goes on scanning. If it was already, this finds its vulnerability, if there's one left to find. */
     const reveal = (system: CrewRoleName, type: CardType = 'passiveScan') => play(type, 'scan', `target/${target.id}/${target.getCrewSystem(system).scannedSystemIndex}`);
 
     const tile = (ship: AiShip, system: CrewRoleName) => ship.engineerState.systems.find(candidate => candidate.system === system)!;
@@ -65,25 +65,33 @@ function createWorld() {
 }
 
 describe('Insight', () => {
-    it('is gained by revealing a system, reading a hand and finding a vulnerability, whichever card does it', () => {
-        const { science, target, play, reveal } = createWorld();
+    it('is gained by scanning a system and finding a vulnerability, whichever card does it', () => {
+        const { science, reveal } = createWorld();
         expect(science.insight).toBe(0);
 
         reveal('helm');
         expect(science.insight).toBe(1);
 
-        play('antiprotonScan', 'scan', `hand/${target.id}/helm`);
-        expect(science.insight).toBe(2);
+        reveal('helm', 'chronitonScan');
+        expect(science.insight).toBe(3);
+    });
 
-        play('chronitonScan', 'scan', `vuln/${target.id}/helm`);
-        expect(science.insight).toBe(4);
+    it('isn\'t gained by playing more cards on a system once its vulnerability has been found, though they still do what they do', () => {
+        const { science, target, reveal } = createWorld();
+        reveal('helm', 'coherentBeamScan');
+        const insight = science.insight;
+
+        expect(reveal('helm', 'antiprotonScan')).toBe(true);
+        expect(reveal('helm', 'antiprotonScan')).toBe(true);
+
+        expect(science.insight).toBe(insight);
+        expect(target.helmState.hasEffect('antiprotonResidue')).toBe(true);
     });
 
     it.each(['hull', 'reactor'])('isn\'t gained by aiming at the %s, which has nothing to scan', (system) => {
         const { science, target, play } = createWorld();
 
-        expect(play('chronitonScan', 'scan', `vuln/${target.id}/${system}`)).toBe(false);
-        expect(play('antiprotonScan', 'scan', `hand/${target.id}/${system}`)).toBe(false);
+        expect(play('chronitonScan', 'scan', `target/${target.id}/${system}`)).toBe(false);
 
         expect(science.insight).toBe(0);
     });
@@ -98,9 +106,9 @@ describe('Insight', () => {
     });
 
     it('isn\'t gained by a card that can\'t be played', () => {
-        const { science, target, play } = createWorld();
+        const { science, play } = createWorld();
 
-        expect(play('passiveScan', 'scan', `hand/${target.id}/helm`)).toBe(false);
+        expect(play('passiveScan', 'scan', 'target/nobody/0')).toBe(false);
 
         expect(science.insight).toBe(0);
     });
@@ -165,23 +173,47 @@ describe('Insight', () => {
     });
 });
 
-describe('Deep Scan', () => {
-    it('reads the hand of the system it reveals, gaining Insight for both', () => {
+describe('Scanning a system again', () => {
+    it.each(['antiprotonScan', 'polaronScan', 'chronitonScan', 'phasedChronitonScan', 'coherentTetryonScan'] as const)('has %s do what it does as it finds the vulnerability', (type) => {
         const { science, target, reveal } = createWorld();
+        reveal('helm');
+        const effects = () => target.engineerState.getTile('helm').effects.length;
+        expect(effects()).toBe(0);
+
+        expect(reveal('helm', type)).toBe(true);
+
+        expect(science.identifiedVulnerability).not.toBeNull();
+        expect(effects()).toBe(1);
+    });
+
+    // The player's screen won't offer these either: see `cardsOnlyForFinding` in ScanBase.
+    it.each(['passiveScan', 'coherentBeamScan', 'coherentChronitonScan', 'invertedChronitonScan'] as const)('refuses %s once the vulnerability has been found, as it would do nothing', (type) => {
+        const { reveal } = createWorld();
+        reveal('helm', 'coherentBeamScan');
+
+        expect(reveal('helm', type)).toBe(false);
+    });
+});
+
+describe('Deep Scan', () => {
+    it('gains an extra Insight for each harmful effect on the system', () => {
+        const { science, target, reveal } = createWorld();
+        target.helmState.addEffect('chronitonSaturation');
+        target.helmState.adjustEffectLevel('antiprotonResidue', 25);
+        target.tacticalState.addEffect('chronitonSaturation');
 
         expect(reveal('helm', 'deepScan')).toBe(true);
 
-        expect(science.scannedHelm!.hand!.map(card => card.id)).toEqual(target.helmState.hand.map(card => card.id));
-        expect(science.insight).toBe(2);
+        expect(science.insight).toBe(3);
     });
 
-    it('doesn\'t read a hand when it finds a vulnerability', () => {
-        const { science, target, play, reveal } = createWorld();
-        reveal('helm');
+    it('gains no extra for helpful effects, or for none', () => {
+        const { science, target, reveal } = createWorld();
+        target.helmState.addEffect('auxPower');
 
-        expect(play('deepScan', 'scan', `vuln/${target.id}/helm`)).toBe(true);
+        reveal('helm', 'deepScan');
 
-        expect(science.scannedHelm!.hand).toBeNull();
+        expect(science.insight).toBe(1);
     });
 });
 
@@ -316,14 +348,14 @@ describe('Phased Burst Scan', () => {
     }
 
     it('makes the next card played cost 1 less when it reveals a system, and only that one', () => {
-        const { science, play, reveal, costs } = createWorldWithCards();
+        const { science, reveal, costs } = createWorldWithCards();
         expect(costs()).toEqual([3, 3]);
 
         expect(reveal('helm', 'phasedBurstScan')).toBe(true);
         expect(costs()).toEqual([2, 2]);
         expect(science.deflectorCard.getParameter('cost')).toBe(getCardDefinition(science.deflectorCard.type).parameters.cost! - 1);
 
-        expect(play('passiveScan', 'scan', `hand/${science.scannedShipId}/helm`)).toBe(true);
+        expect(reveal('helm')).toBe(true);
         expect(costs()).toEqual([3, 3]);
         expect(science.hasEffect('reducedCardCost')).toBe(false);
     });
@@ -365,10 +397,10 @@ describe('Phased Burst Scan', () => {
     });
 
     it('leaves copies of a card that are made with it costing what the card does', () => {
-        const { science, target, play, reveal } = createWorldWithCards();
+        const { science, reveal } = createWorldWithCards();
         reveal('helm', 'phasedBurstScan');
 
-        expect(play('coherentChronitonScan', 'scan', `vuln/${target.id}/helm`)).toBe(true);
+        expect(reveal('helm', 'coherentChronitonScan')).toBe(true);
 
         const copies = science.hand.filter(card => card.hasTrait('expendable'));
         expect(copies.length).toBeGreaterThan(0);
@@ -460,15 +492,6 @@ describe('Phased Chroniton Scan', () => {
         reveal('tactical', 'phasedChronitonScan');
 
         expect(timeLeft('tactical', 'chronitonEcho')).toBe(5_000);
-    });
-
-    it('doesn\'t leave an echo when it finds a vulnerability', () => {
-        const { target, play, reveal } = createWorld();
-        reveal('helm');
-
-        play('phasedChronitonScan', 'scan', `vuln/${target.id}/helm`);
-
-        expect(target.helmState.hasEffect('chronitonEcho')).toBe(false);
     });
 });
 
@@ -675,11 +698,13 @@ describe('Cross-reference', () => {
         reveal('helm', 'crossReference');
         expect(science.insight).toBe(1);
 
+        // This finds its vulnerability too, for another 2.
         reveal('helm', 'crossReference');
-        expect(science.insight).toBe(3);
-
-        reveal('tactical', 'crossReference');
         expect(science.insight).toBe(4);
+
+        science.spendInsight(4);
+        reveal('tactical', 'crossReference');
+        expect(science.insight).toBe(1);
     });
 
     it('counts a system that was revealed by any card, and still remembers it after science scans another system', () => {
@@ -983,74 +1008,13 @@ describe('Active Ping', () => {
     });
 });
 
-describe('Passive Listen', () => {
-    it('reveals the system after 3 seconds rather than at once, and gains Insight then', () => {
-        const { state, science, reveal } = createWorld();
-        const setTimeout = vi.spyOn(state, 'setTimeout');
-
-        expect(reveal('helm', 'passiveListen')).toBe(true);
-
-        expect(science.scannedHelm).toBeNull();
-        expect(science.insight).toBe(0);
-        expect(setTimeout).toHaveBeenCalledWith(expect.any(Function), 3000);
-        expect(cardDefinitions.passiveListen.parameters).toMatchObject({ cost: 1, delay: 3 });
-
-        setTimeout.mock.calls[0][0]();
-
-        expect(science.scannedHelm).not.toBeNull();
-        expect(science.insight).toBe(1);
-        setTimeout.mockRestore();
-    });
-
-    it('reveals nothing if the ship has been destroyed by then', () => {
-        const { state, target, science, reveal } = createWorld();
-        const setTimeout = vi.spyOn(state, 'setTimeout');
-        reveal('helm', 'passiveListen');
-
-        target.destroy();
-        setTimeout.mock.calls[0][0]();
-
-        expect(science.scannedHelm).toBeNull();
-        setTimeout.mockRestore();
-    });
-
-    it('sends nothing out for other ships to notice, unlike Active Ping', () => {
-        const { state, scanner, reveal } = createWorld();
-        const far = new AiShip(state, { ...shipSetup('raiders', 150, 0), goal: { type: 'search-and-destroy' }, skill: 1 });
-        state.add(far);
-        far.updateKnownObjects(state.currentTime);
-        const setTimeout = vi.spyOn(state, 'setTimeout');
-
-        reveal('helm', 'passiveListen');
-        setTimeout.mock.calls[0][0]();
-
-        expect(far.knownObjects.has(scanner.id)).toBe(false);
-        setTimeout.mockRestore();
-    });
-
-    it('can be played, and finishes, while science is running quiet', () => {
-        const { state, scanner, science, tile, reveal } = createWorld();
-        tile(scanner, 'science').addEffect('runningQuiet');
-        expect(tile(scanner, 'science').hasEffect('runningQuiet')).toBe(true);
-        const setTimeout = vi.spyOn(state, 'setTimeout');
-
-        expect(reveal('helm', 'passiveListen')).toBe(true);
-        setTimeout.mock.calls[0][0]();
-
-        expect(science.scannedHelm).not.toBeNull();
-        setTimeout.mockRestore();
-    });
-});
-
 describe('Jam', () => {
     it('makes scans of this ship by other ships fail for 10 seconds, whatever kind they are', () => {
-        const { target, science, reveal, play, wait } = createWorld();
+        const { target, science, reveal, wait } = createWorld();
         expect(cardDefinitions.jam.parameters).toMatchObject({ cost: 2, duration: 10 });
         target.scienceState.addEffect('jammed');
 
         expect(reveal('helm')).toBe(false);
-        expect(play('passiveScan', 'scan', `hand/${target.id}/helm`)).toBe(false);
-        expect(play('passiveScan', 'scan', `vuln/${target.id}/helm`)).toBe(false);
         expect(science.scannedHelm).toBeNull();
         expect(science.insight).toBe(0);
 

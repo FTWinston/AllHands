@@ -1,7 +1,5 @@
 import { Snapshot } from '@colyseus/react';
-import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { ScannedEngineerInfo, ScannedEngineerTileInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
-import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
+import { ScannedEngineerInfo, ScannedEngineerTileInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { EffectLevelContext } from 'common-ui/components/EffectLevelContext';
 import { InfoPopup } from 'common-ui/components/InfoPopup';
 import { default as HealthIcon } from 'common-ui/icons/health.svg?react';
@@ -9,20 +7,10 @@ import { SystemIcon } from 'common-ui/icons/systems';
 import { getSystemEffectDefinition } from 'common-ui/utils/getUiSystemEffectDefinition.js';
 import { EffectIcon } from 'src/features/engineer/components/EffectIcon';
 import { default as PowerIcon } from 'src/features/header/assets/power.svg?react';
-import { ScanBase } from './ScanBase';
+import { ScanBase, ScanTargetProps } from './ScanBase';
 import styles from './ScanEngineerSystem.module.css';
 
-type Props = Snapshot<ScannedEngineerInfo> & {
-    name: string;
-    /** Whose side the scanned ship is on. */
-    relationship: RelationshipType;
-    /** What the crew calls the scanned ship, such as "Alpha". */
-    contactLabel?: string;
-    vulnerability: EnemyTargetedCardType | null;
-    weakPoint?: Snapshot<WeakPointInfo> | null;
-    canFindVulnerability?: boolean;
-    onClose: () => void;
-};
+type Props = Snapshot<ScannedEngineerInfo> & ScanTargetProps;
 
 type TileProps = Snapshot<ScannedEngineerTileInfo>;
 type EffectProps = { effect: TileProps['effects'][number]; side: TileProps['side'] };
@@ -75,26 +63,22 @@ const SystemInfo = (props: TileProps) => {
                 </>
             )}
         >
-            <span className={styles.systemContent}>
-                <span className={styles.systemTitle}>
-                    <SystemIcon className={styles.systemIcon} system={props.system} />
-                    <span className={styles.systemName}>{name}</span>
+            <span className={styles.systemName}>{name}</span>
+            <SystemIcon className={styles.systemIcon} system={props.system} />
+            <span className={styles.readings}>
+                <span className={styles.reading}>
+                    <PowerIcon className={styles.powerIcon} aria-hidden={true} />
+                    {props.power}
                 </span>
-                <span className={styles.readings}>
-                    <span className={styles.reading}>
-                        <PowerIcon className={styles.powerIcon} aria-hidden={true} />
-                        {props.power}
-                    </span>
-                    <span className={styles.reading}>
-                        <HealthIcon className={styles.healthIcon} aria-hidden={true} />
-                        {props.health}
-                    </span>
-                    {props.effects.map(effect => (
-                        <span key={effect.type} className={styles.effect}>
-                            <EffectIcon effect={effect} hideLevel />
-                        </span>
-                    ))}
+                <span className={styles.reading}>
+                    <HealthIcon className={styles.healthIcon} aria-hidden={true} />
+                    {props.health}
                 </span>
+                {props.effects.map(effect => (
+                    <span key={effect.type} className={styles.effect}>
+                        <EffectIcon effect={effect} hideLevel />
+                    </span>
+                ))}
             </span>
         </InfoPopup>
     );
@@ -106,17 +90,15 @@ export const ScanEngineerSystem = (props: Props) => {
             contentClassName={styles.root}
             system="engineer"
             power={props.power}
-            hand={props.hand}
-            vulnerability={props.vulnerability}
-            weakPoint={props.weakPoint}
+            systemIndex={props.systemIndex}
             canFindVulnerability={props.canFindVulnerability}
-            targetName={props.name}
-            targetRelationship={props.relationship}
-            targetLabel={props.contactLabel}
+            name={props.name}
+            relationship={props.relationship}
+            contactLabel={props.contactLabel}
             targetId={props.targetId}
             onClose={props.onClose}
         >
-            {/* These have the engineer's own effects on them, so they aren't shown again beneath. */}
+            {/* These have the engineer's own effects on them, so they aren't shown in the header too. */}
             {props.engineerTiles.map(tile => (
                 <SystemInfo key={tile.system} {...tile} />
             ))}

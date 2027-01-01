@@ -82,27 +82,6 @@ describe('FeverShipEncounter', () => {
         }
     });
 
-    it.each(crewRoleNames)('shows science a warship\'s cards in the hand of the system running the update, and none in the others (%s)', (infected) => {
-        const { ship, ostler } = createFeverShip({ infected });
-        const science = ship.scienceState;
-
-        for (const role of crewRoleNames) {
-            science.subscribeToSystem(ostler, role);
-            expect(science.readHand(ostler, role)).toBe(true);
-
-            const scanned = { helm: science.scannedHelm, tactical: science.scannedTactical, science: science.scannedScience, engineer: science.scannedEngineer }[role]!;
-            const hand = [...scanned.hand!].map(card => card.type);
-
-            if (role === infected) {
-                expect(hand.length).toBeGreaterThan(0);
-                expect(hand.every(card => warshipDecks[infected].includes(card))).toBe(true);
-            } else {
-                expect(hand.every(card => haulerCards(role).includes(card))).toBe(true);
-                expect(hand.some(card => warshipDecks[infected].includes(card) && !haulerCards(role).includes(card))).toBe(false);
-            }
-        }
-    });
-
     it('leaves her engineer unable to repair anything', () => {
         const { ostler } = createFeverShip();
 

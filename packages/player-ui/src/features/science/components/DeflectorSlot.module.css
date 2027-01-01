@@ -36,6 +36,33 @@
     color: var(--label);
 }
 
+/* Takes the place of the slot's label. Not in capitals, which would leave no room for the longest of them beside the eject button. */
+.need {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    font-size: 0.8125em;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--danger-light);
+}
+
+.matched {
+    color: var(--good-light);
+}
+
+.needIcon {
+    flex-shrink: 0;
+    width: 0.95em;
+    height: 0.95em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 .slotEffect {
     font-size: 1em;
     font-weight: 700;
@@ -56,14 +83,33 @@
     color: var(--label);
 }
 
-/* A short slot has no room for where its effect came from. */
+.ejectButton {
+    width: 1.875em;
+    height: 1.875em;
+
+    /* Below what the slot needs, which is too long to go beside it. */
+    .slotText:has(.need) + & {
+        align-self: flex-end;
+        margin-bottom: 0.25em;
+    }
+}
+
+/* A short slot has no room for where its effect came from, nor for the eject button to go beneath anything. What it needs is shorter there instead, its icon saying as much. */
 @container (height < 3.25em) {
     .slotCardName {
         display: none;
     }
-}
 
-.ejectButton {
-    width: 1.875em;
-    height: 1.875em;
+    .need {
+        font-size: 0.75em;
+    }
+
+    .slotNotEmpty .needWord {
+        display: none;
+    }
+
+    .slotText:has(.need) + .ejectButton {
+        align-self: center;
+        margin-bottom: 0;
+    }
 }

@@ -4,6 +4,7 @@ import { setViewport } from 'src/utils/setViewport';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
 import { ScienceDisplay as Component } from './ScienceDisplay';
+import { Engineer_Effects, Tactical_Full } from './ScienceTarget.stories';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta: Meta<typeof Component> = {
@@ -72,7 +73,6 @@ export const UI: Story = {
         scannedHelm: {
             targetId: 'target1',
             power: 4,
-            hand: null,
             effects: [],
             activeManeuver: null,
             maneuverProgress: null,
@@ -137,6 +137,32 @@ export const UI: Story = {
         ],
         power: 5,
         closeRevealedSystem: fn(),
+    },
+};
+
+/** The fullest a scan gets, beside what the projector needs: two weapons, one with a modifier, and harmful effects. */
+export const ScanningTactical: Story = {
+    args: {
+        ...UI.args,
+        insight: 3,
+        scannedHelm: null,
+        scannedTactical: { ...Tactical_Full.args!.scannedTactical!, targetId: 'target1', aimedAtId: 'ours' },
+        viewer: { shipId: 'ours', faction: 'player', relations: { raiders: RelationshipType.Hostile } },
+        contactLabels: { target1: 'Alpha' },
+        modifierSlot: 'phasedChronitonScan',
+        deflectorCard: { id: 4, type: 'deflectorPhasedGravitonBurst' },
+        identifiedVulnerability: 'deflectorCoherentAntiprotonBurst',
+        canFindVulnerability: false,
+    },
+};
+
+/** The engineer's scan is the only one that shows every system, and every effect. Its weak point is open, so the slots need nothing. */
+export const ScanningEngineer: Story = {
+    args: {
+        ...ScanningTactical.args,
+        scannedTactical: null,
+        scannedEngineer: { ...Engineer_Effects.args!.scannedEngineer!, targetId: 'target1' },
+        weakPoint: { damageBonus: 50, isOpen: true, progress: { startTime: Date.now() - 100_000, endTime: Date.now() + 200_000 } },
     },
 };
 

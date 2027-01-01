@@ -1,5 +1,4 @@
 import { Meta, StoryObj } from '@storybook/react';
-import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { SystemEffectInstance } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import crewStyles from 'common-ui/CrewColors.module.css';
@@ -90,7 +89,6 @@ export const Helm_WithContactLabel: Story = {
         scannedHelm: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             activeManeuver: null,
             maneuverProgress: null,
@@ -120,7 +118,6 @@ export const Helm_NoManeuver: Story = {
         scannedHelm: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             activeManeuver: null,
             maneuverProgress: null,
@@ -135,7 +132,6 @@ export const Helm_HasManeuver: Story = {
         scannedHelm: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             activeManeuver: {
                 id: 42,
@@ -153,7 +149,6 @@ export const Helm_LongManeuverName: Story = {
         scannedHelm: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             activeManeuver: {
                 id: 42,
@@ -165,7 +160,7 @@ export const Helm_LongManeuverName: Story = {
     },
 };
 
-/** As many effects as a system is ever likely to have at once. */
+/** As many effects as a system is ever likely to have at once, of which only the harmful ones are shown. */
 export const Helm_Effects: Story = {
     args: {
         ...NoRevealedSystem.args,
@@ -179,7 +174,6 @@ export const Engineer: Story = {
         scannedEngineer: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             engineerTiles: [
                 { system: 'hull', power: 1, health: 5, effects: [] },
@@ -218,7 +212,6 @@ export const Tactical_NoWeapons: Story = {
             targetId: 'Enemy-01',
             aimedAtId: '',
             power: 3,
-            hand: null,
             effects: [],
             weaponSlots: [
                 { id: 'slot-1', card: null, charge: 0, modifierCard: null },
@@ -235,7 +228,6 @@ export const Tactical_OneWeapon: Story = {
             targetId: 'Enemy-01',
             aimedAtId: '',
             power: 3,
-            hand: null,
             effects: [],
             weaponSlots: [
                 { id: 'slot-1', card: { id: 3, type: 'laserArray' }, charge: 2, modifierCard: null },
@@ -252,7 +244,6 @@ export const Tactical_TwoWeapons: Story = {
             targetId: 'Enemy-01',
             aimedAtId: '',
             power: 3,
-            hand: null,
             effects: [],
             weaponSlots: [
                 { id: 'slot-1', card: { id: 3, type: 'laserArray' }, charge: 2, modifierCard: 'overcharge' },
@@ -283,7 +274,6 @@ export const Science_Empty: Story = {
         scannedScience: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             scanSystem: null,
             deflectorCard: null,
@@ -297,7 +287,6 @@ export const Science_DeflectorCard: Story = {
         scannedScience: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             scanSystem: null,
             deflectorCard: {
@@ -314,7 +303,6 @@ export const Science_ScanTarget: Story = {
         scannedScience: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             deflectorCard: null,
             scanSystem: 'helm',
@@ -328,7 +316,6 @@ export const Science_Both: Story = {
         scannedScience: {
             targetId: 'Enemy-01',
             power: 3,
-            hand: null,
             effects: [],
             deflectorCard: {
                 id: 7,
@@ -339,90 +326,11 @@ export const Science_Both: Story = {
     },
 };
 
-export const Science_Vulnerability: Story = {
+/** The most a scan of one system can show: what it's aimed at, two weapons, one with a modifier, and several harmful effects. */
+export const Tactical_Full: Story = {
     args: {
         ...NoRevealedSystem.args,
-        scannedScience: {
-            targetId: 'Enemy-01',
-            power: 3,
-            hand: null,
-            effects: [],
-            scanSystem: null,
-            deflectorCard: null,
-        },
-        identifiedVulnerability: 'deflectorPhasedAntiprotonPulse',
-    },
-};
-
-/** A deflector that matched two of the vulnerability's parts has a weak point forming, which tactical can't hit yet. */
-export const Science_WeakPointForming: Story = {
-    args: {
-        ...Science_Vulnerability.args,
-        weakPoint: { damageBonus: 50, isOpen: false, progress: runningProgress(5_000) },
-        canFindVulnerability: false,
-    },
-};
-
-/** The weak point is open, until its time runs out or a shot hits it. */
-export const Science_WeakPointOpen: Story = {
-    args: {
-        ...Science_WeakPointForming.args,
-        weakPoint: { damageBonus: 50, isOpen: true, progress: runningProgress(20_000) },
-    },
-};
-
-export const Helm_HandRead: Story = {
-    args: {
-        ...NoRevealedSystem.args,
-        scannedHelm: {
-            ...Helm_HasManeuver.args!.scannedHelm!,
-            hand: [
-                { id: 51, type: 'strafe' },
-                { id: 52, type: 'zigZag' },
-                { id: 53, type: 'slowAndSteady' },
-            ],
-        },
-    },
-};
-
-export const Helm_HandReadEmpty: Story = {
-    args: {
-        ...NoRevealedSystem.args,
-        scannedHelm: {
-            ...Helm_HasManeuver.args!.scannedHelm!,
-            hand: [],
-        },
-    },
-};
-
-/** The most a scan of one system can show: what it's aimed at, two weapons, effects, a full hand with a damaged card, and a vulnerability. */
-export const Tactical_HandAndVulnerability: Story = {
-    args: {
-        ...NoRevealedSystem.args,
-        scannedTactical: {
-            ...Tactical_TwoWeapons.args!.scannedTactical!,
-            effects: manyEffects.slice(0, 3),
-            hand: [
-                { id: 61, type: 'fusionTorpedo' },
-                { id: 62, type: 'laserArray', extraTraits: { damaged: ExtraTraitType.Normal } },
-                { id: 63, type: 'overcharge' },
-                { id: 64, type: 'fullSpread' },
-                { id: 65, type: 'lowYield' },
-            ],
-        },
+        scannedTactical: { ...Tactical_TwoWeapons.args!.scannedTactical!, effects: manyEffects, side: 'port' },
         aimedAt: { name: 'Clinic Ship Marrow', contactLabel: 'Bravo' },
-        identifiedVulnerability: 'deflectorPhasedAntiprotonPulse',
-    },
-};
-
-export const Engineer_HandRead: Story = {
-    args: {
-        ...NoRevealedSystem.args,
-        scannedEngineer: {
-            ...Engineer_Effects.args!.scannedEngineer!,
-            hand: [
-                { id: 71, type: 'auxPower' },
-            ],
-        },
     },
 };

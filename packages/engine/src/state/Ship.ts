@@ -4,6 +4,7 @@ import { DeflectorWeakness, weaknessDeliveries, weaknessModifiers, weaknessSubst
 import { ownShipClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole, ownEngineerClientRole, CrewRoleName, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
+import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { extendedShieldsRange } from 'common-data/features/ships/utils/extendedShields';
 import { Damage } from 'common-data/features/space/types/Damage';
 import { ShipInfo, ShipSetupInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
@@ -11,6 +12,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { distanceSq } from 'common-data/features/space/utils/vectors';
 import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
+import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { GameObject } from './GameObject';
 import { MobileObject } from './MobileObject';
 import { MotionKeyframe } from './MotionKeyframe';
@@ -280,6 +282,11 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         if (increase > 0) {
             tile.adjustEffectLevel(effect, increase);
         }
+    }
+
+    /** How many negative effects are on a system. */
+    countNegativeEffects(system: ShipSystem): number {
+        return this.engineerState.getTile(system).effects.filter(({ type }) => getSystemEffectDefinition(type).category === SystemEffectCategory.Negative).length;
     }
 
     /** The weak point on a system, forming or open, if it has one. */

@@ -30,7 +30,7 @@ export const cards = defineUiCards(sharedCards, {
     tetryonScan: {
         name: 'Tetryon Scan',
         description: <>
-            Finding a vulnerability scrambles the target ship's shields, cancelling their tuning, and stopping the next
+            Scanning a system scrambles the target ship's shields, cancelling their tuning, and stopping the next
             {' '}
             <Parameter name="scrambleCards" />
             {' '}
@@ -52,7 +52,7 @@ export const cards = defineUiCards(sharedCards, {
     polaronScan: {
         name: 'Polaron Scan',
         description: <>
-            Finding a vulnerability reduces the target system's power by
+            Scanning a system reduces its power by
             {' '}
             <Parameter name="effectLevel" />
             {' '}
@@ -67,7 +67,7 @@ export const cards = defineUiCards(sharedCards, {
     invertedPulseScan: {
         name: 'Inverted Pulse Scan',
         description: <>
-            Finding a vulnerability draws 2 cards.
+            Scanning a system draws 2 cards.
         </>,
         image: <ExampleIcon />,
     },
@@ -141,7 +141,7 @@ export const cards = defineUiCards(sharedCards, {
     deepScan: {
         name: 'Deep Scan',
         description: <>
-            Scanning a system also reads its hand.
+            Scanning a system gains 1 extra Insight for each harmful effect on it.
         </>,
         image: <ExampleIcon />,
     },
