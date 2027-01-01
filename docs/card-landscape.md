@@ -309,7 +309,7 @@ Science's job is knowing things first, and turning what it knows into an opening
 |---|---|---|---|---|
 | **Analyst** (reliable) | Every scan teaches something that can be spent later | **Insight**, on science | `insight` | Low: Insight is kept between targets |
 | **Catalyst** (risky) | Soak one system in particles, then set them off | particle effects on the target | `particles` | Particles decay, and the payoff uses them all up |
-| **Ghost** (technical) | Be somewhere other than where they're looking | none: who the hostile ships are aiming at, which a scan of their tactical system shows | `ghost` | Weapons fire by themselves once charged, which gives a hidden ship away, so tactical has to hold off |
+| **Ghost** (technical) | Be somewhere other than where they're looking | none: who the hostile ships are aiming at, which a scan of their tactical system shows | `ghost` | Firing gives a hidden ship away, so tactical has to choose when to stop waiting |
 
 ### Analyst (built)
 
