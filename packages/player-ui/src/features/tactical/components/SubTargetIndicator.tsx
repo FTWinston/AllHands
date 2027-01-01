@@ -84,7 +84,8 @@ export const SubTargetIndicator = (props: Props) => {
         : system.description;
 
     // Which side of the ship it's on, which tactical can tell helm to get round to.
-    const side = props.subTarget.aspect === null ? null : getAspectSide(props.subTarget.aspect);
+    const aspect = props.subTarget.aspect ?? null;
+    const side = aspect === null ? null : getAspectSide(aspect);
     const fullDescription = side
         ? (
             <>

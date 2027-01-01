@@ -4,6 +4,7 @@ import path from 'path';
 import { cardRangeEncounterId } from 'common-data/features/cards/types/CardRangeInfo';
 import { type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { blastRadius } from 'common-data/features/cards/utils/weaponTraitStats';
+import { defaultSystemSides, getAspectSide } from 'common-data/features/ships/types/SystemSide';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { getCardDefinition as getEngineCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -309,6 +310,11 @@ describe('Card range', () => {
 
         for (const target of getHostileShips(state)) {
             expect(ship.scienceState.hasRevealed(target, 'tactical')).toBe(true);
+
+            // Each is on its own side of the ship, even though they're identified before the ship is on sensors.
+            const { subTargets } = ship.tacticalState.subTargetsByTarget.get(target.id)!;
+            const sides = Object.fromEntries(subTargets.map(({ system, aspect }) => [system, aspect === null ? null : getAspectSide(aspect)]));
+            expect(sides).toEqual(defaultSystemSides);
         }
     });
 

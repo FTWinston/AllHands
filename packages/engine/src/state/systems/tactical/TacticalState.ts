@@ -827,7 +827,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
                 // Shots at whatever is on the side of the target that the helm is working are more accurate, while the ship is off that side.
                 // That's the side the sub-target is on, which for a vulnerability needn't be the side its system is on.
                 const { helmState } = this.getShip();
-                if (subTarget.aspect !== null && helmState.getWorkedSide(target) === getAspectSide(subTarget.aspect)) {
+                if (typeof subTarget.aspect === 'number' && helmState.getWorkedSide(target) === getAspectSide(subTarget.aspect)) {
                     accuracy += helmState.angleAccuracy;
                 }
             }
@@ -1036,7 +1036,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         // Add newly identified systems, each on its own side of the ship, which decides where it can be hit from. (A sensor ghost has no sides.)
-        const target = this.resolveTarget(targetId);
+        // The ship may not be on sensors just now, such as if a torpedo identified the system as it hit, but its systems are still on the same sides.
+        const target = this.getWorld().objects.get(targetId);
         for (const system of systems) {
             if (!entry.subTargets.some(st => st.id === system)) {
                 const side = target instanceof Ship ? target.getSystem(system).side : null;

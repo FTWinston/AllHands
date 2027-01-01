@@ -136,10 +136,11 @@ export interface SubTargetInfo {
     system: ShipSystem;
     /**
      * The aspect (see `FiringSolution.targetAspect`) the target ship has to be seen from to see this straight on: the side of it the system is on (see `getSideAspect`).
-     * It can be hit from most angles, but not from the far side of the ship (see `isFacingSubTarget`). Null for one that can be hit from anywhere.
+     * It can be hit from most angles, but not from the far side of the ship (see `isFacingSubTarget`). Null for one that can be hit from anywhere,
+     * which clients get as undefined, as a value that's never been set isn't sent to them.
      * A vulnerability can be on a different side to its system.
      */
-    aspect: number | null;
+    aspect?: number | null;
     /**
      * How far round from that aspect it can be hit from, in radians, either way (see `isFacingSubTarget`). Left out, that of a system (`subTargetFacingArc`).
      * A vulnerability's is narrower (`vulnerabilityFacingArc`), so it can only be hit from off its own side.
