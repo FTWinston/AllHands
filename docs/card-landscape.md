@@ -344,7 +344,7 @@ Existing cards that fit: the four substance scans, Inverted Antiproton Scan, Coh
 
 | Card | Kind | Effect |
 |---|---|---|
-| Active Ping | Loud | Reveal every system on the target at once. For 10s, every hostile ship in range knows where this ship is, even beyond its sensors, and the AI chases it. |
+| Active Ping | Loud | Reveal a system, and identify every other system on the target. For 10s, every hostile ship in range knows where this ship is, even beyond its sensors, and the AI chases it. |
 | Passive Listen | Quiet | A scan card that reveals its system after 3s, sends nothing out, and works while running quiet. |
 | Jam | Loud | For 10s, other ships' scans of this ship fail. |
 | Sensor Ghost | Quiet | Leave a decoy where the ship is for 15s: hostile AI ships nearby head for it instead of the ship. It doesn't fool a human crew; a convincing ghost would need a new kind of object that can be targeted, scanned and shot. |

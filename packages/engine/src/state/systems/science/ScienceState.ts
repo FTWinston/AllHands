@@ -171,12 +171,12 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     /**
      * Subscribe to live updates from a system on a target ship.
-     * Automatically unsubscribes from targeting any other ship, optionally also unsubscribes from other systems on the same ship.
+     * Automatically unsubscribes from any other ship, and from other systems on the same ship.
      */
-    subscribeToSystem(targetShip: Ship, system: ShipSystem, options: { keepOtherSystems?: boolean; gainInsight?: boolean } = {}): void {
+    subscribeToSystem(targetShip: Ship, system: ShipSystem, options: { gainInsight?: boolean } = {}): void {
         if (this.scannedShip && this.scannedShip.id !== targetShip.id) {
             this.unsubscribeFromShip();
-        } else if (!options.keepOtherSystems) {
+        } else {
             if (system !== 'helm') {
                 this.unsubscribeFromHelm();
             }
@@ -237,10 +237,15 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return;
         }
 
-        const { scannedSystemIndex } = targetShip.getSystem(system) as CrewSystemState;
-        this.updateSystemOrder(targetShip.id, scannedSystemIndex, shipSystems.indexOf(system));
+        this.learnSystemPosition(targetShip, system);
         this.notifyTacticalSystemKnowledge(targetShip);
         this.gainInsight(insightForReveal);
+    }
+
+    /** Record which of a ship's systems is the given one. */
+    private learnSystemPosition(targetShip: Ship, system: CrewRoleName): void {
+        const { scannedSystemIndex } = targetShip.getSystem(system) as CrewSystemState;
+        this.updateSystemOrder(targetShip.id, scannedSystemIndex, shipSystems.indexOf(system));
     }
 
     /** Whether science has already revealed a system of a ship in this encounter, whether or not it's still scanning it. */
@@ -248,11 +253,13 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return this.systemOrderByTarget.get(targetShip.id)?.order.includes(shipSystems.indexOf(system)) ?? false;
     }
 
-    /** Reveal every crew system of a ship at once, and scan them all. Together they teach science one thing, rather than one for each. */
-    revealAllSystems(targetShip: Ship): void {
-        crewRoleNames.forEach((role, index) => {
-            this.subscribeToSystem(targetShip, role, { keepOtherSystems: true, gainInsight: index === 0 });
-        });
+    /** Identify every crew system of a ship at once, and scan the given one. Together they teach science one thing, rather than one for each. */
+    revealAllSystems(targetShip: Ship, systemToScan: CrewRoleName): void {
+        for (const role of crewRoleNames) {
+            this.learnSystemPosition(targetShip, role);
+        }
+
+        this.subscribeToSystem(targetShip, systemToScan);
     }
 
     /** Whether the ship's science is jamming the scans of other ships. */

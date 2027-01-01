@@ -170,7 +170,7 @@ export const cards = defineUiCards(sharedCards, {
     activePing: {
         name: 'Active Ping',
         description: <>
-            Scans every system of the target ship at once. Every hostile ship within
+            Scans a system, and identifies every other system of the target ship. Every hostile ship within
             {' '}
             <Distance name="range" />
             {' '}

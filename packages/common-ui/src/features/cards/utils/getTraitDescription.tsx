@@ -89,25 +89,25 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
 
         // Deflector effects
         case 'Phased':
-            return 'When slotted into the deflector, its effect bypasses shields and other barriers.';
+            return 'When slotted into the deflector, its effect isn\'t weakened by shields.';
         case 'Coherent':
-            return 'When slotted into the deflector, its effect is amplified.';
+            return 'When slotted into the deflector, its effect lasts longer.';
         case 'Inverted':
-            return 'When slotted into the deflector, its effect is reversed.';
+            return 'When slotted into the deflector, its effect is reversed, and lands on your own and friendly ships instead of hostile ones.';
         case 'Antiproton':
-            return 'When slotted into the deflector, its effect deals damage to affected objects.';
+            return 'When slotted into the deflector, the systems it hits take more damage.';
         case 'Tetryon':
-            return 'When slotted into the deflector, its effect drains shields from affected ships.';
+            return 'When slotted into the deflector, shots at the systems it hits are more accurate, and the ship\'s shields are drained and scrambled.';
         case 'Chroniton':
-            return 'When slotted into the deflector, its effect slows actions of affected ships.';
+            return 'When slotted into the deflector, the systems it hits fail every other card draw.';
         case 'Polaron':
-            return 'When slotted into the deflector, its effect drains power from the systems of affected ships.';
+            return 'When slotted into the deflector, the systems it hits lose power.';
         case 'Beam':
-            return 'When slotted into the deflector, fires a beam directly at a target when activated.';
+            return 'When slotted into the deflector, it hits one system of the target: the one being scanned, if any.';
         case 'Pulse':
-            return 'When slotted into the deflector, emits a pulse in all directions when activated.';
+            return 'When slotted into the deflector, it hits every system of the target, but less strongly than a beam.';
         case 'Burst':
-            return 'When slotted into the deflector, emits a slower-moving effect towards a target when activated.';
+            return 'When slotted into the deflector, it hits every system of every hostile ship near yours, but less strongly than a pulse.';
 
         default:
             throw new Error(`Card trait not found: ${trait satisfies never}`);

@@ -142,7 +142,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
         revealSystem: (_world, ship, target, targetSystem, _parameters) => {
             ship.scienceState.subscribeToSystem(target, targetSystem);
-            target.getSystem(targetSystem).addEffect('polaronAccumulation');
+            ship.scienceState.addEffect('polaronAccumulation');
             return true;
         },
         findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
@@ -304,8 +304,12 @@ export const cards = defineEngineCards(sharedCards, {
         load: () => {
             return true;
         },
-        revealSystem: (world, ship, target, _targetSystem, parameters) => {
-            ship.scienceState.revealAllSystems(target);
+        revealSystem: (world, ship, target, targetSystem, parameters) => {
+            if (!isCrewRoleName(targetSystem)) {
+                return false;
+            }
+
+            ship.scienceState.revealAllSystems(target, targetSystem);
 
             // Loud: every hostile ship within range, whether or not it could sense this one before, knows where it is for a while.
             const range = parameters.range;

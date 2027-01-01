@@ -1,5 +1,6 @@
 import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { getShopCardTypes } from 'common-data/features/cards/utils/getShopCardTypes';
+import { type CrewRoleName, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getCardDefinition } from 'engine/cards/getEngineCardDefinition';
 import { AiShip } from 'engine/state/AiShip';
@@ -8,7 +9,6 @@ import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cards } from './cards/scienceCards.shared';
 import { effects } from './effects/scienceEffects.shared';
-import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { SystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
 import type { EngineWeaponSlotCardDefinition } from 'engine/cards/EngineCardDefinition';
 
@@ -375,6 +375,24 @@ describe('Phased Burst Scan', () => {
         for (const copy of copies) {
             expect(copy.getParameter('cost')).toBe(getCardDefinition(copy.type).parameters.cost);
         }
+    });
+});
+
+describe('Phased Polaron Scan', () => {
+    it('gives science 1 more power for 10 seconds when it reveals a system, and the scanned ship none', () => {
+        const { science, target, reveal, wait } = createWorld();
+        // Low enough that there's room for more.
+        science.adjustPowerLevel(-5);
+        const power = science.powerLevel;
+        const targetPower = target.helmState.powerLevel;
+
+        expect(reveal('helm', 'phasedPolaronScan')).toBe(true);
+
+        expect(science.powerLevel).toBe(power + 1);
+        expect(target.helmState.powerLevel).toBe(targetPower);
+
+        wait(10_000);
+        expect(science.powerLevel).toBe(power);
     });
 });
 
@@ -905,17 +923,29 @@ describe('Active Ping', () => {
         return { ...world, addShip, ping: () => world.reveal('helm', 'activePing'), scannerKnownTo: (ship: AiShip) => ship.knownObjects.has(scanner.id) };
     }
 
-    it('reveals every crew system of the target at once, for 1 Insight in all', () => {
-        const { science, target, ping } = createPing();
+    it('identifies every crew system of the target, but scans only the one it was played on, for 1 Insight in all', () => {
+        const { science, target, reveal } = createPing();
 
-        expect(ping()).toBe(true);
+        expect(reveal('tactical', 'activePing')).toBe(true);
 
-        expect(science.scannedHelm).not.toBeNull();
+        expect(crewRoleNames.every(system => science.hasRevealed(target, system))).toBe(true);
+        expect(science.getScannedSystemTarget()).toEqual({ ship: target, system: 'tactical' });
         expect(science.scannedTactical).not.toBeNull();
-        expect(science.scannedScience).not.toBeNull();
-        expect(science.scannedEngineer).not.toBeNull();
-        expect([...science.systemOrderByTarget.get(target.id)!.order].every(system => system !== 0)).toBe(true);
+        expect(science.scannedHelm).toBeNull();
+        expect(science.scannedScience).toBeNull();
+        expect(science.scannedEngineer).toBeNull();
         expect(science.insight).toBe(1);
+    });
+
+    it('lets tactical aim at every system it identified', () => {
+        const { scanner, target, reveal } = createPing();
+        const setSubTargets = vi.spyOn(scanner.tacticalState, 'setSystemSubTargets');
+
+        reveal('tactical', 'activePing');
+
+        const [targetId, systems] = setSubTargets.mock.lastCall!;
+        expect(targetId).toBe(target.id);
+        expect([...systems].sort()).toEqual([...crewRoleNames].sort());
     });
 
     it('lets every hostile ship within range know where this ship is, for 10 seconds', () => {
