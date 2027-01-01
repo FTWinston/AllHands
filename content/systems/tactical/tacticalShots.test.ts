@@ -37,10 +37,9 @@ function createFight() {
 
     const tactical = ship.tacticalState;
     (tactical as { powerLevel: number }).powerLevel = 5;
-    tactical.selectTarget(enemy.id);
 
-    /** Adds a card of the given type to the hand and plays it. Says whether it was played. */
-    const play = (cardType: CardType, targetId = '') => {
+    /** Adds a card of the given type to the hand and plays it, on the enemy unless it's given another target. Says whether it was played. */
+    const play = (cardType: CardType, targetId = cardDefinitions[cardType].targetType === 'enemy' ? enemy.id : '') => {
         const card = new CardState(ship.getCardId(), cardType);
         tactical.addCardToHand(card);
         const played = tactical.playCard(card.id, cardType, cardDefinitions[cardType].targetType, targetId) !== null;
@@ -517,7 +516,6 @@ describe('the Alpha Strike modifiers', () => {
 
         // The weapon needn't be charged, and it carries on with the ship it was played on.
         play('laserCannon', tactical.slots[0].id);
-        tactical.selectTarget('');
         wait(paintTargetInterval);
         expect(tactical.lockLevel).toBe(1);
         expect(tactical.lockTargetId).toBe(enemy.id);
@@ -539,9 +537,8 @@ describe('the Alpha Strike modifiers', () => {
 
     it('Paint Target can\'t be played with no target', () => {
         const { tactical, play } = createFight();
-        tactical.selectTarget('');
 
-        expect(play('paintTarget')).toBe(false);
+        expect(play('paintTarget', '')).toBe(false);
         expect(tactical.hasEffect('paintingTarget')).toBe(false);
     });
 });

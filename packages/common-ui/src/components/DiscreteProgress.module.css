@@ -48,3 +48,26 @@
 .blockHatched {
     background: repeating-linear-gradient(135deg, var(--energy-light) 0 0.125em, transparent 0.125em 0.375em);
 }
+
+/* Blocks that are about to be filled (see `previewNext`). */
+.blockPreview {
+    border-color: var(--energy-light);
+    background: color-mix(in oklch, var(--energy-light) 45%, transparent);
+    animation: preview 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes preview {
+    from {
+        background: color-mix(in oklch, var(--energy-light) 15%, transparent);
+    }
+
+    to {
+        background: color-mix(in oklch, var(--energy-light) 75%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blockPreview {
+        animation: none;
+    }
+}

@@ -77,8 +77,8 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Disrupting';
         case 'resonating':
             return 'Resonating';
-        case 'annihilating':
-            return 'Annihilating';
+        case 'fracturing':
+            return 'Fracturing';
         case 'marking':
             return 'Marking';
         case 'ensnaring':

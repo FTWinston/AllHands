@@ -124,7 +124,10 @@ export class TacticalOfficer extends Officer {
         return target ? getFiringSolution(this.ship.motion, target.motion, ctx.currentTime) : null;
     }
 
-    /** Charge a weapon that can't yet fire by spending the hand's least useful weapon or weapon slot card on it. */
+    /**
+     * Charge a weapon that can't yet fire by spending the hand's least useful weapon or modifier on it.
+     * Any other card could be spent too, but those are kept for what they do: otherwise, ships with cards that gain Lock would rarely get to lock on.
+     */
     private chargeCandidates(ctx: EvaluationContext): CandidatePlay[] {
         // A weapon that stays active is fired once and let run down, never kept up with charge.
         const slots = this.ship.tacticalState.slots.filter(slot => slot.canBeCharged() && !slot.hasBeenFullyCharged && !slot.staysActive);
@@ -132,6 +135,7 @@ export class TacticalOfficer extends Officer {
         const spendable = this.findWorstCard(ctx, (card) => {
             const { targetType } = getCardDefinition(card.type);
             return (targetType === 'weapon' || targetType === 'weapon-slot')
+                && !card.hasTrait('unplayable')
                 && (card.getParameter('chargeValue') || card.getParameter('cost')) > 0;
         });
         if (!spendable) {

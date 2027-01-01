@@ -16,7 +16,7 @@ import type { ShipSystem } from '../../ships/types/ShipSystem';
  * - glitching: puts a Glitch card in the hand of the crew system hit, which damages it when played.
  * - disrupting: the system hit skips its next few card draws (Disrupted).
  * - resonating: the system hit takes damage each time it draws a card, for a while (Feedback).
- * - annihilating: the system hit takes more damage from everything, for a while (Antiproton Residue).
+ * - fracturing: the system hit takes more damage from everything, for a while (Antiproton Residue).
  * - marking: shots aimed at the system hit are more accurate, for a while (Tetryon Saturation).
  * - ensnaring: the ship hit's maneuvers are slower for a while, wherever the hit lands (Graviton Drag).
  *   These last five are only carried by enemy weapons (see `CardDefinition.enemyOnly`).
@@ -40,7 +40,7 @@ export type WeaponTrait
         | 'glitching'
         | 'disrupting'
         | 'resonating'
-        | 'annihilating'
+        | 'fracturing'
         | 'marking'
         | 'ensnaring';
 

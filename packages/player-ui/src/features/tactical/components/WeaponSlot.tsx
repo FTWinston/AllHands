@@ -27,7 +27,7 @@ import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
 import { hasCardTrait } from 'src/features/cardui/utils/cardTraits';
 import { getFiringProblem } from '../utils/getFiringProblem';
 import { mergeModifiers } from '../utils/mergeModifiers';
-import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getHoldSeconds, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getChargeValue, getHoldSeconds, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
 import styles from './WeaponSlot.module.css';
 
 type Props = Snapshot<WeaponSlotInfo> & {
@@ -42,9 +42,8 @@ type Props = Snapshot<WeaponSlotInfo> & {
     onEject?: () => void;
 };
 
-/** Whether the card being dragged can be dropped on the charge meter. The card in the slot can't: dragging that is firing it, so its target type isn't its own. */
-const canChargeWith = (card: ActiveCardInfo) => (card.targetType === 'weapon' || card.targetType === 'weapon-slot')
-    && canSpendOnCharge({ type: card.cardType, extraTraits: card.extraTraits });
+/** Whether the card being dragged can be dropped on the charge meter. The card in the slot can't: dragging that is firing it. */
+const canChargeWith = (card: ActiveCardInfo) => !card.isNotInHand && canSpendOnCharge({ type: card.cardType, extraTraits: card.extraTraits });
 
 /**
  * The slotted card, which takes a modifier while `canModify`.
@@ -173,6 +172,11 @@ export const WeaponSlot = (props: Props) => {
     const canTakeModifier = canModify && !isCharging;
     const canTakeCharge = canBeCharged ? canChargeWith : () => false;
 
+    // How much charge the card that's been picked up would add, shown on the meter.
+    const chargeGain = canBeCharged && activeCard && !activeCard.isAlternateDrag && !activeCard.isUnaffordable && canChargeWith(activeCard)
+        ? Math.min(getChargeValue({ type: activeCard.cardType, modifiers: activeCard.modifiers }), totalCharge - charge)
+        : 0;
+
     // One that stays active once fired holds its target for a while, rather than having any shots.
     const holdSeconds = getHoldSeconds(charge, slotParameters);
 
@@ -267,7 +271,7 @@ export const WeaponSlot = (props: Props) => {
         statusClassName = styles.statusActive;
     }
 
-    const chargeLabel = `Charge ${slotCardDefinition?.name}, weapon slot ${props.slotNumber}`;
+    const chargeLabel = `Charge ${slotCardDefinition?.name}, weapon slot ${props.slotNumber}${chargeGain > 0 ? `, by ${chargeGain}` : ''}`;
 
     const slotClassName = classNames(
         styles.slot,
@@ -287,6 +291,7 @@ export const WeaponSlot = (props: Props) => {
                 maxValue={totalCharge + expendedCharge}
                 unusableLast={expendedCharge}
                 solidLast={isLoaded && holdSeconds === null && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : undefined}
+                previewNext={chargeGain}
                 vertical={true}
                 outlineInactiveBlocks={true}
                 decay={decay}

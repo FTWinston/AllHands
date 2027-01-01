@@ -449,7 +449,7 @@ export const cards = defineUiCards(sharedCards, {
     quantumTorpedo: {
         name: 'Quantum Torpedo',
         description: <>
-            A medium-range
+            A long-range
             {' '}
             <Trait trait="torpedoWeapon" />
             {' '}
@@ -757,7 +757,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="annihilating" />
+            <Trait trait="fracturing" />
             .
             {' '}
             Shots use

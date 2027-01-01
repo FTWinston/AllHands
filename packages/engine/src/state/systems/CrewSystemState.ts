@@ -197,8 +197,8 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
         }
 
         const card = this.hand[cardIndex];
-        // A priority card is only ever for playing.
-        if (card.isDamaged || card.hasTrait('priority')) {
+        // A priority card is only ever for playing, and one that's unplayable, such as while this system is hacked, can't be used for anything.
+        if (card.isDamaged || card.hasTrait('priority') || card.hasTrait('unplayable')) {
             return null;
         }
 

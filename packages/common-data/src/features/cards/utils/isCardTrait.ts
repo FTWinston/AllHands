@@ -19,7 +19,7 @@ const otherTraits: Record<Exclude<CardTrait, ReactorFeedTrait>, true> = {
     glitching: true,
     disrupting: true,
     resonating: true,
-    annihilating: true,
+    fracturing: true,
     marking: true,
     ensnaring: true,
     damaged: true,

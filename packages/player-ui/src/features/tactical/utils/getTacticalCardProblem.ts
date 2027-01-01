@@ -8,7 +8,7 @@ import type { Snapshot } from '@colyseus/react';
 
 /** What tactical knows that decides whether a card can be played now, besides its cost. */
 export type TacticalCardPlayContext = {
-    /** Whether there's a target on tactical's screen, for cards that act on "your target". */
+    /** Whether there's a target on tactical's screen, for cards that are played on one. */
     hasTarget: boolean;
     /** How many levels of Lock are held against that target. */
     targetLockLevel: number;
@@ -21,9 +21,9 @@ export type TacticalCardPlayContext = {
 };
 
 /**
- * Why a tactical card can't be played now, or null if it can, besides whether there's the power for it: some act on tactical's target, so need one, and some need Lock.
+ * Why a tactical card can't be played now, or null if it can, besides whether there's the power for it: some are played on a ship, so need one on screen, and some need Lock on that ship.
  * The engine refuses such cards too; this is so tactical can see that, by the card being outlined in red, and what it needs.
- * A card that goes on a weapon never has a problem, as it can be spent as charge: one that can go on a weapon now is highlighted instead.
+ * A card that goes on a weapon never has a problem: one that can go on a weapon now is highlighted instead. Any card, problem or not, can still be spent as charge.
  */
 export function getTacticalCardProblem(card: { type: CardType; modifiers?: Partial<Record<string, number>> }, context: TacticalCardPlayContext): string | null {
     switch (card.type) {
@@ -41,11 +41,17 @@ export function getTacticalCardProblem(card: { type: CardType; modifiers?: Parti
             return context.hasTarget ? null : 'No target';
         case 'calledShot': {
             const needed = resolveParameter('lockCost', cardDefinitions.calledShot.parameters, card.modifiers);
-            return context.lockLevel < needed ? `Needs ${needed} Lock` : null;
+            if (context.lockLevel < needed) {
+                return `Needs ${needed} Lock`;
+            }
+            return context.targetLockLevel > 0 ? null : 'Lock is on another ship';
         }
         case 'alphaStrike':
             if (context.lockLevel <= 0) {
                 return 'Needs 1 Lock';
+            }
+            if (context.targetLockLevel <= 0) {
+                return 'Lock is on another ship';
             }
             if (context.holdingFire) {
                 return 'Weapons are holding fire';
@@ -54,6 +60,11 @@ export function getTacticalCardProblem(card: { type: CardType; modifiers?: Parti
         default:
             return null;
     }
+}
+
+/** Whether a card can only be played on the ship that Lock is held against. Mirrors the server, where their `play` refuses any other. */
+export function needsLockedShip(type: CardType): boolean {
+    return type === 'calledShot' || type === 'alphaStrike';
 }
 
 /**

@@ -85,15 +85,16 @@ describe('canChargeWeapon', () => {
 });
 
 describe('canSpendOnCharge', () => {
-    it('takes weapons and weapon modifiers, but no other card', () => {
+    it('takes any card that\'s worth some charge', () => {
         expect(canSpendOnCharge({ type: 'fusionTorpedo' })).toBe(true);
         expect(canSpendOnCharge({ type: 'precisionFocus' })).toBe(true);
         expect(canSpendOnCharge({ type: 'powerCell' })).toBe(true);
-        expect(canSpendOnCharge({ type: 'acquireLock' })).toBe(false);
+        expect(canSpendOnCharge({ type: 'acquireLock' })).toBe(true);
+        expect(canSpendOnCharge({ type: 'glitchTactical' })).toBe(false);
     });
 
-    it('doesn\'t take one that is damaged or priority, even if it only became so', () => {
-        for (const trait of ['damaged', 'critical', 'priority'] as const) {
+    it('doesn\'t take one that is damaged, priority or unplayable, even if it only became so', () => {
+        for (const trait of ['damaged', 'critical', 'priority', 'unplayable'] as const) {
             expect(canSpendOnCharge({ type: 'precisionFocus', extraTraits: { [trait]: 0 } })).toBe(false);
         }
     });

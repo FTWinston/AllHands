@@ -1,6 +1,6 @@
 import { isReactorFeedTrait, parseReactorFeedTrait } from 'common-data/features/cards/utils/reactorFeedTraits';
 import {
-    annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
+    fracturingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
     resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
 import { systemEffectDefinitions } from 'common-data/features/ships/utils/systemEffectDefinitions';
@@ -80,8 +80,8 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
             return `The system hit skips its next ${disruptingDrawsSkipped} card draws.`;
         case 'resonating':
             return `The system hit takes ${resonatingFeedbackDamage} damage each time it draws a card, for ${describeTime(systemEffectDefinitions.feedback.duration)}.`;
-        case 'annihilating':
-            return `The system hit takes ${annihilatingDamageIncrease}% more damage from everything, for ${describeTime(systemEffectDefinitions.antiprotonResidue.duration)}.`;
+        case 'fracturing':
+            return `The system hit takes ${fracturingDamageIncrease}% more damage from everything, for ${describeTime(systemEffectDefinitions.antiprotonResidue.duration)}.`;
         case 'marking':
             return `Shots aimed at the system hit are ${markingAccuracyIncrease}% more accurate, for ${describeTime(systemEffectDefinitions.tetryonSaturation.duration)}.`;
         case 'ensnaring':

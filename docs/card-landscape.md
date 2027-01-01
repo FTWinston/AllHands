@@ -8,7 +8,7 @@ The deck styles each crew station can be built towards, and the cards that belon
 - Each station has at least three styles: one **reliable** (steady value, few ways to go wrong), one **risky** (a bigger payoff with a way to lose it), and one **technical** (strong in the right situation, and usually the one that leans on another station).
 - Most styles are built around a **resource**: a levelled status effect that builder cards raise and payoff cards spend. Resources are named so they can be said aloud ("I've got three Charge on tactical").
 - Each card's **synergy tags** (its engine definition's `synergy`) follow its style: builders provide the style's tag and payoffs want it, so a work order for one offers the other. Work orders only match cards of the same station, so cross-station pairs (below) are left to the crew to find.
-- **Rarity** sets how often a shop offers a card and its price (common 15, uncommon 25, rare 40 antimatter; a rare card is offered a quarter as often as a common one). Builders stay common, a style's payoffs are uncommon, and only game-changing cards are rare (Extreme Measures, Relocate System, Manual Override, Alpha Strike, Photonic Cannon, Coherent Chroniton Scan). Uncommon and rare cards are marked with one or two diamonds.
+- **Rarity** sets how often a shop offers a card and its price (common 15, uncommon 25, rare 40 antimatter; a rare card is offered a quarter as often as a common one). Builders stay common, a style's payoffs are uncommon, and only game-changing cards are rare (Extreme Measures, Relocate System, Manual Override, Alpha Strike, Photonic Cannon, Siege Lance, Overdrive, Circle Strafe, Pirouette, Coherent Chroniton Scan). Uncommon and rare cards are marked with one or two diamonds.
 - **Distances** here are in units, as in the code. Players are told them in cells of the map's grid, to the nearest whole one (`Distance` on a card, `describeDistance` elsewhere). The middles of neighbouring cells are 1.73 units apart, so 4 units is given as 2 cells, and 10 as 6.
 - Existing cards are listed under the style they already fit, so the starter deck can stay mostly neutral and the shop and rewards can pull a deck one way.
 - Status: **built** cards exist in `content/systems/`; **planned** ones don't yet.
@@ -179,7 +179,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 
 **Power.** Each level of tactical power above a weapon's cost adds 1 damage to each of its shots, going by the power there is as it fires, so there's a reason to keep power up once a weapon is slotted. At 5 power, a Laser Cannon (cost 3) does 17 a shot rather than 15. A weapon that costs 5 gets nothing, as those are the strongest already. The damage in the slotted card's text includes it, and "+2 damage" on its picture says how much of it there is. It isn't multiplied by Lock.
 
-**Spending cards as charge.** Any weapon or weapon slot card can be spent on a weapon's charge meter, for its cost in charge. A weapon takes one modifier, played on its card before it's given any charge, and anything else dropped on it goes on its meter. Once it has charge, everything goes on its meter. So every modifier is a choice: played on the weapon it does what it says, and on the meter it's only charge. Only science's Calculated Shot is worth something other than its cost there (`chargeValue`), as it costs nothing.
+**Spending cards as charge.** Any of tactical's cards, apart from priority ones such as Flare, can be spent on a weapon's charge meter, for its cost in charge, and then does nothing else: a Hold Fire gives one weapon 2 charge, and no Lock. Until 2027, only weapons and modifiers could be, which left Alpha Strike's hands full of Lock cards with nothing to charge a weapon for the volley. The cards don't say so, as it's true of them all: while one is picked up, each meter with room is outlined, and pulses with the charge it would gain. Cards that can't be played, as the system is hacked, can't be spent either. A weapon takes one modifier, played on its card before it's given any charge, and anything else dropped on it goes on its meter. Once it has charge, everything goes on its meter. So every modifier is a choice: played on the weapon it does what it says, and on the meter it's only charge. Only science's Calculated Shot is worth something other than its cost there (`chargeValue`), as it costs nothing.
 
 | Style | Feel | Resource | Synergy tag | Risk |
 |---|---|---|---|---|
@@ -197,7 +197,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Cumbersome** | Once fired, it holds its aim for 2s before it shoots, unless helm holds steady. If the target leaves its arc or range first, the shot is called off, and the charge kept. Alpha Strike has to wait for it too | Alpha Strike | Siege Lance |
 | **Irradiating** | The system hit takes 1 damage every 2s for 8s | Saboteur | Plasma Warhead |
 | **Draining** | The system hit loses 1 power for 8s | Saboteur | Ion Projector |
-| **Hacking** | The crew system hit can't play cards for 4s (longer from Cripple) | Saboteur | Disabling Shot, Cripple |
+| **Hacking** | The crew system hit can't play cards, or spend them on charge or repairs, for 4s (longer from Cripple) | Saboteur | Disabling Shot, Cripple |
 | **Telemetry** | Science identifies the system hit, so tactical can aim at it. An unaimed hit lands on a crew system that science hasn't identified yet, if any are left. If science isn't scanning anything, it scans that system too | Saboteur | Telemetry Round |
 | **Scrambling** | The system hit has its deck shuffled | enemies | Scrambler |
 | **Corrupting** | The next 2 cards the system hit would draw become unstable, so they shuffle back into its deck once played | none | Nothing, since Nanite Torpedo became Disrupting |
@@ -205,7 +205,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Blast** | Other ships within 4 take half the damage | none | Proximity Fuse |
 | **Disrupting** | The system hit skips its next 2 card draws (Disrupted) | Saboteur, enemies | Nanite Torpedo, Disruptor Cannon |
 | **Resonating** | The system hit takes 1 damage each time it draws, for 20s (Feedback) | enemies | Resonance Cannon |
-| **Annihilating** | The system hit takes 25% more damage from everything, for 12s (Antiproton Residue) | enemies | Antiproton Beam |
+| **Fracturing** | The system hit takes 25% more damage from everything, for 12s (Antiproton Residue) | enemies | Antiproton Beam |
 | **Marking** | Shots aimed at the system hit are 20% more accurate, for 8s (Tetryon Saturation) | enemies | Tetryon Pulse |
 | **Ensnaring** | The ship hit's maneuvers are 30% slower for 10s, wherever the hit lands (Graviton Drag) | enemies | Graviton Lance |
 
@@ -250,7 +250,7 @@ Heavy Cruisers and the Flagship can gain Lock on the crew's ship. Tactical is wa
 
 Lock is held against one target ship. It's lost when another ship is locked, or the target is destroyed or lost from sensors, and each level fades 8s after Lock was last gained, though not while holding fire.
 
-"Your target" on these cards is the one on tactical's screen as the card is played, so none of them have to be aimed. Hold Fire and Paint Target stay on that ship if tactical then looks at another. A card that can't be played just now, for want of a target, Lock or a ready weapon, is outlined in red, and says what it needs in a red pop-out once zoomed in, as helm's and science's are.
+These cards are played on a ship: the first three on the one to lock, which is "your target" in their text, and Called Shot and Alpha Strike on the locked one, as no other lights up for them. Each can be spent on a weapon's charge instead. Until 2027, they weren't aimed, and acted on whichever ship was on tactical's screen, but that left nowhere to drop one to spend it without playing it. A card that can't be played just now, for want of a target, Lock or a ready weapon, is outlined in red, and says what it needs in a red pop-out once zoomed in, as helm's and science's are.
 
 | Card | Kind | Effect |
 |---|---|---|
@@ -262,7 +262,7 @@ Lock is held against one target ship. It's lost when another ship is locked, or 
 | Alpha Strike | Payoff | Rare, cost 4. Fire every shot left in every weapon that can fire at the locked ship. Spend all Lock: every shot does 20% more damage per level, so twice as much with all 5, and gets Lock's accuracy. That's added to Focus Fire's bonus, for a weapon with both. Helm's Juke is the counter to it, dropping any Lock on its ship. A Siege Lance holds its aim before joining in, and still gets the bonus, but if its shot is called off, the Lock is gone. It cost 3 at first, no more than loading a Laser Cannon, which was too little for the strongest thing tactical can fire. |
 | Full Spread | Payoff | Uncommon, cost 4. One volley of three shots, each 25% less accurate, for the charge of two. Lock makes up for the accuracy. It was 10% weaker and 15% less accurate, for two and a half shots' charge, which took too much explaining. Took in Rapid Fire. Enemies use it. |
 | Phase Shift | Payoff | The weapon is Phasing, but does 25% less damage. It used a point more charge per shot, which halved a Laser Cannon's shots, but cost a Fusion Torpedo nothing. Refused by weapons that are Phasing already. |
-| Quantum Torpedo | Payoff weapon | Uncommon, cost 4. Medium range, Phasing: 6 charge, 5 per shot: 1 shot of 50. A step up from the Fusion Torpedo, quick enough to use often. |
+| Quantum Torpedo | Payoff weapon | Uncommon, cost 4. Long range, Phasing: 6 charge, 5 per shot: 1 shot of 50. A step up from the Fusion Torpedo, quick enough to use often. |
 | Siege Lance | Payoff weapon | Rare, cost 5. Long range, narrow, Cumbersome and Phasing: 12 charge, 10 per shot: 1 shot of 90, and two points to spare. The heaviest hit there is, and the slowest to load. |
 
 Helm's Lock On and Whip Round are what make the style work.
@@ -289,7 +289,7 @@ Marked `enemyOnly`, so shops never sell them and the crew is never given them: t
 | Scrambler | 3 | Medium range, Scrambling: 4 charge, 2 per shot: 2 shots of 10. Drones carry it. It was Saboteur's, but an AI ship plays as well from a shuffled deck. |
 | Disruptor Cannon | 3 | Medium range, Disrupting: 8 charge, 2 per shot: 4 shots of 12. |
 | Resonance Cannon | 3 | Medium range, Resonating: 6 charge, 3 per shot: 2 shots of 12. |
-| Antiproton Beam | 3 | Long range, narrow arc, Annihilating: 6 charge, 2 per shot: 3 shots of 12. |
+| Antiproton Beam | 3 | Long range, narrow arc, Fracturing: 6 charge, 2 per shot: 3 shots of 12. |
 | Tetryon Pulse | 2 | Medium range, wide arc, Marking: 6 charge, 2 per shot: 3 shots of 8. |
 | Graviton Lance | 3 | Long range, narrow arc, Ensnaring: 6 charge, 3 per shot: 2 shots of 14. |
 | Plasma Torpedo | 3 | Long range torpedo, Irradiating: 4 charge, 3 per shot: 1 shot of 30. |

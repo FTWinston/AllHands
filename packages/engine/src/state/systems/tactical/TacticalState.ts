@@ -132,12 +132,6 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.scienceScanDataChanged.invoke();
     }
 
-    /** What tactical has chosen as its target, if that's a ship, or a sensor ghost it takes for one. */
-    private getChosenShip(): Ship | SensorGhost | null {
-        const target = this.selectedTargetId === '' ? null : this.resolveTarget(this.selectedTargetId);
-        return target instanceof Ship || target instanceof SensorGhost ? target : null;
-    }
-
     update(currentTime: number) {
         if (this.selectedTargetId !== '' && !this.resolveTarget(this.selectedTargetId)) {
             this.setSelectedTarget('');
@@ -268,18 +262,23 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         getCardDefinition(card.type as WeaponSlotTargetedCardType).release?.(world, this.getShip(), target);
     }
 
+    /** Whether something is a ship that Lock can be held against: any but this one. */
+    private canLock(target: GameObject | null): target is Ship {
+        return target instanceof Ship && target !== this.getShip();
+    }
+
     /**
      * Raise Lock against a ship by the given number of levels, up to the `lock` effect's most. Locking a different ship drops any Lock held against the last one first.
      * Returns false if no Lock was gained: the target isn't another ship, or Lock on it is already as high as it goes.
      * There's nothing to lock onto in a sensor ghost: it vanishes, and any Lock on a ship is kept.
      */
-    addLock(target: GameObject, levels: number): boolean {
+    addLock(target: GameObject | null, levels: number): boolean {
         if (target instanceof SensorGhost) {
             this.exposeGhost(target);
             return true;
         }
 
-        if (!(target instanceof Ship) || target === this.getShip() || levels <= 0) {
+        if (!this.canLock(target) || levels <= 0) {
             return false;
         }
 
@@ -300,20 +299,13 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         return true;
     }
 
-    /** Raise Lock against tactical's target by the given number of levels (see `addLock`). Returns false if no Lock was gained, or it has no target. */
-    lockTarget(levels: number): boolean {
-        const target = this.getChosenShip();
-        return !!target && this.addLock(target, levels);
-    }
-
     /**
-     * Start painting tactical's target (see the Paint Target card): while the `paintingTarget` effect lasts, each time it ticks, Lock on it goes up a level
-     * if it's within the arc and range of a weapon in a slot just then, loaded or not. It stays on that ship if tactical then chooses another target.
-     * Painting another ship stops painting the last one. Returns false with no ship as its target.
+     * Start painting a ship (see the Paint Target card): while the `paintingTarget` effect lasts, each time it ticks, Lock on it goes up a level
+     * if it's within the arc and range of a weapon in a slot just then, loaded or not.
+     * Painting another ship stops painting the last one. Returns false for a target that isn't another ship.
      */
-    paintTarget(): boolean {
-        const target = this.getChosenShip();
-        if (!target) {
+    paintTarget(target: GameObject | null): boolean {
+        if (!this.canLock(target)) {
             return false;
         }
 
@@ -481,7 +473,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /**
      * Spend a hand card to charge a weapon slot by the card's power cost, or by its `chargeValue` parameter if it has one.
-     * Only weapon and weapon slot cards can be spent this way, and only their charge counts, not what they do when played.
+     * Any card that could be played can be spent this way, apart from a priority one. Only its charge counts, not what it does when played, so a card that gives Lock gives none.
      */
     chargeWeaponSlot(cardId: number, slotId: string): boolean {
         const slot = this.resolveWeaponSlot(slotId);
@@ -491,11 +483,6 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         const found = this.findCardForCapacity(cardId);
         if (!found) {
-            return false;
-        }
-
-        const { definition } = found;
-        if (definition.targetType !== 'weapon' && definition.targetType !== 'weapon-slot') {
             return false;
         }
 
@@ -885,12 +872,11 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     }
 
     /**
-     * Stop weapons firing until the `holdingFire` effect ends, when Lock is gained on the ship that is tactical's target now, even if it has chosen another by then.
-     * Returns false with no ship as its target, or if weapons are being held already.
+     * Stop weapons firing until the `holdingFire` effect ends, when Lock is gained on the given ship.
+     * Returns false for a target that isn't another ship, or if weapons are being held already.
      */
-    holdFire(): boolean {
-        const target = this.getChosenShip();
-        if (this.holdingFire || !target) {
+    holdFire(target: GameObject | null): boolean {
+        if (this.holdingFire || !this.canLock(target)) {
             return false;
         }
 
@@ -899,7 +885,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         return true;
     }
 
-    /** Called by the `holdingFire` effect as it starts and ends. If it ran its course, the ship that was tactical's target when it began gains Lock, as long as it's still in sight. */
+    /** Called by the `holdingFire` effect as it starts and ends. If it ran its course, the ship it was played on gains Lock, as long as it's still in sight. */
     holdFireChanged(holding: boolean, ranItsCourse = false, lockGain = 0) {
         this.holdingFire = holding;
         if (holding) {

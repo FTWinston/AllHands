@@ -321,24 +321,24 @@ export const cards = defineEngineCards(sharedCards, {
             return [{
                 score: 35,
                 cost: card.getParameter('cost'),
-                // The officer has what it's fighting as its tactical target, as a player would.
-                action: { kind: 'playCard', cardId: card.id, cardType: 'acquireLock', targetType: 'no-target', targetId: '' },
+                action: { kind: 'playCard', cardId: card.id, cardType: 'acquireLock', targetType: 'enemy', targetId },
             }];
         },
-        play: (_world, ship, parameters) => ship.tacticalState.lockTarget(parameters.lockGain),
+        play: (_world, ship, target, _targetSystem, parameters) => ship.tacticalState.addLock(target, parameters.lockGain),
     },
     // No evaluators for these: the AI has no use for them.
     holdFire: {
         synergy: { provides: ['lock'] },
-        play: (_world, ship) => ship.tacticalState.holdFire(),
+        play: (_world, ship, target) => ship.tacticalState.holdFire(target),
     },
     paintTarget: {
         synergy: { provides: ['lock'] },
-        play: (_world, ship) => ship.tacticalState.paintTarget(),
+        play: (_world, ship, target) => ship.tacticalState.paintTarget(target),
     },
     calledShot: {
         synergy: { wants: ['lock'], provides: ['sabotage'] },
-        play: (_world, ship, parameters) => ship.tacticalState.callShot(parameters.lockCost),
+        // Only on the locked ship.
+        play: (_world, ship, target, _targetSystem, parameters) => target?.id === ship.tacticalState.lockTargetId && ship.tacticalState.callShot(parameters.lockCost),
     },
     // No evaluator: the AI doesn't build Lock for anything but accuracy.
     focusFire: {
@@ -368,11 +368,12 @@ export const cards = defineEngineCards(sharedCards, {
             return [{
                 score: 90,
                 cost: card.getParameter('cost'),
-                action: { kind: 'playCard', cardId: card.id, cardType: 'alphaStrike', targetType: 'no-target', targetId: '' },
+                action: { kind: 'playCard', cardId: card.id, cardType: 'alphaStrike', targetType: 'enemy', targetId: target.id },
             }];
         },
-        play: (_world, ship, parameters) => {
-            return ship.tacticalState.fireVolley(parameters.damageIncreasePercentPerLock) > 0;
+        // Only on the locked ship.
+        play: (_world, ship, target, _targetSystem, parameters) => {
+            return target?.id === ship.tacticalState.lockTargetId && ship.tacticalState.fireVolley(parameters.damageIncreasePercentPerLock) > 0;
         },
     },
     fullSpread: {

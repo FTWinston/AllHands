@@ -22,8 +22,8 @@ export const disruptingDrawsSkipped = 2;
 /** The damage that the Feedback a resonating weapon leaves on the system it hits does to it each time it draws a card. */
 export const resonatingFeedbackDamage = 1;
 
-/** How much more damage, in percent, the system hit by an annihilating weapon takes from everything while its Antiproton Residue lasts. */
-export const annihilatingDamageIncrease = 25;
+/** How much more damage, in percent, the system hit by a fracturing weapon takes from everything while its Antiproton Residue lasts. */
+export const fracturingDamageIncrease = 25;
 
 /** How much more accurate, in percentage points, shots aimed at the system hit by a marking weapon are while its Tetryon Saturation lasts. */
 export const markingAccuracyIncrease = 20;

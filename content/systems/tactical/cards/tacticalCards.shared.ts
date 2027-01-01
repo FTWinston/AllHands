@@ -153,24 +153,24 @@ export const cards = defineCards({
         parameters: { cost: 5, totalCharge: 9, chargePerShot: 3, maxRange: 15, firingArc: 0.5, damage: 25 },
     },
 
-    // Alpha Strike: build Lock on one ship, towards one volley. These cards act on whichever ship tactical's screen has as its target, or is locked, so none have to be aimed.
+    // Alpha Strike: build Lock on one ship, towards one volley. Each is played on the ship it locks, or on the one that's locked, or can be spent as charge, as all of tactical's cards can.
     acquireLock: {
-        targetType: 'no-target',
+        targetType: 'enemy',
         system: 'tactical',
         parameters: { cost: 1, lockGain: 1 },
     },
     holdFire: {
-        targetType: 'no-target',
+        targetType: 'enemy',
         system: 'tactical',
         parameters: { cost: 2, duration: holdFireDuration / 1000, lockGain: holdFireLockGain },
     },
     paintTarget: {
-        targetType: 'no-target',
+        targetType: 'enemy',
         system: 'tactical',
         parameters: { cost: 3, duration: paintTargetDuration / 1000, interval: paintTargetInterval / 1000, lockGain: paintTargetLockGain },
     },
     calledShot: {
-        targetType: 'no-target',
+        targetType: 'enemy',
         rarity: 'uncommon',
         system: 'tactical',
         parameters: { cost: 2, lockCost: 1, duration: calledShotDuration / 1000 },
@@ -183,7 +183,7 @@ export const cards = defineCards({
         parameters: { cost: 2, damageIncreasePercentPerLock: 15 },
     },
     alphaStrike: {
-        targetType: 'no-target',
+        targetType: 'enemy',
         rarity: 'rare',
         system: 'tactical',
         // Every shot does this much more damage (in percent) per level of Lock, so twice as much with all the Lock there can be.
@@ -320,7 +320,7 @@ export const cards = defineCards({
         targetType: 'weapon-slot',
         system: 'tactical',
         enemyOnly: true,
-        traits: ['energyWeapon', 'annihilating'],
+        traits: ['energyWeapon', 'fracturing'],
         parameters: { cost: 3, totalCharge: 6, chargePerShot: 2, maxRange: 12, firingArc: 0.75, damage: 12 },
     },
     tetryonPulse: {

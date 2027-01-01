@@ -6,6 +6,7 @@ import { RadialProgress } from 'common-ui/components/RadialProgress';
 import { classNames } from 'common-ui/utils/classNames';
 import { getSubTargetDescription } from 'common-ui/utils/getSubTargetDescription';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
+import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import styles from './SubTargetIndicator.module.css';
 
 type Props = {
@@ -20,6 +21,9 @@ type Props = {
 };
 
 const acceptNothing = () => false;
+
+/** Only weapons are aimed at part of a ship: cards from the hand are played on the whole of it. */
+const acceptWeapon = (card: ActiveCardInfo) => card.isNotInHand === true;
 
 const sideLabels: Record<SystemSide, string> = {
     bow: 'Bow',
@@ -64,6 +68,10 @@ function describeSide(side: SystemSide, arc: number) {
 }
 
 export const SubTargetIndicator = (props: Props) => {
+    // Out of the way of the ship it's on, while a card that's played on the ship is being aimed.
+    const activeCard = useActiveCard();
+    const ignorePointer = !!activeCard && !activeCard.isAlternateDrag && !acceptWeapon(activeCard);
+
     const system = getSubTargetDescription(props.subTarget.system);
     const { image } = system;
 
@@ -104,8 +112,8 @@ export const SubTargetIndicator = (props: Props) => {
             label={`${name}, on ${props.targetName}`}
             disabled={props.disabled || isForming}
             // Disabling it would replace its element, so it wouldn't animate.
-            canAcceptCard={props.hidden ? acceptNothing : undefined}
-            className={classNames(styles.dropTarget, props.disabled ? styles.obscured : null, isForming ? styles.forming : null, props.hidden ? styles.hidden : null)}
+            canAcceptCard={props.hidden ? acceptNothing : acceptWeapon}
+            className={classNames(styles.dropTarget, props.disabled ? styles.obscured : null, isForming ? styles.forming : null, props.hidden ? styles.hidden : null, ignorePointer ? styles.ignorePointer : null)}
             style={{ '--index': props.index }}
         >
             <InfoPopup

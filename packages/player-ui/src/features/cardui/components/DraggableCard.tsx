@@ -62,7 +62,7 @@ export const DraggableCard: FC<Props> = (props) => {
 
     const isPaused = usePaused();
 
-    const cardInfo: ActiveCardInfo = { id: props.id, targetType, cardType: props.type, isDamaged, isPriority, extraTraits: props.extraTraits, cost: resolvedCost, isUnaffordable: !props.slotted && props.availablePower < resolvedCost, isBlocked, isNotInHand: props.slotted || props.discardable === false, definition: props.definition };
+    const cardInfo: ActiveCardInfo = { id: props.id, targetType, cardType: props.type, isDamaged, isPriority, extraTraits: props.extraTraits, modifiers: props.modifiers, cost: resolvedCost, isUnaffordable: !props.slotted && props.availablePower < resolvedCost, isBlocked, isNotInHand: props.slotted || props.discardable === false, definition: props.definition };
 
     // Pressing it is how it's played, so it's described as the button it is, rather than as something to drag.
     const { attributes: { 'aria-describedby': _instructions, 'aria-roledescription': _roleDescription, ...attributes }, listeners, setNodeRef, transform } = useDraggable({

@@ -38,11 +38,10 @@ function createFight(tacticalCards: CardType[], enemyX = 5, enemyY = 0) {
 
     const tactical = ship.tacticalState;
     (tactical as { powerLevel: number }).powerLevel = 5;
-    tactical.selectTarget(enemy.id);
     const tile = ship.engineerState.systems.find(candidate => candidate.system === 'tactical')!;
 
-    /** Adds a card to the hand if there's none of its type there, and plays it. Says whether it was played. */
-    const play = (cardType: CardType, targetId = '') => {
+    /** Adds a card to the hand if there's none of its type there, and plays it, on the enemy unless it's given another target. Says whether it was played. */
+    const play = (cardType: CardType, targetId = cardDefinitions[cardType].targetType === 'enemy' ? enemy.id : '') => {
         let card = tactical.hand.find(candidate => candidate.type === cardType);
         if (!card) {
             card = new CardState(ship.getCardId(), cardType);
@@ -91,11 +90,10 @@ describe('Lock', () => {
         expect(tactical.lockTargetId).toBe(enemy.id);
     });
 
-    it('can\'t be gained with no target chosen', () => {
+    it('can\'t be gained on nothing', () => {
         const { tactical, play } = createFight([]);
-        tactical.selectTarget('');
 
-        expect(play('acquireLock')).toBe(false);
+        expect(play('acquireLock', '')).toBe(false);
         expect(tactical.lockLevel).toBe(0);
     });
 
@@ -126,11 +124,9 @@ describe('Lock', () => {
         play('acquireLock');
         play('acquireLock');
 
-        // Choosing another target makes no difference until it's locked.
-        tactical.selectTarget(other.id);
         expect(tactical.lockTargetId).toBe(enemy.id);
 
-        expect(play('acquireLock')).toBe(true);
+        expect(play('acquireLock', other.id)).toBe(true);
 
         expect(tactical.lockTargetId).toBe(other.id);
         expect(tactical.lockLevel).toBe(1);
@@ -307,6 +303,16 @@ describe('Alpha Strike', () => {
         expect(damage).not.toHaveBeenCalled();
         expect(cannon.card).not.toBeNull();
         expect(tactical.hand.some(card => card.type === 'alphaStrike')).toBe(true);
+    });
+
+    it('can\'t be played on a ship other than the locked one', () => {
+        const { addEnemy, tactical, play, load } = createFight(['laserCannon']);
+        load('laserCannon', 0);
+        const other = addEnemy(6, 0);
+        play('acquireLock');
+
+        expect(play('alphaStrike', other.id)).toBe(false);
+        expect(tactical.lockLevel).toBe(1);
     });
 
     it('can\'t be played, and keeps its Lock, with no weapon able to fire at the locked ship', () => {
@@ -833,14 +839,14 @@ describe('the new tactical cards', () => {
         const evaluate = (cardType: CardType) => getCardEvaluator(cardType)!(new CardState(ship.getCardId(), cardType), ctx);
 
         expect(evaluate('alphaStrike')).toEqual([]);
-        expect(evaluate('acquireLock')).toEqual([expect.objectContaining({ cost: 1, action: expect.objectContaining({ targetType: 'no-target' }) })]);
+        expect(evaluate('acquireLock')).toEqual([expect.objectContaining({ cost: 1, action: expect.objectContaining({ targetType: 'enemy', targetId: enemy.id }) })]);
 
         play('acquireLock');
         load('laserCannon', 0);
         expect(evaluate('alphaStrike')).toEqual([]);
 
         load('laserArray', 1);
-        expect(evaluate('alphaStrike')).toEqual([expect.objectContaining({ cost: 4, action: expect.objectContaining({ targetType: 'no-target' }) })]);
+        expect(evaluate('alphaStrike')).toEqual([expect.objectContaining({ cost: 4, action: expect.objectContaining({ targetType: 'enemy', targetId: enemy.id }) })]);
 
         tactical.addLock(enemy, maxLock);
         expect(evaluate('acquireLock')).toEqual([]);

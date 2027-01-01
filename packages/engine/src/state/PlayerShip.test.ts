@@ -9,7 +9,7 @@ import { PlayerShip } from './PlayerShip';
 
 const rooms = setupGameRoom();
 
-const cards: UntargetedCardType[] = ['holdFire', 'holdFire', 'holdFire', 'holdFire'];
+const cards: UntargetedCardType[] = ['patternAlpha', 'patternAlpha', 'patternAlpha', 'patternAlpha'];
 const baseSetup = shipSetup(undefined);
 const setup: PlayerShipSetupInfo = {
     ...baseSetup,

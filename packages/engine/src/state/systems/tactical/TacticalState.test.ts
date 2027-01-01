@@ -56,12 +56,26 @@ describe('TacticalState weapon slot charging', () => {
         expect(slot.modified).toBe(false);
     });
 
-    it('refuses to spend a card that does not target a weapon or weapon slot', () => {
+    it('takes a card that isn\'t for weapons, which then only gives charge', () => {
         const { tactical } = createTactical(['laserCannon', 'acquireLock']);
         const slot = loadWeapon(tactical);
 
-        expect(tactical.chargeWeaponSlot(handCard(tactical, 'acquireLock').id, slot.id)).toBe(false);
-        expect(slot.charge).toBe(0);
+        expect(tactical.chargeWeaponSlot(handCard(tactical, 'acquireLock').id, slot.id)).toBe(true);
+        expect(slot.charge).toBe(1);
+        expect(tactical.lockLevel).toBe(0);
+        expect(tactical.hand.some(card => card.type === 'acquireLock')).toBe(false);
+    });
+
+    it('refuses to spend a card that can\'t be played, or that is only for playing', () => {
+        for (const trait of ['unplayable', 'priority'] as const) {
+            const { tactical } = createTactical(['laserCannon', 'fullSpread']);
+            const slot = loadWeapon(tactical);
+            const card = handCard(tactical, 'fullSpread');
+            card.addTrait(trait, ExtraTraitType.Negative);
+
+            expect(tactical.chargeWeaponSlot(card.id, slot.id), trait).toBe(false);
+            expect(slot.charge, trait).toBe(0);
+        }
     });
 
     it('refuses to charge an empty slot', () => {

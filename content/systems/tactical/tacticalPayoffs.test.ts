@@ -35,12 +35,11 @@ function createFight() {
 
     const tactical = ship.tacticalState;
     (tactical as { powerLevel: number }).powerLevel = 5;
-    tactical.selectTarget(enemy.id);
 
     const tile = ship.engineerState.getTile('tactical');
 
-    /** Adds a card of the given type to the hand and plays it. Says whether it was played. */
-    const play = (cardType: CardType, targetId = '') => {
+    /** Adds a card of the given type to the hand and plays it, on the enemy unless it's given another target. Says whether it was played. */
+    const play = (cardType: CardType, targetId = cardDefinitions[cardType].targetType === 'enemy' ? enemy.id : '') => {
         const card = new CardState(ship.getCardId(), cardType);
         tactical.addCardToHand(card);
         const played = tactical.playCard(card.id, cardType, cardDefinitions[cardType].targetType, targetId) !== null;
@@ -248,17 +247,15 @@ describe('cumbersome weapons', () => {
 describe('Hold Fire', () => {
     it('is refused with no target', () => {
         const { tactical, play } = createFight();
-        tactical.selectTarget('');
 
-        expect(play('holdFire')).toBe(false);
+        expect(play('holdFire', '')).toBe(false);
         expect(tactical.holdingFire).toBe(false);
     });
 
-    it('gives Lock on the target it was played with, though there was none on it before, even if another has been chosen since', () => {
+    it('gives Lock on the ship it was played on, though there was none on it before', () => {
         const { enemy, tactical, play, wait } = createFight();
 
         expect(play('holdFire')).toBe(true);
-        tactical.selectTarget('');
         wait(holdFireDuration);
 
         expect(tactical.lockLevel).toBe(holdFireLockGain);
@@ -319,6 +316,17 @@ describe('Called Shot', () => {
         const { play } = createFight();
 
         expect(play('calledShot')).toBe(false);
+    });
+
+    it('is refused on a ship other than the locked one', () => {
+        const { state, ship, tactical, play } = createFight();
+        const other = new AiShip(state, { ...shipSetup('player', 5, 2), goal: { type: 'search-and-destroy' }, skill: 1 });
+        state.add(other);
+        ship.updateKnownObjects(0);
+        play('acquireLock');
+
+        expect(play('calledShot', other.id)).toBe(false);
+        expect(tactical.lockLevel).toBe(1);
     });
 
     it('spends a level of Lock, and makes every crew system of the locked ship something to aim at', () => {

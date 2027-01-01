@@ -73,7 +73,7 @@ export const LoadingAWeapon: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await tapCard(canvasElement, 'laserCannon');
-        await expect(canvas.getByRole('group', { name: 'Laser Cannon Choose a target' })).toHaveFocus();
+        await expect(canvas.getByRole('group', { name: 'Laser Cannon Choose a target, or a weapon to charge' })).toHaveFocus();
         await expect(canvas.getByRole('button', { name: 'Discard' })).toBeInTheDocument();
         await expect(canvas.queryByRole('button', { name: /Enemy Ship 1/ })).toBeNull();
         await expect(playCard).not.toHaveBeenCalled();
@@ -82,6 +82,35 @@ export const LoadingAWeapon: Story = {
         await expect(playCard.mock.calls).toEqual([[1, 'laserCannon', 'weapon-slot', 'slot1']]);
         await expect(canvas.queryByRole('group', { name: /Choose a target/ })).toBeNull();
         await expect(canvas.getByRole('group', { name: 'Hand' })).toHaveFocus();
+    },
+};
+
+/** A card that builds Lock goes on the ship on screen, or on a weapon to charge it, which shows how much charge it would add. What's on the ship can't be chosen, as it's for the whole of it. */
+export const PlayingALockCard: Story = {
+    render: () => tactical({
+        ...readyToFire,
+        slots: [{ id: 'slot1', modified: true, hasBeenFullyCharged: false, charge: 2, card: { id: 5, type: 'laserCannon' } }],
+        cards: [{ id: 1, type: 'holdFire' }, { id: 2, type: 'acquireLock' }, { id: 3, type: 'alphaStrike' }],
+    }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await tapCard(canvasElement, 'acquireLock');
+        await expect(canvas.queryByRole('button', { name: /, on Enemy Ship 4/ })).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: 'Enemy Ship 4, hostile' }));
+        await expect(playCard).toHaveBeenLastCalledWith(2, 'acquireLock', 'enemy', 'target4');
+
+        // With no Lock, there's nothing to play this on.
+        await tapCard(canvasElement, 'alphaStrike');
+        await expect(canvas.getByRole('group', { name: 'Alpha Strike Choose a weapon to charge' })).toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: 'Enemy Ship 4, hostile' })).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
+
+        await tapCard(canvasElement, 'holdFire');
+        await expect(canvas.getByRole('group', { name: 'Hold Fire Choose a target, or a weapon to charge' })).toHaveFocus();
+        await expect(canvasElement.querySelectorAll('[class*="blockPreview"]')).toHaveLength(2);
+        await userEvent.click(canvas.getByRole('button', { name: 'Charge Laser Cannon, weapon slot 1, by 2' }));
+        await expect(playCard).toHaveBeenLastCalledWith(1, 'holdFire', 'any', 'charge:slot1');
+        await expect(canvasElement.querySelector('[class*="blockPreview"]')).toBeNull();
     },
 };
 
@@ -114,7 +143,7 @@ export const KeepingATractorBeamGoing: Story = {
         await expect(canvas.getByRole('button', { name: 'Fire Tractor Beam, already firing' })).toHaveAttribute('aria-disabled', 'true');
 
         await tapCard(canvasElement, 'laserCannon');
-        const slot = canvas.getByRole('button', { name: 'Charge Tractor Beam, weapon slot 1' });
+        const slot = canvas.getByRole('button', { name: /^Charge Tractor Beam, weapon slot 1/ });
         await expect(slot).toContainElement(getCard(canvasElement, 'tractorBeam'));
         await userEvent.click(slot);
         await expect(playCard.mock.calls).toEqual([[1, 'laserCannon', 'any', 'charge:slot1']]);

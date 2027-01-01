@@ -34,7 +34,7 @@ export class EngineerOfficer extends Officer {
         // Hand pressure: convert the least useful card into repair capacity rather than clogging the hand. One that costs nothing adds none.
         const system = ctx.system;
         if (system.hand.length >= system.maxHandSize && engineer.repairCapacity < engineer.maxRepairCapacity) {
-            const worst = this.findWorstCard(ctx, card => card.getParameter('cost') > 0);
+            const worst = this.findWorstCard(ctx, card => !card.hasTrait('unplayable') && card.getParameter('cost') > 0);
             if (worst) {
                 out.push({
                     score: CYCLE_SCORE,

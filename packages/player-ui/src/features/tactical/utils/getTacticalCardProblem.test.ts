@@ -11,7 +11,7 @@ describe('getTacticalCardProblem', () => {
         }
     });
 
-    it('needs a target for the cards that act on one', () => {
+    it('needs a target for the cards that build Lock', () => {
         for (const type of ['acquireLock', 'holdFire', 'paintTarget'] as const) {
             expect(getTacticalCardProblem({ type }, { ...ready, hasTarget: false })).toBe('No target');
             // They're how Lock is gained, so don't need any.
@@ -28,6 +28,12 @@ describe('getTacticalCardProblem', () => {
         expect(getTacticalCardProblem({ type: 'calledShot' }, { ...ready, lockLevel: 0 })).toBe('Needs 1 Lock');
         expect(getTacticalCardProblem({ type: 'calledShot', modifiers: { lockCost: 1 } }, { ...ready, lockLevel: 1 })).toBe('Needs 2 Lock');
         expect(getTacticalCardProblem({ type: 'alphaStrike' }, { ...ready, lockLevel: 0 })).toBe('Needs 1 Lock');
+    });
+
+    it('needs the Lock that\'s spent to be on the ship on screen', () => {
+        for (const type of ['calledShot', 'alphaStrike'] as const) {
+            expect(getTacticalCardProblem({ type }, { ...ready, targetLockLevel: 0 })).toBe('Lock is on another ship');
+        }
     });
 
     it('needs weapons that can fire for an Alpha Strike', () => {

@@ -95,7 +95,7 @@ export const TacticalDisplay = (props: Props) => {
         [slots]
     );
 
-    // Cards that act on the target or need Lock can't be played without them.
+    // Cards that are played on a ship, or need Lock on it, can't be played without them.
     const hasTarget = currentTarget !== null;
     const targetLockLevel = currentTarget?.id === lockTargetId ? lockLevel : 0;
     const shotReady = hasShotReady(slots);
@@ -104,19 +104,10 @@ export const TacticalDisplay = (props: Props) => {
         [hasTarget, targetLockLevel, lockLevel, holdingFire, shotReady]
     );
 
-    // A card that isn't aimed may act on the target, so the server is told again which one that is, in case it has lost track, such as when one ship takes another's id.
-    const currentTargetId = currentTarget?.id ?? '';
-    const playCardWithTarget = useCallback((cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => {
-        if (targetType === 'no-target') {
-            onTargetSelected?.(currentTargetId);
-        }
-        playCard(cardId, cardType, targetType, targetId);
-    }, [playCard, onTargetSelected, currentTargetId]);
-
     return (
         <Screen>
             <CardUI
-                playCard={playCardWithTarget}
+                playCard={playCard}
                 cardHand={cards}
                 availablePower={headerProps.power}
                 isCardHighlighted={isCardHighlighted}

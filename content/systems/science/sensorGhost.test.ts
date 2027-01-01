@@ -280,21 +280,19 @@ describe('Sensor Ghost', () => {
         it('gives Hold Fire no Lock, and vanishes', () => {
             const { state, raider, play, leaveGhost } = createGhostFight();
             const ghost = leaveGhost();
-            raider.tacticalState.selectTarget(ghost.id);
 
-            expect(play(raider, 'tactical', 'holdFire').played).toBe(true);
-            raider.tacticalState.holdFireChanged(false, true, 2);
+            expect(play(raider, 'tactical', 'holdFire', ghost.id).played).toBe(true);
 
             expect(state.objects.has(ghost.id)).toBe(false);
             expect(raider.tacticalState.lockLevel).toBe(0);
+            expect(raider.tacticalState.holdingFire).toBe(false);
         });
 
         it('spends Acquire Lock, which locks nothing, and vanishes', () => {
             const { state, raider, play, leaveGhost } = createGhostFight();
             const ghost = leaveGhost();
 
-            expect(raider.tacticalState.selectTarget(ghost.id)).toBe(true);
-            const { card, played } = play(raider, 'tactical', 'acquireLock');
+            const { card, played } = play(raider, 'tactical', 'acquireLock', ghost.id);
 
             expect(played).toBe(true);
             expect(state.objects.has(ghost.id)).toBe(false);

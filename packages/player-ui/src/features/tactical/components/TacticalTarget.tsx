@@ -8,10 +8,12 @@ import { ContactLabel } from 'src/components/ContactLabel';
 import { RelationshipLabel } from 'src/components/RelationshipLabel';
 import { TargetReadout } from 'src/components/TargetReadout';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
+import { ActiveCardInfo } from 'src/features/cardui/components/DragCardProvider';
 import { ScannedShieldReadout } from 'src/features/shields/components/ScannedShieldReadout';
 import { ShieldedObjectIcon } from 'src/features/shields/components/ShieldedObjectIcon';
 import { getShieldPercentage } from 'src/features/shields/utils/getShieldPercentage';
 import { describeTarget } from 'src/utils/describeTarget';
+import { needsLockedShip } from '../utils/getTacticalCardProblem';
 import { getLockPips, maxLockLevel } from '../utils/lockPips';
 import { SubTargetList } from './SubTargetList';
 import styles from './TacticalTarget.module.css';
@@ -34,6 +36,9 @@ type Props = GameObjectInfo & {
     overlay?: ReactNode;
 };
 
+/** What a ship takes while there's no Lock on it: anything but the cards that need some. */
+const takesWithoutLock = (card: ActiveCardInfo) => !needsLockedShip(card.cardType);
+
 export const TacticalTarget = (props: Props) => {
     const fullName = `${props.contactLabel ?? ''} ${props.name}`.trim();
 
@@ -51,6 +56,7 @@ export const TacticalTarget = (props: Props) => {
                 targetType="enemy"
                 id={props.id}
                 label={describeTarget(props.name, props.contactLabel, props.relationship)}
+                canAcceptCard={props.lockLevel ? undefined : takesWithoutLock}
                 className={styles.dropTargetOverlay}
                 droppingClassName={styles.dropping}
                 couldDropClassName={styles.couldDrop}

@@ -73,12 +73,11 @@ export function canChargeWeapon(slot: ChargeableSlotState, totalCharge: number):
 }
 
 /**
- * Whether a card from the hand can be spent on a weapon's charge meter: only weapon and weapon slot cards can, and only those that can be spent at all.
+ * Whether a card from the hand can be spent on a weapon's charge meter: any that's worth some charge can, if it can be spent at all.
  * Mirrors the server's `TacticalState.chargeWeaponSlot`.
  */
 export function canSpendOnCharge(card: CardWithTraits): boolean {
-    const { targetType } = cardDefinitions[card.type];
-    return (targetType === 'weapon' || targetType === 'weapon-slot') && getChargeValue({ type: card.type }) > 0 && canSpendCard(card);
+    return getChargeValue({ type: card.type }) > 0 && canSpendCard(card);
 }
 
 /**

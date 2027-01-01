@@ -28,6 +28,8 @@ export type ActiveCardInfo = {
     isPriority?: boolean;
     /** Traits this card has gained, on top of its definition's. */
     extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
+    /** What has been added to this card's parameters. */
+    modifiers?: Partial<Record<string, number>> | null;
     /** How much power this card costs, with any modifiers. */
     cost?: number;
     /** Whether there isn't enough power to play this card. */
@@ -123,6 +125,8 @@ type TapToPlay = {
     registerTarget: (targetId: string, target: CardTarget) => () => void;
     /** Finds a target of a type that would take a card, or one in particular. */
     findTarget: (card: ActiveCardInfo, targetType: CardTarget['targetType'], targetId?: string) => [id: string, target: CardTarget] | undefined;
+    /** Whether there's anything that would take a card to spend it, rather than play or discard it. */
+    canSpend: (card: ActiveCardInfo) => boolean;
     /** Looks again at which target the card being dragged is over, for when what's under the pointer has changed without it moving. */
     recheckTarget: () => void;
 };
@@ -135,6 +139,7 @@ const TapToPlayContext = createContext<TapToPlay>({
     chooseTarget: () => {},
     registerTarget: () => () => {},
     findTarget: () => undefined,
+    canSpend: () => false,
     recheckTarget: () => {},
 });
 
@@ -344,6 +349,7 @@ export const DragCardProvider = ({ children, onCardDropped, onAlternateDrop, noD
             findTarget: (card, targetType, targetId) => [...targets.current].find(([id, target]) => target.targetType === targetType
                 && (targetId === undefined || id === targetId)
                 && canPlayOn(card, target)),
+            canSpend: card => [...targets.current].some(([id, target]) => target.targetType === 'any' && id !== discardTargetId && canPlayOn(card, target)),
             recheckTarget: () => {
                 if (overRef.current) {
                     setOverTargetId(getOverTargetId(overRef.current, pointerRef.current));
