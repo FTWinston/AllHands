@@ -277,7 +277,10 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="insightCost" />
             {' '}
-            Insight: find a vulnerability on the system being scanned.
+            Insight: start a weak point on the system being scanned, without using the projector. The next shot to hit it does
+            {' '}
+            <Parameter name="damageBonus" />
+            % more damage.
         </>,
         image: <ExampleIcon />,
     },

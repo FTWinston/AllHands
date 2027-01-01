@@ -595,18 +595,15 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     /**
      * Find a vulnerability on a system of the target ship: a deflector to open it with, which is the same whoever finds it (see `Ship.getWeakness`).
-     * This gains Insight, unless it was Insight that paid for it. Returns false if there's none, or science knows it already.
+     * This gains Insight. Returns false if there's none, or science knows it already.
      */
-    findVulnerability(target: Ship, system: ShipSystem, gainInsight = true): boolean {
+    findVulnerability(target: Ship, system: ShipSystem): boolean {
         if (!this.isVulnerabilityUnknown(target, system)) {
             return false;
         }
 
         this.rememberWeakness(target, system, target.getWeakness(system));
-
-        if (gainInsight) {
-            this.gainInsight(insightForVulnerability);
-        }
+        this.gainInsight(insightForVulnerability);
         return true;
     }
 

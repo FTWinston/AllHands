@@ -166,6 +166,7 @@ export const cards = defineCards({
         parameters: {
             cost: 1,
             insightCost: 3,
+            damageBonus: 50,
         },
     },
     predictiveModel: {

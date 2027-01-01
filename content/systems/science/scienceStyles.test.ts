@@ -229,37 +229,55 @@ describe('Coherent Tetryon Scan', () => {
 });
 
 describe('Eureka', () => {
-    it('spends 3 Insight to find a vulnerability on the system being scanned, gaining none for it', () => {
-        const { science, reveal, play } = createWorld();
+    it('spends 3 Insight to start a weak point on the system being scanned, whatever is known of its vulnerability', () => {
+        const { science, target, reveal, play } = createWorld();
         reveal('helm');
         science.gainInsight(3);
         expect(science.insight).toBe(4);
 
         expect(play('eureka')).toBe(true);
 
-        expect(science.identifiedVulnerability).not.toBeNull();
+        expect(target.getWeakPoint('helm')).toMatchObject({ damageBonus: 50, isOpen: false });
+        expect(science.weakPoint).toMatchObject({ damageBonus: 50 });
+        expect(science.identifiedVulnerability).toBeNull();
         expect(science.insight).toBe(1);
         expect(cards.eureka.parameters.insightCost).toBe(3);
     });
 
-    it('can\'t be played when that vulnerability has been found already, and keeps its Insight', () => {
-        const { science, reveal, play } = createWorld();
-        reveal('helm', 'coherentBeamScan');
-        science.gainInsight(5);
+    it('raises the bonus of a worse weak point', () => {
+        const { science, target, reveal, play } = createWorld();
+        reveal('helm');
+        science.gainInsight(3);
+        target.startWeakPoint('helm', 25);
 
+        expect(play('eureka')).toBe(true);
+
+        expect(target.getWeakPoint('helm')!.damageBonus).toBe(50);
+    });
+
+    it('can\'t be played when there\'s as good a weak point already, or there can\'t be one, and keeps its Insight', () => {
+        const { science, target, reveal, play } = createWorld();
+        reveal('helm');
+        science.gainInsight(5);
+        target.startWeakPoint('helm', 50);
         expect(play('eureka')).toBe(false);
 
+        reveal('tactical');
+        target.hasVulnerabilities = false;
+        expect(play('eureka')).toBe(false);
+
+        expect(target.getWeakPoint('tactical')).toBeNull();
         expect(science.insight).toBe(5);
     });
 
     it('can\'t be played without enough Insight', () => {
-        const { science, reveal, play } = createWorld();
+        const { science, target, reveal, play } = createWorld();
         reveal('helm');
         science.gainInsight(1);
 
         expect(play('eureka')).toBe(false);
 
-        expect(science.identifiedVulnerability).toBeNull();
+        expect(target.getWeakPoint('helm')).toBeNull();
         expect(science.insight).toBe(2);
     });
 

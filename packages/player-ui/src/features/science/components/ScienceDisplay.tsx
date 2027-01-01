@@ -68,9 +68,12 @@ export const ScienceDisplay = (props: Props) => {
     const scannedSystem = scannedHelm ? 'helm' : scannedTactical ? 'tactical' : scannedScience ? 'science' : scannedEngineer ? 'engineer' : null;
     const isScanningSystem = isScanningShip && scannedSystem !== null;
 
+    const hasVulnerabilities = canFindVulnerability || identifiedVulnerability !== null;
+    const weakPointBonus = weakPoint?.damageBonus ?? 0;
+
     const getCardProblem = useCallback(
-        (card: Snapshot<CardInstance>) => getScienceCardProblem(card, { insight, isScanningShip, isScanningSystem, canFindVulnerability }),
-        [insight, isScanningShip, isScanningSystem, canFindVulnerability]
+        (card: Snapshot<CardInstance>) => getScienceCardProblem(card, { insight, isScanningShip, isScanningSystem, hasVulnerabilities, weakPointBonus }),
+        [insight, isScanningShip, isScanningSystem, hasVulnerabilities, weakPointBonus]
     );
 
     return (

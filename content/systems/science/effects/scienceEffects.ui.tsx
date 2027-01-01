@@ -81,7 +81,7 @@ export const effects = defineUiEffects(sharedEffects, {
             {' '}
             <EffectLevel />
             {' '}
-            Insight from its scans, which some of its cards spend. Scanning a system or reading a hand gains 1, and finding a vulnerability gains 2, up to 5.
+            Insight from its scans, which some of its cards spend. Scanning a system gains 1, and finding a vulnerability gains 2, up to 5.
         </>,
         image: InsightIcon,
     },

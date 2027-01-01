@@ -230,13 +230,12 @@ export const cards = defineEngineCards(sharedCards, {
             const science = ship.scienceState;
             const scanned = science.getScannedSystemTarget();
 
-            if (!scanned || !science.isVulnerabilityUnknown(scanned.ship, scanned.system) || !science.spendInsight(parameters.insightCost)) {
+            // Started only once it's known that the Insight is there, and spent only if it makes a difference, as there may be as good a weak point there already.
+            if (!scanned?.ship.hasVulnerabilities || science.insight < parameters.insightCost || !scanned.ship.startWeakPoint(scanned.system, parameters.damageBonus)) {
                 return false;
             }
 
-            // The Insight spent pays for this vulnerability, so finding it gains none.
-            science.findVulnerability(scanned.ship, scanned.system, false);
-            return true;
+            return science.spendInsight(parameters.insightCost);
         },
     },
     predictiveModel: {

@@ -273,15 +273,18 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     /**
      * Start a weak point forming on a system, for a deflector that matched some of what it's weak to. Once it has formed, it opens for a while, and the next shot to hit it does that much more damage, in percent.
-     * If there's one there already, a better match raises its bonus, and a worse one leaves it be. Neither changes how long it has left.
+     * If there's one there already, a better match raises its bonus, and a worse one leaves it be. Neither changes how long it has left. Returns whether it made any difference.
      */
-    startWeakPoint(system: ShipSystem, damageBonus: number) {
+    startWeakPoint(system: ShipSystem, damageBonus: number): boolean {
         const tile = this.engineerState.getTile(system);
         const effect = tile.hasEffect('weakPoint') ? 'weakPoint' : 'weakPointForming';
         const increase = damageBonus - tile.getEffectLevel(effect);
-        if (increase > 0) {
-            tile.adjustEffectLevel(effect, increase);
+        if (increase <= 0) {
+            return false;
         }
+
+        tile.adjustEffectLevel(effect, increase);
+        return true;
     }
 
     /** How many negative effects are on a system. */
