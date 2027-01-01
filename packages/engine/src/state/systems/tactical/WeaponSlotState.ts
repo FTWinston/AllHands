@@ -23,6 +23,8 @@ export interface Volley {
     lockLevel: number;
     /** How much more damage its shots do for each of those levels, in percent. */
     damagePercentPerLockLevel: number;
+    /** How much less of its shots shields absorb for each of those levels, in percent. */
+    shieldBypassPercentPerLockLevel: number;
 }
 
 /** The shot that a cumbersome weapon is holding its aim for. */

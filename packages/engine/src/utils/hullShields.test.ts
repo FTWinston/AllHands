@@ -35,6 +35,19 @@ describe('resolveShieldHit', () => {
         expect(resolveShieldHit(50, 100, 100, 3, { ...noMode, reinforced: true })).toEqual({ drain: 24, passedThrough: 10, collapsed: false });
     });
 
+    it('absorbs less of a hit that bypasses some of the shields, on top of what phasing does, and is drained by less', () => {
+        // Half of the usual 40.
+        expect(resolveShieldHit(50, 100, 100, 3, { ...noMode, bypassPercent: 50 })).toEqual({ drain: 16, passedThrough: 30, collapsed: false });
+        // Half of the 20 that phasing leaves.
+        expect(resolveShieldHit(50, 100, 100, 3, { ...noMode, phasing: true, bypassPercent: 50 })).toEqual({ drain: 8, passedThrough: 40, collapsed: false });
+    });
+
+    it('absorbs nothing of a hit that bypasses all of the shields or more', () => {
+        for (const bypassPercent of [100, 150]) {
+            expect(resolveShieldHit(50, 100, 100, 3, { ...noMode, bypassPercent })).toEqual({ drain: 0, passedThrough: 50, collapsed: false });
+        }
+    });
+
     it('collapses shields that a hit leaves below a tenth of their capacity', () => {
         // Drained by 32, to 8 of 100, which is lost too.
         expect(resolveShieldHit(50, 40, 100, 3, noMode)).toEqual({ drain: 40, passedThrough: 10, collapsed: true });

@@ -582,19 +582,19 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /**
      * Fire every weapon that can fire at the locked ship, at once: each fires every shot it has charge for, one after another, and is used up.
      * They needn't have been fully charged, as long as they have charge for a shot: one without is left to go on charging.
-     * Every shot does the given percentage more damage for each level of Lock, and gets Lock's accuracy. All Lock is then spent.
+     * For each level of Lock, every shot does the given percentage more damage, and shields absorb the given percentage less of it. They get Lock's accuracy too. All Lock is then spent.
      * That's on top of what a weapon with Focus Fire gets from the same Lock (see `getLockDamageBonus`).
      * A cumbersome weapon has to hold its aim first, and then does the same, with the Lock there was now. If it's aiming at that ship already, it doesn't start over.
      * Returns how many weapons fired, or began to aim: if none could, nothing happens, and Lock is kept.
      * A weapon that stays active once fired (see `WeaponSlotState.staysActive`) holds its target rather than shooting it, so it isn't part of the volley.
      */
-    fireVolley(damagePercentPerLockLevel: number): number {
+    fireVolley(damagePercentPerLockLevel: number, shieldBypassPercentPerLockLevel = 0): number {
         const target = this.lockLevel > 0 ? this.resolveTarget(this.lockTargetId) : null;
         if (!target || this.health <= 0 || this.holdingFire) {
             return 0;
         }
 
-        const volley = { lockLevel: this.lockLevel, damagePercentPerLockLevel };
+        const volley = { lockLevel: this.lockLevel, damagePercentPerLockLevel, shieldBypassPercentPerLockLevel };
         // One that's aiming at another ship is left to it.
         const ready = this.slots.filter(slot => slot.card && !slot.staysActive && (slot.aimedShot?.targetId ?? target.id) === target.id && this.getSlotFiringState(slot, target, undefined, true) === FiringState.CanFire);
 
@@ -692,6 +692,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             // Power counts as it is now, not as it was when the weapon was slotted or charged.
             damage: slot.getParameter('damage') + getSparePowerDamage(this.powerLevel, slotParameters) + this.getLockDamageBonus(slot, lockLevel, volley?.damagePercentPerLockLevel) + this.getAimedDamageBonus(slot, target, targetSystem),
             hackSeconds,
+            shieldBypassPercent: volley ? lockLevel * volley.shieldBypassPercentPerLockLevel : 0,
             // Whether the shot gets the weak point's bonus is settled when it lands, as only the first to hit does.
             atWeakPoint: subTarget && subTarget.id === `${subTarget.system}:${weakPointId}` ? 1 : 0,
         };

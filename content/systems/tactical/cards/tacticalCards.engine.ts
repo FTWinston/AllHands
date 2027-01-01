@@ -60,6 +60,8 @@ interface ShotParameters {
     sparesHull?: number;
     /** Worked out as the weapon fires, for an aimed shot from one that Cripple was played on (see `TacticalState.launchShot`). */
     hackSeconds?: number;
+    /** Worked out as the weapon fires, for a shot that's part of an Alpha Strike: how much less of it shields absorb, in percent. */
+    shieldBypassPercent?: number;
     /** Worked out as the weapon fires: 1 if it's aimed at a weak point that science's deflector opened, or else 0. */
     atWeakPoint?: number;
 }
@@ -118,6 +120,7 @@ function fireShot(
             targetSystem: targetSystem ?? undefined,
             sourceId: ship.id,
             sparesHull: !!parameters.sparesHull || undefined,
+            shieldBypassPercent: parameters.shieldBypassPercent || undefined,
             hackDuration: parameters.hackSeconds ? parameters.hackSeconds * 1000 : undefined,
         };
         const damage = target.damage(hit);
@@ -373,7 +376,7 @@ export const cards = defineEngineCards(sharedCards, {
         },
         // Only on the locked ship.
         play: (_world, ship, target, _targetSystem, parameters) => {
-            return target?.id === ship.tacticalState.lockTargetId && ship.tacticalState.fireVolley(parameters.damageIncreasePercentPerLock) > 0;
+            return target?.id === ship.tacticalState.lockTargetId && ship.tacticalState.fireVolley(parameters.damageIncreasePercentPerLock, parameters.shieldBypassPercentPerLock) > 0;
         },
     },
     fullSpread: {

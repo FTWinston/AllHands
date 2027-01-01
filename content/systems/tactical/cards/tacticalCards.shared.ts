@@ -187,7 +187,8 @@ export const cards = defineCards({
         rarity: 'rare',
         system: 'tactical',
         // Every shot does this much more damage (in percent) per level of Lock, so twice as much with all the Lock there can be. Weapons fire whatever they have charge for, full or not.
-        parameters: { cost: 3, damageIncreasePercentPerLock: 20 },
+        // Shields also absorb this much less of them (in percent) per level. That's what makes it worth saving up for against a big ship, which is mostly shield.
+        parameters: { cost: 3, damageIncreasePercentPerLock: 20, shieldBypassPercentPerLock: 15 },
     },
     fullSpread: {
         targetType: 'weapon',

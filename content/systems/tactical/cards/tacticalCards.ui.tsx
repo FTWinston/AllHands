@@ -412,14 +412,16 @@ export const cards = defineUiCards(sharedCards, {
     alphaStrike: {
         name: 'Alpha Strike',
         description: <>
-            Fire every shot at the locked ship, even from part-charged weapons. Spend all
+            Fire all weapons at the locked ship, even part-charged. Spend all
             {' '}
             <Keyword effect="lock" />
-            {' '}
-            for
+            : each adds
             {' '}
             <Parameter name="damageIncreasePercentPerLock" />
-            % more damage per level.
+            % damage and skips
+            {' '}
+            <Parameter name="shieldBypassPercentPerLock" />
+            % of shields.
         </>,
         image: <ExampleIcon />,
     },

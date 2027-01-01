@@ -278,6 +278,28 @@ describe('Alpha Strike', () => {
         arrayShots.mockRestore();
     });
 
+    it('has shields absorb 15% less of every shot for each level of Lock, but not of any other shot', () => {
+        const { state, enemy, tactical, play, load } = createFight(['laserCannon', 'laserArray']);
+        const cannon = load('laserCannon', 0);
+        load('laserArray', 1);
+        const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
+        const later = vi.spyOn(state, 'setTimeout').mockReturnValue(null as never);
+        play('acquireLock');
+        play('acquireLock');
+
+        expect(tactical.playWeapon(cannon, 'laserCannon', enemy.id)).not.toBeNull();
+        expect(damage.mock.calls[0][0].shieldBypassPercent).toBeUndefined();
+
+        expect(play('alphaStrike')).toBe(true);
+        for (const [shoot] of later.mock.calls) {
+            shoot();
+        }
+
+        const volley = damage.mock.calls.slice(1).map(([hit]) => hit.shieldBypassPercent);
+        expect(volley).toHaveLength(5);
+        expect(volley.every(percent => percent === 30)).toBe(true);
+    });
+
     it('fires the shots that weapons have charge for, though they haven\'t been fully charged', () => {
         const { state, enemy, tactical, play, load } = createFight(['laserCannon', 'fusionTorpedo']);
         // Enough for 2 shots of 4, with a point to spare, and for its only shot.
