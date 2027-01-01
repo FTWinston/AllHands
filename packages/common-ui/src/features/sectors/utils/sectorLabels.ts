@@ -54,6 +54,8 @@ export function getObjectiveLabel(objective: ObjectiveInfo): string {
             return `Recover ${objective.subject}`;
         case 'reach':
             return `Reach ${objective.subject}`;
+        case 'trial':
+            return `Trial ${objective.index} of ${objective.count}: ${objective.text}`;
         default:
             throw new Error(`Objective type not found: ${objective satisfies never}`);
     }

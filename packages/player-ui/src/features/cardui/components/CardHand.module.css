@@ -57,7 +57,21 @@
     opacity: 0;
 }
 
+/* What the hint above the hand is about. It's an outline of its own, so it can be told from the glow of a card that would have some effect. */
+.coached::after {
+    content: '';
+    position: absolute;
+    inset: -0.5em;
+    border: 0.25em solid var(--energy-light);
+    border-radius: 0.75em;
+    pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+    .coached::after {
+        animation: pulse 0.8s ease-in-out infinite alternate;
+    }
+
     .adding {
         transform: translateX(calc(0.5 * var(--frame-width) + 7em)) scale(var(--scale));
     }
@@ -73,5 +87,11 @@
 @media (prefers-reduced-motion: reduce) {
     .adding {
         opacity: 0;
+    }
+}
+
+@keyframes pulse {
+    to {
+        opacity: 0.25;
     }
 }

@@ -10,6 +10,7 @@ import { ShipSystem } from 'src/features/ships/types/ShipSystem';
 import { SystemEffectInstance } from 'src/features/ships/types/SystemEffectDefinition';
 import { SystemSide } from 'src/features/ships/types/SystemSide';
 import { CardCooldown, Cooldown } from 'src/types/Cooldown';
+import { CoachingInfo } from './CoachingInfo';
 import { ReadonlyKeyframes } from './Keyframes';
 import { ObjectAppearance } from './ObjectAppearance';
 import { Position } from './Position';
@@ -69,6 +70,8 @@ export interface CrewSystemInfo extends SystemInfo {
     hand: IArray<CardInstance>;
     deck: IArray<CardInstance>;
     cardGeneration: Cooldown | null;
+    /** A hint for this crew member about what to do, or null when there isn't one. */
+    coaching: CoachingInfo | null;
     /** Shown instead of the system's display while outside an encounter; empty during one (see `NonEncounterCardInfo`). */
     nonEncounterCards: IArray<NonEncounterCardInfo>;
     /** Cards on sale to this crew member at a shop station for their role (see `getShopRole`), each for its price (see `getShopCardPrice`). Empty elsewhere. */

@@ -1,13 +1,14 @@
+import { crewRoleNames, type CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { hostileToPlayer } from 'src/campaign/factions';
+import { CardState } from 'src/state/CardState';
 import { listenToHails, seededRandom, setupGameRoom, startCampaign } from 'src/testUtils';
 import { describe, expect, it } from 'vitest';
 import { Encounter } from './Encounter';
 import { getDefaultNode } from './EncounterRegistry';
 import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { EncounterOutcome, ObjectiveInfo } from 'common-data/features/sectors/types/ObjectiveInfo';
-import type { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import type { AiShip } from 'src/state/AiShip';
-import type { CardState } from 'src/state/CardState';
+import type { PlayerShip } from 'src/state/PlayerShip';
 
 const rooms = setupGameRoom();
 
@@ -39,8 +40,16 @@ class HelpfulEncounter extends Encounter {
         return harriers;
     }
 
-    keep(role: CrewRoleName, cardType: CardType) {
-        return this.keepInHand(role, cardType);
+    keep(role: CrewRoleName, cardType: CardType, options?: { isSpendable?: boolean }) {
+        return this.keepInHand(role, cardType, options);
+    }
+
+    hint(role: CrewRoleName, text: string, cardType?: CardType) {
+        this.coach(role, text, cardType);
+    }
+
+    clearHints(role?: CrewRoleName) {
+        this.clearCoaching(role);
     }
 
     release(cards: CardState[]) {
@@ -317,6 +326,75 @@ describe('Encounter cards kept in hand', () => {
         expect(engineer.deck).not.toContain(card);
     });
 
+    it('can\'t be discarded or spent', () => {
+        const { ship, encounter } = createEncounter();
+        const tactical = ship.tacticalState;
+        const [card] = encounter.keep('tactical', 'powerCell');
+        Object.assign(tactical, { powerLevel: 5 });
+        tactical.slots[0].insertCard(new CardState(ship.getCardId(), 'laserArray'), 0);
+
+        expect(tactical.discardCard(card.id)).toBe(false);
+        tactical.discard(100);
+        expect([...tactical.hand]).toEqual([card]);
+
+        expect(tactical.chargeWeaponSlot(card.id, tactical.slots[0].id)).toBe(false);
+        expect(tactical.slots[0].charge).toBe(0);
+    });
+
+    it('can be spent, coming back each time, if they are spendable, but still not discarded', () => {
+        const { ship, encounter } = createEncounter();
+        const tactical = ship.tacticalState;
+        const [card] = encounter.keep('tactical', 'powerCell', { isSpendable: true });
+        Object.assign(tactical, { powerLevel: 5 });
+        const [slot] = tactical.slots;
+        slot.insertCard(new CardState(ship.getCardId(), 'laserArray'), 0);
+
+        expect(tactical.discardCard(card.id)).toBe(false);
+        tactical.discard(100);
+        expect([...tactical.hand]).toEqual([card]);
+
+        let charge = 0;
+        while (!slot.hasBeenFullyCharged) {
+            expect(tactical.chargeWeaponSlot(card.id, slot.id)).toBe(true);
+            expect(slot.charge).toBeGreaterThan(charge);
+            charge = slot.charge;
+            expect([...tactical.hand]).toEqual([card]);
+        }
+
+        expect(tactical.deck).not.toContain(card);
+
+        encounter.release([card]);
+        expect([...tactical.hand]).toEqual([]);
+    });
+
+    it('fill a Laser Array in two uses of one Power Cell: played on it, then spent on charging it', () => {
+        const { ship, encounter } = createEncounter();
+        const tactical = ship.tacticalState;
+        const [array] = encounter.keep('tactical', 'laserArray');
+        const [cell] = encounter.keep('tactical', 'powerCell', { isSpendable: true });
+        Object.assign(tactical, { powerLevel: 5 });
+        const [slot] = tactical.slots;
+
+        expect(tactical.playCard(array.id, 'laserArray', 'weapon-slot', slot.id)).not.toBeNull();
+        expect(tactical.playCard(cell.id, 'powerCell', 'weapon', slot.id)).not.toBeNull();
+        expect(slot.hasBeenFullyCharged).toBe(false);
+        expect(tactical.chargeWeaponSlot(cell.id, slot.id)).toBe(true);
+        expect(slot.hasBeenFullyCharged).toBe(true);
+    });
+
+    it('add to repairs each time, if they are spendable', () => {
+        const { ship, encounter } = createEncounter();
+        const engineer = ship.engineerState;
+        const [feed] = encounter.keep('engineer', 'priorityFeed', { isSpendable: true });
+        Object.assign(engineer, { powerLevel: 5, repairCapacity: 0 });
+
+        for (const capacity of [1, 2, 3]) {
+            expect(engineer.playCard(feed.id, 'priorityFeed', 'system', 'repair')).not.toBeNull();
+            expect(engineer.repairCapacity).toBe(capacity);
+            expect(engineer.hand).toContain(feed);
+        }
+    });
+
     it('come back when they are used up from a slot', () => {
         const { ship, encounter } = createEncounter();
         const science = ship.scienceState;
@@ -369,6 +447,43 @@ describe('Encounter cards kept in hand', () => {
     });
 });
 
+describe('Encounter coaching', () => {
+    const getCoaching = (ship: PlayerShip) => crewRoleNames.map(role => ship.getCrewSystem(role).coaching?.text ?? null);
+
+    it('shows a hint to one crew member only, until it\'s replaced', () => {
+        const { ship, encounter } = createEncounter();
+
+        encounter.hint('science', 'Drag it', 'passiveScan');
+        expect(getCoaching(ship)).toEqual(crewRoleNames.map(role => role === 'science' ? 'Drag it' : null));
+        expect(ship.scienceState.coaching).toMatchObject({ text: 'Drag it', cardType: 'passiveScan' });
+
+        encounter.hint('science', 'Look up');
+        expect(ship.scienceState.coaching).toMatchObject({ text: 'Look up', cardType: null });
+    });
+
+    it('is cleared for one crew member, or for everyone', () => {
+        const { ship, encounter } = createEncounter();
+        for (const role of crewRoleNames) {
+            encounter.hint(role, role);
+        }
+
+        encounter.clearHints('helm');
+        expect(getCoaching(ship)).toEqual(crewRoleNames.map(role => role === 'helm' ? null : role));
+
+        encounter.clearHints();
+        expect(getCoaching(ship)).toEqual([null, null, null, null]);
+    });
+
+    it('is gone once the encounter is over', () => {
+        const { campaign, ship, encounter } = createEncounter();
+        encounter.hint('helm', 'Play it');
+
+        campaign.devLoadEncounter('skirmish');
+
+        expect(getCoaching(ship)).toEqual([null, null, null, null]);
+    });
+});
+
 describe('Encounter objective', () => {
     it('can be changed: the viewscreen and the summary show the new one, and the node keeps the old', () => {
         const { state, encounter } = createEncounter();
@@ -379,6 +494,15 @@ describe('Encounter objective', () => {
         expect({ type: state.objective?.type, subject: state.objective?.subject }).toEqual({ type: 'protect', subject: 'the keepers\' boat' });
         expect(state.encounter?.objective).toEqual({ type: 'protect', subject: 'the keepers\' boat' });
         expect(encounter.node.objective).toEqual({ type: 'clear' });
+    });
+
+    it('can go through a series of trials', () => {
+        const { state, encounter } = createEncounter();
+
+        for (const index of [1, 2]) {
+            encounter.changeObjective({ type: 'trial', index, count: 2, text: `Do thing ${index}` });
+            expect(state.objective).toMatchObject({ type: 'trial', index, count: 2, text: `Do thing ${index}`, subject: '' });
+        }
     });
 
     it('is the next encounter\'s own once this one is over', () => {

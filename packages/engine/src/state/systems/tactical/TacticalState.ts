@@ -431,6 +431,27 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         return true;
     }
 
+    /**
+     * Puts a new weapon in an empty slot, fully charged, for an encounter that wants a ship ready to fire. It's expendable, so it doesn't join the deck.
+     * Its charge decays from now on, as any weapon's does, so it's gone within a few minutes if it isn't fired. Returns whether there was a slot for it.
+     */
+    armSlot(cardType: CardType, slotId?: string): boolean {
+        const slot = slotId === undefined ? this.slots.find(candidate => !candidate.card) : this.resolveWeaponSlot(slotId);
+        const definition = getCardDefinition(cardType);
+        if (!slot || definition.targetType !== 'weapon-slot') {
+            return false;
+        }
+
+        const card = CardState.createExpendable(cardType, this.getShip().getCardId());
+        if (!this.playWeaponSlotCard(definition, card, slot.id, card.getParameters())) {
+            return false;
+        }
+
+        slot.receiveCharge(slot.getParameter('totalCharge'), this.getWorld().currentTime);
+        this.scienceScanDataChanged.invoke();
+        return true;
+    }
+
     protected playWeaponCard(cardDefinition: EngineWeaponTargetCardDefinition, card: CardState, cardType: CardType, targetId: string, parameters: CardParameters): boolean {
         const slot = this.resolveWeaponSlot(targetId);
         if (!slot) {

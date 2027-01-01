@@ -1,0 +1,33 @@
+.space {
+    position: relative;
+    flex-shrink: 0;
+}
+
+/* Takes up no room, and lets presses through to the map beneath it. */
+.overlaid {
+    height: 0;
+    pointer-events: none;
+
+    .banner {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+    }
+}
+
+.banner {
+    margin: 0;
+    padding: 0.5em 0.75em;
+    border-block: 0.125em solid var(--energy-light);
+    background-color: color-mix(in oklch, var(--energy-darkest) 70%, var(--panel));
+    color: var(--text);
+    text-align: center;
+    text-wrap: balance;
+    line-height: 1.25;
+    transition: opacity 0.33s ease-in-out;
+
+    @starting-style {
+        opacity: 0;
+    }
+}

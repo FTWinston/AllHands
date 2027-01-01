@@ -7,7 +7,8 @@ import { SystemIcon } from 'common-ui/icons/systems';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC, ReactNode } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
-import { discardTargetId } from 'src/features/cardui/components/DragCardProvider';
+import { ActiveCardInfo, discardTargetId } from 'src/features/cardui/components/DragCardProvider';
+import { canDiscardCard } from 'src/features/cardui/utils/cardTraits';
 import { DeckView } from 'src/features/deck/components/DeckView';
 import { DeckViewModel } from 'src/features/deck/types/DeckViewModel';
 import { default as DrawIcon } from '../assets/card-draw.svg?react';
@@ -30,6 +31,9 @@ type Props = {
     /** Indicators particular to this station, shown before the shared ones. */
     extraIndicators?: ReactNode;
 };
+
+// Kept outside the component so that it never changes.
+const acceptsDiscard = ({ cardType, extraTraits }: ActiveCardInfo) => canDiscardCard({ type: cardType, extraTraits });
 
 export const CrewHeader: FC<Props> = (props) => {
     return (
@@ -97,7 +101,7 @@ export const CrewHeader: FC<Props> = (props) => {
                         </Button>
                     )
                     : (
-                        <CardDropTarget id={discardTargetId} label="Discard" targetType="any" className={styles.deckIndicator}>
+                        <CardDropTarget id={discardTargetId} label="Discard" targetType="any" canAcceptCard={acceptsDiscard} className={styles.deckIndicator}>
                             <NumberIndicator
                                 value={props.deckSize}
                                 icon={DrawIcon}

@@ -28,4 +28,8 @@ describe('getObjectiveLabel', () => {
         expect(getObjectiveLabel({ type: 'recover', subject: 'the water module' })).toBe('Recover the water module');
         expect(getObjectiveLabel({ type: 'reach', subject: 'Ketch Relay' })).toBe('Reach Ketch Relay');
     });
+
+    it('numbers a trial, and says what it is', () => {
+        expect(getObjectiveLabel({ type: 'trial', index: 3, count: 8, text: 'Pass between the buoys to Marker B' })).toBe('Trial 3 of 8: Pass between the buoys to Marker B');
+    });
 });

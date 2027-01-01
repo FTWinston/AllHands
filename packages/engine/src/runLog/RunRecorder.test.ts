@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createMemoryRunLog, type RunLogEntry } from './RunLog';
 import { RunRecorder } from './RunRecorder';
 import type { EncounterOutcome } from 'common-data/features/sectors/types/ObjectiveInfo';
+import type { EncounterId } from 'common-data/features/sectors/types/SectorNodeInfo';
 import type { GameClient } from 'src/types/GameClient';
 
 const rooms = setupGameRoom();
@@ -18,7 +19,7 @@ const rooms = setupGameRoom();
 type EntryOf<T extends RunLogEntry['type']> = Extract<RunLogEntry, { type: T }>;
 
 /** A campaign that's being recorded from the start, as `GameRoom` does. */
-function createRecordedCampaign() {
+function createRecordedCampaign(openingEncounterId?: EncounterId) {
     const state = rooms.createState(seededRandom(11));
     state.initFactions([{ id: playerFactionId }], playerFactionId);
     const ship = new PlayerShip(state, playerShipSetup);
@@ -27,7 +28,7 @@ function createRecordedCampaign() {
     const campaign = new Campaign(state);
     const log = createMemoryRunLog();
     const recorder = new RunRecorder(log, campaign, { runId: 'abc', source: 'test', seed: 11 });
-    campaign.start();
+    campaign.start(openingEncounterId);
 
     const entries = <T extends RunLogEntry['type']>(type: T) => log.entries.filter((entry): entry is EntryOf<T> => entry.type === type);
 
@@ -63,6 +64,18 @@ describe('RunRecorder', () => {
         const [{ decks }] = (log.entries[0] as EntryOf<'runStarted'>).ships;
         expect(decks.helm).toEqual([...playerShipSetup.helm.cards].sort());
         expect(log.entries[1]).toMatchObject({ type: 'sectorEntered', sector: 1 });
+    });
+
+    it('records an encounter that the run opens with as in sector 0, but not as one that dev tools started', () => {
+        const { campaign, ship, complete, entries, log } = createRecordedCampaign('skirmish');
+        complete('success');
+        campaign.warpAway(ship);
+
+        expect(entries('encounterStarted')).toMatchObject([{ sector: 0, encounterId: 'skirmish', standalone: false }]);
+        expect(entries('encounterDecided')).toMatchObject([{ sector: 0, outcome: 'success' }]);
+        const types = log.entries.map(entry => entry.type);
+        expect(types.indexOf('encounterLeft')).toBeLessThan(types.indexOf('sectorEntered'));
+        expect(entries('sectorEntered')).toMatchObject([{ sector: 1 }]);
     });
 
     it('records everything offered at the first station, and what was taken from it', () => {

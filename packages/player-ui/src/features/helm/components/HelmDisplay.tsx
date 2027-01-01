@@ -21,11 +21,14 @@ import { findNearestEligibleShip, getShipTargetRelationship } from '../utils/fin
 import { getHelmCardProblem } from '../utils/getHelmCardProblem';
 import { HelmSpaceMap } from './HelmSpaceMap';
 import { MomentumReadout } from './MomentumReadout';
+import type { CoachingInfo } from 'common-data/features/space/types/CoachingInfo';
 
 type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     power: number;
     playCard: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;
     cards: Snapshot<CardInstance[]>;
+    /** A hint for this crew member, if there is one. */
+    coaching?: CoachingInfo | null;
     center: ReadonlyKeyframes<Position>;
     objects: Record<string, GameObjectInfo>;
     /** The lingering zones in space, drawn on the map so they can be steered round, or into. */
@@ -53,7 +56,7 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
 };
 
 export const HelmDisplay = (props: Props) => {
-    const { cards, playCard, center, objects, fields, viewer, contactLabels, tacticalTargetId, scienceTargetId, activeManeuver, momentumLevel, flyingSteadyPlatform, momentumFade, followOn, evasion, cancelManeuver, weaponEffectsRef, ...headerProps } = props;
+    const { cards, coaching, playCard, center, objects, fields, viewer, contactLabels, tacticalTargetId, scienceTargetId, activeManeuver, momentumLevel, flyingSteadyPlatform, momentumFade, followOn, evasion, cancelManeuver, weaponEffectsRef, ...headerProps } = props;
 
     useRootClassName(crewStyles.helm);
 
@@ -89,6 +92,8 @@ export const HelmDisplay = (props: Props) => {
                 playCard={playCardOnTarget}
                 cardHand={cards}
                 availablePower={headerProps.power}
+                coaching={coaching}
+                isBehindHand
                 getCardProblem={getCardProblem}
             >
                 <CrewHeader

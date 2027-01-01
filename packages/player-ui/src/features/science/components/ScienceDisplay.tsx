@@ -14,11 +14,14 @@ import { DeflectorDisplay } from './DeflectorDisplay';
 import { GhostNotice } from './GhostNotice';
 import { InsightMeter } from './InsightMeter';
 import { ScienceTargetList } from './ScienceTargetList';
+import type { CoachingInfo } from 'common-data/features/space/types/CoachingInfo';
 
 type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     power: number;
     playCard: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;
     cards: Snapshot<CardInstance[]>;
+    /** A hint for this crew member, if there is one. */
+    coaching?: CoachingInfo | null;
     targets: Snapshot<GameObjectInfo[]>;
     scannedShipId: string | null;
     systemOrderByTarget: Partial<Record<string, ScannedSystemOrderInfo>>;
@@ -53,7 +56,7 @@ type Props = Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
 
 export const ScienceDisplay = (props: Props) => {
     const {
-        cards, playCard, targets, scannedShipId, systemOrderByTarget, modifierSlot, substanceSlot, deliverySlot,
+        cards, coaching, playCard, targets, scannedShipId, systemOrderByTarget, modifierSlot, substanceSlot, deliverySlot,
         deflectorCard, viewer, contactLabels, scannedHelm, scannedTactical, scannedScience, scannedEngineer, scannedHull, identifiedVulnerability,
         weakPoint, canFindVulnerability = true,
         insight, ghostExposedTime, closeRevealedSystem, ...headerProps
@@ -75,6 +78,7 @@ export const ScienceDisplay = (props: Props) => {
                 playCard={playCard}
                 cardHand={cards}
                 availablePower={headerProps.power}
+                coaching={coaching}
                 getCardProblem={getCardProblem}
             >
                 <CrewHeader

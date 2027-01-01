@@ -25,6 +25,7 @@ export const Engineer = (props: StationProps) => {
         <EngineerDisplay
             {...station.headerProps}
             cards={engineerState.hand}
+            coaching={engineerState.coaching}
             systems={engineerState.systems}
             repairCapacity={engineerState.repairCapacity}
             maxRepairCapacity={engineerState.maxRepairCapacity}

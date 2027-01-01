@@ -12,6 +12,7 @@ export interface SavedRunKeeper {
 
 /**
  * Has a run saved as each encounter starts and ends, until it's won or lost.
+ * A run that's lost before it reaches the first sector was never saved, so whatever was saved before it is left alone.
  * Once dev tools start an encounter, it's no longer a run worth keeping, so whatever was saved before then is left alone.
  * If saving fails, the game carries on.
  */
@@ -29,7 +30,7 @@ export function keepRunSaved(campaign: Campaign, { save, clear }: SavedRunKeeper
         if (event.type === 'encounterStarted' && event.standalone) {
             campaign.progressed.removeListener(listenerId);
             campaign.happened.removeListener(listenerId);
-        } else if (event.type === 'ended') {
+        } else if (event.type === 'ended' && campaign.sectorNumber > 0) {
             attempt(clear);
         }
     });

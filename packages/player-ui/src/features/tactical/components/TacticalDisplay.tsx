@@ -20,12 +20,15 @@ import { ShotToasts } from './ShotToasts';
 import styles from './TacticalDisplay.module.css';
 import { TacticalTargetList } from './TacticalTargetList';
 import { WeaponSlots } from './WeaponSlots';
+import type { CoachingInfo } from 'common-data/features/space/types/CoachingInfo';
 
 type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 'handSize'> & {
     power: number;
     playCard: (cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string) => void;
     ejectWeapon: (slotId: string) => void;
     cards: Snapshot<CardInstance[]>;
+    /** A hint for this crew member, if there is one. */
+    coaching?: CoachingInfo | null;
     slots: Snapshot<WeaponSlotInfo[]>;
     shipMotion: GameObjectInfo['motion'];
     targets: Snapshot<GameObjectInfo[]>;
@@ -59,7 +62,7 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
 }>;
 
 export const TacticalDisplay = (props: Props) => {
-    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, holdingFire, aimSteadied, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
+    const { cards, coaching, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, holdingFire, aimSteadied, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
 
     useRootClassName(crewStyles.tactical);
 
@@ -98,6 +101,7 @@ export const TacticalDisplay = (props: Props) => {
                 playCard={playCard}
                 cardHand={cards}
                 availablePower={headerProps.power}
+                coaching={coaching}
                 isCardHighlighted={isCardHighlighted}
             >
                 <CrewHeader

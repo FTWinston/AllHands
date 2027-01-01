@@ -331,6 +331,20 @@ describe('GameRoom continuing a run', () => {
         expect(room.state).toMatchObject({ phase: 'encounter', runDifficulty: 'easy' });
     });
 
+    it('never starts with the tutorial, whatever the viewscreen last chose or asks for', async () => {
+        await (await playToFight()).room.disconnect();
+        const room = await rooms.getServer().createRoom(roomIdentifier, { savedRunFile, continueRun: true }) as unknown as GameRoom;
+        const viewscreen = await rooms.getServer().connectTo(room as never, { type: 'ship', startsWithTutorial: true });
+        viewscreen.onMessage('*', () => {});
+        expect(room.state).toMatchObject({ isContinued: true, startsWithTutorial: false });
+
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        viewscreen.send('tutorial', true);
+        await settle();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('Rejected tutorial choice'));
+        expect(room.state.startsWithTutorial).toBe(false);
+    });
+
     it('sends an encounter that it starts in to every screen', async () => {
         await (await playToFight()).room.disconnect();
         const { room, viewscreen } = await openRoom({ continueRun: true });

@@ -1,5 +1,6 @@
 import { Snapshot } from '@colyseus/react';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
+import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC } from 'react';
 import { useArrayChanges } from 'src/hooks/useArrayChanges';
@@ -13,11 +14,13 @@ type Props = {
     shiftDown?: boolean;
     isCardHighlighted?: (card: Snapshot<CardInstance>) => boolean;
     getCardProblem?: (card: Snapshot<CardInstance>) => string | null;
+    /** The type of card that this crew member is being given a hint about, if any (see `CoachingInfo`). */
+    coachedCardType?: CardType | null;
 };
 
 const getCardId = (card: Snapshot<CardInstance>) => card.id;
 
-export const CardHand: FC<Props> = ({ cards, availablePower, shiftDown, isCardHighlighted, getCardProblem }) => {
+export const CardHand: FC<Props> = ({ cards, availablePower, shiftDown, isCardHighlighted, getCardProblem, coachedCardType }) => {
     const { knownItems: knownCards, currentItemIds: inHandCardIds, removingItemIds: removingCardIds } = useArrayChanges(cards, getCardId);
 
     return (
@@ -42,6 +45,7 @@ export const CardHand: FC<Props> = ({ cards, availablePower, shiftDown, isCardHi
                     problem={getCardProblem?.(card)}
                     className={classNames(
                         styles.card,
+                        card.type === coachedCardType ? styles.coached : null,
                         removingCardIds.has(card.id) ? styles.removing : inHandCardIds.has(card.id) ? null : styles.adding
                     )}
                 />

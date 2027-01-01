@@ -10,6 +10,7 @@ import { canOrderFor } from '../../campaign/workOrders';
 import { CardState } from '../CardState';
 import { CooldownState } from '../CooldownState';
 import { NonEncounterCardState } from '../NonEncounterCardState';
+import { CoachingState } from './CoachingState';
 import { SystemState } from './SystemState';
 import type { Ship } from '../Ship';
 import type { World } from '../World';
@@ -29,6 +30,9 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
     readonly scannedSystemIndex: number;
 
     @type(CooldownState) cardGeneration: CooldownState | null = null;
+
+    /** A hint for this crew member about what to do, which an encounter gives (see `Encounter.coach`). Cleared on leaving it. */
+    @type(CoachingState) coaching: CoachingState | null = null;
 
     /**
      * Cards shown instead of this system's display while outside an encounter (route cards on the map).
@@ -242,6 +246,7 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
     }
 
     override cleanupAfterEncounter() {
+        this.coaching = null;
         this.shopCards.clear();
 
         // A pending order carries over to the next station, but an uncollected delivery is lost.

@@ -14,6 +14,7 @@ import { PlayerShip } from 'src/state/PlayerShip';
 import { getPlayerShips } from 'src/utils/shipQueries';
 import { beforeAll, afterAll, beforeEach } from 'vitest';
 import type { IArray } from '@colyseus/react';
+import type { EncounterId } from 'common-data/features/sectors/types/SectorNodeInfo';
 import type { IRandom } from 'common-data/types/IRandom';
 import type { ServerConfig } from 'common-data/types/ServerConfig';
 import type { GameState } from 'src/state/GameState';
@@ -254,8 +255,8 @@ class MinimumRandom implements IRandom {
     shuffle() { }
 }
 
-/** Creates the player faction, one player ship per count, and a started campaign (in its first sector intro) on the state. */
-export function startCampaign(state: GameState, shipCount = 1, themes: readonly SectorTheme[] = sectorThemes) {
+/** Creates the player faction, one player ship per count, and a started campaign (in its first sector intro, unless there's an encounter that comes before it) on the state. */
+export function startCampaign(state: GameState, shipCount = 1, themes: readonly SectorTheme[] = sectorThemes, openingEncounterId?: EncounterId) {
     state.initFactions([{ id: playerFactionId }], playerFactionId);
 
     const ships: PlayerShip[] = [];
@@ -266,7 +267,7 @@ export function startCampaign(state: GameState, shipCount = 1, themes: readonly 
     }
 
     const campaign = new Campaign(state, themes);
-    campaign.start();
+    campaign.start(openingEncounterId);
 
     return { campaign, ships };
 }

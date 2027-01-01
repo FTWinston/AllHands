@@ -60,6 +60,8 @@ A line of JSON for each event. Each is in the file as soon as it happens, so if 
 
 A card's fate is `played`, `spent` (on a weapon's charge or on repairs), `discarded`, `lost` (the game took it) or `held` (still there when the encounter was decided).
 
+An encounter that comes before the first `sectorEntered`, such as a tutorial, is in sector 0. The report leaves it out of its tables, though not the run it's from, as it says nothing about balance.
+
 ## Runs that are saved and continued
 
 A single-crew game can be quit and continued later, which starts a new log, with its own `runId`. Its `continuedFrom` is the `runId` of the log that it carries on from, and it starts with the decks as they were then, and a `sectorEntered` for the sector they were in. The report has all of a run's logs in one row of its table of runs.

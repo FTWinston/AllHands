@@ -46,6 +46,7 @@ export const Science = (props: StationProps) => {
         <ScienceDisplay
             {...station.headerProps}
             cards={scienceState.hand}
+            coaching={scienceState.coaching}
             targets={targets}
             scannedShipId={scienceState.scannedShipId}
             systemOrderByTarget={scienceState.systemOrderByTarget}

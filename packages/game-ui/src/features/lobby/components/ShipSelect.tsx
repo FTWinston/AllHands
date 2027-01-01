@@ -19,7 +19,7 @@ export const ShipSelect: FC<Props> = ({ value, onChange, startCountdown }) => {
         <>
             <SelectButton
                 label="Ship"
-                hint="This sets the cards you start with, and how many your decks can hold."
+                hint="Sets your starting cards, and how many your decks can hold."
                 chosen={label}
                 detail={summary}
                 onClick={() => setOpen(true)}

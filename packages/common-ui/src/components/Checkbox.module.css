@@ -1,0 +1,36 @@
+.panel {
+    user-select: none;
+
+    /* The keyboard is on the box, but all of this is what it changes. */
+    &:has(.box:focus-visible) {
+        outline: 0.125rem solid var(--text);
+        outline-offset: 0.125rem;
+    }
+}
+
+.box {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5em;
+    height: 1.5em;
+    border: 0.125em solid var(--text-muted);
+    border-radius: 0.2em;
+    color: var(--text);
+
+    &[data-checked] {
+        border-color: var(--primary-light);
+        background-color: var(--primary-dark);
+    }
+
+    &:focus-visible {
+        outline: none;
+    }
+}
+
+.tick {
+    font-size: 1.1875em;
+    line-height: 1;
+    font-weight: 700;
+}

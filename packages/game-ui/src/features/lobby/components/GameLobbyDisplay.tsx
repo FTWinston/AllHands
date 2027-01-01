@@ -1,5 +1,6 @@
 import { soloCrewIdentifier } from 'common-data/utils/constants';
 import { Button } from 'common-ui/components/Button';
+import { Checkbox } from 'common-ui/components/Checkbox';
 import { Screen } from 'common-ui/components/Screen';
 import { default as PowerIcon } from 'common-ui/icons/power.svg?react';
 import { FC } from 'react';
@@ -32,7 +33,9 @@ export type Props = {
     setDifficulty: (difficulty: GameDifficulty) => void;
     shipType: PlayerShipType;
     setShipType: (shipType: PlayerShipType) => void;
-    /** Whether this carries on with a saved game, which already has its ship. */
+    startsWithTutorial: boolean;
+    setStartsWithTutorial: (startsWithTutorial: boolean) => void;
+    /** Whether this carries on with a saved game, which already has its ship, and is past the tutorial. */
     isContinued?: boolean;
     /** Seconds until the game starts, once every role is claimed; 0 when not counting down. */
     startCountdown: number;
@@ -84,7 +87,6 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                         {crewId}
                     </span>
                 )}
-                {isContinued && <span className={styles.crewChip}>Continuing saved game</span>}
             </TopBar>
 
             <div className={styles.body}>
@@ -137,6 +139,17 @@ export const GameLobbyDisplay: FC<Props> = (props) => {
                     <div className={styles.choices}>
                         {!isContinued && <ShipSelect value={props.shipType} onChange={props.setShipType} startCountdown={startCountdown} />}
                         <DifficultySelect value={props.difficulty} onChange={props.setDifficulty} />
+                        {isContinued
+                            ? <p className={styles.continuing}>Continuing saved game</p>
+                            : (
+                                <Checkbox
+                                    label="Tutorial"
+                                    name="Shakedown Cruise"
+                                    hint="Teaches every role first, in 6 to 8 minutes."
+                                    checked={props.startsWithTutorial}
+                                    onChange={props.setStartsWithTutorial}
+                                />
+                            )}
                     </div>
 
                     {startCountdown > 0 || launching

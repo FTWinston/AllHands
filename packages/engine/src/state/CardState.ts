@@ -72,6 +72,11 @@ export class CardState extends Schema implements CardInstance {
             || this.hasTrait('critical');
     }
 
+    /** Whether an encounter is keeping it in the hand (see `Encounter.keepInHand`), so it can't be discarded. */
+    get isKept() {
+        return this.extraTraits.has('primary') && this.hasTrait('expendable');
+    }
+
     modifyParameter(parameter: string, adjustment: number) {
         if (!this.hasParameter(parameter)) {
             return;

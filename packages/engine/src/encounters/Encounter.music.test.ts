@@ -221,6 +221,14 @@ describe('Encounter music progress', () => {
         });
     }
 
+    it('goes by the share of the trials passed, however long the current one takes', () => {
+        const { state, wait } = createEncounter({ type: 'trial', index: 3, count: 8, text: 'Try something' }, 100_000);
+
+        wait(50_000);
+
+        expect(state.musicProgress).toBe(0.25);
+    });
+
     it('goes by time for disable and reach, until the subject is named', () => {
         for (const objective of [{ type: 'disable', subject: 'Them' }, { type: 'reach', subject: 'There' }] as const) {
             const { state, wait } = createEncounter(objective, 100_000);

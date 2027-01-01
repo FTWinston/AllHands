@@ -152,9 +152,13 @@ export abstract class SystemState extends Schema implements SystemInfo {
     };
 
     /**
-     * Take card(s) from the front of the deck and add them to the hand.
+     * Take card(s) from the front of the deck and add them to the hand. Does nothing while the ship's cards are held (see `Ship.isHoldingCards`).
      */
     drawFromTop(number = 1) {
+        if (this.getShip().isHoldingCards) {
+            return;
+        }
+
         for (let i = 0; i < number; i++) {
             if (this.hand.length >= this.maxHandSize) {
                 break;
@@ -181,9 +185,13 @@ export abstract class SystemState extends Schema implements SystemInfo {
     }
 
     /**
-     * Take card(s) from the bottom of the deck and add them to the hand.
+     * Take card(s) from the bottom of the deck and add them to the hand. Does nothing while the ship's cards are held (see `Ship.isHoldingCards`).
      */
     drawFromBottom(number = 1) {
+        if (this.getShip().isHoldingCards) {
+            return;
+        }
+
         for (let i = 0; i < number; i++) {
             if (this.hand.length >= this.maxHandSize) {
                 break;
@@ -206,8 +214,8 @@ export abstract class SystemState extends Schema implements SystemInfo {
         let discarded = false;
 
         for (let i = 0; i < number; i++) {
-            // Campaign cards (e.g. Warp Away) are never discarded at random.
-            const candidates = this.hand.filter(card => !card.hasTrait('priority'));
+            // Campaign cards (e.g. Warp Away), and those an encounter is keeping there, are never discarded at random.
+            const candidates = this.hand.filter(card => !card.hasTrait('priority') && !card.isKept);
             if (candidates.length === 0) {
                 break;
             }
@@ -233,7 +241,7 @@ export abstract class SystemState extends Schema implements SystemInfo {
         }
 
         const card = this.hand[cardIndex];
-        if (card.hasTrait('priority')) {
+        if (card.hasTrait('priority') || card.isKept) {
             return false;
         }
 
