@@ -244,7 +244,6 @@ export const cards = defineCards({
     },
     jam: {
         targetType: 'no-target',
-        rarity: 'uncommon',
         system: 'science',
         parameters: {
             cost: 2,
@@ -296,7 +295,7 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 2,
-            damagePerEffect: 2,
+            damagePerEffect: 1,
         },
     },
     halfLife: {

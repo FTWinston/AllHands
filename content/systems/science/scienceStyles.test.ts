@@ -515,7 +515,7 @@ describe('Phased Chroniton Scan', () => {
 });
 
 describe('Catalyse', () => {
-    it('removes every particle effect from the system being scanned, which takes 2 damage for each', () => {
+    it('removes every particle effect from the system being scanned, which takes 1 damage for each', () => {
         const { target, reveal, play } = createWorld();
         const helm = target.helmState;
         reveal('helm');
@@ -530,7 +530,7 @@ describe('Catalyse', () => {
         expect(helm.hasEffect('tetryonSaturation')).toBe(false);
         expect(helm.hasEffect('chronitonSaturation')).toBe(false);
         expect(helm.hasEffect('reducedCardCost')).toBe(true);
-        expect(helm.health).toBe(0);
+        expect(helm.health).toBe(2);
         expect(helm.chanceToHitPercentageModifier).toBe(0);
     });
 
@@ -539,10 +539,11 @@ describe('Catalyse', () => {
         const helm = target.helmState;
         reveal('helm');
         helm.adjustEffectLevel('antiprotonResidue', 50);
+        helm.addEffect('chronitonSaturation');
 
         expect(play('catalyse')).toBe(true);
 
-        // 2 damage for the one effect, half as much again for the residue.
+        // 2 damage for the two effects, half as much again for the residue.
         expect(helm.health).toBe(1);
         expect(helm.hasEffect('antiprotonResidue')).toBe(false);
     });

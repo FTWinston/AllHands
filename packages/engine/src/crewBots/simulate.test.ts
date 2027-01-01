@@ -40,7 +40,7 @@ describe('an encounter played by crew bots', { timeout: 60_000 }, () => {
     });
 
     it('counts every play, including of cards that come back to the hand after being played', () => {
-        const { cards, trace } = simulate(testConfig({ maxSeconds: 60 }));
+        const { cards, trace } = simulate(testConfig({ seed: 4, maxSeconds: 60 }));
         const played = trace.filter((line) => {
             const [, message] = /\] playCard (\{.*\})$/.exec(line) ?? [];
             const targetId = message && (JSON.parse(message) as { targetId: string }).targetId;

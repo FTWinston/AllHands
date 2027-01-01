@@ -23,7 +23,7 @@ Each station starts with 8 cards, and a system's maximum health is its card coun
 |---|---|---|
 | Helm | Slow & Steady, Pivot, Strafe, Broadside, Zig-zag, Sweep, Burn, Lock On | Gun Platform (Lock On) and Slipstream (Burn): four Gun Platform cards (Pivot, Strafe, Broadside, Lock On) to three Slipstream ones (Zig-zag, Sweep, Burn), and Slow & Steady |
 | Tactical | Laser Array × 2, Laser Cannon, Fusion Torpedo, Efficiency, High Yield, Power Cell, Acquire Lock | Gun Line (Power Cell) and Alpha Strike (Acquire Lock) |
-| Science | Passive Scan, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Inverted Pulse Scan, Phased Chroniton Scan, Firing Solution | Analyst (Coherent Beam Scan, and Firing Solution to spend its Insight on) and Catalyst (Phased Chroniton Scan). Between them they have every part a projector slot can take |
+| Science | Jam, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Inverted Pulse Scan, Phased Chroniton Scan, Firing Solution | Analyst (Coherent Beam Scan, and Firing Solution to spend its Insight on), Catalyst (Phased Chroniton Scan) and Ghost (Jam). Between them they have every part a projector slot can take |
 | Engineer | Jury-rig, Purge, Focus Shields, Swap Systems, Priority Feed, Trickle Charge, Redline, Run Quiet | Reserve (Trickle Charge, Run Quiet) and Redline (Redline) |
 
 ## Engineer
@@ -337,7 +337,7 @@ The particle effects are the ones that scan cards and the projector leave on a s
 | Phased Chroniton Scan | Builder | A scan card: leaves a Chroniton Echo on the system, a particle effect that starts the time over on every particle effect there after 5s, unless it's cut short first. |
 | Half-life | Builder | For 15s, particle effects on the system being scanned don't run down. |
 | Saturate | Builder | Double the level of the strongest particle effect on the system being scanned. |
-| Catalyse | Payoff | Remove every particle effect from the system being scanned. It takes damage for each one removed. |
+| Catalyse | Payoff | Remove every particle effect from the system being scanned. It takes 1 damage for each one removed, which Antiproton Residue adds to, so it's best saved until there are several. |
 | Cross-reaction | Payoff | If the system being scanned has two different particle effects, it loses all power for 4s. |
 
 Existing cards that fit: the four substance scans, Inverted Antiproton Scan, Coherent Tetryon Scan.
@@ -346,8 +346,8 @@ Existing cards that fit: the four substance scans, Inverted Antiproton Scan, Coh
 
 | Card | Kind | Effect |
 |---|---|---|
-| Jam | Builder | Hostile ships lose sight of this ship for 8s, or until it fires (weapons or projector). They drop it as a target, and can't scan it. |
-| Sensor Ghost | Builder | Leave a decoy where the ship is for 15s, flying on the way the ship was going. Hostile ships, crewed or not, take it for the ship until they shoot or scan it, when it vanishes. |
+| Jam | Builder | In the starting deck. Hostile ships lose sight of this ship for 8s, or until it fires (weapons or projector). They drop it as a target, and can't scan it. |
+| Sensor Ghost | Builder | Leave a decoy where the ship is for 15s, flying on the way the ship was going. Hostile ships, crewed or not, take it for the ship until they shoot or scan it, when it vanishes. AI ships prefer it to a real ship, unless it's much further away (`GHOST_BONUS`). |
 | Ghost Fleet | Builder | Rare. Leave two ghosts, flying off to either side. |
 | Passive Listen | Builder | A scan card: makes Jam last 4s longer. |
 | Active Ping | Either | A scan card that identifies every system on the target. For 10s, every hostile ship in range knows where this ship is, even beyond its sensors. If it has any ghosts, they learn where those are instead, and a Jam goes on. |

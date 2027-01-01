@@ -176,6 +176,26 @@ describe('Sensor Ghost', () => {
         expect(raider.ai.blackboard.targetId).toBe(ghost.id);
     });
 
+    it('draws a hostile AI ship off the ship it\'s after, even while they\'re together, unless the ghost is much further away', () => {
+        const { state, owner, raider, leaveGhost, updateKnown } = createGhostFight();
+        const think = () => raider.ai.commander.update(raider.ai.blackboard, state.currentTime);
+        think();
+        expect(raider.ai.blackboard.targetId).toBe(owner.id);
+
+        // A ghost 30 units off, with the ship still 5 away.
+        owner.setMotion(new MotionKeyframe(state.currentTime, 30, 0, 0));
+        const far = leaveGhost();
+        owner.setMotion(new MotionKeyframe(state.currentTime, 5, 0, 0));
+        updateKnown();
+        think();
+        expect(raider.ai.blackboard.targetId).toBe(owner.id);
+        far.expose();
+
+        const near = leaveGhost();
+        think();
+        expect(raider.ai.blackboard.targetId).toBe(near.id);
+    });
+
     it('is never a hostile ship, a ship near anything, or the target of an area effect', () => {
         const { state, owner, raider, leaveGhost } = createGhostFight();
         const ghost = leaveGhost();

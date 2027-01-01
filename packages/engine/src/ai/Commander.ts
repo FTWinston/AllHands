@@ -4,6 +4,7 @@ import { Position } from 'common-data/features/space/types/Position';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { distance, polarToCartesian } from 'common-data/features/space/utils/vectors';
 import { GameObject } from 'src/state/GameObject';
+import { SensorGhost } from 'src/state/SensorGhost';
 import { Ship } from 'src/state/Ship';
 import { getDesiredRangeFromSlots } from './evaluators/helpers';
 import { Blackboard, ResolvedAiConfig, SKILL_NOISE_SCALE, SKILL_SKIP_CHANCE } from './types';
@@ -13,6 +14,8 @@ const TARGET_SWITCH_FACTOR = 1.25;
 const GUARD_LEASH = 30;
 /** How much more a hunter wants the ship it prefers than any other hostile, in the same terms as distance: this many units closer. */
 export const PREFER_BONUS = 30;
+/** The same, for a sensor ghost over a ship: enough to draw a ship off one that it's already after, if the ghost isn't much further away. */
+export const GHOST_BONUS = 30;
 const FLEE_DISTANCE = 50;
 const EVASIVE_HULL_FRACTION = 0.5;
 const WANDER_DISTANCE = 40;
@@ -240,7 +243,8 @@ export class Commander {
         // Perceived scores: a low-skill commander misjudges which target matters most.
         const noise = () => (skill < 1 ? this.world.random.getFloat(-1, 1) * SKILL_NOISE_SCALE * (1 - skill) : 0);
         const preferred = this.activeGoal.type === 'search-and-destroy' ? this.activeGoal.prefer : undefined;
-        const scored = new Map(hostiles.map(h => [h, 100 - distance(ownPosition, h.getPosition(currentTime)) + noise() + (h.id === preferred ? PREFER_BONUS : 0)]));
+        const bonus = (hostile: GameObject) => (hostile.id === preferred ? PREFER_BONUS : 0) + (hostile instanceof SensorGhost ? GHOST_BONUS : 0);
+        const scored = new Map(hostiles.map(h => [h, 100 - distance(ownPosition, h.getPosition(currentTime)) + noise() + bonus(h)]));
 
         const current = hostiles.find(h => h.id === blackboard.targetId) ?? null;
         const best = hostiles.reduce<GameObject | null>((a, b) => (a === null || scored.get(b)! > scored.get(a)! ? b : a), null);
