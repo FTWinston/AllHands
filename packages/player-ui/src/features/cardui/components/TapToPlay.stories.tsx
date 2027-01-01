@@ -61,13 +61,19 @@ const tactical = (props: Partial<ComponentProps<typeof TacticalDisplay>> = {}) =
     />
 );
 
+/** Its laser array is charged, with the only target just ahead, in its arc and range. */
+const readyToFire = {
+    slots: TacticalUI.args!.slots!.map(slot => slot.card ? { ...slot, charge: 4, hasBeenFullyCharged: true } : slot),
+    targets: [{ ...TacticalUI.args!.targets![3], motion: [{ time: 0, x: 3, y: 0, angle: 0 }] }],
+};
+
 /** A weapon goes in whichever slot is tapped, and everywhere it can go is a button that's named. */
 export const LoadingAWeapon: Story = {
     render: () => tactical(),
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await tapCard(canvasElement, 'laserCannon');
-        await expect(canvas.getByRole('group', { name: 'Laser Cannon Choose a target' })).toHaveFocus();
+        await expect(canvas.getByRole('group', { name: 'Laser Cannon Choose a target, or a weapon to charge' })).toHaveFocus();
         await expect(canvas.getByRole('button', { name: 'Discard' })).toBeInTheDocument();
         await expect(canvas.queryByRole('button', { name: /Enemy Ship 1/ })).toBeNull();
         await expect(playCard).not.toHaveBeenCalled();
@@ -79,9 +85,38 @@ export const LoadingAWeapon: Story = {
     },
 };
 
+/** A card that builds Lock goes on the ship on screen, or on a weapon to charge it, which shows how much charge it would add. What's on the ship can't be chosen, as it's for the whole of it. */
+export const PlayingALockCard: Story = {
+    render: () => tactical({
+        ...readyToFire,
+        slots: [{ id: 'slot1', modified: true, hasBeenFullyCharged: false, charge: 2, card: { id: 5, type: 'laserCannon' } }],
+        cards: [{ id: 1, type: 'holdFire' }, { id: 2, type: 'acquireLock' }, { id: 3, type: 'alphaStrike' }],
+    }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await tapCard(canvasElement, 'acquireLock');
+        await expect(canvas.queryByRole('button', { name: /, on Enemy Ship 4/ })).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: 'Enemy Ship 4, hostile' }));
+        await expect(playCard).toHaveBeenLastCalledWith(2, 'acquireLock', 'enemy', 'target4');
+
+        // With no Lock, there's nothing to play this on.
+        await tapCard(canvasElement, 'alphaStrike');
+        await expect(canvas.getByRole('group', { name: 'Alpha Strike Choose a weapon to charge' })).toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: 'Enemy Ship 4, hostile' })).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
+
+        await tapCard(canvasElement, 'holdFire');
+        await expect(canvas.getByRole('group', { name: 'Hold Fire Choose a target, or a weapon to charge' })).toHaveFocus();
+        await expect(canvasElement.querySelectorAll('[class*="blockPreview"]')).toHaveLength(2);
+        await userEvent.click(canvas.getByRole('button', { name: 'Charge Laser Cannon, weapon slot 1, by 2' }));
+        await expect(playCard).toHaveBeenLastCalledWith(1, 'holdFire', 'any', 'charge:slot1');
+        await expect(canvasElement.querySelector('[class*="blockPreview"]')).toBeNull();
+    },
+};
+
 /** Tapping a loaded weapon offers to fire it, and then the ship on screen can be tapped, or something on it. */
 export const FiringAWeapon: Story = {
-    render: () => tactical({ targets: TacticalUI.args!.targets!.slice(3, 4) }),
+    render: () => tactical(readyToFire),
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await tapCard(canvasElement, 'laserArray', 'Fire');
@@ -95,6 +130,37 @@ export const FiringAWeapon: Story = {
     },
 };
 
+/** A Tractor Beam that's holding a ship can't be fired again. A card spent to keep it going can be put anywhere on its slot, as with a weapon that's charging. */
+export const KeepingATractorBeamGoing: Story = {
+    render: () => tactical({
+        ...readyToFire,
+        slots: [{ id: 'slot1', modified: false, hasBeenFullyCharged: true, charge: 5, card: { id: 5, type: 'tractorBeam' }, activeTargetId: 'target4' }],
+    }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Holding for 5s')).toBeInTheDocument();
+        await userEvent.click(getCard(canvasElement, 'tractorBeam'));
+        await expect(canvas.getByRole('button', { name: 'Fire Tractor Beam, already firing' })).toHaveAttribute('aria-disabled', 'true');
+
+        await tapCard(canvasElement, 'laserCannon');
+        const slot = canvas.getByRole('button', { name: /^Charge Tractor Beam, weapon slot 1/ });
+        await expect(slot).toContainElement(getCard(canvasElement, 'tractorBeam'));
+        await userEvent.click(slot);
+        await expect(playCard.mock.calls).toEqual([[1, 'laserCannon', 'any', 'charge:slot1']]);
+    },
+};
+
+/** A weapon that can't fire says why, and its button does nothing. */
+export const WeaponThatCantFire: Story = {
+    render: () => tactical({ ...readyToFire, slots: TacticalUI.args!.slots }),
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await tapCard(canvasElement, 'laserArray', 'Fire');
+        await expect(canvas.getByText('Not charged')).toBeInTheDocument();
+        await expect(canvas.queryByRole('group', { name: /Choose a target/ })).toBeNull();
+    },
+};
+
 /** Something on the ship that can no longer be aimed at shrinks away, and can't be tapped while it does. */
 export const LosingATarget: Story = {
     render: function Render() {
@@ -102,7 +168,7 @@ export const LosingATarget: Story = {
 
         return (
             <>
-                {tactical({ targets: TacticalUI.args!.targets!.slice(3, 4), subTargetsByTarget: { target4: { subTargets } } })}
+                {tactical({ ...readyToFire, subTargetsByTarget: { target4: { subTargets } } })}
                 <button style={{ position: 'absolute', top: 0 }} onClick={() => setSubTargets([subTargets[1]])}>Lose the engines</button>
             </>
         );

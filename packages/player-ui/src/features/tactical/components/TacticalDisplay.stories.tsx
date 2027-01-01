@@ -4,7 +4,7 @@ import { vulnerabilityFacingArc } from 'common-data/features/space/utils/isFacin
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { useState } from 'react';
 import { setViewport } from 'src/utils/setViewport';
-import { expect, fn, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { useFakePowerAndCards } from '../../engineer/components/EngineerDisplay.stories';
 import { getChargeValue } from '../utils/weaponCards';
 import { TacticalDisplay as Component } from './TacticalDisplay';
@@ -249,6 +249,57 @@ export const LockAndChargeCards: Story = {
     },
 };
 
+/** With no Lock, the cards that need it are outlined in red, and say what they need beside them once zoomed in, above what Lock is. Those that build it aren't. */
+export const CardsNeedingLock: Story = {
+    args: {
+        ...UI.args,
+        cards: [
+            { id: 1, type: 'calledShot' },
+            { id: 2, type: 'alphaStrike' },
+            { id: 3, type: 'holdFire' },
+        ],
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(canvasElement.querySelector('[data-card="calledShot"]')!);
+        await expect(await canvas.findByRole('button', { name: 'Play Called Shot, needs 1 lock' })).toBeInTheDocument();
+        await expect(canvas.getByText('Needs 1 Lock')).toBeInTheDocument();
+        await userEvent.click(canvasElement.querySelector('[data-card="alphaStrike"]')!);
+        await expect(await canvas.findByRole('button', { name: 'Play Alpha Strike, needs 1 lock' })).toBeInTheDocument();
+        await userEvent.click(canvasElement.querySelector('[data-card="holdFire"]')!);
+        await expect(await canvas.findByRole('button', { name: 'Play Hold Fire' })).toBeInTheDocument();
+    },
+};
+
+/**
+ * The first target and the fourth have Lock on our ship. The first says so, and the tab at the right leads straight to the fourth.
+ * From there, the tab at the left leads back to the first.
+ */
+export const LockedOnByOthers: Story = {
+    args: {
+        ...UI.args,
+        lockTargetId: 'target1',
+        lockLevel: 1,
+        locksAgainst: { target1: 2, target4: 4 },
+        contactLabels: { target1: 'Alpha', target4: 'Delta' },
+        onTargetSelected: fn(),
+    },
+    play: async ({ args, canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Alpha Enemy Ship 1 has Lock on you, 2 of 5. Delta Enemy Ship 4 has Lock on you, 4 of 5.')).toBeInTheDocument();
+        await expect(canvas.getAllByText('Locked on you')).toHaveLength(2);
+
+        await userEvent.click(await canvas.findByRole('button', { name: 'Next target with Lock on you' }));
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith('target4'), { timeout: 3000 });
+
+        // Nothing past it has Lock, so that way is just the next target.
+        await expect(await canvas.findByRole('button', { name: 'Next target' })).toBeInTheDocument();
+        await new Promise(resolve => setTimeout(resolve, 600));
+        await userEvent.click(await canvas.findByRole('button', { name: 'Previous target with Lock on you' }));
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith('target1'), { timeout: 3000 });
+    },
+};
+
 /** A Tractor Beam active on the first target, draining its charge, with cards in hand to keep it up by dropping them on its meter. */
 export const ActiveTractorBeam: Story = {
     args: {
@@ -331,6 +382,46 @@ export const HelmEverything: Story = {
     },
 };
 
+/**
+ * All the targets go, and then there are new ones, as happens between encounters. That scrolls back to the first,
+ * so the weapons have to be aimed at that too, whichever target was being shown before.
+ */
+export const TargetsReplaced: Story = {
+    args: {
+        ...UI.args,
+        onTargetSelected: fn(),
+    },
+    render: function Render(args) {
+        const [targets, setTargets] = useState(args.targets.slice(0, 2));
+
+        return (
+            <Component {...args} targets={targets} playCard={fn()} ejectWeapon={fn()}>
+                <div style={{ position: 'absolute', top: 0, zIndex: 100 }}>
+                    <button type="button" onClick={() => setTargets([])}>Remove targets</button>
+                    <button type="button" onClick={() => setTargets(args.targets.slice(0, 2).map(target => ({ ...target, id: `new-${target.id}` })))}>Add targets</button>
+                </div>
+            </Component>
+        );
+    },
+    play: async ({ args, canvasElement }) => {
+        const canvas = within(canvasElement);
+        const [first, second] = args.targets;
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith(first.id));
+
+        await userEvent.click(await canvas.findByRole('button', { name: 'Next target' }));
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith(second.id), { timeout: 3000 });
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Remove targets' }));
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith(''));
+        // Long enough for it to have scrolled back.
+        await new Promise(resolve => setTimeout(resolve, 200));
+
+        await userEvent.click(canvas.getByRole('button', { name: 'Add targets' }));
+        await waitFor(() => expect(args.onTargetSelected).toHaveBeenLastCalledWith(`new-${first.id}`));
+        await expect(canvas.queryByRole('button', { name: 'Previous target' })).toBeNull();
+    },
+};
+
 const crowdedSubTargets: TargetSubTargets = {
     subTargets: [
         { id: 'hull', system: 'hull', aspect: 0 },
@@ -341,7 +432,7 @@ const crowdedSubTargets: TargetSubTargets = {
     ],
 };
 
-/** As full as this screen gets, on the smallest phone it's meant for: every helm badge, Lock, a scanned hull, and five targets, with five things to aim at on each. */
+/** As full as this screen gets, on the smallest phone it's meant for: every helm badge, Lock both ways, a scanned hull, and five targets, with five things to aim at on each. */
 export const CrowdedOnASmallPhone: Story = {
     args: {
         ...HelmEverything.args,
@@ -365,6 +456,7 @@ export const CrowdedOnASmallPhone: Story = {
         ],
         lockTargetId: 'target1',
         lockLevel: 3,
+        locksAgainst: { target1: 2, target2: 1 },
     },
     play: async ({ canvasElement }) => {
         await setViewport(320, 568);
@@ -373,7 +465,7 @@ export const CrowdedOnASmallPhone: Story = {
         const target = within(canvas.getAllByRole('heading', { level: 2 })[0].closest('li')!);
         const badges = within(target.getByRole('list', { name: /Helm/ })).getAllByRole('listitem');
         const weakPoints = target.getAllByRole('button', { name: /^(Target |Weak point)/ });
-        const readouts = ['Lock', 'Shields', 'Hull'].map(label => target.getByText(label).parentElement!);
+        const readouts = ['Lock', 'Locked on you', 'Shields', 'Hull'].map(label => target.getByText(label).parentElement!);
         await expect([badges.length, weakPoints.length]).toEqual([4, 5]);
 
         const overlaps = (a: Element, b: Element) => {

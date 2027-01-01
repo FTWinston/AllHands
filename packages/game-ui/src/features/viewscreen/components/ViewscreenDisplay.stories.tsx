@@ -1,3 +1,5 @@
+import { CardDefinition } from 'common-data/features/cards/types/CardDefinition';
+import { cardDefinitions, type CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { GameObjectInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { Keyframes } from 'common-data/features/space/types/Keyframes';
 import { getTwinEngines, shipAppearances, type ObjectAppearance } from 'common-data/features/space/types/ObjectAppearance';
@@ -149,14 +151,18 @@ type Shot = [weapon: string, source: string, target: string, damage: number | 'm
 /** One of everything that can happen, in a loop. */
 const combatScript: Shot[] = [
     ['laserCannon', 'player', 'raider', 0],
+    ['laserCannon', 'player', 'raider', 'miss'],
     ['laserArray', 'raider', 'player', 0],
     ['fusionTorpedo', 'player', 'cruiser', 0],
     ['quantumTorpedo', 'cruiser', 'player', 6],
     ['plasmaTorpedo', 'fighter', 'player', 0],
     ['viralTorpedo', 'cruiser', 'player', 4],
-    ['logicBomb', 'raider', 'player', 4],
+    ['naniteTorpedo', 'raider', 'player', 4],
     ['laserArray', 'player', 'fighter', 'miss'],
     ['photonicCannon', 'player', 'raider', 5],
+    ['tetryonPulse', 'cruiser', 'player', 3],
+    ['ionProjector', 'player', 'raider', 0],
+    ['scrambler', 'fighter', 'player', 'miss'],
     ['fusionTorpedo', 'player', 'raider', 'miss'],
     ['deflectorPhasedPolaronBeam', 'player', 'cruiser', 'none'],
     ['deflectorCoherentTetryonPulse', 'player', 'raider', 'none'],
@@ -245,6 +251,35 @@ export const CombatWithEverything: Story = {
     ),
 };
 
+/** Our ship holding a raider in its tractor beam, while a cruiser holds ours, for as long as they last: about 4 seconds of every 6. */
+export const TractorBeam: Story = {
+    render: function TractorBeamStory(args) {
+        const weaponEffectsRef = useWeaponEffects(null);
+        const [isHolding, setHolding] = useState(true);
+
+        useEffect(() => {
+            const timeout = setTimeout(() => setHolding(holding => !holding), isHolding ? 4000 : 2000);
+            return () => clearTimeout(timeout);
+        }, [isHolding]);
+
+        const objects = {
+            ...combatObjects,
+            player: { ...combatObjects.player, tractorTargetId: isHolding ? 'raider' : '' },
+            cruiser: { ...combatObjects.cruiser, tractorTargetId: isHolding ? 'player' : '' },
+        } as Record<string, GameObjectInfo>;
+
+        return (
+            <Component
+                {...args}
+                center={drift(0, 0, 0)}
+                objects={objects}
+                viewer={{ shipId: 'player', faction: 'player', relations: { raiders: RelationshipType.Hostile } }}
+                weaponEffectsRef={weaponEffectsRef}
+            />
+        );
+    },
+};
+
 /** Round and round in a circle, for a few minutes. */
 function circle(x: number, y: number, radius: number, speed: number) {
     return Array.from({ length: 300 }, (_, second) => {
@@ -303,6 +338,52 @@ export const TwinEngines: Story = {
                 {...args}
                 center={drift(0, 0, 0)}
                 objects={twinEngineObjects}
+                viewer={{ shipId: null, faction: 'player', relations: trailRelations }}
+                weaponEffectsRef={weaponEffectsRef}
+            />
+        );
+    },
+};
+
+const shotTestWeapons = (Object.entries(cardDefinitions) as [CardType, CardDefinition][])
+    .filter(([, definition]) => definition.targetType === 'weapon-slot')
+    .map(([type]) => type);
+
+const weaponColorObjects = Object.fromEntries(shotTestWeapons.flatMap((weapon, i) => {
+    const x = i % 2 === 0 ? -9 : 2;
+    const y = Math.floor(i / 2) * 1.7 - 7.5;
+    return [
+        [weapon, { ...makeShip(weapon, 'dart-fighter', 'player', drift(x, y, 0)), name: getWeaponVisual(weapon).label }],
+        [`${weapon} target`, makeShip(`${weapon} target`, 'dart-fighter', 'raiders', drift(x + 7, y, 0))],
+    ];
+})) as Record<string, GameObjectInfo>;
+
+/** Every weapon being fired at once, over and over, to check that they can be told apart. The lasers share a color. */
+export const WeaponColors: Story = {
+    render: function WeaponColorsStory(args) {
+        const weaponEffectsRef = useWeaponEffects(null);
+
+        useEffect(() => {
+            const fire = () => {
+                const startTime = Date.now();
+                weaponEffectsRef.current.push(...shotTestWeapons.map(weapon => ({
+                    type: 'shot' as const,
+                    weapon,
+                    sourceId: weapon,
+                    targetId: `${weapon} target`,
+                    startTime,
+                })));
+            };
+
+            const interval = setInterval(fire, 1300);
+            return () => clearInterval(interval);
+        }, [weaponEffectsRef]);
+
+        return (
+            <Component
+                {...args}
+                center={drift(0, 0, 0)}
+                objects={weaponColorObjects}
                 viewer={{ shipId: null, faction: 'player', relations: trailRelations }}
                 weaponEffectsRef={weaponEffectsRef}
             />

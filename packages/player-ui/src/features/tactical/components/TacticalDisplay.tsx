@@ -14,6 +14,8 @@ import { CardUI } from 'src/features/cardui/components/CardUI';
 import { useRootClassName } from 'src/hooks/useRootClassName';
 import { CrewHeader } from '../../header';
 import { useReportSelectedTarget } from '../hooks/useReportSelectedTarget';
+import { getTacticalCardProblem, hasShotCharged } from '../utils/getTacticalCardProblem';
+import { describeLocksAgainst, LocksAgainst } from '../utils/locksAgainst';
 import { ShotResult } from '../utils/shotResults';
 import { canPlayOnWeapon } from '../utils/weaponCards';
 import { ShotToasts } from './ShotToasts';
@@ -41,10 +43,12 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
     lockTargetId: string;
     /** How many levels of Lock are held against that ship. */
     lockLevel: number;
+    /** How many levels of Lock each other ship holds against ours, by its id. */
+    locksAgainst?: LocksAgainst;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire?: boolean;
-    /** Whether the helm is holding the ship steady, so that cumbersome weapons needn't hold their aim. */
-    aimSteadied?: boolean;
+    /** Whether a shot has been called, and not yet been fired (see the Called Shot card). */
+    shotCalled?: boolean;
     /** What the helm is doing to the weapons' chance to hit, and to tactical's power, for the strip that says so. */
     helmAccuracy?: number;
     helmEvasionIgnoredId?: string;
@@ -59,7 +63,7 @@ type Props = PropsWithChildren<Omit<ComponentProps<typeof CrewHeader>, 'crew' | 
 }>;
 
 export const TacticalDisplay = (props: Props) => {
-    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, holdingFire, aimSteadied, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
+    const { cards, slots, playCard, ejectWeapon, targets, subTargetsByTarget, scannedHull, viewer, lockTargetId, lockLevel, locksAgainst = {}, holdingFire, shotCalled, helmAccuracy, helmEvasionIgnoredId, helmAttackRunPower, helmWorkedSideTargetId, helmWorkedSide, helmWorkedSideAccuracy, shotResults, persistentShotResults, children, contactLabels, onTargetSelected, ...headerProps } = props;
 
     useRootClassName(crewStyles.tactical);
 
@@ -67,7 +71,8 @@ export const TacticalDisplay = (props: Props) => {
 
     // Store the index, not the target: snapshots go stale when targets move, die or are replaced.
     const [currentTargetIndex, setCurrentTargetIndex] = useState(0);
-    const currentTarget = targets[Math.min(currentTargetIndex, targets.length - 1)] ?? null;
+    const shownTargetIndex = Math.min(currentTargetIndex, targets.length - 1);
+    const currentTarget = targets[shownTargetIndex] ?? null;
 
     useReportSelectedTarget(currentTarget?.id ?? null, onTargetSelected);
 
@@ -92,6 +97,15 @@ export const TacticalDisplay = (props: Props) => {
         [slots]
     );
 
+    // Cards that are played on a ship, or need Lock on it, can't be played without them.
+    const hasTarget = currentTarget !== null;
+    const targetLockLevel = currentTarget?.id === lockTargetId ? lockLevel : 0;
+    const shotCharged = hasShotCharged(slots);
+    const getCardProblem = useCallback(
+        (card: Snapshot<CardInstance>) => getTacticalCardProblem(card, { hasTarget, targetLockLevel, lockLevel, holdingFire: holdingFire ?? false, shotCalled: shotCalled ?? false, shotCharged }),
+        [hasTarget, targetLockLevel, lockLevel, holdingFire, shotCalled, shotCharged]
+    );
+
     return (
         <Screen>
             <CardUI
@@ -99,6 +113,7 @@ export const TacticalDisplay = (props: Props) => {
                 cardHand={cards}
                 availablePower={headerProps.power}
                 isCardHighlighted={isCardHighlighted}
+                getCardProblem={getCardProblem}
             >
                 <CrewHeader
                     crew="tactical"
@@ -108,6 +123,7 @@ export const TacticalDisplay = (props: Props) => {
                 <div className={styles.targets}>
                     <TacticalTargetList
                         targets={targets}
+                        shownTargetIndex={shownTargetIndex}
                         subTargetsByTarget={subTargetsByTarget}
                         scannedHull={scannedHull}
                         onVisibleTargetChange={setCurrentTargetIndex}
@@ -116,6 +132,7 @@ export const TacticalDisplay = (props: Props) => {
                         contactLabels={contactLabels}
                         lockTargetId={lockTargetId}
                         lockLevel={lockLevel}
+                        locksAgainst={locksAgainst}
                         helmInfluence={{
                             accuracy: helmAccuracy,
                             evasionIgnoredId: helmEvasionIgnoredId,
@@ -132,14 +149,18 @@ export const TacticalDisplay = (props: Props) => {
                         getTargetName={getTargetName}
                         persistent={persistentShotResults}
                     />
+
+                    {/* The alarm for this is only a sound, so say it too. Always present, so that it's announced as it changes. */}
+                    <div className={styles.announcement} role="status">
+                        {describeLocksAgainst(targets, locksAgainst, contactLabels)}
+                    </div>
                 </div>
 
                 <WeaponSlots
                     slots={slots}
                     firingSolution={firingSolution}
-                    targetId={currentTarget?.id ?? null}
                     holdingFire={holdingFire}
-                    aimSteadied={aimSteadied}
+                    power={headerProps.power}
                     onEject={ejectWeapon}
                 />
             </CardUI>

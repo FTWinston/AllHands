@@ -12,6 +12,8 @@ type Props = {
     effects: IArray<SystemEffectInstance> | undefined;
     /** Which side of the ship the system is on, if any, as some effects depend on it. */
     side?: SystemSide | null;
+    /** Whether the system is on a ship that's being scanned, rather than the crew's own. */
+    isOtherShip?: boolean;
 };
 
 const getEffectType = (effect: SystemEffectInstance) => effect.type;
@@ -49,6 +51,7 @@ export const EffectList = (props: Props) => {
                             progress={effect.progress}
                             level={definition.usesLevels ? effect.level : undefined}
                             side={props.side}
+                            isOtherShip={props.isOtherShip}
                             hidden={removingItemIds.has(effect.type) || !currentItemIds.has(effect.type)}
                         />
                     </li>

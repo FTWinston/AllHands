@@ -172,6 +172,7 @@ export class Rehearsals {
         // A ship's angle goes the opposite way round to Math.atan2's.
         target.motion.push(new MotionKeyframe(now, x + Math.cos(angle) * reach, y - Math.sin(angle) * reach, facing));
         ship.updateKnownObjects(now);
+        ship.tacticalState.selectTarget(target.id);
     }
 
     /** Charge the weapons, one after another, and fire whichever can be, at a system if one can be aimed at. */
@@ -187,7 +188,7 @@ export class Rehearsals {
 
         const aims = [...tacticalState.subTargetsByTarget.get(targetId)?.subTargets ?? []].map(({ id }) => `${targetId}:${id}`);
         for (const slot of tacticalState.slots) {
-            if (slot.card && slot.isLoaded && slot.charge > 0 && !slot.isActive) {
+            if (slot.card && slot.isLoaded && slot.charge > 0 && !slot.isActive && !slot.isAiming) {
                 const cardType = slot.card.type as Parameters<typeof tacticalState.playWeapon>[1];
                 [...aims, targetId].some(aim => tacticalState.playWeapon(slot, cardType, aim) !== null);
             }

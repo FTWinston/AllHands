@@ -1,4 +1,4 @@
-import type { CardType } from '../utils/cardDefinitions';
+import type { CardType, WeaponSlotTargetedCardType } from '../utils/cardDefinitions';
 import type { ShipSystem } from 'src/features/ships/types/ShipSystem';
 
 /** The dev tools' card range: an encounter for trying out every card in turn, against targets that do as much as each card needs. */
@@ -48,6 +48,14 @@ export interface CardRangeExtras {
     damageSystems: boolean;
     /** Targets that shoot, for a card that does something about being shot at. */
     enemiesFire: boolean;
+    /** Weapons put in tactical's free slots, fully charged, for a card that needs something to fire. */
+    readyWeapons: WeaponSlotTargetedCardType[];
+    /** Targets that are hard to hit even while they sit still, for a card that makes shots more accurate. Those that are moving evade as they fly. */
+    targetsEvade: boolean;
+    /** The targets' systems identified from the start, for a card that needs a shot aimed at one. */
+    systemsIdentified: boolean;
+    /** How much more power the card needs than its system starts a game with, which it's given here. */
+    extraPower: number;
     /** Cards dealt alongside it, that build up what it needs, such as Momentum. */
     helpers: CardType[];
 }

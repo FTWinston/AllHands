@@ -1,4 +1,5 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
+import { Distance } from 'common-ui/features/cards/components/Distance';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
@@ -171,7 +172,7 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             Scans every system of the target ship at once. Every hostile ship within
             {' '}
-            <Parameter name="range" />
+            <Distance name="range" />
             {' '}
             learns where this ship is, for
             {' '}

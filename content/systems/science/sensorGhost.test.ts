@@ -271,12 +271,23 @@ describe('Sensor Ghost', () => {
             expect(tactical.playWeapon(slot, 'tractorBeam', ghost.id)).not.toBeNull();
 
             expect(state.objects.has(ghost.id)).toBe(false);
-            expect(owner.helmState.hasEffect('heldByTractorBeam')).toBe(false);
+            expect(owner.helmState.hasEffect('restrained')).toBe(false);
             expect(raider.helmState.hasEffect('tractorBeamEngaged')).toBe(false);
         });
     });
 
     describe('when another card is played on it', () => {
+        it('gives Hold Fire no Lock, and vanishes', () => {
+            const { state, raider, play, leaveGhost } = createGhostFight();
+            const ghost = leaveGhost();
+
+            expect(play(raider, 'tactical', 'holdFire', ghost.id).played).toBe(true);
+
+            expect(state.objects.has(ghost.id)).toBe(false);
+            expect(raider.tacticalState.lockLevel).toBe(0);
+            expect(raider.tacticalState.holdingFire).toBe(false);
+        });
+
         it('spends Acquire Lock, which locks nothing, and vanishes', () => {
             const { state, raider, play, leaveGhost } = createGhostFight();
             const ghost = leaveGhost();

@@ -55,6 +55,9 @@ function applySwappedEffects(system: EngineerSystemTile, effects: SavedEffect[])
             }
         }
     }
+
+    // Each was announced as it was added, before being given back the time it had left.
+    system.scienceScanDataChanged.invoke();
 }
 
 /** Take all the Charge from a system, and return how much there was. */

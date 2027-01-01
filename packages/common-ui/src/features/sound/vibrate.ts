@@ -6,6 +6,10 @@ export const vibrations = {
     ownSystemDamaged: [150, 60, 250],
     /** The ship has taken a hit somewhere. */
     shipHit: [60],
+    /** Another ship has locked onto yours. */
+    enemyLocked: [70, 50, 70],
+    /** A ship that has Lock on yours has gained more. */
+    enemyLockRaised: [35],
     /** You start dragging a card. */
     cardPickedUp: [10],
     /** You drop a card on a target. */

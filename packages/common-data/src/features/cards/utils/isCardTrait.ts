@@ -19,7 +19,7 @@ const otherTraits: Record<Exclude<CardTrait, ReactorFeedTrait>, true> = {
     glitching: true,
     disrupting: true,
     resonating: true,
-    annihilating: true,
+    fracturing: true,
     marking: true,
     ensnaring: true,
     damaged: true,
@@ -29,13 +29,12 @@ const otherTraits: Record<Exclude<CardTrait, ReactorFeedTrait>, true> = {
     expendable: true,
     unstable: true,
     rechargeable: true,
-    reloadable: true,
     autocharging: true,
     hairTrigger: true,
     energised: true,
     priority: true,
     unplayable: true,
-    caught: true,
+    restrained: true,
 };
 
 export const isCardTrait = (trait: string): trait is CardTrait => Object.hasOwn(otherTraits, trait) || isReactorFeedTrait(trait);

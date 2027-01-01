@@ -2,6 +2,7 @@ import { MapSchema, Schema, type } from '@colyseus/schema';
 import { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { WeaponModifierRules, weaponTakesModifier } from 'common-data/features/cards/utils/weaponTakesModifier';
+import { cumbersomeAimTime } from 'common-data/features/cards/utils/weaponTraitStats';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { CardState } from 'src/state/CardState';
@@ -16,6 +17,27 @@ const parameterMinimumValues: Readonly<Record<string, number>> = {
 /** How long a weapon that has been fully charged takes to lose each point of charge, in ms. */
 export const chargeDecayInterval = 30000;
 
+/** What Alpha Strike gives the weapons it fires. */
+export interface Volley {
+    /** The levels of Lock it was played with, which it then spends. */
+    lockLevel: number;
+    /** How much more damage its shots do for each of those levels, in percent. */
+    damagePercentPerLockLevel: number;
+    /** How much less of its shots shields absorb for each of those levels, in percent. */
+    shieldBypassPercentPerLockLevel: number;
+}
+
+/** The shot that a cumbersome weapon is holding its aim for. */
+export interface AimedShot {
+    targetId: string;
+    /** The id of the sub-target it's aimed at, or null for the target as a whole. */
+    subTargetId: string | null;
+    /** Whether the target was hostile when the weapon was fired: if so, the shot is called off if it stops being. Anything else was shot at on purpose. */
+    wasHostile: boolean;
+    /** Set if it's part of an Alpha Strike, so fires every shot the weapon has charge for, even if it was never fully charged. */
+    volley: Volley | null;
+}
+
 export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     constructor(id: string) {
         super();
@@ -27,6 +49,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     @type(CardState) card: CardState | null = null;
     @type({ map: 'number' }) readonly modifiers = new MapSchema<number>();
     @type('number') charge = 0;
+    /** Whether the weapon has been given a modifier, or has been recharged, when it's too late for one. Either way, it now only takes charge. */
     @type('boolean') modified = false;
     /** The modifier card played onto this weapon. Not synced to tactical, as only science scans show it. */
     modifierCard: CardType | null = null;
@@ -40,12 +63,14 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     private autochargeInterval = 0;
     /** When an autocharging weapon next gains a point of charge, once it has started. */
     private autochargeDue: number | null = null;
-    /** Whether a reloadable weapon has been reloaded, which only happens once. */
-    private reloaded = false;
+    /** Whether a weapon with the `rechargeable` trait has been recharged, which only happens once. */
+    private recharged = false;
     /** The id of the target the weapon is active on, if it stays active once fired (see `staysActive`). Empty while it isn't active. */
     @type('string') activeTargetId = '';
-    /** For a cumbersome weapon: when each ship was last brought into its firing arc and range, and has stayed there since. Updated by the tactical system, which has the ships. */
-    @type({ map: 'number' }) readonly aimStartTimes = new MapSchema<number>();
+    /** How long until a cumbersome weapon that has been fired shoots, while it holds its aim. Null while it isn't aiming. The tactical system, which has the ships, sees it through. */
+    @type(CooldownState) aim: CooldownState | null = null;
+    /** What it's aiming at. Null while it isn't aiming. Not synced. */
+    aimedShot: AimedShot | null = null;
 
     /**
      * Called as an active weapon stops being active, for whatever reason, with its card and the id of the target it was active on.
@@ -61,6 +86,23 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     /** Whether the weapon in this slot has been fired, and is still active on its target. */
     get isActive(): boolean {
         return this.activeTargetId !== '';
+    }
+
+    /** Whether the weapon in this slot is a cumbersome one that has been fired, and is holding its aim before it shoots. */
+    get isAiming(): boolean {
+        return this.aim !== null;
+    }
+
+    /** Have a cumbersome weapon that's being fired start holding its aim. */
+    startAiming(shot: AimedShot, currentTime: number) {
+        this.aimedShot = shot;
+        this.aim = new CooldownState(currentTime, currentTime + cumbersomeAimTime);
+    }
+
+    /** Have the weapon stop aiming, whether or not it's about to shoot. This doesn't touch its charge. */
+    stopAiming() {
+        this.aimedShot = null;
+        this.aim = null;
     }
 
     /**
@@ -104,17 +146,17 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.modifiers.set(parameter, current + adjustment);
     }
 
-    /** The part of the weapon's accuracy that comes from the tactical system's steady aim (see `setSteadyAccuracy`). */
-    private steadyAccuracy = 0;
+    /** The part of the weapon's accuracy that comes from the tactical system's sustained fire (see `setSustainedAccuracy`). */
+    private sustainedAccuracy = 0;
 
-    /** Set how much accuracy the tactical system's steady aim gives the weapon, in place of what it gave before. An empty slot, or a weapon that holds its target rather than shooting it, gets none. */
-    setSteadyAccuracy(accuracy: number) {
-        if (!this.card || this.staysActive || accuracy === this.steadyAccuracy) {
+    /** Set how much accuracy the tactical system's sustained fire gives the weapon, in place of what it gave before. An empty slot, or a weapon that holds its target rather than shooting it, gets none. */
+    setSustainedAccuracy(accuracy: number) {
+        if (!this.card || this.staysActive || accuracy === this.sustainedAccuracy) {
             return;
         }
 
-        this.adjustParameter('accuracy', accuracy - this.steadyAccuracy);
-        this.steadyAccuracy = accuracy;
+        this.adjustParameter('accuracy', accuracy - this.sustainedAccuracy);
+        this.sustainedAccuracy = accuracy;
     }
 
     /** What has been added to each parameter for the next shot only (see `adjustParameterForNextShot`). */
@@ -163,13 +205,13 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.autochargeDue = currentTime + interval;
     }
 
-    /** Until first full charge a weapon takes charge freely. After that, only a rechargeable weapon can be charged, as many times as there's room, even while active. */
+    /** Until first full charge a weapon takes charge freely. After that, only an `energised` weapon can be charged, as many times as there's room, even while active. */
     canBeCharged(): boolean {
         if (!this.card || this.charge >= this.getParameter('totalCharge')) {
             return false;
         }
 
-        return !this.hasBeenFullyCharged || this.card.hasTrait('rechargeable');
+        return !this.hasBeenFullyCharged || this.card.hasTrait('energised');
     }
 
     /** Add charge (up to the weapon's total charge). Decay starts once the weapon is first fully charged. */
@@ -183,7 +225,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
 
     /**
      * Take in charge from another weapon or a modifier (up to the weapon's total charge), and return how much of it fitted.
-     * Unlike charging with a card, this works on a weapon that has been fully charged, whether it's rechargeable or not.
+     * Unlike charging with a card, this works on a weapon that has been fully charged, whether it's energised or not.
      */
     receiveCharge(amount: number, currentTime: number): number {
         if (!this.card) {
@@ -233,7 +275,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
             return true;
         }
 
-        // Unless it has been reloaded, and is charging again.
+        // Unless it has been recharged, and is charging again.
         if (this.hasBeenFullyCharged) {
             this.decay = new CooldownState(currentTime, currentTime + this.decayDuration);
         }
@@ -252,7 +294,7 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
 
     /** Decay charge when due, a point for each interval that has passed. Return true if the weapon was discarded for running out of charge. */
     update(currentTime: number): boolean {
-        // An autocharging weapon gains charge by itself until it's full, which starts its decay. A reloaded one starts again.
+        // An autocharging weapon gains charge by itself until it's full, which starts its decay. A recharged one starts again.
         if (this.card && this.autochargeInterval > 0 && !this.hasBeenFullyCharged) {
             this.autochargeDue ??= currentTime + this.autochargeInterval;
             while (!this.hasBeenFullyCharged && this.autochargeDue <= currentTime) {
@@ -288,13 +330,13 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
         this.expendedCharge = 0;
         this.autochargeInterval = 0;
         this.autochargeDue = null;
-        this.reloaded = false;
+        this.recharged = false;
         this.decay = null;
         this.activeTargetId = '';
         this.modifiers.clear();
         this.nextShotAdjustments.clear();
-        this.steadyAccuracy = 0;
-        this.aimStartTimes.clear();
+        this.sustainedAccuracy = 0;
+        this.stopAiming();
         this.card = null;
 
         if (card && activeTargetId) {
@@ -306,11 +348,11 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
 
     /**
      * Empty the slot once its weapon is used up: when it has no charge left, or, once loaded, not enough for another shot,
-     * which is lost with it as it could never be fired. A rechargeable weapon stays until its charge is gone, as it can still be topped up,
-     * and a reloadable one stays to be charged again (see `useUp`). Return whether the slot was emptied.
+     * which is lost with it as it could never be fired. An `energised` weapon stays until its charge is gone, as it can still be topped up,
+     * and one with the `rechargeable` trait stays to be charged again (see `useUp`). Return whether the slot was emptied.
      */
     private discardIfEmpty(): boolean {
-        const spent = this.hasBeenFullyCharged && !this.staysActive && !this.card?.hasTrait('rechargeable') && getShotsLeft(this.charge, this.getParameters()) === 0;
+        const spent = this.hasBeenFullyCharged && !this.staysActive && !this.card?.hasTrait('energised') && getShotsLeft(this.charge, this.getParameters()) === 0;
         if (this.charge > 0 && !spent) {
             return false;
         }
@@ -319,14 +361,16 @@ export class WeaponSlotState extends Schema implements WeaponSlotInfo {
     }
 
     /**
-     * Called once the weapon is used up. A reloadable one goes back to being charged, along with any charge it has left, but won't a second time.
+     * Called once the weapon is used up. One with the `rechargeable` trait goes back to being charged, along with any charge it has left, but won't a second time.
      * Any other leaves its slot. Return whether it did.
      */
     useUp(): boolean {
-        if (this.card?.hasTrait('reloadable') && !this.reloaded) {
-            this.reloaded = true;
-            // A trait the Reload card gave goes, but a Photonic Cannon's own stays, so this flag is what stops a second reload.
-            this.card.removeTrait('reloadable');
+        if (this.card?.hasTrait('rechargeable') && !this.recharged) {
+            this.recharged = true;
+            // A modifier is only chosen when a weapon's first loaded. From here, it can only be charged.
+            this.modified = true;
+            // A trait the Recharge card gave goes, but a Photonic Cannon's own stays, so this flag is what stops a second recharge.
+            this.card.removeTrait('rechargeable');
             this.hasBeenFullyCharged = false;
             // A new load, which shots fired early haven't taken anything off.
             this.adjustParameter('totalCharge', this.expendedCharge);

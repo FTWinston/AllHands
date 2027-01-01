@@ -369,4 +369,6 @@ function copySlot(from: WeaponSlotState, to: WeaponSlotState, now: number) {
     to.decayDuration = from.decayDuration;
     to.decay = from.decay && new CooldownState(from.decay.startTime, from.decay.endTime);
     to.activeTargetId = from.activeTargetId;
+    to.aim = from.aim && new CooldownState(from.aim.startTime, from.aim.endTime);
+    to.aimedShot = from.aimedShot;
 }

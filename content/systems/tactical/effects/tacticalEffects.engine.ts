@@ -1,7 +1,7 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { defineEngineEffects } from 'engine/content/EngineContent';
-import { effects as sharedEffects, holdFireLockGain, steadyAimAccuracy } from './tacticalEffects.shared';
+import { effects as sharedEffects, holdFireLockGain, paintTargetLockGain, sustainedFireAccuracy } from './tacticalEffects.shared';
 import type { EffectRemoval } from 'engine/effects/EngineSystemEffectDefinition';
 import type { CardState } from 'engine/state/CardState';
 import type { Ship } from 'engine/state/Ship';
@@ -24,21 +24,21 @@ const breakFreeListenerId = 'tractorBeam';
 const beamsBySourceHelm = new WeakMap<EngineerSystemTile, TractorBeam>();
 const beamsByTargetHelm = new WeakMap<EngineerSystemTile, TractorBeam>();
 
-/** The id of the listener on a held ship's helm that marks cards added to its hand as caught (see `markCaught`). */
-const caughtListenerId = 'caught';
+/** The id of the listener on a held ship's helm that marks cards added to its hand as restrained (see `markRestrained`). */
+const restrainedListenerId = 'restrained';
 
-/** The cards in each held helm's hand that its tractor beam marked as caught, keyed by that helm's tile. */
-const caughtCards = new WeakMap<EngineerSystemTile, Set<CardState>>();
+/** The cards in each held helm's hand that its tractor beam marked as restrained, keyed by that helm's tile. */
+const restrainedCards = new WeakMap<EngineerSystemTile, Set<CardState>>();
 
-/** Mark every card in a held helm's hand, and every card added to it while it's held, as caught, so helm can see the ship is in a tractor beam. */
-function markCaught(helm: EngineerSystemTile) {
-    const caught = new Set<CardState>();
-    caughtCards.set(helm, caught);
+/** Mark every card in a held helm's hand, and every card added to it while it's held, as restrained, so helm can see the ship is in a tractor beam. */
+function markRestrained(helm: EngineerSystemTile) {
+    const restrained = new Set<CardState>();
+    restrainedCards.set(helm, restrained);
 
     const mark = (card: CardState) => {
-        if (!card.hasTrait('caught')) {
-            card.addTrait('caught', ExtraTraitType.Negative);
-            caught.add(card);
+        if (!card.hasTrait('restrained')) {
+            card.addTrait('restrained', ExtraTraitType.Negative);
+            restrained.add(card);
         }
     };
 
@@ -46,18 +46,18 @@ function markCaught(helm: EngineerSystemTile) {
         mark(card);
     }
 
-    helm.systemState.cardAddedToHand.addListener(caughtListenerId, mark);
+    helm.systemState.cardAddedToHand.addListener(restrainedListenerId, mark);
 }
 
-/** Once a helm is no longer held, the cards its beam marked as caught aren't any more, wherever they've gone. */
-function unmarkCaught(helm: EngineerSystemTile) {
-    helm.systemState.cardAddedToHand.removeListener(caughtListenerId);
+/** Once a helm is no longer held, the cards its beam marked as restrained aren't any more, wherever they've gone. */
+function unmarkRestrained(helm: EngineerSystemTile) {
+    helm.systemState.cardAddedToHand.removeListener(restrainedListenerId);
 
-    for (const card of caughtCards.get(helm) ?? []) {
-        card.removeTrait('caught');
+    for (const card of restrainedCards.get(helm) ?? []) {
+        card.removeTrait('restrained');
     }
 
-    caughtCards.delete(helm);
+    restrainedCards.delete(helm);
 }
 
 /** Whether a beam's ships are both still there, and close enough together for it to hold. */
@@ -93,8 +93,9 @@ export function engageTractorBeam(source: Ship, target: Ship, range: number, tar
     // The maps are set first, as each effect's apply looks them up. Adding an effect that's already there starts its time over.
     beamsBySourceHelm.set(sourceHelm, beam);
     beamsByTargetHelm.set(targetHelm, beam);
-    targetHelm.addEffect('heldByTractorBeam', targetSlowdown);
+    targetHelm.addEffect('restrained', targetSlowdown);
     sourceHelm.addEffect('tractorBeamEngaged', ownSlowdown);
+    source.tractorTargetId = target.id;
 
     target.helmState.cancelActiveManeuver();
 
@@ -131,17 +132,21 @@ function releaseBeam(helm: EngineerSystemTile, level: number, removal: EffectRem
     if (ownBeams === beamsByTargetHelm) {
         const { helmState } = helm.systemState.getShip();
         helmState.maneuverStarted.removeListener(breakFreeListenerId);
-        unmarkCaught(helm);
+        unmarkRestrained(helm);
     }
     if (!beam) {
         return;
+    }
+
+    if (beam.source.tractorTargetId === beam.target.id) {
+        beam.source.tractorTargetId = '';
     }
 
     const holdingSource = ownBeams === beamsBySourceHelm;
     const otherHelm = (holdingSource ? beam.target : beam.source).engineerState.getTile('helm');
     const otherBeams = holdingSource ? beamsByTargetHelm : beamsBySourceHelm;
     if (otherBeams.get(otherHelm) === beam) {
-        otherHelm.removeEffect(holdingSource ? 'heldByTractorBeam' : 'tractorBeamEngaged', removal);
+        otherHelm.removeEffect(holdingSource ? 'restrained' : 'tractorBeamEngaged', removal);
     }
 }
 
@@ -151,7 +156,7 @@ function tractorBeamEffect(ownBeams: WeakMap<EngineerSystemTile, TractorBeam>) {
         apply: (system: EngineerSystemTile, level: number) => {
             system.systemState.getShip().helmState.maneuverSpeedModifier -= level;
             if (ownBeams === beamsByTargetHelm) {
-                markCaught(system);
+                markRestrained(system);
             }
             return true;
         },
@@ -163,7 +168,7 @@ function tractorBeamEffect(ownBeams: WeakMap<EngineerSystemTile, TractorBeam>) {
         tick: (system: EngineerSystemTile) => {
             const beam = ownBeams.get(system);
             if (!beam || !beamHolds(beam)) {
-                system.removeEffect(ownBeams === beamsBySourceHelm ? 'tractorBeamEngaged' : 'heldByTractorBeam', 'early');
+                system.removeEffect(ownBeams === beamsBySourceHelm ? 'tractorBeamEngaged' : 'restrained', 'early');
             }
         },
     };
@@ -197,19 +202,18 @@ export const effects = defineEngineEffects(sharedEffects, {
         remove: system => system.systemState.getShip().tacticalState.calledShotEnded(),
     },
     // The tactical system gives its weapons the accuracy, and to any loaded while this lasts.
-    steadyAim: {
-        apply: (system, level) => {
-            system.systemState.getShip().tacticalState.steadyAimChanged(level * steadyAimAccuracy);
+    sustainedFire: {
+        apply: (system) => {
+            system.systemState.getShip().tacticalState.sustainedFireChanged(sustainedFireAccuracy);
             return true;
         },
-        remove: system => system.systemState.getShip().tacticalState.steadyAimChanged(0),
-        onLevelChanged: (system, newLevel) => system.systemState.getShip().tacticalState.steadyAimChanged(newLevel * steadyAimAccuracy),
+        remove: system => system.systemState.getShip().tacticalState.sustainedFireChanged(0),
     },
     paintingTarget: {
         apply: () => true,
         remove: system => system.systemState.getShip().tacticalState.paintEnded(),
-        tick: system => system.systemState.getShip().tacticalState.paintTick(),
+        tick: system => system.systemState.getShip().tacticalState.paintTick(paintTargetLockGain),
     },
-    heldByTractorBeam: tractorBeamEffect(beamsByTargetHelm),
+    restrained: tractorBeamEffect(beamsByTargetHelm),
     tractorBeamEngaged: tractorBeamEffect(beamsBySourceHelm),
 });

@@ -6,13 +6,14 @@ import { getBlastSize } from './blastSize';
 import { drawCombatLabels, warpedAwayTagDuration } from './drawCombatLabels';
 import { drawExplosion, drawWreck, wreckDuration } from './drawExplosion';
 import { drawHullHit, drawShieldHit, hullFireDuration } from './drawImpacts';
-import { drawBeam, drawDeflector, drawProjectile } from './drawShots';
+import { drawBeam, drawBolts, drawDeflector, drawProjectile, drawRipples } from './drawShots';
 import { drawWarpAway, warpAwayDuration, warpAwayHideDuration } from './drawWarpAway';
 import { getEngineColor, getEngines } from './engines';
 import { findHullPoint, getPointOnShip } from './hullEdge';
 import { getLayer, getPaintedLayer, glow } from './light';
 import { ObjectTracker, TrackedObject, litShipColor } from './objectTracker';
-import { ShotAim, findBeamImpact, getEffectSeed, getShotAim } from './shotPaths';
+import { ShotAim, findBeamImpact, getEffectSeed, getImpactDelay, getShotAim } from './shotPaths';
+import { TractorBeams } from './tractorBeams';
 
 /** How long an effect's shot stays around after it's finished, for what comes after it, in milliseconds. */
 const shotLinger = 1200;
@@ -122,13 +123,17 @@ function drawShot(ctx: CanvasRenderingContext2D, shot: ShotEffect, effects: read
 
         if (visual.kind === 'beam') {
             drawBeam(ctx, shot, visual, aim, muzzle, time);
+        } else if (visual.kind === 'bolts') {
+            drawBolts(ctx, shot, visual, aim, muzzle, time);
+        } else if (visual.kind === 'ripples') {
+            drawRipples(ctx, shot, visual, aim, muzzle, time);
         } else {
             drawDeflector(ctx, shot, visual, aim, muzzle, time);
         }
     }
 }
 
-function drawImpact(ctx: CanvasRenderingContext2D, impact: ImpactEffect, tracker: ObjectTracker, time: number) {
+function drawImpact(ctx: CanvasRenderingContext2D, impact: ImpactEffect, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number) {
     const target = tracker.get(impact.targetId);
 
     if (!target) {
@@ -136,7 +141,7 @@ function drawImpact(ctx: CanvasRenderingContext2D, impact: ImpactEffect, tracker
     }
 
     const contactAngle = getContactAngle(impact, target, tracker);
-    const dt = time - impact.startTime;
+    const dt = time - impact.startTime - getImpactDelay(impact, effects);
 
     if (impact.damage > 0) {
         drawHullHit(ctx, impact, target, getHullContact(impact, target, tracker), target.isPresent, contactAngle, dt);
@@ -167,7 +172,7 @@ function getLightOnShip(ship: TrackedObject, shipId: string, effects: readonly W
     let light = 0;
 
     for (const effect of effects) {
-        const dt = time - effect.startTime;
+        const dt = time - effect.startTime - (effect.type === 'impact' ? getImpactDelay(effect, effects) : 0);
 
         if (effect.type === 'impact' && effect.targetId === shipId && dt >= 0 && dt < 240) {
             light += (1 - dt / 240) * 0.6;
@@ -238,7 +243,7 @@ function drawEngineGlows(ctx: CanvasRenderingContext2D, tracker: ObjectTracker, 
 }
 
 /** Draw everything that gives off light. There's only much of that to draw when something's going on, which is when this is needed. */
-function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, { allowFlashes, pixelRatio }: CombatEffectsOptions) {
+function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly WeaponEffect[], tracker: ObjectTracker, time: number, { allowFlashes, pixelRatio, tractorBeams }: CombatEffectsOptions) {
     const { width, height } = ctx.canvas;
 
     // Wrecks don't give off any light, so they go straight onto the canvas.
@@ -257,6 +262,7 @@ function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly Weap
     energyCtx.globalCompositeOperation = 'lighter';
 
     drawEngineGlows(energyCtx, tracker, time);
+    tractorBeams.draw(energyCtx, tracker, time);
 
     if (allowFlashes) {
         for (const [id, tracked] of tracker) {
@@ -274,7 +280,7 @@ function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly Weap
         if (effect.type === 'shot') {
             drawShot(energyCtx, effect, effects, tracker, time);
         } else if (effect.type === 'impact') {
-            drawImpact(energyCtx, effect, tracker, time);
+            drawImpact(energyCtx, effect, effects, tracker, time);
         } else if (effect.type === 'warpAway') {
             drawWarpAway(energyCtx, effect, time - effect.startTime, allowFlashes);
         } else {
@@ -289,6 +295,8 @@ function drawActiveEffects(ctx: CanvasRenderingContext2D, effects: readonly Weap
 }
 
 export type CombatEffectsOptions = {
+    /** The beams that ships are holding each other in, kept up to date by the caller. */
+    tractorBeams: TractorBeams;
     /** Show short text labels saying what's going on. */
     showLabels: boolean;
     /** Allow sudden bright flashes. */
@@ -315,7 +323,7 @@ export function drawCombatEffects(ctx: CanvasRenderingContext2D, effects: Weapon
         }
     }
 
-    if (effects.length > 0) {
+    if (effects.length > 0 || options.tractorBeams.getBeams(time).length > 0) {
         drawActiveEffects(ctx, effects, tracker, time, options);
     } else {
         // With nothing going on, all that's left to light up is engines, so there's no need for bloom.

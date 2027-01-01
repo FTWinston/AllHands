@@ -1,4 +1,4 @@
-import { helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
+import { damagePerSparePower, helmSpeedPerSparePower } from 'common-data/features/ships/utils/powerLevel';
 import { defineUiCards } from 'common-ui/content/UiContent';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
 import { cards as sharedCards } from './reactorCards.shared';
@@ -26,7 +26,7 @@ export const cards = defineUiCards(sharedCards, {
     },
     reactorPowerTactical: {
         name: 'Tactical Power',
-        description: 'Provides power to the tactical system, and has it draw a card when played.',
+        description: `Provides power to tactical, and has it draw a card when played. Each level above a weapon's cost adds ${damagePerSparePower} damage a shot.`,
         image: <ExampleIcon />,
     },
     reactorPowerEngineer: {

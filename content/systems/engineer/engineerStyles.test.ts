@@ -8,6 +8,7 @@ import { createShipSetup } from 'engine/campaign/shipDesigns';
 import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { PlayerShip } from 'engine/state/PlayerShip';
+import { ScannedEngineerState } from 'engine/state/systems/science/ScannedEngineerState';
 import { setupGameRoom } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -791,6 +792,19 @@ describe('Shunt', () => {
         expect([tile('helm').power, tile('science').power]).toEqual(powers);
     });
 
+    it('tells whoever is scanning the ship how long the effects it moves have left', () => {
+        const { ship, tile, play, wait } = createShip();
+        tile('helm').addEffect('drained');
+        wait(1000);
+        const scan = new ScannedEngineerState(ship.engineerState, 'scanner');
+        scan.startListening();
+
+        expect(play('shunt', 'helm')).toBe(true);
+
+        const shown = scan.engineerTiles.find(({ system }) => system === 'science')!.effects.find(effect => effect.type === 'drained');
+        expect(shown!.progress!.endTime).toBe(tile('science').effects.find(effect => effect.type === 'drained')!.progress!.endTime);
+    });
+
     it('leaves an effect that acts every so often in step', () => {
         const { tile, play, wait } = createShip();
         tile('helm').addEffect('redlining');
@@ -845,7 +859,7 @@ describe('Shunt', () => {
         const { state, ship, tile, play } = createShip();
         const staying = [
             ['helm', 'momentum'], ['helm', 'overdrive'], ['helm', 'jinking'], ['science', 'insight'], ['science', 'jammed'],
-            ['tactical', 'holdingFire'], ['tactical', 'lock'], ['tactical', 'steadyAim'], ['tactical', 'jolted'],
+            ['tactical', 'holdingFire'], ['tactical', 'lock'], ['tactical', 'sustainedFire'], ['tactical', 'jolted'],
             ['hull', 'braced'], ['hull', 'shieldsVented'], ['hull', 'shieldReinforced'], ['reactor', 'shieldFocus'],
         ] as const;
         for (const [system, type] of staying) {

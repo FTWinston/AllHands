@@ -5,7 +5,7 @@ import { getFiringState } from 'common-data/features/space/utils/getFiringState'
 import { getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
 import { chargeScore } from '../evaluators/tactical';
-import { CandidatePlay, EvaluationContext } from '../types';
+import { Blackboard, CandidatePlay, EvaluationContext } from '../types';
 import { Officer } from './Officer';
 import type { CardParameters } from 'common-data/features/cards/types/CardParameters';
 import type { FiringSolution } from 'common-data/features/space/types/FiringSolution';
@@ -29,13 +29,19 @@ export class TacticalOfficer extends Officer {
     /** While the officer is waiting to unload a weapon it can't use: the target it can't use it on, and when it'll give up waiting. */
     private stuck: { targetId: string; unloadAt: number } | null = null;
 
+    /** What the ship is fighting is what cards that act on tactical's target go for, as if the officer had it on their screen. */
+    override think(blackboard: Blackboard, currentTime: number): void {
+        this.ship.tacticalState.selectTarget(blackboard.targetId ?? '');
+        super.think(blackboard, currentTime);
+    }
+
     protected override standingCandidates(ctx: EvaluationContext): CandidatePlay[] {
         return [...this.firingCandidates(ctx), ...this.chargeCandidates(ctx), ...this.unloadCandidates(ctx), ...this.spentCandidates()];
     }
 
     /**
-     * Eject a weapon that's been loaded but hasn't enough charge left for another shot. Only a rechargeable one is left like that (any other is discarded),
-     * and this officer only charges a weapon while it's first loading, so it would otherwise sit there until its charge ran down.
+     * Eject a weapon that's been loaded but hasn't enough charge left for another shot. Only an energised one is left like that (any other is discarded),
+     * and this officer only charges a weapon that hasn't been full yet, so it would otherwise sit there until its charge ran down.
      */
     private spentCandidates(): CandidatePlay[] {
         return this.ship.tacticalState.slots
@@ -80,8 +86,8 @@ export class TacticalOfficer extends Officer {
         let furthest: WeaponSlotState | null = null;
         let furthestShortfall = -1;
         for (const slot of slots) {
-            // An active weapon keeps its slot busy until it runs down, so wait for that rather than unloading around it.
-            if (!slot.card || slot.isActive) {
+            // An active weapon keeps its slot busy until it runs down, so wait for that rather than unloading around it. One that's aiming is about to shoot.
+            if (!slot.card || slot.isActive || slot.isAiming) {
                 return null;
             }
 
@@ -118,7 +124,10 @@ export class TacticalOfficer extends Officer {
         return target ? getFiringSolution(this.ship.motion, target.motion, ctx.currentTime) : null;
     }
 
-    /** Charge a weapon that can't yet fire by spending the hand's least useful weapon or weapon slot card on it. */
+    /**
+     * Charge a weapon that can't yet fire by spending the hand's least useful weapon or modifier on it.
+     * Any other card could be spent too, but those are kept for what they do: otherwise, ships with cards that gain Lock would rarely get to lock on.
+     */
     private chargeCandidates(ctx: EvaluationContext): CandidatePlay[] {
         // A weapon that stays active is fired once and let run down, never kept up with charge.
         const slots = this.ship.tacticalState.slots.filter(slot => slot.canBeCharged() && !slot.hasBeenFullyCharged && !slot.staysActive);
@@ -126,6 +135,7 @@ export class TacticalOfficer extends Officer {
         const spendable = this.findWorstCard(ctx, (card) => {
             const { targetType } = getCardDefinition(card.type);
             return (targetType === 'weapon' || targetType === 'weapon-slot')
+                && !card.hasTrait('unplayable')
                 && (card.getParameter('chargeValue') || card.getParameter('cost')) > 0;
         });
         if (!spendable) {
@@ -151,7 +161,7 @@ export class TacticalOfficer extends Officer {
         }
 
         for (const slot of this.ship.tacticalState.slots) {
-            if (!slot.card || slot.isActive || !this.wouldFire(ctx, slot)) {
+            if (!slot.card || slot.isActive || slot.isAiming || !this.wouldFire(ctx, slot)) {
                 continue;
             }
             const subTarget = this.findAim(ctx, slot, targetId);
@@ -184,8 +194,7 @@ export class TacticalOfficer extends Officer {
 
         const solution = getFiringSolution(this.ship.motion, target.motion, ctx.currentTime);
         for (const subTarget of this.aimPreferences(ctx, targetId)) {
-            const aimedFor = this.ship.tacticalState.getAimedFor(slot, targetId);
-            if (getFiringState(solution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters(), subTarget ?? undefined, aimedFor) === FiringState.CanFire) {
+            if (getFiringState(solution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters(), subTarget ?? undefined) === FiringState.CanFire) {
                 return subTarget; // best available aim for this slot
             }
         }

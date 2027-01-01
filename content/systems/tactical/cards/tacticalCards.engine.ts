@@ -27,12 +27,6 @@ function isShip(object: GameObject): object is Ship {
     return 'helmState' in object;
 }
 
-/** Change how much charge each of the weapon's shots uses (at least 1), keeping the charge it takes to load the same. */
-function adjustChargePerShot(slot: WeaponSlotState, adjustment: number) {
-    const current = slot.getParameter('chargePerShot');
-    slot.adjustParameter('chargePerShot', Math.max(1, current + adjustment) - current);
-}
-
 /** Make the weapon fire a single shot, which loads with the given charge (at least 1), and uses all of it. */
 function makeSingleShot(slot: WeaponSlotState, load: number) {
     const total = Math.max(1, Math.round(load));
@@ -66,6 +60,8 @@ interface ShotParameters {
     sparesHull?: number;
     /** Worked out as the weapon fires, for an aimed shot from one that Cripple was played on (see `TacticalState.launchShot`). */
     hackSeconds?: number;
+    /** Worked out as the weapon fires, for a shot that's part of an Alpha Strike: how much less of it shields absorb, in percent. */
+    shieldBypassPercent?: number;
     /** Worked out as the weapon fires: 1 if it's aimed at a weak point that science's deflector opened, or else 0. */
     atWeakPoint?: number;
 }
@@ -124,6 +120,7 @@ function fireShot(
             targetSystem: targetSystem ?? undefined,
             sourceId: ship.id,
             sparesHull: !!parameters.sparesHull || undefined,
+            shieldBypassPercent: parameters.shieldBypassPercent || undefined,
             hackDuration: parameters.hackSeconds ? parameters.hackSeconds * 1000 : undefined,
         };
         const damage = target.damage(hit);
@@ -135,6 +132,7 @@ function fireShot(
                 targetId: target.id,
                 damage,
                 system: hit.targetSystem,
+                sparedHull: hit.sparesHull,
                 intercepted: intercepted ? true : undefined,
                 startTime: world.currentTime,
             });
@@ -161,7 +159,7 @@ export function weapon(type: WeaponSlotTargetedCardType, flightTime = 0) {
 }
 
 /** A modifier that gives the weapon it's played on a trait, for as long as the weapon stays loaded. */
-function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'hairTrigger' | 'reloadable' | 'autocharging') {
+function addTrait(slot: WeaponSlotState, trait: WeaponTrait | 'hairTrigger' | 'rechargeable' | 'autocharging') {
     slot.card?.addTrait(trait, ExtraTraitType.RemoveOnPlay);
 }
 
@@ -222,7 +220,8 @@ export const cards = defineEngineCards(sharedCards, {
         synergy: { provides: ['weaponCharge'] },
         aiEvaluator: weaponModifierEvaluator('efficiency'),
         prime: (_world, _ship, slot, parameters) => {
-            adjustChargePerShot(slot, -parameters.chargePerShotReduction);
+            // Half, rounded up.
+            scaleParameter(slot, 'chargePerShot', 50);
             scaleParameter(slot, 'damage', 100 - parameters.damageReductionPercent);
             return true;
         },
@@ -230,8 +229,9 @@ export const cards = defineEngineCards(sharedCards, {
     capacitorBypass: {
         synergy: { provides: ['weaponCharge'] },
         // No evaluator: the AI always loads a weapon fully before firing it, so it only spends this as charge.
-        prime: (_world, _ship, slot) => {
+        prime: (world, _ship, slot, parameters) => {
             addTrait(slot, 'hairTrigger');
+            slot.receiveCharge(parameters.chargeGain, world.currentTime);
             return true;
         },
     },
@@ -240,8 +240,9 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: chargingModifierEvaluator('lowYield'),
         prime: (world, _ship, slot, parameters) => {
             scaleParameter(slot, 'damage', 100 - parameters.damageReductionPercent);
-            makeSingleShot(slot, parameters.totalCharge);
-            slot.receiveCharge(slot.getParameter('totalCharge'), world.currentTime);
+            slot.adjustParameter('accuracy', parameters.accuracyIncrease);
+            makeSingleShot(slot, slot.getParameter('totalCharge') - parameters.totalChargeReduction);
+            slot.receiveCharge(parameters.chargeGain, world.currentTime);
             return true;
         },
     },
@@ -249,7 +250,14 @@ export const cards = defineEngineCards(sharedCards, {
     powerCell: {
         synergy: { provides: ['weaponCharge'] },
         // Refused by a weapon with no room for any more.
-        prime: (world, _ship, slot, parameters) => slot.receiveCharge(parameters.chargeGain, world.currentTime) > 0,
+        prime: (world, ship, slot, parameters) => {
+            if (slot.receiveCharge(parameters.chargeGain, world.currentTime) <= 0) {
+                return false;
+            }
+
+            ship.tacticalState.drawFromTop();
+            return true;
+        },
     },
     autocharge: {
         synergy: { provides: ['weaponCharge'] },
@@ -260,20 +268,20 @@ export const cards = defineEngineCards(sharedCards, {
             return true;
         },
     },
-    reload: {
+    recharge: {
         synergy: { provides: ['weaponCharge'] },
-        aiEvaluator: weaponModifierEvaluator('reload'),
+        aiEvaluator: weaponModifierEvaluator('recharge'),
         prime: (_world, _ship, slot) => {
-            addTrait(slot, 'reloadable');
+            addTrait(slot, 'rechargeable');
             return true;
         },
     },
-    steadyFire: {
+    sustainedFire: {
         synergy: { wants: ['weaponCharge'] },
-        aiEvaluator: weaponModifierEvaluator('steadyFire'),
+        aiEvaluator: weaponModifierEvaluator('sustainedFire'),
         prime: (_world, _ship, slot) => {
-            // The tactical system puts the `steadyAim` effect on itself as the weapon fires.
-            slot.adjustParameter('steadiesAim', 1);
+            // The tactical system puts the `sustainedFire` effect on itself as the weapon fires.
+            slot.adjustParameter('sustainsFire', 1);
             return true;
         },
     },
@@ -289,7 +297,7 @@ export const cards = defineEngineCards(sharedCards, {
         synergy: { wants: ['weaponCharge'] },
         aiEvaluator: weaponModifierEvaluator('overcharge'),
         prime: (_world, _ship, slot, parameters) => {
-            // Every shot it was loaded for, as one, and harder still.
+            // Every shot it was loaded for, as one, and twice as hard.
             const allShots = slot.getParameter('damage') * getShotsPerLoad(slot.getParameters());
             slot.adjustParameter('damage', Math.round(allShots * parameters.damageMultiplier / 100) - slot.getParameter('damage'));
             makeSingleShot(slot, slot.getParameter('totalCharge'));
@@ -319,29 +327,28 @@ export const cards = defineEngineCards(sharedCards, {
                 action: { kind: 'playCard', cardId: card.id, cardType: 'acquireLock', targetType: 'enemy', targetId },
             }];
         },
-        play: (_world, ship, target, _targetSystem, parameters) => {
-            return !!target && ship.tacticalState.addLock(target, parameters.lockGain);
-        },
+        play: (_world, ship, target, _targetSystem, parameters) => ship.tacticalState.addLock(target, parameters.lockGain),
     },
     // No evaluators for these: the AI has no use for them.
     holdFire: {
         synergy: { provides: ['lock'] },
-        play: (_world, ship) => ship.tacticalState.holdFire(),
+        play: (_world, ship, target) => ship.tacticalState.holdFire(target),
     },
     paintTarget: {
         synergy: { provides: ['lock'] },
-        play: (_world, ship, target) => !!target && ship.tacticalState.paintTarget(target),
+        play: (_world, ship, target) => ship.tacticalState.paintTarget(target),
     },
     calledShot: {
         synergy: { wants: ['lock'], provides: ['sabotage'] },
-        play: (_world, ship, parameters) => ship.tacticalState.callShot(parameters.lockCost),
+        // Only on the locked ship.
+        play: (_world, ship, target, _targetSystem, parameters) => target?.id === ship.tacticalState.lockTargetId && ship.tacticalState.callShot(parameters.lockCost),
     },
     // No evaluator: the AI doesn't build Lock for anything but accuracy.
     focusFire: {
         synergy: { wants: ['lock'] },
         prime: (_world, _ship, slot, parameters) => {
-            // The tactical system spends all the Lock held on each shot at the locked ship, adding this to its damage per level.
-            slot.adjustParameter('damagePerLockSpent', parameters.damagePerLock);
+            // The tactical system adds this much to the damage of each shot at the locked ship, per level of Lock.
+            slot.adjustParameter('damagePercentPerLock', parameters.damageIncreasePercentPerLock);
             return true;
         },
     },
@@ -354,9 +361,9 @@ export const cards = defineEngineCards(sharedCards, {
                 return [];
             }
 
-            // Worth it once the volley is more than a single ordinary shot: with two weapons to fire, or one and Lock built up.
+            // Worth it once the volley is more than a single ordinary shot: with two weapons to fire, or one and Lock built up. They only need charge for a shot.
             const solution = getFiringSolution(ctx.ship.motion, target.motion, ctx.currentTime);
-            const ready = tactical.slots.filter(slot => getFiringState(solution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters(), undefined, tactical.getAimedFor(slot, target.id)) === FiringState.CanFire).length;
+            const ready = tactical.slots.filter(slot => getFiringState(solution, true, slot.charge, slot.getParameters()) === FiringState.CanFire).length;
             if (ready === 0 || (ready === 1 && tactical.lockLevel < 2)) {
                 return [];
             }
@@ -364,11 +371,12 @@ export const cards = defineEngineCards(sharedCards, {
             return [{
                 score: 90,
                 cost: card.getParameter('cost'),
-                action: { kind: 'playCard', cardId: card.id, cardType: 'alphaStrike', targetType: 'no-target', targetId: '' },
+                action: { kind: 'playCard', cardId: card.id, cardType: 'alphaStrike', targetType: 'enemy', targetId: target.id },
             }];
         },
-        play: (_world, ship, parameters) => {
-            return ship.tacticalState.fireVolley(parameters.damagePerLock) > 0;
+        // Only on the locked ship.
+        play: (_world, ship, target, _targetSystem, parameters) => {
+            return target?.id === ship.tacticalState.lockTargetId && ship.tacticalState.fireVolley(parameters.damageIncreasePercentPerLock, parameters.shieldBypassPercentPerLock) > 0;
         },
     },
     fullSpread: {
@@ -376,8 +384,7 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: weaponModifierEvaluator('fullSpread', 2),
         prime: (_world, _ship, slot, parameters) => {
             // One volley of several shots, loading with a few shots' worth of charge.
-            const load = getChargePerShot(slot.getParameters()) * parameters.loadMultiplier / 100;
-            scaleParameter(slot, 'damage', 100 - parameters.damageReductionPercent);
+            const load = getChargePerShot(slot.getParameters()) * parameters.shotsCharged;
             slot.adjustParameter('accuracy', -parameters.accuracyReduction);
             slot.adjustParameter('extraShots', parameters.extraShots);
             makeSingleShot(slot, load);
@@ -389,7 +396,7 @@ export const cards = defineEngineCards(sharedCards, {
         aiEvaluator: weaponModifierEvaluator('phaseShift'),
         prime: (_world, _ship, slot, parameters) => {
             addTrait(slot, 'phasing');
-            adjustChargePerShot(slot, parameters.chargePerShotIncrease);
+            scaleParameter(slot, 'damage', 100 - parameters.damageReductionPercent);
             return true;
         },
     },
@@ -433,13 +440,12 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     ionProjector: { ...weapon('ionProjector'), synergy: { provides: ['sabotage'] } },
-    scrambler: { ...weapon('scrambler'), synergy: { provides: ['sabotage'] } },
-    logicBomb: { ...weapon('logicBomb', projectileFlightTime), synergy: { provides: ['sabotage'] } },
+    naniteTorpedo: { ...weapon('naniteTorpedo', projectileFlightTime), synergy: { provides: ['sabotage'] } },
     plasmaWarhead: {
         synergy: { provides: ['sabotage'] },
         aiEvaluator: weaponModifierEvaluator('plasmaWarhead'),
         prime: (_world, _ship, slot, parameters) => {
-            scaleParameter(slot, 'damage', parameters.damageMultiplier);
+            scaleParameter(slot, 'damage', 100 - parameters.damageReductionPercent);
             addTrait(slot, 'irradiating');
             return true;
         },
@@ -479,7 +485,8 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
 
-    // Enemy weapons.
+    // Enemy weapons. Scrambling leaves no effect on a system for anything to exploit.
+    scrambler: weapon('scrambler'),
     disruptorCannon: { ...weapon('disruptorCannon'), synergy: { provides: ['sabotage'] } },
     resonanceCannon: { ...weapon('resonanceCannon'), synergy: { provides: ['sabotage'] } },
     antiprotonBeam: { ...weapon('antiprotonBeam'), synergy: { provides: ['sabotage'] } },

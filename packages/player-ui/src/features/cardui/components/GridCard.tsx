@@ -1,6 +1,7 @@
 import { Snapshot } from '@colyseus/react';
 import { CardInstance } from 'common-data/features/cards/types/CardInstance';
 import { Card } from 'common-ui/features/cards/components/Card';
+import { getCardKeywords } from 'common-ui/features/cards/utils/getCardKeywords';
 import { getCardDefinition } from 'common-ui/features/cards/utils/getUiCardDefinition';
 import { classNames } from 'common-ui/utils/classNames';
 import { FC, HTMLAttributes, ReactNode, Ref, SyntheticEvent, useEffect, useRef, useState } from 'react';
@@ -52,7 +53,8 @@ function setZoomShift(element: HTMLElement, showsTraits: boolean) {
 /** A card in a card grid (e.g. for sale, delivered by a work order, or in a deck), which zooms in when hovered or focused. */
 export const GridCard: FC<Props> = ({ card, action, disabled, hideTraitDescriptions, className, ...props }) => {
     const [isFocused, setIsFocused] = useState(false);
-    const hasTraits = !!getCardDefinition(card.type).traits?.length || Object.keys(card.extraTraits ?? {}).length > 0;
+    const { traits, description } = getCardDefinition(card.type);
+    const hasTraits = !!traits?.length || Object.keys(card.extraTraits ?? {}).length > 0 || getCardKeywords(description).length > 0;
 
     // On a short screen, some of it can be out of sight once it has zoomed in: the action beneath it, or its foot if it has none.
     const focusedCard = useRef<HTMLDivElement>(null);

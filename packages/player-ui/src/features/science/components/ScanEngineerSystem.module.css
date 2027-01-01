@@ -2,7 +2,8 @@
     display: grid;
     gap: 0.375em;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(3, minmax(0, 1fr));
+    /* If there isn't room for even a line each, they scroll. */
+    grid-template-rows: repeat(3, minmax(1.6em, 1fr));
     padding-top: 0.625em;
     border-top: 0.094em solid var(--line);
 }
@@ -13,18 +14,23 @@
         outline-offset: -0.125rem;
     }
 
+    container-type: size;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25em;
-    padding: 0.25em 0.625em;
+    padding: 0 0.625em;
     border: none;
     border-radius: 0.875em;
     background-color: var(--space);
     color: var(--text);
     text-align: center;
     overflow: hidden;
+}
+
+.systemContent {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25em;
 }
 
 .systemTitle {
@@ -56,9 +62,11 @@
     align-items: center;
     justify-content: center;
     gap: 0.5em;
+    min-width: 0;
 }
 
 .reading {
+    flex-shrink: 0;
     font-family: var(--readout-font-family);
     display: flex;
     align-items: center;
@@ -75,4 +83,61 @@
     width: 0.8125em;
     height: 0.8125em;
     color: var(--danger-light);
+}
+
+/* Small, and overlapping if there are too many to fit, as tapping the system says what they are. */
+.effect {
+    flex: 0 1 1.5em;
+    min-width: 0;
+    height: 1.5em;
+    display: flex;
+
+    & > * {
+        font-size: 0.6em;
+    }
+
+    & + & {
+        margin-inline-start: -0.25em;
+    }
+
+    /* Nothing comes after the last, for it to overlap. */
+    &:last-child {
+        flex-shrink: 0;
+    }
+}
+
+/* With only the height for two tight lines, they're closer together. */
+@container (height < 3.5em) {
+    .systemContent {
+        gap: 0;
+    }
+}
+
+/* With only the height for one, as once a hand is read on a small phone, the system's icon has to do without its name. */
+@container (height < 2.75em) {
+    .systemContent {
+        flex-direction: row;
+        gap: 0.625em;
+    }
+
+    .systemName {
+        display: none;
+    }
+}
+
+/* An effect's icon, then what it is and does. */
+.effectInfo {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75em;
+    margin-top: 0.75em;
+
+    & p {
+        margin: 0;
+    }
+}
+
+.effectName {
+    display: block;
+    color: var(--grey-lightest);
 }

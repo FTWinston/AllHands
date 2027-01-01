@@ -15,5 +15,6 @@ export function isFacingSubTarget(
     aspect: number,
     subTarget: SubTargetInfo
 ): boolean {
-    return subTarget.aspect === null || Math.abs(clampAngle(subTarget.aspect - aspect)) <= (subTarget.arc ?? subTargetFacingArc);
+    const subTargetAspect = subTarget.aspect ?? null;
+    return subTargetAspect === null || Math.abs(clampAngle(subTargetAspect - aspect)) <= (subTarget.arc ?? subTargetFacingArc);
 }

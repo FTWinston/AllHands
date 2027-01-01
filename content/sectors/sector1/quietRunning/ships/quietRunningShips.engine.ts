@@ -4,7 +4,7 @@ import { defineDesigns } from 'engine/content/EngineContent';
 
 /** The ship designs that only this encounter uses. */
 export const designs = defineDesigns({
-    // A fighter on watch: its shields and decks, but armed only with a cannon and a Graviton Lance, so it has to close to 10 or 12 to hurt anything. Its reactor gives tactical 3, which they need.
+    // A fighter on watch: its shields and decks, but armed only with a cannon and a Graviton Lance, so it has to close to 10 to do much, though the lance reaches 18. Its reactor gives tactical 3, which they need.
     // With the fighter's torpedo and Full Spread, six of them hunting killed the crew in most runs. It never runs.
     picket: {
         name: 'Picket',

@@ -8,10 +8,12 @@ import { ContactLabel } from 'src/components/ContactLabel';
 import { RelationshipLabel } from 'src/components/RelationshipLabel';
 import { TargetReadout } from 'src/components/TargetReadout';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
+import { ActiveCardInfo } from 'src/features/cardui/components/DragCardProvider';
 import { ScannedShieldReadout } from 'src/features/shields/components/ScannedShieldReadout';
 import { ShieldedObjectIcon } from 'src/features/shields/components/ShieldedObjectIcon';
 import { getShieldPercentage } from 'src/features/shields/utils/getShieldPercentage';
 import { describeTarget } from 'src/utils/describeTarget';
+import { needsLockedShip } from '../utils/getTacticalCardProblem';
 import { getLockPips, maxLockLevel } from '../utils/lockPips';
 import { SubTargetList } from './SubTargetList';
 import styles from './TacticalTarget.module.css';
@@ -28,9 +30,14 @@ type Props = GameObjectInfo & {
     scannedHull?: ScannedHullInfo | null;
     /** How much Lock is held against this target. Zero for every target but the locked one. */
     lockLevel?: number;
+    /** How much Lock this target holds against our ship. */
+    lockLevelAgainstUs?: number;
     /** Laid over the top of the ship's drawing, such as what the helm is doing that affects this target. */
     overlay?: ReactNode;
 };
+
+/** What a ship takes while there's no Lock on it: anything but the cards that need some. */
+const takesWithoutLock = (card: ActiveCardInfo) => !needsLockedShip(card.cardType);
 
 export const TacticalTarget = (props: Props) => {
     const fullName = `${props.contactLabel ?? ''} ${props.name}`.trim();
@@ -41,13 +48,15 @@ export const TacticalTarget = (props: Props) => {
                 styles.target,
                 colorPalettes.primary,
                 props.subTargets && props.subTargets.length > 0 ? styles.hasVulnerabilities : styles.noVulnerabilities,
-                props.lockLevel !== undefined && props.lockLevel > 0 ? styles.locked : undefined
+                props.lockLevel !== undefined && props.lockLevel > 0 ? styles.locked : undefined,
+                props.lockLevelAgainstUs ? styles.lockedOnUs : undefined
             )}
         >
             <CardDropTarget
                 targetType="enemy"
                 id={props.id}
                 label={describeTarget(props.name, props.contactLabel, props.relationship)}
+                canAcceptCard={props.lockLevel ? undefined : takesWithoutLock}
                 className={styles.dropTargetOverlay}
                 droppingClassName={styles.dropping}
                 couldDropClassName={styles.couldDrop}
@@ -80,6 +89,12 @@ export const TacticalTarget = (props: Props) => {
             {props.lockLevel !== undefined && props.lockLevel > 0 && (
                 <TargetReadout label="Lock" side="start" className={styles.lockReadout}>
                     <span role="img" aria-label={`${props.lockLevel} of ${maxLockLevel}`}>{getLockPips(props.lockLevel)}</span>
+                </TargetReadout>
+            )}
+
+            {!!props.lockLevelAgainstUs && (
+                <TargetReadout label="Locked on you" side="end" className={styles.lockedOnUsReadout}>
+                    <span role="img" aria-label={`${props.lockLevelAgainstUs} of ${maxLockLevel}`}>{getLockPips(props.lockLevelAgainstUs)}</span>
                 </TargetReadout>
             )}
 

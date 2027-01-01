@@ -1,6 +1,6 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import crewStyles from 'common-ui/CrewColors.module.css';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { WeaponSlot as Component } from './WeaponSlot';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
@@ -22,6 +22,7 @@ const meta: Meta<typeof Component> = {
         slotNumber: 1,
         modified: false,
         hasBeenFullyCharged: true,
+        power: 3,
     },
 };
 
@@ -108,21 +109,6 @@ export const Charged: Story = {
     },
 };
 
-export const Rechargeable: Story = {
-    args: {
-        id: 'slot2',
-        charge: 2,
-        card: {
-            id: 5,
-            type: 'laserArray',
-            extraTraits: {
-                rechargeable: ExtraTraitType.RemoveOnPlay,
-            },
-        },
-        decay,
-    },
-};
-
 /** A Laser Cannon (2 charge per shot) that has lost a point of charge since it was loaded: its meter shows 3 shots, and a point to spare. */
 export const SpareCharge: Story = {
     args: {
@@ -150,7 +136,6 @@ export const HairTrigger: Story = {
                 hairTrigger: ExtraTraitType.RemoveOnPlay,
             },
         },
-        targetId: 'target1',
         firingSolution: {
             range: 5,
             relativeBearing: 0,
@@ -198,17 +183,46 @@ export const MoreAccurate: Story = {
     },
 };
 
+/** At 5 power, a Laser Cannon, which costs 3, does 2 more damage a shot: in its text, and on its picture to say so. */
+export const PoweredUp: Story = {
+    args: {
+        ...MoreAccurate.args,
+        power: 5,
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getAllByText('+2 damage').length).toBeGreaterThan(0);
+        await expect(canvas.getAllByText('17').length).toBeGreaterThan(0);
+    },
+};
+
+/** A Siege Lance costs 5, so however much power there is, it gets nothing from it. */
+export const NoSparePower: Story = {
+    args: {
+        ...PoweredUp.args,
+        card: {
+            id: 5,
+            type: 'siegeLance',
+        },
+    },
+    play: async ({ canvasElement }) => {
+        await expect(within(canvasElement).queryByText(/damage$/)).toBeNull();
+        await expect(within(canvasElement).getAllByText('90').length).toBeGreaterThan(0);
+    },
+};
+
 /** Full Spread makes a weapon less accurate. */
 export const LessAccurate: Story = {
     args: {
         ...MoreAccurate.args,
-        modifiers: { accuracy: -15 },
+        modifiers: { accuracy: -25 },
     },
     play: async ({ canvasElement }) => {
-        await expect(within(canvasElement).getAllByText('−15% accuracy').length).toBeGreaterThan(0);
+        await expect(within(canvasElement).getAllByText('−25% accuracy').length).toBeGreaterThan(0);
     },
 };
 
+/** The target is out of range. Zooming in on the card says so, and its Fire button is disabled. */
 export const CantFire: Story = {
     args: {
         id: 'slot2',
@@ -223,6 +237,26 @@ export const CantFire: Story = {
             relativeBearing: 0,
             targetAspect: 0,
         },
+    },
+    play: async ({ canvasElement }) => {
+        await userEvent.click(canvasElement.querySelector('[data-card]')!);
+        await expect(within(canvasElement).getByRole('button', { name: 'Fire Laser Array, out of range' })).toHaveAttribute('aria-disabled', 'true');
+    },
+};
+
+/** With the target in arc and range, a charged weapon's Fire button is enabled. */
+export const CanFire: Story = {
+    args: {
+        ...CantFire.args,
+        firingSolution: {
+            range: 2,
+            relativeBearing: 0,
+            targetAspect: 0,
+        },
+    },
+    play: async ({ canvasElement }) => {
+        await userEvent.click(canvasElement.querySelector('[data-card]')!);
+        await expect(within(canvasElement).getByRole('button', { name: 'Fire Laser Array' })).not.toHaveAttribute('aria-disabled', 'true');
     },
 };
 
@@ -239,7 +273,20 @@ export const Energised: Story = {
     },
 };
 
-/** A Tractor Beam that has been fired, active on its target: its charge drains a point a second, and as it's rechargeable, cards can still be dropped on its meter. */
+/** An energised weapon that has lost most of its charge: as well as being ready to fire, it can be topped up. */
+export const EnergisedRunningLow: Story = {
+    args: {
+        id: 'slot2',
+        charge: 2,
+        card: {
+            id: 5,
+            type: 'tractorBeam',
+        },
+        decay,
+    },
+};
+
+/** A Tractor Beam that has been fired, active on its target: its charge drains a point a second, and as it's energised, cards can still be dropped on it as charge. It can't be fired again meanwhile. */
 export const Active: Story = {
     args: {
         id: 'slot2',
@@ -256,7 +303,7 @@ export const Active: Story = {
     },
 };
 
-/** A cumbersome weapon that's in position, but hasn't held its aim for long enough to fire yet. */
+/** A cumbersome weapon that has been fired, counting down to its shot while it holds its aim. It can't be fired again meanwhile. */
 export const Aiming: Story = {
     args: {
         id: 'slot2',
@@ -266,13 +313,22 @@ export const Aiming: Story = {
             type: 'siegeLance',
         },
         decay,
-        targetId: 'target1',
-        aimStartTimes: {},
+        aim: {
+            startTime: Date.now() + 100_000,
+            endTime: Date.now() + 102_000,
+        },
         firingSolution: {
             range: 5,
             relativeBearing: 0,
             targetAspect: 0,
         },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Aiming')).toBeInTheDocument();
+        await expect(canvas.getByText(/^Hold aim: \d+\.\ds$/)).toBeInTheDocument();
+        await userEvent.click(canvasElement.querySelector('[data-card]')!);
+        await expect(canvas.getByRole('button', { name: 'Fire Siege Lance, already aiming' })).toHaveAttribute('aria-disabled', 'true');
     },
 };
 

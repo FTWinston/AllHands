@@ -106,9 +106,9 @@ export interface WeaponSlotInfo {
     modifiers?: IMap<string, number>;
     decay?: Cooldown | null;
     charge: number;
-    /** Whether the weapon has been given a modifier card. */
+    /** Whether the weapon has been given a modifier card, or been recharged, after which it can't be given one. */
     modified: boolean;
-    /** Whether the weapon has reached full charge since it was slotted (or went back to being charged, if it's reloadable). It can't fire before this, unless it has a hair trigger. */
+    /** Whether the weapon has reached full charge since it was slotted (or went back to being charged, if it has the `rechargeable` trait). It can't fire before this, unless it has a hair trigger. */
     hasBeenFullyCharged: boolean;
     /** How much charge a hair-trigger weapon fired before it was full has taken off its total, as it can't be charged again. */
     expendedCharge?: number;
@@ -117,11 +117,8 @@ export interface WeaponSlotInfo {
      * While it's active, it loses charge steadily (shown by `decay`) and can't be fired again. It ends when its charge runs out.
      */
     activeTargetId?: string;
-    /**
-     * For a cumbersome weapon: when each ship it could fire at was last brought into its firing arc and range, which it has to have stayed in since (see `cumbersomeAimTime`).
-     * Keyed by the ship's id. A ship that isn't there isn't in position.
-     */
-    aimStartTimes?: IMap<string, number>;
+    /** While a cumbersome weapon that has been fired holds its aim: how long until it shoots (see `cumbersomeAimTime`). Null (or absent) while it isn't aiming. */
+    aim?: Cooldown | null;
 }
 
 export interface ScannedWeaponSlotInfo {
@@ -139,10 +136,11 @@ export interface SubTargetInfo {
     system: ShipSystem;
     /**
      * The aspect (see `FiringSolution.targetAspect`) the target ship has to be seen from to see this straight on: the side of it the system is on (see `getSideAspect`).
-     * It can be hit from most angles, but not from the far side of the ship (see `isFacingSubTarget`). Null for one that can be hit from anywhere.
+     * It can be hit from most angles, but not from the far side of the ship (see `isFacingSubTarget`). Null for one that can be hit from anywhere,
+     * which clients get as undefined, as a value that's never been set isn't sent to them.
      * A vulnerability can be on a different side to its system.
      */
-    aspect: number | null;
+    aspect?: number | null;
     /**
      * How far round from that aspect it can be hit from, in radians, either way (see `isFacingSubTarget`). Left out, that of a system (`subTargetFacingArc`).
      * A vulnerability's is narrower (`vulnerabilityFacingArc`), so it can only be hit from off its own side.
@@ -180,8 +178,8 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     selectedTargetId?: string;
     /** Whether weapons can't fire just now, as the Hold Fire card says. */
     holdingFire?: boolean;
-    /** Whether the helm is holding the ship steady, so that cumbersome weapons don't have to hold their aim. */
-    aimSteadied?: boolean;
+    /** The id of the ship whose crew systems can all be aimed at, as the Called Shot card says. Empty if there's none. */
+    calledShotTargetId?: string;
     /** Percentage points that the way the helm is flying the ship adds to the chance of its weapons hitting: positive while it's holding steady, negative while it's flying an evasive pattern. */
     helmAccuracy?: number;
     /** The id of the ship whose evasion the weapons ignore, as the helm is shadowing it from within its rear arc. Empty if there's none. */
@@ -201,6 +199,9 @@ export interface ScannedEngineerTileInfo {
     system: ShipSystem;
     power: number;
     health: number;
+    /** Which side of the ship it's on, if any, for effects that depend on it. */
+    side?: SystemSide | null;
+    effects: IArray<SystemEffectInstance>;
 }
 
 export interface ScannedSystemOrderInfo {
@@ -212,6 +213,10 @@ export interface ScannedBaseInfo {
     targetId: string;
     /** The scanned system's current power level. */
     power: number;
+    /** Which side of the ship the scanned system is on, if any, for effects that depend on it. */
+    side?: SystemSide | null;
+    /** The status effects on the scanned system. */
+    effects: IArray<SystemEffectInstance>;
     /**
      * The cards in the scanned system's hand, once science has read it (with a scan card dropped on a revealed system), kept up to date as they're drawn and played.
      * Null while the hand hasn't been read: reading it lasts only as long as science goes on scanning this system.
@@ -227,6 +232,8 @@ export interface ScannedHelmInfo extends ScannedBaseInfo {
 }
 
 export interface ScannedTacticalInfo extends ScannedBaseInfo {
+    /** The id of the object that the scanned ship's tactical is aiming at, which can be the ship scanning it. Empty if there's none. */
+    aimedAtId: string;
     weaponSlots: IArray<ScannedWeaponSlotInfo>;
 }
 
@@ -257,6 +264,8 @@ export interface ScienceSystemInfo extends CrewSystemInfo {
     substanceSlotCard: CardInstance | null;
     deliverySlotCard: CardInstance | null;
     deflectorCard: CardInstance;
+    /** The time after firing the deflector in which it can't be fired again, or null when it's ready. */
+    deflectorCooldown: Cooldown | null;
     scannedShipId: string | null;
     systemOrderByTarget: IMap<string, ScannedSystemOrderInfo>;
     /** The deflector that would best open up the system being scanned, as its card, if science has found a vulnerability there. */
@@ -327,6 +336,8 @@ export interface ShipInfo extends GameObjectInfo {
     engineerState: EngineerSystemInfo;
     /** The hull of the ship that science is scanning, from when it first scans any of that ship's systems until it scans another ship, or loses this one. */
     scannedHull: ScannedHullInfo;
+    /** The id of the ship that this one is holding in its tractor beam, or empty. Synced to everyone, as the beam is there for all to see. */
+    tractorTargetId?: string;
 }
 
 export interface PlayerShipInfo extends ShipInfo {
@@ -356,6 +367,9 @@ export interface PlayerShipInfo extends ShipInfo {
 
     /** The id of the ship that science is scanning, or empty. Synced to the ship's game client and helm, which can't see science's own state. */
     scienceTargetId?: string;
+
+    /** How many levels of Lock each other ship that this one knows of holds against it, by that ship's id. Only synced to the ship's tactical, to warn of it. */
+    locksAgainst?: IMap<string, number>;
 
     /**
      * The power and health of all six systems, kept up to date as they change, e.g. for the music to follow.

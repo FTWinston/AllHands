@@ -2,7 +2,7 @@ import { CardTrait, WeaponTrait } from 'common-data/features/cards/types/CardTra
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import {
-    annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, markingAccuracyIncrease, resonatingFeedbackDamage,
+    fracturingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, markingAccuracyIncrease, resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
 import { CrewRoleName, isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { weaponTraitTunings } from 'common-data/features/ships/utils/shieldStats';
@@ -79,7 +79,7 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
             }
         }
     },
-    // This changes when the weapon can fire, not what a hit does: it's checked as the weapon is fired (see `TacticalState.getAimedFor`).
+    // This changes when the weapon can fire, not what a hit does: it's checked as the weapon is fired (see `TacticalState.playWeapon`).
     cumbersome: () => { },
     draining: (targetSystem) => {
         addOrRenewEffect(targetSystem, 'drained', drainingPowerLoss);
@@ -155,8 +155,8 @@ const traitBehaviors: Record<WeaponTrait, (targetSystem: SystemState, damage: Da
     resonating: (targetSystem) => {
         addOrTopUpEffect(targetSystem, 'feedback', resonatingFeedbackDamage);
     },
-    annihilating: (targetSystem) => {
-        addOrTopUpEffect(targetSystem, 'antiprotonResidue', annihilatingDamageIncrease);
+    fracturing: (targetSystem) => {
+        addOrTopUpEffect(targetSystem, 'antiprotonResidue', fracturingDamageIncrease);
     },
     marking: (targetSystem) => {
         addOrTopUpEffect(targetSystem, 'tetryonSaturation', markingAccuracyIncrease);

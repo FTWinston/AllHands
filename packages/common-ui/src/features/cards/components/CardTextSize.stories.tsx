@@ -13,8 +13,8 @@ const leeway = 0.5;
 
 /** Cards whose text is still too long. Take one off once it's been shortened, and don't add any more. */
 const tooLong = new Set<CardType>([
-    'hullVolatileEmitter', 'capacitorBypass', 'steadyFire', 'photonicCannon', 'acquireLock', 'calledShot', 'alphaStrike',
-    'siegeLance', 'tractorBeam', 'logicBomb', 'tetryonScan', 'coherentChronitonScan', 'invertedAntiprotonScan',
+    'hullVolatileEmitter', 'calledShot',
+    'siegeLance', 'tractorBeam', 'naniteTorpedo', 'tetryonScan', 'coherentChronitonScan', 'invertedAntiprotonScan',
     'phasedChronitonScan', 'sensorGhost', 'focusShields', 'autoDestruct',
 
     // What the deflector fires. These are put together from its parts, so shortening a phrase in deflectors.ui.tsx shortens many of them.

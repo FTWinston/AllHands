@@ -122,7 +122,7 @@ export class HullState extends SystemState {
     /**
      * Apply incoming damage to the shields first, reducing their levels as necessary, and return the remaining damage to be done to the ship itself.
      * While they last, the shields absorb a share of each hit, set by the hull's power level, and their tuning can reduce the hit or how much it drains them.
-     * The hit's phasing and overloading traits make them absorb less of it, or be drained more (see resolveShieldHit).
+     * The hit's phasing and overloading traits make them absorb less of it, or be drained more, and it can bypass some of them (see resolveShieldHit).
      * If the hit knocks the shields out, every volatile hull card is damaged.
      */
     damageShields(damage: Damage): number {
@@ -135,6 +135,7 @@ export class HullState extends SystemState {
             }),
             reinforced: tile.hasEffect('shieldReinforced'),
             phasing: damage.traits.includes('phasing'),
+            bypassPercent: damage.shieldBypassPercent,
             overloading: damage.traits.includes('overloading'),
         });
 

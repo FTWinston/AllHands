@@ -1,12 +1,13 @@
+import { lockAccuracyPerLevel, lockFadeInterval } from 'common-data/features/ships/utils/lock';
 import { defineUiEffects } from 'common-ui/content/UiContent';
 import { default as CalledShotIcon } from './called-shot.svg?react';
 import { default as FlareBurningIcon } from './flare-burning.svg?react';
-import { default as HeldByTractorBeamIcon } from './held-by-tractor-beam.svg?react';
 import { default as HoldingFireIcon } from './holding-fire.svg?react';
 import { default as LockIcon } from './lock.svg?react';
 import { default as PaintingTargetIcon } from './painting-target.svg?react';
-import { default as SteadyAimIcon } from './steady-aim.svg?react';
-import { effects as sharedEffects, steadyAimAccuracy, steadyAimDuration } from './tacticalEffects.shared';
+import { default as RestrainedIcon } from './restrained.svg?react';
+import { default as SustainedFireIcon } from './sustained-fire.svg?react';
+import { effects as sharedEffects, restrainedSlowdown, sustainedFireAccuracy, sustainedFireDuration } from './tacticalEffects.shared';
 import { default as TractorBeamEngagedIcon } from './tractor-beam-engaged.svg?react';
 
 export const effects = defineUiEffects(sharedEffects, {
@@ -17,7 +18,7 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     holdingFire: {
         name: 'Holding Fire',
-        description: <>Weapons can't fire. When this ends, Lock is gained on the ship that was locked.</>,
+        description: <>Weapons can't fire, and Lock doesn't fade. When this ends, Lock is gained on the ship that was tactical's target when it began.</>,
         image: HoldingFireIcon,
     },
     calledShot: {
@@ -27,23 +28,25 @@ export const effects = defineUiEffects(sharedEffects, {
     },
     paintingTarget: {
         name: 'Painting Target',
-        description: <>Lock on the painted ship goes up a level every few seconds that helm holds steady.</>,
+        description: <>Lock on the painted ship goes up a level every few seconds, as long as it's in a weapon's arc and range.</>,
         image: PaintingTargetIcon,
     },
-    steadyAim: {
-        name: 'Steady Aim',
-        description: <>{`Each level makes every weapon ${steadyAimAccuracy}% more accurate. Every shot adds a level, and keeps this going. It ends after ${steadyAimDuration / 1000} seconds without one.`}</>,
-        image: SteadyAimIcon,
+    sustainedFire: {
+        name: 'Sustained Fire',
+        description: <>{`Every weapon is ${sustainedFireAccuracy}% more accurate, until ${sustainedFireDuration / 1000} seconds pass without a shot.`}</>,
+        image: SustainedFireIcon,
     },
     lock: {
         name: 'Lock',
-        description: <>Weapons are locked onto one ship. Each level makes every shot at it more accurate. Lock fades by a level each time a while passes without any being gained.</>,
+        description: <>{`Weapons are locked onto one ship. Each level makes shots at it ${lockAccuracyPerLevel}% more accurate. A level fades each time ${lockFadeInterval / 1000} seconds pass without gaining more.`}</>,
+        keyword: `Shots at one ship are ${lockAccuracyPerLevel}% more accurate per level, up to ${sharedEffects.lock.maxLevel} levels. A level fades every ${lockFadeInterval / 1000} seconds without a gain.`,
         image: LockIcon,
     },
-    heldByTractorBeam: {
-        name: 'Held by Tractor Beam',
+    restrained: {
+        name: 'Restrained',
         description: <>Another ship has this one in its tractor beam, heavily slowing every maneuver started. The beam breaks if the ships get too far apart, or if this ship starts a maneuver with more power at its helm, plus its Momentum, than the holder has at its tactical.</>,
-        image: HeldByTractorBeamIcon,
+        keyword: `Cancels its maneuver and slows new ones by ${restrainedSlowdown}%. Starting one with helm power + Momentum above your tactical power breaks free.`,
+        image: RestrainedIcon,
     },
     tractorBeamEngaged: {
         name: 'Tractor Beam Engaged',

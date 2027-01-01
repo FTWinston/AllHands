@@ -10,11 +10,15 @@ import { resolveParameter } from '../../../types/resolveParameters';
 import { classNames } from '../../../utils/classNames';
 import { CardTargetIcon } from '../assets/cardTargetTypes';
 import { UICardDefinition } from '../types/UICardDefinition';
+import { getCardKeywords } from '../utils/getCardKeywords';
+import { getMover, placeTraits } from '../utils/placeTraits';
 import { CardBase } from './CardBase';
 import styles from './CardDisplay.module.css';
+import { KeywordDescription } from './KeywordDescription';
 import { CardParametersContext, Parameter } from './Parameter';
 import { Trait } from './Trait';
 import { TraitDescription } from './TraitDescription';
+import traitStyles from './TraitDescription.module.css';
 
 type Props = UICardDefinition & {
     className?: string;
@@ -28,7 +32,12 @@ type Props = UICardDefinition & {
     extraTraits?: Partial<Record<CardTrait, ExtraTraitType>>;
     /** When false, extra traits still affect how the card looks, but aren't listed in its description or trait descriptions. */
     listExtraTraits?: boolean;
+    /** Whether to explain the card's traits, and the keywords in its text, beside it. */
     showTraitDescriptions?: boolean;
+    /** How much of a slotted weapon's damage comes from tactical's power being above its cost (see `getSparePowerDamage`). Its `modifiers` have to include it. */
+    powerDamage?: number;
+    /** Why the card can't be played now, in a few words, shown in red above its trait descriptions, whenever they are. How the card itself looks is up to `blocked` and `sufficientPower`. */
+    problem?: string | null;
 };
 
 export const CardDisplay: FC<Props> = (props) => {
@@ -36,7 +45,7 @@ export const CardDisplay: FC<Props> = (props) => {
     const listedExtraTraits = props.listExtraTraits === false ? undefined : props.extraTraits;
 
     const descriptionContent = useCardDescription(props, listedExtraTraits);
-    const traitDescriptions = useCardTraitDescriptions(props.showTraitDescriptions, props.traits, listedExtraTraits);
+    const traitDescriptions = useCardTraitDescriptions(props.showTraitDescriptions, props.traits, listedExtraTraits, props.description, props.problem);
 
     return (
         <CardParametersContext.Provider value={{ parameters: props.parameters, modifiers: props.modifiers }}>
@@ -62,6 +71,8 @@ export const CardDisplay: FC<Props> = (props) => {
                 {props.slotted || props.parameters['evasion'] === undefined ? null : <EvasionStat />}
 
                 {props.slotted ? <AccuracyStat /> : null}
+
+                {props.slotted && props.powerDamage ? <div className={styles.powerDamage} title="From tactical power above its cost">{`+${props.powerDamage} damage`}</div> : null}
 
                 {props.slotted ? null : <CardTargetIcon targetType={props.targetType} className={styles.targetType} />}
 
@@ -223,45 +234,21 @@ function useCardDescription(props: Props, extraTraits: Props['extraTraits']) {
 function useCardTraitDescriptions(
     showTraitDescriptions: Props['showTraitDescriptions'],
     traits: Props['traits'],
-    extraTraits: Props['extraTraits']
+    extraTraits: Props['extraTraits'],
+    description: Props['description'],
+    problem: Props['problem']
 ) {
+    const keywords = useMemo(() => getCardKeywords(description), [description]);
+
     const traitsRef = useCallback((node: HTMLDivElement | null) => {
         if (!node) {
             return;
         }
 
-        const updateSide = () => {
-            const card = node.parentElement!.getBoundingClientRect();
-            // The body rather than the window, as that's what screens are confined to (see player-ui's frame.css).
-            const screen = document.body.getBoundingClientRect();
-            // They're as zoomed in as the card is.
-            const zoom = card.width / node.parentElement!.offsetWidth;
-
-            node.dataset.side = 'right';
-            node.style.translate = '';
-            const width = node.offsetWidth * zoom + 8;
-
-            if (card.right + width <= screen.right) {
-                return;
-            }
-
-            if (card.left - width >= screen.left) {
-                node.dataset.side = 'left';
-                return;
-            }
-
-            // Most phones have no room for them on either side of a card in the middle. If there isn't enough above it, they cover some of its picture.
-            node.dataset.side = 'above';
-            const traits = node.getBoundingClientRect();
-            const margin = 4;
-            const x = Math.max(screen.left + margin - traits.left, Math.min(0, screen.right - margin - traits.right));
-            const y = Math.max(screen.top + margin - traits.top, 0);
-            node.style.translate = `${x / zoom}px ${y / zoom}px`;
-        };
-
+        const updateSide = () => placeTraits(node);
         updateSide();
 
-        // A card that's just been picked out may still be on its way to where it'll be shown, however long that takes. They've barely begun to fade in by the time it arrives.
+        // Whatever else the card is in may still be on its way to where it'll be shown, however long that takes. They've barely begun to fade in by the time it arrives.
         const handleTransitionEnd = (event: TransitionEvent) => {
             if ((event.target as Node).contains(node)) {
                 updateSide();
@@ -270,16 +257,28 @@ function useCardTraitDescriptions(
 
         document.addEventListener('transitionend', handleTransitionEnd);
 
-        return () => document.removeEventListener('transitionend', handleTransitionEnd);
+        // They can get taller while they're showing, as the reason a card can't be played comes and goes.
+        const resizeObserver = new ResizeObserver(updateSide);
+        resizeObserver.observe(node);
+
+        return () => {
+            document.removeEventListener('transitionend', handleTransitionEnd);
+            resizeObserver.disconnect();
+            getMover(node)?.style.removeProperty('translate');
+        };
     }, []);
 
     return showTraitDescriptions && (
         <div ref={traitsRef} className={styles.traits}>
+            {problem && <p className={classNames(traitStyles.trait, traitStyles.problem)}>{problem}</p>}
             {traits?.map(trait => (
                 <TraitDescription key={trait} trait={trait} type={ExtraTraitType.Normal} />
             ))}
             {extraTraits && Object.entries(extraTraits).map(([trait, traitType]) => (
                 <TraitDescription key={trait} trait={trait as CardTrait} type={traitType} />
+            ))}
+            {keywords.map(effect => (
+                <KeywordDescription key={effect} effect={effect} />
             ))}
         </div>
     );

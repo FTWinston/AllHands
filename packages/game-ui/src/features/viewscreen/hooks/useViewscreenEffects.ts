@@ -19,9 +19,12 @@ export function useViewscreenEffects(room: ClientRoom, shipId: string, phase: Ga
             }
         } else if (effect.type === 'shot') {
             const isOwnShip = effect.sourceId === shipId;
+            const { kind } = getWeaponVisual(effect.weapon);
 
-            if (getWeaponVisual(effect.weapon).kind === 'projectile') {
+            if (kind === 'projectile') {
                 sounds.projectileFired(isOwnShip);
+            } else if (kind === 'bolts') {
+                sounds.cannonFired(isOwnShip);
             } else {
                 sounds.beamFired(isOwnShip);
             }

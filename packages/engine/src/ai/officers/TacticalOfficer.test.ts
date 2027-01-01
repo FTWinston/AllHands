@@ -1,3 +1,4 @@
+import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { getChargePerShot } from 'common-data/features/space/utils/weaponShots';
 import { AiShip } from 'src/state/AiShip';
@@ -69,7 +70,7 @@ describe('TacticalOfficer', () => {
 
     it.each([
         ['pulseArray', 'efficiency'],
-        ['photonicCannon', 'reload'],
+        ['photonicCannon', 'recharge'],
     ])('charges a %s with %s, which it has no use for as a modifier', (weapon, modifier) => {
         const { ship, officer, bb } = createWorld([weapon, modifier], 5);
         (ship.tacticalState as { powerLevel: number }).powerLevel = 5;
@@ -114,15 +115,13 @@ describe('TacticalOfficer', () => {
         expect(slot.charge).toBe(slot.getParameter('totalCharge') - getChargePerShot(slot.getParameters())); // the shot really happened
     });
 
-    it('ejects a rechargeable weapon left without enough charge for another shot, as it only charges weapons while they load', () => {
-        const { ship, officer, bb } = createWorld(['photonicCannon'], 60);
-        // It costs 5.
-        (ship.tacticalState as { powerLevel: number }).powerLevel = 5;
+    it('ejects an energised weapon left without enough charge for another shot, as it only charges weapons while they load', () => {
+        const { ship, officer, bb } = createWorld(['laserCannon'], 60);
         officer.think(bb, 0); // load
-        expect(ship.tacticalState.slots[0].card?.type).toBe('photonicCannon');
         const slot = ship.tacticalState.slots[0];
+        slot.card!.addTrait('energised', ExtraTraitType.Normal);
         slot.addCharge(slot.getParameter('totalCharge'), 0);
-        // Not enough charge left for a shot: a rechargeable weapon isn't discarded for it, as it could be topped up.
+        // Not enough charge left for a shot: an energised weapon isn't discarded for it, as it could be topped up.
         slot.charge = 1;
         expect(slot.card).not.toBeNull();
 

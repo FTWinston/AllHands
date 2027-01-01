@@ -1094,15 +1094,15 @@ describe('Campaign work orders', () => {
     it('previews what an order could deliver, marking owned cards and hiding unseen ones', () => {
         const { campaign, ship, tactical } = createAtShop();
         const spec = deckCard(tactical, 'efficiency');
-        // Steady Fire, which wants what Efficiency gives, is in the deck already, and it and Ionic Surge have been seen.
-        tactical.deck.push(new CardState(ship.getCardId(), 'steadyFire'));
-        ship.markCardTypesSeen(['ionicSurge', 'steadyFire']);
+        // Sustained Fire, which wants what Efficiency gives, is in the deck already, and it and Ionic Surge have been seen.
+        tactical.deck.push(new CardState(ship.getCardId(), 'sustainedFire'));
+        ship.markCardTypesSeen(['ionicSurge', 'sustainedFire']);
 
         const preview = campaign.economy.previewOrder(ship, tactical, spec.id);
 
         expect(preview?.specCardId).toBe(spec.id);
         expect(preview?.cards).toHaveLength(getSynergyCardTypes('efficiency').length);
-        expect(preview?.cards).toContainEqual({ type: 'steadyFire', owned: true });
+        expect(preview?.cards).toContainEqual({ type: 'sustainedFire', owned: true });
         expect(preview?.cards).toContainEqual({ type: 'ionicSurge', owned: false });
         expect(preview?.cards).toContainEqual({ type: null, owned: false });
     });

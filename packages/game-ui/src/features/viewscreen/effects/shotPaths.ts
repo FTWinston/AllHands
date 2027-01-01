@@ -1,6 +1,9 @@
 import { Position } from 'common-data/features/space/types/Position';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { ImpactEffect, ShotEffect, WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
+import { boltFlightTime } from 'common-ui/features/spacemap/utils/boltBursts';
+import { rippleFlightTime } from 'common-ui/features/spacemap/utils/ripples';
+import { getWeaponVisual, WeaponKind } from 'common-ui/features/spacemap/utils/weaponVisuals';
 
 /** How far a ship's shields extend from its center, in world units. Ships are all drawn the same size. */
 export const shieldRadius = 1.35;
@@ -43,12 +46,34 @@ export function getEffectSeed(effect: WeaponEffect) {
     return hash >>> 0;
 }
 
-/** The impact from this shot, if it's a beam and it's landed: those land the moment they're fired. */
+/** The impact from this shot, if it isn't a projectile, and it's landed: the rest land the moment they're fired. */
 export function findBeamImpact(shot: ShotEffect, effects: readonly WeaponEffect[]): ImpactEffect | undefined {
     return effects.find((effect): effect is ImpactEffect => effect.type === 'impact'
         && effect.sourceId === shot.sourceId
         && effect.targetId === shot.targetId
         && effect.startTime === shot.startTime);
+}
+
+/** How long to hold back showing each impact. This is kept, as an impact can outlast the shot it came from. */
+const impactDelays = new WeakMap<ImpactEffect, number>();
+
+/** How long shots that land the moment they're fired take to be seen to arrive, in milliseconds, if that isn't straight away. */
+const arrivalTimes: Partial<Record<WeaponKind, number>> = { bolts: boltFlightTime, ripples: rippleFlightTime };
+
+/** How long after an impact to show it, in milliseconds: one from bolts or ripples is held back until the first of them is seen to arrive. */
+export function getImpactDelay(impact: ImpactEffect, effects: readonly WeaponEffect[]): number {
+    let delay = impactDelays.get(impact);
+
+    if (delay === undefined) {
+        const arrivals = effects.map(effect => effect.type === 'shot' && findBeamImpact(effect, [impact]) !== undefined
+            ? arrivalTimes[getWeaponVisual(effect.weapon).kind] ?? 0
+            : 0);
+
+        delay = Math.max(0, ...arrivals);
+        impactDelays.set(impact, delay);
+    }
+
+    return delay;
 }
 
 /**

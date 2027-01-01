@@ -38,14 +38,16 @@ export const designs = defineDesigns({
         name: 'Heavy Cruiser',
         ...fighterTemplate,
         appearance: 'hammerhead-cruiser',
-        // A big shield (135), a third of it from a volatile emitter, sometimes tuned against torpedoes.
+        // A big shield (135), a third of it from a volatile emitter, sometimes tuned against torpedoes. Its hull (24) is enough that no single hit is likely to destroy it.
         hull: system([
-            'hullShieldEmitter', 'hullVolatileEmitter', 'hullShieldTuningTorpedo', 'hullBare', 'hullShieldEmitter', 'hullShieldTuningTorpedo',
-            'hullBare', 'hullShieldEmitter', 'hullBare', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter',
+            'hullShieldEmitter', 'hullVolatileEmitter', 'hullShieldTuningTorpedo', 'hullBare', 'hullBare', 'hullBare',
+            'hullShieldEmitter', 'hullBare', 'hullShieldTuningTorpedo', 'hullBare', 'hullBare', 'hullShieldEmitter',
+            'hullBare', 'hullBare', 'hullShieldTuningTorpedo', 'hullBare', 'hullShieldEmitter', 'hullBare',
+            'hullBare', 'hullShieldEmitter', 'hullShieldTuningTorpedo', 'hullBare', 'hullBare', 'hullShieldEmitter',
         ], 0),
         reactor: system(reactorCards(2, 'reactorPowerTactical', 'reactorPowerHull', 'reactorPowerEngineer'), 0),
-        // A Tetryon Pulse marks a system for its torpedoes, and a Viral Torpedo hacks the crew system it hits.
-        tactical: { ...system(['fusionTorpedo', 'tetryonPulse', 'fullSpread', 'viralTorpedo', 'lowYield']), numSlots: 2 },
+        // A Tetryon Pulse marks a system for its torpedoes, and a Viral Torpedo hacks the crew system it hits. Cards are first drawn in this order, so it can lock on early.
+        tactical: { ...system(['fusionTorpedo', 'acquireLock', 'tetryonPulse', 'fullSpread', 'viralTorpedo', 'lowYield']), numSlots: 2 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower']),
         fleeThreshold: 0,
     },
@@ -53,17 +55,19 @@ export const designs = defineDesigns({
         name: 'Flagship',
         ...fighterTemplate,
         appearance: 'manta-command-ship',
-        // The biggest shield (210), with two volatile emitters, sometimes tuned against energy weapons or torpedoes.
+        // The biggest shield (210), with two volatile emitters, sometimes tuned against energy weapons or torpedoes. Its hull (36) can usually take one Siege Lance, but not two.
         hull: system([
-            'hullShieldEmitter', 'hullVolatileEmitter', 'hullShieldTuningEnergy', 'hullShieldTuningTorpedo', 'hullBare', 'hullShieldEmitter', 'hullVolatileEmitter', 'hullShieldTuningEnergy',
-            'hullShieldTuningTorpedo', 'hullBare', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter', 'hullShieldEmitter',
+            'hullShieldEmitter', 'hullVolatileEmitter', 'hullShieldTuningEnergy', 'hullBare', 'hullBare', 'hullShieldTuningTorpedo', 'hullBare', 'hullBare', 'hullShieldEmitter',
+            'hullShieldEmitter', 'hullBare', 'hullShieldTuningEnergy', 'hullBare', 'hullBare', 'hullShieldTuningTorpedo', 'hullBare', 'hullBare', 'hullShieldEmitter',
+            'hullShieldEmitter', 'hullVolatileEmitter', 'hullShieldTuningEnergy', 'hullBare', 'hullBare', 'hullShieldTuningTorpedo', 'hullBare', 'hullBare', 'hullShieldEmitter',
+            'hullShieldEmitter', 'hullBare', 'hullShieldTuningEnergy', 'hullBare', 'hullBare', 'hullShieldTuningTorpedo', 'hullBare', 'hullBare', 'hullShieldEmitter',
         ], 0),
         reactor: system(reactorCards(3, 'reactorPowerTactical', 'reactorPowerHull', 'reactorPowerScience'), 0),
         // Cards with deflector parts have it look for weaknesses. Between them these have every part that one can name, so it can always match something. It takes 3 to 5 science power to fire.
         science: system(['passiveScan', 'coherentBeamScan', 'tetryonScan', 'phasedBurstScan', 'chronitonScan', 'passiveScan', 'invertedPulseScan', 'polaronScan', 'antiprotonScan']),
         // A Disruptor Cannon stops the system it hits drawing, and an Antiproton Beam leaves it taking more damage, for its torpedo to finish.
-        // A Logic Bomb leaves trouble in a system's cards for later.
-        tactical: { ...system(['fusionTorpedo', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'logicBomb', 'fullSpread']), numSlots: 3 },
+        // A Nanite Torpedo leaves trouble in a system's cards for later.
+        tactical: { ...system(['fusionTorpedo', 'acquireLock', 'lowYield', 'disruptorCannon', 'antiprotonBeam', 'naniteTorpedo', 'fullSpread']), numSlots: 3 },
         engineer: system(['auxPower', 'auxPower', 'distributePower', 'auxPower', 'distributePower']),
         fleeThreshold: 0,
     },

@@ -1,5 +1,4 @@
 import { CardParametersBase } from '../../../features/cards/types/CardParameters';
-import { cumbersomeAimTime } from '../../cards/utils/weaponTraitStats';
 import { FiringSolution } from '../types/FiringSolution';
 import { FiringState } from '../types/FiringState';
 import { SubTargetInfo } from '../types/GameObjectInfo';
@@ -12,9 +11,7 @@ export function getFiringState(
     isLoaded: boolean,
     charge: number,
     parameters: CardParametersBase,
-    subTarget?: SubTargetInfo,
-    /** For a weapon that has to hold its aim (a cumbersome one): how long its target has been within its arc and range, in ms. Leave out for any other weapon. */
-    aimedFor?: number
+    subTarget?: SubTargetInfo
 ): FiringState {
     // It needs a whole shot's worth of charge to fire.
     if (!isLoaded || charge < getChargePerShot(parameters)) {
@@ -46,10 +43,6 @@ export function getFiringState(
 
     if (subTarget?.weakPoint && !subTarget.weakPoint.isOpen) {
         return FiringState.WeakPointForming;
-    }
-
-    if (aimedFor !== undefined && aimedFor < cumbersomeAimTime) {
-        return FiringState.Aiming;
     }
 
     return FiringState.CanFire;

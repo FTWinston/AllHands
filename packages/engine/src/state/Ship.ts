@@ -114,6 +114,9 @@ export abstract class Ship extends MobileObject implements ShipInfo {
      */
     @view(ownScienceClientRole | ownTacticalClientRole) @type(ScannedHullState) readonly scannedHull = new ScannedHullState();
 
+    /** The id of the ship that this one is holding in its tractor beam, or empty (see the Tractor Beam card, which sets it). Everyone can see it. */
+    @type('string') tractorTargetId = '';
+
     private systems: ReadonlyMap<ShipSystem, SystemState>;
 
     public getSystem(system: ShipSystem): SystemState {
@@ -150,7 +153,7 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
         this.reactorState.update(currentTime);
         this.helmState.update(currentTime);
-        // this.scienceState.update(currentTime);
+        this.scienceState.update(currentTime);
         this.tacticalState.update(currentTime);
         this.engineerState.update(currentTime);
     }
@@ -331,8 +334,14 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         // so that every hit uses up the same random numbers, and aiming doesn't change what comes out of the game's random after it.
         const randomSystem = this.random.pick(shipSystems);
         if (!damage.targetSystem) {
-            // A hit that spares the hull can't land on it, so picks again from the other systems.
-            damage.targetSystem = damage.sparesHull && randomSystem === 'hull' ? this.random.pick(shipSystems.filter(system => system !== 'hull')) : randomSystem;
+            const unidentifiedSystems = this.getSystemsUnidentifiedByTelemetry(damage);
+
+            if (unidentifiedSystems.length > 0) {
+                damage.targetSystem = this.random.pick(unidentifiedSystems);
+            } else {
+                // A hit that spares the hull can't land on it, so picks again from the other systems.
+                damage.targetSystem = damage.sparesHull && randomSystem === 'hull' ? this.random.pick(shipSystems.filter(system => system !== 'hull')) : randomSystem;
+            }
         }
 
         // A friendly ship that has extended its shields over this one takes the hit on them first. Whatever they let through then meets this ship's own.
@@ -376,6 +385,14 @@ export abstract class Ship extends MobileObject implements ShipInfo {
         }
 
         return remainingAmount;
+    }
+
+    /** The crew systems of this ship that a hit with the `telemetry` trait has yet to identify for the ship that fired it, one of which it'll land on if it isn't aimed. None for any other hit. */
+    private getSystemsUnidentifiedByTelemetry(damage: Damage): CrewRoleName[] {
+        const shooter = damage.sourceId && damage.traits.includes('telemetry') ? this.world.objects.get(damage.sourceId) : undefined;
+        return shooter instanceof Ship
+            ? crewRoleNames.filter(system => !shooter.scienceState.hasRevealed(this, system))
+            : [];
     }
 
     /** Whether this ship's shields are extended over nearby friendly ships just now (see the Extend Shields card). */

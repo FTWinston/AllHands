@@ -13,6 +13,7 @@ import { AiShip } from 'engine/state/AiShip';
 import { CardState } from 'engine/state/CardState';
 import { MotionKeyframe } from 'engine/state/MotionKeyframe';
 import { PlayerShip } from 'engine/state/PlayerShip';
+import { WeaponSlotState } from 'engine/state/systems/tactical/WeaponSlotState';
 import { setupGameRoom, shipSetup } from 'engine/testUtils';
 import { describe, expect, it, vi } from 'vitest';
 import type { WeaponEffect } from 'common-data/features/space/types/WeaponEffect';
@@ -269,6 +270,18 @@ describe('Spending Momentum', () => {
         // The card played is flown, not held: the one card in the hand is the one drawn.
         expect(helm.hand).toHaveLength(1);
         expect(helm.hand[0]).not.toBe(card);
+    });
+
+    it('draws a card in place of the one played, when the hand is full', () => {
+        const { helm, play } = createSpendingShip(4);
+        helm.drawFromTop(4);
+        helm.deck.push(new CardState(helm.getShip().getCardId(), 'strafe'), new CardState(helm.getShip().getCardId(), 'strafe'));
+
+        // It's the fifth card in the hand.
+        const { card, played } = play('punchIt', '14,0');
+        expect(played).toBe(true);
+        expect(helm.hand).not.toContain(card);
+        expect(helm.hand).toHaveLength(helm.maxHandSize);
     });
 
     it('draws nothing when there was no Momentum to spend', () => {
@@ -2286,15 +2299,19 @@ describe('Juke', () => {
         const tactical = raider.tacticalState;
         expect(tactical.slots.length).toBeGreaterThan(0);
         expect(tactical.addLock(ship, 3)).toBe(true);
-        tactical.slots[0].aimStartTimes.set(ship.id, 0);
-        tactical.slots[0].aimStartTimes.set(other.id, 0);
+        const [atShip, atOther] = [ship, other].map((target) => {
+            const slot = new WeaponSlotState(`aimingAt${target.id}`);
+            slot.startAiming({ targetId: target.id, subTargetId: null, wasHostile: true, volley: null }, 0);
+            tactical.slots.push(slot);
+            return slot;
+        });
         helm.adjustEffectLevel('momentum', 2);
 
         expect(play('juke').played).toBe(true);
         expect(tactical.lockLevel).toBe(0);
         expect(tactical.lockTargetId).toBe('');
-        expect(tactical.slots[0].aimStartTimes.has(ship.id)).toBe(false);
-        expect(tactical.slots[0].aimStartTimes.has(other.id)).toBe(true);
+        expect(atShip.isAiming).toBe(false);
+        expect(atOther.isAiming).toBe(true);
     });
 });
 

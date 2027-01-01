@@ -23,6 +23,10 @@
     --scaleY: 0.001;
 }
 
+.ignorePointer {
+    pointer-events: none;
+}
+
 .vulnerability {
     padding: 0.25em;
     width: var(--item-width);

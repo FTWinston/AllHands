@@ -205,8 +205,8 @@
   --pip-dark: oklch(0.6 0.13 70);
 }
 
-/* The evasion stat at the foot of the left of the picture, hanging half over its bottom edge, and a slotted weapon's accuracy in the same way, but in the middle. */
-.evasion, .accuracy {
+/* The evasion stat at the foot of the left of the picture, hanging half over its bottom edge, and a slotted weapon's accuracy in the same way, but in the middle. What power adds to its damage is in the middle of the top. */
+.evasion, .accuracy, .powerDamage {
   grid-row: 1;
   grid-column: 1;
   align-self: end;
@@ -233,7 +233,7 @@
   margin-left: 0.3em;
 }
 
-.accuracy {
+.accuracy, .powerDamage {
   justify-self: center;
   padding: 0 0.4em;
   white-space: nowrap;
@@ -243,6 +243,12 @@
   font-weight: normal;
   /* Clear of the card's name, as it's big for a card this small. */
   translate: 0 30%;
+}
+
+.powerDamage {
+  align-self: start;
+  translate: 0 -30%;
+  color: var(--good-light);
 }
 
 .accuracyIncreased {

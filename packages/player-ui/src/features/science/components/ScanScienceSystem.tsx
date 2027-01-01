@@ -33,6 +33,8 @@ export const ScanScienceSystem = (props: Props) => {
         <ScanBase
             system="science"
             power={props.power}
+            effects={props.effects}
+            side={props.side}
             hand={props.hand}
             vulnerability={props.vulnerability}
             weakPoint={props.weakPoint}

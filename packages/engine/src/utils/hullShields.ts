@@ -26,6 +26,8 @@ export interface ShieldHitModifiers {
     reinforced: boolean;
     /** Whether the hit is from a weapon with the phasing trait, so the shields absorb less of it. */
     phasing?: boolean;
+    /** How much less of the hit than usual the shields absorb, in percent, on top of what phasing does. */
+    bypassPercent?: number;
     /** Whether the hit is from a weapon with the overloading trait, so absorbing it drains the shields more. */
     overloading?: boolean;
 }
@@ -42,7 +44,7 @@ export interface ShieldHitResult {
 /**
  * Work out how a hit is split between the shields and what gets past them.
  * - Shields tuned against one of the hit's weapon traits reduce the hit itself.
- * - The shields then absorb a share of what's left, set by the hull's power level. The rest gets past them. A phasing hit is absorbed less.
+ * - The shields then absorb a share of what's left, set by the hull's power level. The rest gets past them. A phasing hit is absorbed less, as is one that bypasses some of the shields.
  * - Absorbing drains the shields: by less at higher hull power, and by less again while they're reinforced. A overloading hit drains them more.
  * - If that leaves the shields below `shieldCollapsePercent` of their capacity, they collapse, losing the rest.
  */
@@ -51,9 +53,10 @@ export function resolveShieldHit(amount: number, shield: number, maxShield: numb
         ? amount - Math.round(amount * tunedReductionPercent / 100)
         : amount;
 
-    const absorptionPercent = modifiers.phasing
+    const usualAbsorptionPercent = modifiers.phasing
         ? getShieldAbsorption(powerLevel) * phasingAbsorptionPercent / 100
         : getShieldAbsorption(powerLevel);
+    const absorptionPercent = usualAbsorptionPercent * (100 - Math.min(100, modifiers.bypassPercent ?? 0)) / 100;
 
     let absorbed = shield > 0
         ? Math.round(reduced * absorptionPercent / 100)

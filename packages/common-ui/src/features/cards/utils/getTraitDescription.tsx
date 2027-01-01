@@ -1,10 +1,13 @@
 import { isReactorFeedTrait, parseReactorFeedTrait } from 'common-data/features/cards/utils/reactorFeedTraits';
 import {
-    annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
+    fracturingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
     resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
-import { overloadingDrainPercent, phasingAbsorptionPercent } from 'common-data/features/ships/utils/shieldStats';
+import { systemEffectDefinitions } from 'common-data/features/ships/utils/systemEffectDefinitions';
+import { describeDistance } from 'common-data/features/space/utils/cells';
 import { DisplayableTrait } from './getTraitDisplayName';
+
+const describeTime = (ms: number) => `${ms / 1000} seconds`;
 
 export const getTraitDescription = (trait: DisplayableTrait): string => {
     if (isReactorFeedTrait(trait)) {
@@ -28,20 +31,18 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'unstable':
             return 'Card shuffles back into the deck when played, instead of going to the bottom.';
         case 'rechargeable':
-            return 'Weapon can go on being charged after being fully charged, any number of times, even while it\'s active.';
-        case 'reloadable':
             return 'Once this weapon is used up, it can be charged again. This only works once.';
         case 'autocharging':
             return 'Weapon gains charge by itself every few seconds, until it\'s fully charged.';
         case 'hairTrigger':
             return 'Weapon can fire before it\'s fully charged, as soon as it has charge for a shot, and keep charging. Each shot fired early takes its charge off the weapon\'s total.';
         case 'energised':
-            return 'Weapon is fully charged as soon as it\'s slotted, so it can\'t be modified.';
+            return 'Weapon is fully charged when slotted, so it can\'t be modified. It can be topped up at any time, even while active.';
         case 'priority':
             return 'Cannot be discarded or otherwise used, except by playing it.';
         case 'unplayable':
             return 'This card cannot be played.';
-        case 'caught':
+        case 'restrained':
             return 'Your ship is in a tractor beam. Maneuver with high power to break free.';
 
         // Weapon traits
@@ -50,23 +51,25 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'torpedoWeapon':
             return 'A weapon that fires a projectile';
         case 'blast':
-            return `Other ships within ${blastRadius} of the target, apart from the one firing, take ${blastDamagePercent}% of the damage.`;
+            return `Other ships within ${describeDistance(blastRadius)} of the target, apart from the one firing, take ${blastDamagePercent}% of the damage.`;
         case 'cumbersome':
-            return 'Needs to hold aim for 2 seconds';
+            return 'Fire, then hold aim for 2 seconds';
         case 'draining':
-            return `The system hit loses ${drainingPowerLoss} power for a while.`;
+            return `The system hit loses ${drainingPowerLoss} power for ${describeTime(systemEffectDefinitions.drained.duration)}.`;
         case 'overloading':
-            return `Drains the target's shields by ${overloadingDrainPercent - 100}% more than usual.`;
+            // See `overloadingDrainPercent`.
+            return 'Drains the target\'s shields twice as much.';
         case 'irradiating':
-            return `The system hit takes ${irradiationDamagePerTick} damage every few seconds for a while.`;
+            return `The system hit takes ${irradiationDamagePerTick} damage every ${describeTime(systemEffectDefinitions.irradiated.tickInterval)}, for ${describeTime(systemEffectDefinitions.irradiated.duration)}.`;
         case 'hacking':
-            return 'The crew system hit can\'t play cards for a while.';
+            return `The crew system hit can't play cards for ${describeTime(systemEffectDefinitions.hacked.duration)}, or longer if the card says so.`;
         case 'phasing':
-            return `The target's shields absorb only ${phasingAbsorptionPercent}% of their usual share of the damage.`;
+            // See `phasingAbsorptionPercent`.
+            return 'The target\'s shields absorb half as much damage as usual.';
         case 'jolting':
-            return `The ship hit is ${joltingAccuracyLoss}% less accurate for a moment.`;
+            return `The ship hit is ${joltingAccuracyLoss}% less accurate for ${describeTime(systemEffectDefinitions.jolted.duration)}.`;
         case 'telemetry':
-            return 'Science identifies the system hit, so it can be aimed at. If science isn\'t scanning anything, it scans that system.';
+            return 'Unaimed hits land on a system that science hasn\'t identified yet, if any are left. Science identifies the system hit, and scans it if it isn\'t scanning anything.';
         case 'scrambling':
             return 'Shuffles the deck of the system hit.';
         case 'glitching':
@@ -76,13 +79,13 @@ export const getTraitDescription = (trait: DisplayableTrait): string => {
         case 'disrupting':
             return `The system hit skips its next ${disruptingDrawsSkipped} card draws.`;
         case 'resonating':
-            return `The system hit takes ${resonatingFeedbackDamage} damage each time it draws a card, for a while.`;
-        case 'annihilating':
-            return `The system hit takes ${annihilatingDamageIncrease}% more damage from everything, for a while.`;
+            return `The system hit takes ${resonatingFeedbackDamage} damage each time it draws a card, for ${describeTime(systemEffectDefinitions.feedback.duration)}.`;
+        case 'fracturing':
+            return `The system hit takes ${fracturingDamageIncrease}% more damage from everything, for ${describeTime(systemEffectDefinitions.antiprotonResidue.duration)}.`;
         case 'marking':
-            return `Shots aimed at the system hit are ${markingAccuracyIncrease}% more accurate, for a while.`;
+            return `Shots aimed at the system hit are ${markingAccuracyIncrease}% more accurate, for ${describeTime(systemEffectDefinitions.tetryonSaturation.duration)}.`;
         case 'ensnaring':
-            return `The ship hit's maneuvers are ${ensnaringSlowdown}% slower for a while, wherever the hit lands.`;
+            return `The ship hit's maneuvers are ${ensnaringSlowdown}% slower for ${describeTime(systemEffectDefinitions.gravitonDrag.duration)}, wherever the hit lands.`;
 
         // Deflector effects
         case 'Phased':

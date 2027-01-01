@@ -82,9 +82,6 @@
 .activeManeuverProgress {
     corner-shape: bevel;
     border-radius: 0 1em 0 1em;
-    &::before {
-        background-color: var(--color-mid);
-    }
 }
 
 /* All the button shows: small enough to leave it as wide as the ones above it. */

@@ -31,8 +31,6 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Primary';
         case 'rechargeable':
             return 'Rechargeable';
-        case 'reloadable':
-            return 'Reloadable';
         case 'autocharging':
             return 'Autocharging';
         case 'hairTrigger':
@@ -43,8 +41,8 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Priority';
         case 'unplayable':
             return 'Unplayable';
-        case 'caught':
-            return 'Caught';
+        case 'restrained':
+            return 'Restrained';
 
         // Weapon traits
         case 'energyWeapon':
@@ -79,8 +77,8 @@ export function getTraitDisplayName(trait: DisplayableTrait): string {
             return 'Disrupting';
         case 'resonating':
             return 'Resonating';
-        case 'annihilating':
-            return 'Annihilating';
+        case 'fracturing':
+            return 'Fracturing';
         case 'marking':
             return 'Marking';
         case 'ensnaring':

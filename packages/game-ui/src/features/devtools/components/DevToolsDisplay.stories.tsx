@@ -28,7 +28,7 @@ const meta: Meta<typeof Component> = {
             currentIndex: 2,
             system: null,
             setup: { enemyMove: 'attackYou', enemiesFire: false, ally: true, damageSystems: false },
-            extras: { loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, helpers: [] },
+            extras: { loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, readyWeapons: [], targetsEvade: false, systemsIdentified: false, extraPower: 0, helpers: [] },
             active: true,
             progressFile: 'C:/all-hands/docs/card-range.json',
         },

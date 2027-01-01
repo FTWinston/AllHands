@@ -2,7 +2,7 @@ import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinition
 import { hasCardTrait } from 'src/features/cardui/utils/cardTraits';
 import { describe, expect, it } from 'vitest';
 import { getLockPips, maxLockLevel } from './lockPips';
-import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, getChargeValue, isWeaponActive, isWeaponLoaded } from './weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getChargeValue, getHoldSeconds, isWeaponActive, isWeaponLoaded } from './weaponCards';
 
 const cannon = { type: 'laserCannon' as const };
 const torpedo = { type: 'fusionTorpedo' as const };
@@ -30,26 +30,27 @@ describe('canPlayOnWeapon', () => {
 describe('a modifier that would gain a weapon nothing', () => {
     const fresh = { modified: false, charge: 0, hasBeenFullyCharged: false };
 
-    it('can\'t be played on it: Efficiency on one using 1 charge a shot, or Reload on one that can already be reloaded', () => {
+    it('can\'t be played on it: Efficiency on one using 1 charge a shot, Overcharge on one with a single shot, or Recharge on one that can already be recharged', () => {
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: { type: 'pulseArray' }, ...fresh })).toBe(false);
-        expect(canPlayOnWeapon(cardDefinitions.reload, { card: { type: 'photonicCannon' }, ...fresh })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.overcharge, { card: { type: 'fusionTorpedo' }, ...fresh })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.recharge, { card: { type: 'photonicCannon' }, ...fresh })).toBe(false);
 
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: cannon, ...fresh })).toBe(true);
-        expect(canPlayOnWeapon(cardDefinitions.reload, { card: cannon, ...fresh })).toBe(true);
+        expect(canPlayOnWeapon(cardDefinitions.overcharge, { card: cannon, ...fresh })).toBe(true);
+        expect(canPlayOnWeapon(cardDefinitions.recharge, { card: cannon, ...fresh })).toBe(true);
     });
 
     it('depends on the weapon as it is now, with any changes to its card or its slot', () => {
         const pulseArray = { type: 'pulseArray' as const };
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: { ...pulseArray, modifiers: { chargePerShot: 1 } }, ...fresh })).toBe(true);
         expect(canPlayOnWeapon(cardDefinitions.efficiency, { card: pulseArray, modifiers: { chargePerShot: 1 }, ...fresh })).toBe(true);
-        expect(canPlayOnWeapon(cardDefinitions.reload, { card: { ...cannon, extraTraits: { reloadable: 0 } }, ...fresh })).toBe(false);
+        expect(canPlayOnWeapon(cardDefinitions.recharge, { card: { ...cannon, extraTraits: { rechargeable: 0 } }, ...fresh })).toBe(false);
     });
 });
 
 describe('an energised weapon', () => {
-    it('is the Tractor Beam, which is also rechargeable', () => {
+    it('is the Tractor Beam', () => {
         expect(hasCardTrait(tractorBeam, 'energised')).toBe(true);
-        expect(hasCardTrait(tractorBeam, 'rechargeable')).toBe(true);
         expect(hasCardTrait(cannon, 'energised')).toBe(false);
     });
 
@@ -70,29 +71,30 @@ describe('canChargeWeapon', () => {
         expect(canChargeWeapon({ card: null, charge: 0, hasBeenFullyCharged: false }, 8)).toBe(false);
     });
 
-    it('lets a rechargeable weapon go on being charged after it\'s been full, whenever it has room', () => {
-        const rechargeable = { card: { ...cannon, extraTraits: { rechargeable: 1 } }, hasBeenFullyCharged: true };
-        expect(canChargeWeapon({ ...rechargeable, charge: 2 }, 8)).toBe(true);
-        expect(canChargeWeapon({ ...rechargeable, charge: 7 }, 8)).toBe(true);
-        expect(canChargeWeapon({ ...rechargeable, charge: 8 }, 8)).toBe(false);
+    it('lets an energised weapon go on being charged after it\'s been full, whenever it has room', () => {
+        const energised = { card: { ...cannon, extraTraits: { energised: 1 } }, hasBeenFullyCharged: true };
+        expect(canChargeWeapon({ ...energised, charge: 2 }, 8)).toBe(true);
+        expect(canChargeWeapon({ ...energised, charge: 7 }, 8)).toBe(true);
+        expect(canChargeWeapon({ ...energised, charge: 8 }, 8)).toBe(false);
     });
 
-    it('lets a Tractor Beam be charged once it has lost charge, active or not, as it\'s rechargeable', () => {
+    it('lets a Tractor Beam be charged once it has lost charge, active or not, as it\'s energised', () => {
         expect(canChargeWeapon({ card: tractorBeam, charge: 8, hasBeenFullyCharged: true }, 8)).toBe(false);
         expect(canChargeWeapon({ card: tractorBeam, charge: 3, hasBeenFullyCharged: true }, 8)).toBe(true);
     });
 });
 
 describe('canSpendOnCharge', () => {
-    it('takes weapons and weapon modifiers, but no other card', () => {
+    it('takes any card that\'s worth some charge', () => {
         expect(canSpendOnCharge({ type: 'fusionTorpedo' })).toBe(true);
         expect(canSpendOnCharge({ type: 'precisionFocus' })).toBe(true);
         expect(canSpendOnCharge({ type: 'powerCell' })).toBe(true);
-        expect(canSpendOnCharge({ type: 'acquireLock' })).toBe(false);
+        expect(canSpendOnCharge({ type: 'acquireLock' })).toBe(true);
+        expect(canSpendOnCharge({ type: 'glitchTactical' })).toBe(false);
     });
 
-    it('doesn\'t take one that is damaged or priority, even if it only became so', () => {
-        for (const trait of ['damaged', 'critical', 'priority'] as const) {
+    it('doesn\'t take one that is damaged, priority or unplayable, even if it only became so', () => {
+        for (const trait of ['damaged', 'critical', 'priority', 'unplayable'] as const) {
             expect(canSpendOnCharge({ type: 'precisionFocus', extraTraits: { [trait]: 0 } })).toBe(false);
         }
     });
@@ -109,6 +111,17 @@ describe('isWeaponLoaded', () => {
         expect(isWeaponLoaded({ card: cannon, hasBeenFullyCharged: true })).toBe(true);
         expect(isWeaponLoaded({ card: { ...cannon, extraTraits: { hairTrigger: 1 } }, hasBeenFullyCharged: false })).toBe(true);
         expect(isWeaponLoaded({ card: null, hasBeenFullyCharged: false })).toBe(false);
+    });
+});
+
+describe('getHoldSeconds', () => {
+    it('is how long a weapon that stays active can go on for, rounded up', () => {
+        expect(getHoldSeconds(5, { cost: 1, drainPerSecond: 1 })).toBe(5);
+        expect(getHoldSeconds(5, { cost: 1, drainPerSecond: 2 })).toBe(3);
+    });
+
+    it('is null for a weapon that fires shots', () => {
+        expect(getHoldSeconds(5, { cost: 1 })).toBeNull();
     });
 });
 
@@ -138,27 +151,5 @@ describe('getLockPips', () => {
         expect(getLockPips(3)).toBe('●●●○○');
         expect(getLockPips(0)).toBe('○○○○○');
         expect(getLockPips(9)).toBe('●●●●●');
-    });
-});
-
-describe('getAimedFor', () => {
-    const siegeLance = { type: 'siegeLance' as const };
-
-    it('is only for a cumbersome weapon', () => {
-        expect(getAimedFor({ card: cannon }, 'a', 5000, false)).toBeUndefined();
-        expect(getAimedFor({ card: null }, 'a', 5000, false)).toBeUndefined();
-        expect(getAimedFor({ card: siegeLance }, 'a', 5000, false)).toBe(0);
-    });
-
-    it('is how long the target has been in position, and nothing for one that isn\'t', () => {
-        const slot = { card: siegeLance, aimStartTimes: { a: 3500 } };
-
-        expect(getAimedFor(slot, 'a', 5000, false)).toBe(1500);
-        expect(getAimedFor(slot, 'b', 5000, false)).toBe(0);
-        expect(getAimedFor(slot, null, 5000, false)).toBe(0);
-    });
-
-    it('isn\'t needed while the helm is holding the ship steady', () => {
-        expect(getAimedFor({ card: siegeLance, aimStartTimes: {} }, 'a', 5000, true)).toBeUndefined();
     });
 });

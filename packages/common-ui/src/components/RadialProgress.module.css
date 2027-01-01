@@ -1,23 +1,67 @@
 .progress {
+    --thickness: 0.2em;
+    --sweep: calc(var(--fraction) * 360deg);
+
     position: absolute;
-    top: -0.2em;
-    left: -0.2em;
-    bottom: -0.2em;
-    right: -0.2em;
+    inset: calc(var(--thickness) * -1);
     border-radius: inherit;
     corner-shape: inherit;
-    
-    background: conic-gradient(
-        currentColor calc(var(--fraction) * 100%), 
-        transparent 0
-    );
 
-    &::before {
+    &::before, &::after {
         content: "";
         position: absolute;
         border-radius: inherit;
         corner-shape: inherit;
-        inset: 0.2em;
+    }
+
+    &::before {
+        inset: 0;
+        background: conic-gradient(
+            currentColor var(--sweep),
+            transparent 0
+        );
+    }
+
+    /* Covers all but the edge of the sweep. */
+    &::after {
+        inset: var(--thickness);
         background-color: var(--background-color, var(--color-darkest));
+    }
+}
+
+/*
+    Around a box, turning at a constant speed would have the end of the sweep race along the far ends of the longer sides, and crawl along the middle of them.
+    Instead, this finds the point that's the right distance along the outline, and turns to face that.
+*/
+.box {
+    container-type: size;
+
+    &::before {
+        /* The outline is measured along the middle of the ring. */
+        --width: calc(100cqw - var(--thickness));
+        --height: calc(100cqh - var(--thickness));
+
+        /* The lengths of the parts of its right hand half, clockwise from the middle of the top. */
+        --top: calc(var(--width) / 2 - var(--cut-corners));
+        --corner: calc(var(--cut-corners) * sqrt(2));
+        --right: calc(var(--height) - var(--cut-corners));
+        --bottom: calc(var(--width) / 2);
+
+        /* The left hand half is the same, turned upside down, so only the distance around the current half matters. This is 0 in the first half, and 1 in the second. */
+        --half: clamp(0, (var(--fraction) - 0.5) * 1000000, 1);
+        --distance: calc((var(--fraction) * 2 - var(--half)) * (var(--top) + var(--corner) + var(--right) + var(--bottom)));
+
+        /* How far along each part that is. */
+        --along-top: min(var(--distance), var(--top));
+        --along-corner: clamp(0px, var(--distance) - var(--top), var(--corner));
+        --along-right: clamp(0px, var(--distance) - var(--top) - var(--corner), var(--right));
+        --along-bottom: clamp(0px, var(--distance) - var(--top) - var(--corner) - var(--right), var(--bottom));
+
+        /* Where that is from the center. The corner is cut at 45 degrees, so goes as far across as it does down. */
+        --across: calc(var(--along-top) + var(--along-corner) / sqrt(2) - var(--along-bottom));
+        --up: calc(var(--height) / 2 - var(--along-corner) / sqrt(2) - var(--along-right));
+
+        /* Rounding mustn't take it past the middle of the bottom, as the angle there would be negative. */
+        --sweep: calc(atan2(max(0px, var(--across)), var(--up)) + var(--half) * 180deg);
     }
 }

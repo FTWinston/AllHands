@@ -1,6 +1,6 @@
 import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
 import {
-    annihilatingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
+    fracturingDamageIncrease, blastDamagePercent, blastRadius, corruptingCardCount, disruptingDrawsSkipped, drainingPowerLoss, ensnaringSlowdown, irradiationDamagePerTick, joltingAccuracyLoss, markingAccuracyIncrease,
     resonatingFeedbackDamage,
 } from 'common-data/features/cards/utils/weaponTraitStats';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
@@ -121,6 +121,26 @@ describe('the hacking weapon trait', () => {
         wait(hackedDuration);
         expect(tile('helm').hasEffect('hacked')).toBe(false);
         expect(helm.hand.some(card => card.hasTrait('unplayable'))).toBe(false);
+    });
+
+    it('stops a hacked tactical system\'s cards from charging its weapons', () => {
+        const { target, hit, wait } = createWorld();
+        const tactical = target.tacticalState;
+        const [slot] = tactical.slots;
+        tactical.adjustPowerLevel(5);
+        tactical.addCard('laserCannon', true);
+        const weapon = tactical.hand.find(card => card.type === 'laserCannon')!;
+        expect(tactical.playCard(weapon.id, weapon.type, 'weapon-slot', slot.id)).not.toBeNull();
+        tactical.addCard('overcharge', true);
+        const spare = tactical.hand.find(card => card.type === 'overcharge')!;
+
+        hit('tactical', 'hacking');
+        const charge = slot.charge;
+        expect(tactical.chargeWeaponSlot(spare.id, slot.id)).toBe(false);
+        expect(slot.charge).toBe(charge);
+
+        wait(hackedDuration);
+        expect(tactical.chargeWeaponSlot(spare.id, slot.id)).toBe(true);
     });
 
     it('makes a card that comes back to the hand while it lasts unplayable too, as a primary maneuver does once it has been flown', () => {
@@ -398,14 +418,14 @@ describe('the resonating weapon trait', () => {
     });
 });
 
-describe('the annihilating weapon trait', () => {
+describe('the fracturing weapon trait', () => {
     it('leaves Antiproton Residue on the system hit, so it takes more damage from everything', () => {
         const { target, tile, hit } = createWorld();
-        expect(annihilatingDamageIncrease).toBe(25);
+        expect(fracturingDamageIncrease).toBe(25);
         const engineer = target.engineerState;
 
-        hit('engineer', 'annihilating');
-        expect(tile('engineer').getEffectLevel('antiprotonResidue')).toBe(annihilatingDamageIncrease);
+        hit('engineer', 'fracturing');
+        expect(tile('engineer').getEffectLevel('antiprotonResidue')).toBe(fracturingDamageIncrease);
 
         const health = engineer.health;
         engineer.applyDamage.invoke(4);
@@ -416,8 +436,8 @@ describe('the annihilating weapon trait', () => {
         const { tile, hit } = createWorld();
         tile('helm').addEffect('antiprotonResidue', 10);
 
-        hit('helm', 'annihilating');
-        expect(tile('helm').getEffectLevel('antiprotonResidue')).toBe(annihilatingDamageIncrease);
+        hit('helm', 'fracturing');
+        expect(tile('helm').getEffectLevel('antiprotonResidue')).toBe(fracturingDamageIncrease);
     });
 });
 

@@ -5,7 +5,7 @@ import { onSharedTick } from '../utils/sharedTicker';
 import { useTimeProvider } from './useTimeProvider';
 
 type Options = {
-    /** Changes the fraction that's shown, e.g. to fit the shape it's shown in. */
+    /** Changes the fraction that's shown, e.g. to have it drain rather than fill. */
     adjust?: (fraction: number) => number;
     /** The smallest change in the fraction that's worth showing. */
     step: number;

@@ -1,5 +1,7 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
 import { CardImage } from 'common-ui/features/cards/components/CardImage';
+import { Distance } from 'common-ui/features/cards/components/Distance';
+import { Keyword } from 'common-ui/features/cards/components/Keyword';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { WarpAwayIcon } from 'common-ui/icons/cards/WarpAway';
@@ -97,7 +99,8 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentum" />
             {' '}
-            Momentum.
+            <Keyword effect="momentum" />
+            .
         </>,
         image: <CardImage src={burnImage} />,
     },
@@ -108,14 +111,18 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentum" />
             {' '}
-            Momentum.
+            <Keyword effect="momentum" />
+            .
         </>,
         image: <ExampleIcon />,
     },
     punchIt: {
         name: 'Punch It',
         description: <>
-            Race to a point ahead. Spend all Momentum: each level adds
+            Race to a point ahead. Spend all
+            {' '}
+            <Keyword effect="momentum" />
+            : each level adds
             {' '}
             <Parameter name="speedPerMomentum" />
             % speed and
@@ -136,7 +143,10 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentum" />
             {' '}
-            extra Momentum, and puts
+            extra
+            {' '}
+            <Keyword effect="momentum" />
+            , and puts
             {' '}
             <Parameter name="flux" />
             {' '}
@@ -151,7 +161,11 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentumCost" />
             {' '}
-            Momentum: sidestep away from the closest hostile ship. Ships aiming at you lose their aim and Lock. Draw a card.
+            <Keyword effect="momentum" />
+            : sidestep away from the closest hostile ship. Ships aiming at you lose their aim and
+            {' '}
+            <Keyword effect="lock" />
+            . Draw a card.
         </>,
         image: <ExampleIcon />,
     },
@@ -162,18 +176,22 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentum" />
             {' '}
-            Momentum.
+            <Keyword effect="momentum" />
+            .
         </>,
         image: <ExampleIcon />,
     },
     drift: {
         name: 'Drift',
         description: <>
-            Spend all Momentum: slide onwards, turning to face a point. Each level adds
+            Spend all
             {' '}
-            <Parameter name="distancePerMomentum" />
+            <Keyword effect="momentum" />
+            : slide onwards, turning to face a point. Each level adds
             {' '}
-            units and
+            <Distance name="distancePerMomentum" />
+            {' '}
+            and
             {' '}
             <Parameter name="evasionPerMomentum" />
             % evasion. Draw a card.
@@ -236,7 +254,8 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentum" />
             {' '}
-            Momentum.
+            <Keyword effect="momentum" />
+            .
         </>,
         image: <ExampleIcon />,
     },
@@ -263,9 +282,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             seconds, keep facing the target, backing away if it closes in. Stay at least
             {' '}
-            <Parameter name="range" />
+            <Distance name="range" />
             {' '}
-            units from it.
+            from it.
         </>,
         image: <ExampleIcon />,
     },
@@ -286,7 +305,10 @@ export const cards = defineUiCards(sharedCards, {
     whipRound: {
         name: 'Whip Round',
         description: <>
-            Spend all Momentum: snap round to face the target for
+            Spend all
+            {' '}
+            <Keyword effect="momentum" />
+            : snap to face the target for
             {' '}
             <Parameter name="baseDuration" />
             {' '}
@@ -310,13 +332,15 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             seconds, circle
             {' '}
-            <Parameter name="radius" />
+            <Distance name="radius" />
             {' '}
-            units from the target, side-on to it. Gain
+            from the target, side-on to it. Gain
             {' '}
             <Parameter name="momentum" />
             {' '}
-            Momentum every
+            <Keyword effect="momentum" />
+            {' '}
+            every
             {' '}
             <Parameter name="momentumInterval" />
             {' '}
@@ -333,9 +357,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             seconds, circle
             {' '}
-            <Parameter name="radius" />
+            <Distance name="radius" />
             {' '}
-            units from the target, always facing it.
+            from the target, always facing it.
         </>,
         image: <ExampleIcon />,
     },
@@ -388,11 +412,12 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="momentumCost" />
             {' '}
-            Momentum: dart to
+            <Keyword effect="momentum" />
+            : dart to
             {' '}
-            <Parameter name="radius" />
+            <Distance name="radius" />
             {' '}
-            units from the target and swing round to its far side, always facing it. Draw a card.
+            from the target and swing round to its far side, always facing it. Draw a card.
         </>,
         image: <ExampleIcon />,
     },

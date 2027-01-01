@@ -100,3 +100,41 @@
         transform: scale(tan(atan2(var(--fullCardHeight), var(--slotsHeight))));
     }
 }
+
+/* Takes the place of the card, at the same size, while the deflector can't be fired. */
+.cooldown {
+    grid-area: 1 / 1;
+    width: 11.2em;
+    height: 16em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25em;
+    background-color: var(--space);
+    border: 0.2em dashed color-mix(in oklch, var(--primary-light) 45%, transparent);
+    border-radius: 1.5em;
+    corner-shape: squircle;
+}
+
+/* RadialProgress draws its ring just outside this circle; the shadow is its unfilled track. */
+.cooldownRing {
+    position: relative;
+    /* The ring's thickness goes by this. */
+    font-size: 2.5em;
+    width: 2.2em;
+    height: 2.2em;
+    border-radius: 50%;
+    color: var(--primary-light);
+    box-shadow: 0 0 0 0.2em color-mix(in oklch, var(--primary-light) 20%, transparent);
+}
+
+.cooldownLabel {
+    font-size: 1.5em;
+    line-height: 1.2;
+    text-align: center;
+    letter-spacing: 0.08em;
+    font-family: var(--readout-font-family);
+    text-transform: uppercase;
+    color: var(--label);
+}

@@ -19,6 +19,7 @@ import { drawSpaceBackground } from '../effects/drawSpaceBackground';
 import { getWarpedAwayIds } from '../effects/drawWarpAway';
 import { EngineTrails } from '../effects/engineTrails';
 import { ObjectTracker, trackObjects } from '../effects/objectTracker';
+import { TractorBeams } from '../effects/tractorBeams';
 import { ActionCamera, normalCellRadius, type CameraView } from '../utils/ActionCamera';
 import { useCombatLabels, useShakeAndFlashes } from '../utils/combatEffectSettings';
 import { getLabelScale } from '../utils/getLabelScale';
@@ -65,6 +66,7 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
     const lastCenter = useRef<Vector2D>({ x: 0, y: 0 });
     const tracker = useRef<ObjectTracker>(new Map()).current;
     const [engineTrails] = useState(() => new EngineTrails());
+    const [tractorBeams] = useState(() => new TractorBeams());
     const [camera] = useState(() => new ActionCamera());
 
     /** What the frame being drawn is showing. This is worked out as each frame is drawn, so that frames don't need to re-render this component. */
@@ -80,11 +82,12 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
 
             trackObjects(tracker, objects, viewer, time);
             engineTrails.update(tracker, time);
+            tractorBeams.update(objects, time);
             frame.current.objects = objects;
 
             return objects;
         },
-        [allObjects, weaponEffectsRef, tracker, engineTrails, viewer]
+        [allObjects, weaponEffectsRef, tracker, engineTrails, tractorBeams, viewer]
     );
 
     // This is called after `getObjects`, so the tracker is up to date, and before `getCenter`.
@@ -170,13 +173,14 @@ export const ViewscreenDisplay: FC<Props> = (props) => {
             drawOffscreenTargetArrows(ctx, bounds, objects, { tacticalTargetId, scienceTargetId }, drawTime, labelPixelSize, contactLabels);
 
             drawCombatEffects(ctx, weaponEffectsRef.current, tracker, drawTime, {
+                tractorBeams,
                 showLabels,
                 allowFlashes: shakeAndFlashes,
                 pixelRatio,
                 labelScale,
             });
         },
-        [weaponEffectsRef, tracker, timeProvider, showLabels, shakeAndFlashes, contactLabels, viewer, tacticalTargetId, scienceTargetId]
+        [weaponEffectsRef, tracker, tractorBeams, timeProvider, showLabels, shakeAndFlashes, contactLabels, viewer, tacticalTargetId, scienceTargetId]
     );
 
     return (

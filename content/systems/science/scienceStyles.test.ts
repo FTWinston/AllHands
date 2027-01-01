@@ -529,6 +529,19 @@ describe('Half-life', () => {
         expect(helm.hasEffect('tetryonSaturation')).toBe(false);
     });
 
+    it('shows the scanning ship that the particle effects have as long left as they did', () => {
+        const { science, target, reveal, play, tile, wait } = createWorld();
+        reveal('helm');
+        target.helmState.adjustEffectLevel('tetryonSaturation', 30);
+
+        play('halfLife');
+        wait(5_000);
+
+        const shown = science.scannedHelm!.effects.find(effect => effect.type === 'tetryonSaturation');
+        const actual = tile(target, 'helm').effects.find(effect => effect.type === 'tetryonSaturation');
+        expect(shown!.progress!.endTime).toBe(actual!.progress!.endTime);
+    });
+
     it('holds a particle effect that arrives while it lasts, from when it arrives', () => {
         const { target, reveal, play, timeLeft, wait } = createWorld();
         reveal('helm');

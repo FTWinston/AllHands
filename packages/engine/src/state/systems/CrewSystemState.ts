@@ -1,4 +1,5 @@
 import { ArraySchema, type } from '@colyseus/schema';
+import { CardTargetType } from 'common-data/features/cards/types/CardTargetType';
 import { CardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
 import { defaultMaxDeckSize } from 'common-data/features/ships/utils/antimatter';
@@ -58,6 +59,24 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
     @type('uint8') readonly maxDeckSize: number;
 
     override readonly maxHandSize = 5;
+
+    /** The card being played just now, which is still in the hand until it's done what it does. */
+    private cardInPlay: CardState | null = null;
+
+    override playCard(cardId: number, cardType: CardType, targetType: CardTargetType, targetId: string): EngineCardDefinition | null {
+        this.cardInPlay = this.hand.find(card => card.id === cardId) ?? null;
+        try {
+            return super.playCard(cardId, cardType, targetType, targetId);
+        } finally {
+            this.cardInPlay = null;
+        }
+    }
+
+    /** A card that draws others makes room for one of them, as it's about to leave the hand. */
+    protected override hasRoomToDraw(): boolean {
+        const isLeaving = this.cardInPlay !== null && this.hand.includes(this.cardInPlay) && !this.returnsToHand(this.cardInPlay);
+        return this.hand.length - (isLeaving ? 1 : 0) < this.maxHandSize;
+    }
 
     /** How many cards over `maxDeckSize` the deck (including any cards in the hand) is, which this crew member has to sell before the ship moves on. */
     get excessDeckCards(): number {
@@ -178,8 +197,8 @@ export class CrewSystemState extends SystemState implements CrewSystemInfo {
         }
 
         const card = this.hand[cardIndex];
-        // A priority card is only ever for playing.
-        if (card.isDamaged || card.hasTrait('priority')) {
+        // A priority card is only ever for playing, and one that's unplayable, such as while this system is hacked, can't be used for anything.
+        if (card.isDamaged || card.hasTrait('priority') || card.hasTrait('unplayable')) {
             return null;
         }
 

@@ -20,9 +20,9 @@ export function isCardDamaged(card: CardWithTraits): boolean {
 }
 
 /**
- * Whether a card can be spent on a meter (charge, repair) rather than played: not if it's damaged or priority.
+ * Whether a card can be spent on a meter (charge, repair) rather than played: not if it's damaged, priority, or unplayable, such as while its system is hacked.
  * Mirrors the server's `CrewSystemState.findCardForCapacity`, apart from the card's cost.
  */
 export function canSpendCard(card: CardWithTraits): boolean {
-    return !isCardDamaged(card) && !hasCardTrait(card, 'priority');
+    return !isCardDamaged(card) && !hasCardTrait(card, 'priority') && !hasCardTrait(card, 'unplayable');
 }

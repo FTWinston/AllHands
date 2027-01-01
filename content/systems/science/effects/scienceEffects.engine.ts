@@ -236,6 +236,8 @@ function holdParticleEffects(system: EngineerSystemTile) {
             effect.progress.endTime += elapsed;
         }
     }
+
+    system.scienceScanDataChanged.invoke();
 }
 
 /** Start the time over on every particle effect on a system, so each has as long left as it had when it began. */

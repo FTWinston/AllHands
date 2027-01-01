@@ -1,4 +1,5 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
+import { Distance } from 'common-ui/features/cards/components/Distance';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
@@ -72,9 +73,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             seconds, hits on friendly ships within
             {' '}
-            <Parameter name="range" />
+            <Distance name="range" />
             {' '}
-            units land on your shields, not theirs.
+            land on your shields, not theirs.
         </>,
         image: <ExampleIcon />,
     },
@@ -87,9 +88,9 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             seconds, the closest friendly ship within
             {' '}
-            <Parameter name="range" />
+            <Distance name="range" />
             {' '}
-            units is powered from yours.
+            is powered from yours.
         </>,
         image: <ExampleIcon />,
     },
@@ -514,9 +515,8 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             damage to every ship within
             {' '}
-            <Parameter name="range" />
-            {' '}
-            units, once
+            <Distance name="range" />
+            , once
             {' '}
             <Parameter name="confirmations" />
             {' '}

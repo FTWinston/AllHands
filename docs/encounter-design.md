@@ -43,7 +43,7 @@ An encounter asks **one** primary question. A boss asks two or three in sequence
 
 These are what actually make people speak. Every encounter should use at least two.
 
-1. **Split information.** Each phone shows something the others can't see. The game already does this: science sees a scanned ship's systems, power and hands; tactical sees sub-targets and their aspect; engineer sees power and status effects; helm sees the flight picture. Put the pieces of an answer on different phones.
+1. **Split information.** Each phone shows something the others can't see. The game already does this: science sees a scanned ship's systems, power, status effects and hands; tactical sees sub-targets and their aspect; engineer sees power and status effects; helm sees the flight picture. Put the pieces of an answer on different phones.
 2. **Handoffs.** One station's output is another's input. Science finds a vulnerability, tactical targets it, helm holds the facing that exposes it, engineer keeps the power up for all three.
 3. **Shared scarcity.** Power is one pool the engineer divides. When two stations both need 4 power, somebody has to ask, and somebody has to argue.
 4. **Timing windows.** Things that only work together or in sequence within a few seconds. Countdowns get said out loud.

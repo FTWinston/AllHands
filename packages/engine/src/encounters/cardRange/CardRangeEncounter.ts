@@ -10,12 +10,13 @@ import { getPlayerShips } from '../../utils/shipQueries';
 import { Encounter } from '../Encounter';
 import { getCardRangeDefinition } from './cardRangeCards';
 import type { EncounterDefinition } from '../EncounterDefinition';
-import type { CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import type { CardType, WeaponSlotTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import type { AiGoalInfo, AiPriorities } from 'common-data/features/space/types/GameObjectInfo';
 import type { Position } from 'common-data/features/space/types/Position';
 import type { GameObject } from 'src/state/GameObject';
 import type { PlayerShip } from 'src/state/PlayerShip';
 import type { SystemState } from 'src/state/systems/SystemState';
+import type { WeaponSlotState } from 'src/state/systems/tactical/WeaponSlotState';
 import type { RemovalReason } from 'src/types/RemovalReason';
 
 /** The range's targets, which are hostile so that every card that needs an enemy can be played on them. */
@@ -36,6 +37,9 @@ interface RangeShip {
     position: Position;
 }
 
+/** How much harder to hit targets that sit still are, in percentage points, for a card that makes shots more accurate: about what a maneuver gives. */
+export const targetEvasion = 25;
+
 /** The player ship starts at the origin, facing along x, so these are ahead of it: within range of most weapons, and in their arcs. */
 function target(name: string, design: ShipDesign, x: number, y: number): RangeShip {
     return { design, name, faction: targetFaction, position: { x, y, angle: Math.atan2(-y, -x) } };
@@ -43,8 +47,12 @@ function target(name: string, design: ShipDesign, x: number, y: number): RangeSh
 
 const targets: readonly RangeShip[] = [
     target('Target A', 'harrier', 7, 0),
-    target('Target B', 'bulwark', 12, 3),
+    // Close enough to the other to be caught by a blast, but just out of a Laser Cannon's range, so that Extended Range makes a difference.
+    target('Target B', 'bulwark', 10, 2.5),
 ];
+
+/** How far inside a short-range weapon's range the nearest target is brought. */
+const rangeMargin = 0.5;
 
 /** Off to one side of the player ship, so that the targets can get at it, and the player ship can get between them. */
 const allyShip: RangeShip = { design: 'harrier', name: 'Ally', faction: allyFaction, position: { x: 2, y: 4, angle: 0 } };
@@ -65,7 +73,9 @@ export class CardRangeEncounter extends Encounter {
 
     private cardType: CardType | null = null;
     private setup: CardRangeSetup | null = null;
-    private helpers: readonly CardType[] = [];
+    private extras: CardRangeExtras | null = null;
+    /** How much closer than usual the targets are, for a weapon that couldn't reach them. */
+    private closer = 0;
     /** The friendly ship, while there is one. */
     private ally: AiShip | null = null;
     /** Each ship on the range, and how to bring it back. */
@@ -90,7 +100,12 @@ export class CardRangeEncounter extends Encounter {
     setUp(cardType: CardType, setup: CardRangeSetup, extras: CardRangeExtras): void {
         this.cardType = cardType;
         this.setup = setup;
-        this.helpers = extras.helpers;
+        this.extras = extras;
+
+        const definition = getCardRangeDefinition(cardType);
+        this.closer = definition.targetType === 'weapon-slot'
+            ? Math.max(0, targets[0].position.x + rangeMargin - definition.parameters.maxRange)
+            : 0;
 
         this.state.factionRegistry.setRelationship(targetFaction, allyFaction, setup.enemyMove === 'attackAlly' ? RelationshipType.Hostile : RelationshipType.Neutral);
 
@@ -110,22 +125,20 @@ export class CardRangeEncounter extends Encounter {
                 }
             }
 
-            if (extras.loadWeapon) {
-                this.loadWeapon(ship, cardType);
-            }
-
+            this.loadWeapons(ship, cardType);
             this.deal(ship, cardType);
             this.dealHelpers(ship);
         }
     }
 
-    /** Deals the card being tried out again, to every player ship, along with any of the cards dealt with it that have been played. */
+    /** Deals the card being tried out again, to every player ship, along with any of the cards dealt with it that have been played, and any weapons that have been used up. */
     replay(): void {
         if (!this.cardType) {
             return;
         }
 
         for (const ship of getPlayerShips(this.state)) {
+            this.loadWeapons(ship, this.cardType);
             this.deal(ship, this.cardType);
             this.dealHelpers(ship);
         }
@@ -172,7 +185,8 @@ export class CardRangeEncounter extends Encounter {
             engineer: moving || firing ? 1 : 0,
         };
 
-        const setup = createShipSetup(rangeShip.design, rangeShip.faction, rangeShip.position, {
+        const position = isAlly ? rangeShip.position : { ...rangeShip.position, x: rangeShip.position.x - this.closer };
+        const setup = createShipSetup(rangeShip.design, rangeShip.faction, position, {
             name: rangeShip.name,
             goal: isAlly ? { type: 'defend-position', position: rangeShip.position, radius: 2 } : this.getTargetGoal(),
             priorities,
@@ -189,6 +203,20 @@ export class CardRangeEncounter extends Encounter {
             this.retarget();
         } else if (move === 'flee') {
             ship.ai.commander.withdraw();
+        }
+
+        if (!isAlly) {
+            if (!moving && this.extras?.targetsEvade) {
+                ship.helmState.evasionModifier += targetEvasion;
+            }
+
+            if (this.extras?.systemsIdentified) {
+                for (const player of getPlayerShips(this.state)) {
+                    for (const role of crewRoleNames) {
+                        player.scienceState.identifySystem(ship, role);
+                    }
+                }
+            }
         }
     }
 
@@ -245,7 +273,7 @@ export class CardRangeEncounter extends Encounter {
 
     /** Deals each of the cards that help the one being tried that isn't already in the hand, as it hasn't been played yet. */
     private dealHelpers(ship: PlayerShip): void {
-        for (const helper of this.helpers) {
+        for (const helper of this.extras?.helpers ?? []) {
             const system = ship.getSystem(getCardRangeDefinition(helper).system);
             if (!system.hand.some(card => card.type === helper && card.hasTrait('expendable'))) {
                 this.deal(ship, helper);
@@ -253,15 +281,30 @@ export class CardRangeEncounter extends Encounter {
         }
     }
 
-    /** Puts a weapon in tactical's first slot, which the card can be played on: a torpedo if the card needs one, and otherwise a laser. */
-    private loadWeapon(ship: PlayerShip, cardType: CardType): void {
+    /**
+     * Puts what the card needs in those of tactical's slots that are empty. The first gets a weapon that the card can be played on, if it's a modifier:
+     * a torpedo if it needs one, and otherwise a laser. The rest get weapons that are ready to fire.
+     */
+    private loadWeapons(ship: PlayerShip, cardType: CardType): void {
+        const { loadWeapon = false, readyWeapons = [] } = this.extras ?? {};
         const definition = getCardRangeDefinition(cardType);
-        const weaponType = definition.targetType === 'weapon' && definition.requiredWeaponTrait === 'torpedoWeapon' ? 'fusionTorpedo' : 'laserCannon';
 
+        if (loadWeapon) {
+            this.loadWeapon(ship, 0, definition.targetType === 'weapon' && definition.requiredWeaponTrait === 'torpedoWeapon' ? 'fusionTorpedo' : 'laserCannon');
+        }
+
+        readyWeapons.forEach((weaponType, index) => {
+            const slot = this.loadWeapon(ship, index + (loadWeapon ? 1 : 0), weaponType);
+            slot?.addCharge(slot.getParameter('totalCharge'), this.state.currentTime);
+        });
+    }
+
+    /** Puts a weapon in one of tactical's slots, returning that slot, unless there's something in it already. */
+    private loadWeapon(ship: PlayerShip, slotIndex: number, weaponType: WeaponSlotTargetedCardType): WeaponSlotState | null {
         const tactical = ship.tacticalState;
-        const slot = tactical.slots[0];
+        const slot = tactical.slots[slotIndex];
         if (!slot || slot.card) {
-            return;
+            return null;
         }
 
         const weapon = new CardState(ship.getCardId(), weaponType);
@@ -272,8 +315,11 @@ export class CardRangeEncounter extends Encounter {
         tactical.addCardToHand(weapon);
 
         if (!tactical.playCard(weapon.id, weaponType, 'weapon-slot', slot.id)) {
-            console.warn(`[card range] Could not load ${weaponType} for ${cardType}`);
+            console.warn(`[card range] Could not load ${weaponType} for ${this.cardType}`);
+            return null;
         }
+
+        return slot;
     }
 
     /**

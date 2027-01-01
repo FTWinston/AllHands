@@ -449,7 +449,7 @@ export class CrewBot {
             // The enemy AI only fires a weapon that has been fully charged, but one with a hair trigger can go sooner.
             const solution = getFiringSolution(ship.motion, ctx.target.motion, ctx.currentTime);
             for (const slot of ship.tacticalState.slots) {
-                if (slot.card && slot.isLoaded && !slot.hasBeenFullyCharged && getFiringState(solution, true, slot.charge, slot.getParameters()) === FiringState.CanFire) {
+                if (slot.card && slot.isLoaded && !slot.isAiming && !slot.hasBeenFullyCharged && getFiringState(solution, true, slot.charge, slot.getParameters()) === FiringState.CanFire) {
                     out.push({
                         type: 'playCard',
                         message: { cardId: slot.card.id, cardType: slot.card.type, targetType: 'enemy', targetId: ctx.target.id },
@@ -467,9 +467,9 @@ export class CrewBot {
             return out.filter(action => !action.fires || (action.message as Play).targetId !== id);
         }
 
-        const { deflectorCard, modifierSlotCard, substanceSlotCard, deliverySlotCard } = ship.scienceState;
+        const { deflectorCard, deflectorCooldown, modifierSlotCard, substanceSlotCard, deliverySlotCard } = ship.scienceState;
         const loaded = [modifierSlotCard, substanceSlotCard, deliverySlotCard].filter(card => card !== null).length;
-        if (this.role === 'science' && ctx.target && loaded > 0) {
+        if (this.role === 'science' && ctx.target && loaded > 0 && !deflectorCooldown) {
             const play = { cardType: deflectorCard.type, targetType: 'enemy' as const, targetId: ctx.target.id };
             const cost = deflectorCard.getParameter('cost');
             const { accepted, gain } = cost <= ship.scienceState.powerLevel ? rehearse(deflectorCard, play) : { accepted: true, gain: 5 };

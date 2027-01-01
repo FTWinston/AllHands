@@ -10,7 +10,7 @@ describe('deflector descriptions', () => {
         expect(describeDeflector({ modifier: 'Coherent', substance: 'Chroniton', delivery: 'Field' }))
             .toBe('For 40 seconds, a field around the target makes every system of each hostile ship in it fail every other draw. Shields cut it by up to 50%.');
         expect(describeDeflector({ modifier: 'Inverted', substance: 'Graviton', delivery: 'Burst' }))
-            .toBe('Speeds up maneuvers of your ship and each friendly ship within 6 of it by 10% for 15 seconds.');
+            .toBe('Speeds up maneuvers of your ship and each friendly ship within 3 cells of it by 10% for 15 seconds.');
         expect(describeDeflector({ modifier: 'Inverted', substance: 'Polaron', delivery: 'Beam' }))
             .toBe('Gives one system of your ship (the kind scanned, if any) 2 extra power for 10 seconds.');
         expect(describeDeflector({ modifier: 'Modulated', substance: 'Tetryon', delivery: 'Field' }))

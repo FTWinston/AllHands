@@ -1,3 +1,4 @@
+import { boltTimes } from '../spacemap/utils/boltBursts';
 import { playChatter, playNoise, playTone } from './audio';
 
 /*
@@ -58,6 +59,19 @@ export const sounds = {
     weaponReady() {
         playTone({ type: 'sawtooth', frequency: 220, endFrequency: 660, duration: 0.35, volume: 0.1, filter: { frequency: 300, endFrequency: 1200, q: 0 } });
         playTone({ type: 'triangle', frequency: 660, delay: 0.35, duration: 0.25, volume: 0.1, envelope: 'decay' });
+    },
+
+    /** Another ship's weapons lock onto yours: a threat receiver's harsh two-tone warble, twice over. */
+    enemyLocked() {
+        for (const delay of [0, 0.24]) {
+            playTone({ type: 'square', frequency: 1190, delay, duration: 0.11, volume: 0.14, filter: { frequency: 2600 } });
+            playTone({ type: 'square', frequency: 835, delay: delay + 0.12, duration: 0.11, volume: 0.14, filter: { frequency: 2600 } });
+        }
+    },
+
+    /** A ship that has Lock on yours gains more: one short pip in the same voice, higher the more Lock it has. */
+    enemyLockRaised(level: number) {
+        playTone({ type: 'square', frequency: 835 + 190 * level, duration: 0.08, volume: 0.14, filter: { frequency: 3000 } });
     },
 
     /** Helm starts a maneuver: a long thruster burn over a low engine thrum. */
@@ -132,6 +146,20 @@ export const sounds = {
             playTone({ type: 'sawtooth', frequency: 880 * pitch * detune, endFrequency: 700 * pitch * detune, attack: 0.01, duration: 0.65, volume: 0.13, filter: { frequency: 3200 * pitch, endFrequency: 1800 * pitch, q: 5 }, warble: { rate: 38, cents: 45 } });
         }
         playTone({ type: 'triangle', frequency: 165 * pitch, endFrequency: 130 * pitch, attack: 0.01, duration: 0.65, volume: 0.2, warble: { rate: 38, cents: 30 } });
+    },
+
+    /**
+     * A cannon fires: a hard, falling synth zap with a punch of low thump for each bolt, in time with them on the viewscreen. They're pitched
+     * alternately, as they come from each side of the ship in turn. Enemy fire is pitched lower than our own.
+     */
+    cannonFired(isOwnShip: boolean) {
+        for (const [i, boltTime] of boltTimes.entries()) {
+            const pitch = (isOwnShip ? 1 : 0.7) * (i % 2 ? 0.92 : 1);
+            const delay = boltTime / 1000;
+            playNoise({ filterType: 'highpass', filterFrequency: 2800 * pitch, delay, duration: 0.03, volume: 0.25 });
+            playTone({ type: 'sawtooth', frequency: 1500 * pitch, endFrequency: 240 * pitch, delay, duration: 0.17, volume: 0.22, envelope: 'decay', filter: { frequency: 4200 * pitch, endFrequency: 700 * pitch, q: 4 } });
+            playTone({ type: 'triangle', frequency: 210 * pitch, endFrequency: 65 * pitch, delay, duration: 0.14, volume: 0.45, envelope: 'decay' });
+        }
     },
 
     /** A fusion torpedo fires: a bright, falling synth swoosh trailing away, on top of a launch thump. Enemy fire is pitched lower than our own. */

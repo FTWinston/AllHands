@@ -311,6 +311,8 @@ export const HelmSpaceMap = (props: Props) => {
                         progress={props.activeManeuver}
                         title="Maneuver progress"
                         className={styles.activeManeuverProgress}
+                        backgroundColor="var(--color-mid)"
+                        cutCorners="1em"
                     />
                     <span className={styles.activeManeuverEvasion}>
                         <EvasionIcon className={styles.activeManeuverEvasionIcon} aria-hidden="true" />

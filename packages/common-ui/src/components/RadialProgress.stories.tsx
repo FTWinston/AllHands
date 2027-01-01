@@ -1,5 +1,5 @@
 import { Cooldown } from 'common-data/types/Cooldown';
-import { StrictMode, useState } from 'react';
+import { CSSProperties, StrictMode, useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { TimeProviderContext } from '../contexts/TimeProviderContext';
 import { Button } from './Button';
@@ -37,6 +37,21 @@ export const Draining: Story = {
         ...Filling.args,
         visualAdjustment: fraction => 1 - fraction,
     },
+};
+
+/** Around a box with cut corners, its end keeps to a constant speed along the outline. */
+export const AroundABox: Story = {
+    args: {
+        ...Filling.args,
+        cutCorners: '1em',
+    },
+    decorators: [
+        Story => (
+            <div style={{ position: 'relative', width: '6em', height: '2.2em', margin: '1em', borderRadius: '0 1em 0 1em', cornerShape: 'bevel', color: 'white' } as CSSProperties}>
+                <Story />
+            </div>
+        ),
+    ],
 };
 
 /** A game clock that only moves when it's told to. */

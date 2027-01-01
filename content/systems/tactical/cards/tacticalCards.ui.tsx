@@ -1,4 +1,6 @@
 import { defineUiCards } from 'common-ui/content/UiContent';
+import { Distance } from 'common-ui/features/cards/components/Distance';
+import { Keyword } from 'common-ui/features/cards/components/Keyword';
 import { Parameter } from 'common-ui/features/cards/components/Parameter';
 import { Trait } from 'common-ui/features/cards/components/Trait';
 import { default as ExampleIcon } from 'common-ui/icons/exampleIcon.svg?react';
@@ -8,11 +10,11 @@ export const cards = defineUiCards(sharedCards, {
     flare: {
         name: 'Flare',
         description: <>
-            Launch a bright flare, which burns for
+            Launch a flare, which dazzles sensors nearby for
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds and dazzles sensors nearby.
+            seconds.
         </>,
         image: <ExampleIcon />,
     },
@@ -128,7 +130,7 @@ export const cards = defineUiCards(sharedCards, {
         description: <>
             A weapon reaches
             {' '}
-            <Parameter name="maxRangeIncrease" />
+            <Distance name="maxRangeIncrease" />
             {' '}
             further.
         </>,
@@ -154,14 +156,10 @@ export const cards = defineUiCards(sharedCards, {
     efficiency: {
         name: 'Efficiency',
         description: <>
-            A weapon's shots each use
-            {' '}
-            <Parameter name="chargePerShotReduction" />
-            {' '}
-            less charge, but do
+            A weapon's shots use half the charge (rounded up), but do
             {' '}
             <Parameter name="damageReductionPercent" />
-            % less damage. Can't go on a weapon that only uses 1 a shot.
+            % less damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -174,8 +172,12 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             gains
             {' '}
+            <Parameter name="chargeGain" />
+            {' '}
+            charge and
+            {' '}
             <Trait trait="hairTrigger" />
-            : it can fire before it's fully charged, and keep charging, but what each shot uses can't be charged again.
+            : it can fire before it's fully charged.
         </>,
         image: <ExampleIcon />,
     },
@@ -186,11 +188,17 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Trait trait="torpedoWeapon" external />
             {' '}
-            immediately gains
+            needs
             {' '}
-            <Parameter name="totalCharge" />
+            <Parameter name="totalChargeReduction" />
             {' '}
-            charge, which is all it needs to fire a single shot, doing
+            less charge, and gains
+            {' '}
+            <Parameter name="chargeGain" />
+            . It's
+            {' '}
+            <Parameter name="accuracyIncrease" />
+            % more accurate, but does
             {' '}
             <Parameter name="damageReductionPercent" />
             % less damage.
@@ -200,11 +208,11 @@ export const cards = defineUiCards(sharedCards, {
     powerCell: {
         name: 'Power Cell',
         description: <>
-            A weapon immediately gains
+            A weapon gains
             {' '}
             <Parameter name="chargeGain" />
             {' '}
-            charge.
+            charge. Draw a card.
         </>,
         image: <ExampleIcon />,
     },
@@ -218,34 +226,31 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="chargeInterval" />
             {' '}
-            seconds, until it's fully charged.
+            seconds, until it's full.
         </>,
         image: <ExampleIcon />,
     },
-    reload: {
-        name: 'Reload',
+    recharge: {
+        name: 'Recharge',
         description: <>
             A weapon gains
             {' '}
-            <Trait trait="reloadable" />
-            : once it's used up, it can be charged one more time.
+            <Trait trait="rechargeable" />
+            : once used up, it can be charged one more time.
         </>,
         image: <ExampleIcon />,
     },
-    steadyFire: {
-        name: 'Steady Fire',
+    sustainedFire: {
+        name: 'Sustained Fire',
         description: <>
-            A weapon's shots steady your aim: from then on, each shot from any weapon makes all of them
+            A weapon's shots make all your weapons
             {' '}
-            <Parameter name="accuracyPerShot" />
-            % more accurate, up to
-            {' '}
-            <Parameter name="maxAccuracy" />
-            %, until you go
+            <Parameter name="accuracyIncrease" />
+            % more accurate, until
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds without firing.
+            seconds pass without a shot.
         </>,
         image: <ExampleIcon />,
     },
@@ -262,10 +267,10 @@ export const cards = defineUiCards(sharedCards, {
     overcharge: {
         name: 'Overcharge',
         description: <>
-            All of a weapon's shots as one, at
+            A weapon with several shots fires them all as one, at
             {' '}
             <Parameter name="damageMultiplier" />
-            % of their damage. Firing it damages both the weapon's card and this one.
+            % damage. Firing it damages both cards.
         </>,
         image: <ExampleIcon />,
     },
@@ -306,10 +311,8 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="reloadable" />
-            : once it's used up, it can be charged one more time.
-            {' '}
-            Shots use
+            <Trait trait="rechargeable" />
+            . Shots use
             {' '}
             <Parameter name="chargePerShot" />
             {' '}
@@ -332,48 +335,47 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            Lock on a ship, losing any held on another. Each level makes every shot at it
+            <Keyword effect="lock" />
             {' '}
-            <Parameter name="accuracyPerLevel" />
-            % more accurate. Lock fades by a level every
-            {' '}
-            <Parameter name="fadeSeconds" />
-            {' '}
-            seconds since it was last gained.
+            on your target.
         </>,
         image: <ExampleIcon />,
     },
     holdFire: {
         name: 'Hold Fire',
         description: <>
-            For
+            Your weapons can't fire for
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, weapons can't fire. When it ends, gain
+            seconds. Then, gain
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            Lock on the locked ship. Needs a ship to be locked.
+            <Keyword effect="lock" />
+            {' '}
+            on your target.
         </>,
         image: <ExampleIcon />,
     },
     paintTarget: {
         name: 'Paint Target',
         description: <>
-            Paint a ship for
+            For
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds: every
-            {' '}
-            <Parameter name="interval" />
-            {' '}
-            seconds that helm is holding steady, gain
+            seconds, gain
             {' '}
             <Parameter name="lockGain" />
             {' '}
-            Lock on it.
+            <Keyword effect="lock" />
+            {' '}
+            every
+            {' '}
+            <Parameter name="interval" />
+            {' '}
+            seconds that your target is in a weapon's arc and range.
         </>,
         image: <ExampleIcon />,
     },
@@ -384,70 +386,73 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="lockCost" />
             {' '}
-            Lock: every crew system of the locked ship can be aimed at, even if science hasn't identified it or it's on the far side, until the next shot at that ship, or for
+            <Keyword effect="lock" />
+            : for
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds.
+            seconds, your next shot at the locked ship can be aimed at any crew system, even one that's unidentified or on the far side.
         </>,
         image: <ExampleIcon />,
     },
     focusFire: {
         name: 'Focus Fire',
         description: <>
-            Each shot a weapon fires at the locked ship spends all Lock, doing
+            A weapon's shots do
             {' '}
-            <Parameter name="damagePerLock" />
+            <Parameter name="damageIncreasePercentPerLock" />
+            % more damage per level of
             {' '}
-            more damage for each level spent.
+            <Keyword effect="lock" />
+            {' '}
+            on their target.
         </>,
         image: <ExampleIcon />,
     },
     alphaStrike: {
         name: 'Alpha Strike',
         description: <>
-            Fire every shot left in every weapon that can fire at the locked ship. Spend all Lock: the first shot from each weapon does
+            Fire all weapons at the locked ship, even part-charged. Spend all
             {' '}
-            <Parameter name="damagePerLock" />
+            <Keyword effect="lock" />
+            : each adds
             {' '}
-            more damage per level.
+            <Parameter name="damageIncreasePercentPerLock" />
+            % damage and skips
+            {' '}
+            <Parameter name="shieldBypassPercentPerLock" />
+            % of shields.
         </>,
         image: <ExampleIcon />,
     },
     fullSpread: {
         name: 'Full Spread',
         description: <>
-            One volley of three shots instead, each
-            {' '}
-            <Parameter name="damageReductionPercent" />
-            % weaker and
+            One volley of three shots, for the charge of two. Each is
             {' '}
             <Parameter name="accuracyReduction" />
-            % less accurate, using
-            {' '}
-            <Parameter name="loadMultiplier" />
-            % of a shot's charge.
+            % less accurate.
         </>,
         image: <ExampleIcon />,
     },
     phaseShift: {
         name: 'Phase Shift',
         description: <>
-            A weapon gains
+            A weapon that isn't already
             {' '}
             <Trait trait="phasing" />
-            , but each of its shots uses
             {' '}
-            <Parameter name="chargePerShotIncrease" />
+            gains it, but does
             {' '}
-            more charge.
+            <Parameter name="damageReductionPercent" />
+            % less damage.
         </>,
         image: <ExampleIcon />,
     },
     quantumTorpedo: {
         name: 'Quantum Torpedo',
         description: <>
-            A medium-range
+            A long-range
             {' '}
             <Trait trait="torpedoWeapon" />
             {' '}
@@ -510,25 +515,24 @@ export const cards = defineUiCards(sharedCards, {
             An
             {' '}
             <Trait trait="energised" />
-            ,
             {' '}
-            <Trait trait="rechargeable" />
+            weapon that keeps a ship
             {' '}
-            weapon that holds a ship, cancelling its maneuver and slowing its maneuvers by
-            {' '}
-            <Parameter name="targetSlowdown" />
-            %. Your own maneuvers are slowed by
-            {' '}
-            <Parameter name="ownSlowdown" />
-            % while it holds. Gain
-            {' '}
-            <Parameter name="lockGain" />
-            {' '}
-            Lock on the ship. Holds until it runs out of charge, losing
+            <Keyword effect="restrained" />
+            , using
             {' '}
             <Parameter name="drainPerSecond" />
             {' '}
-            a second. The ship can break free by starting a maneuver with more power at its helm, plus its Momentum, than your tactical has.
+            charge a second. Gain
+            {' '}
+            <Parameter name="lockGain" />
+            {' '}
+            <Keyword effect="lock" />
+            {' '}
+            on it. Slows your ship by
+            {' '}
+            <Parameter name="ownSlowdown" />
+            %.
         </>,
         image: <ExampleIcon />,
     },
@@ -588,8 +592,8 @@ export const cards = defineUiCards(sharedCards, {
         </>,
         image: <ExampleIcon />,
     },
-    logicBomb: {
-        name: 'Logic Bomb',
+    naniteTorpedo: {
+        name: 'Nanite Torpedo',
         description: <>
             A long-range
             {' '}
@@ -597,7 +601,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="corrupting" />
+            <Trait trait="disrupting" />
             {' '}
             and
             {' '}
@@ -630,7 +634,10 @@ export const cards = defineUiCards(sharedCards, {
             gains
             {' '}
             <Trait trait="irradiating" />
-            , but does half damage.
+            , but does
+            {' '}
+            <Parameter name="damageReductionPercent" />
+            % less damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -640,42 +647,51 @@ export const cards = defineUiCards(sharedCards, {
             A weapon gains
             {' '}
             <Trait trait="telemetry" />
-            : science identifies each system it hits, so you can aim at it.
+            : each unaimed hit identifies a new system, so you can aim at it.
         </>,
         image: <ExampleIcon />,
     },
     disablingShot: {
         name: 'Disabling Shot',
         description: <>
-            A weapon gains
+            A weapon using
+            {' '}
+            {sharedCards.disablingShot.minChargePerShot}
+            {' '}
+            or more charge a shot gains
             {' '}
             <Trait trait="hacking" />
-            , and its hits damage the system they land on, but not the ship's hull.
+            . Its hits damage systems, but not the hull.
         </>,
         image: <ExampleIcon />,
     },
     exploit: {
         name: 'Exploit',
         description: <>
-            A weapon's shots aimed at a system do
+            A weapon's aimed shots do
             {' '}
             <Parameter name="damagePerNegativeEffect" />
             {' '}
-            more damage for each negative effect on that system.
+            more damage per negative effect on the system.
         </>,
         image: <ExampleIcon />,
     },
     cripple: {
         name: 'Cripple',
         description: <>
-            A weapon's shots aimed at a system with any negative effects are
+            For a weapon using
+            {' '}
+            {sharedCards.cripple.minChargePerShot}
+            {' '}
+            or more charge a shot: aimed hits are
             {' '}
             <Trait trait="hacking" external />
-            , for
+            {' '}
+            for
             {' '}
             <Parameter name="hackSecondsPerNegativeEffect" />
             {' '}
-            seconds per effect.
+            seconds per negative effect on the system.
         </>,
         image: <ExampleIcon />,
     },
@@ -744,7 +760,7 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             that's
             {' '}
-            <Trait trait="annihilating" />
+            <Trait trait="fracturing" />
             .
             {' '}
             Shots use

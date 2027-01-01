@@ -3,6 +3,8 @@ import os from 'os';
 import path from 'path';
 import { cardRangeEncounterId } from 'common-data/features/cards/types/CardRangeInfo';
 import { type CardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { blastRadius } from 'common-data/features/cards/utils/weaponTraitStats';
+import { defaultSystemSides, getAspectSide } from 'common-data/features/ships/types/SystemSide';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import { distance } from 'common-data/features/space/utils/vectors';
 import { getCardDefinition as getEngineCardDefinition } from 'src/cards/getEngineCardDefinition';
@@ -13,7 +15,7 @@ import { getHostileShips } from 'src/utils/shipQueries';
 import { describe, expect, it } from 'vitest';
 import { registerEncounters } from '../EncounterRegistry';
 import { getCardRangeCardTypes, getCardRangeDefinition, getCardRangeExtras } from './cardRangeCards';
-import { cardRangeDefinition, CardRangeEncounter, respawnDelayMs } from './CardRangeEncounter';
+import { cardRangeDefinition, CardRangeEncounter, respawnDelayMs, targetEvasion } from './CardRangeEncounter';
 import { createFileStore, createMemoryStore, type CardRangeProgress } from './cardRangeProgress';
 import { CardRangeSession } from './CardRangeSession';
 import type { Campaign } from 'src/campaign/Campaign';
@@ -87,11 +89,26 @@ describe('Card range cards', () => {
     });
 
     it('adds what each kind of card needs', () => {
-        expect(getCardRangeExtras('slowAndSteady')).toEqual({ loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false, helpers: [] });
+        expect(getCardRangeExtras('slowAndSteady')).toEqual({
+            loadWeapon: false, ally: false, damageSystems: false, enemiesFire: false,
+            readyWeapons: [], targetsEvade: false, systemsIdentified: false, extraPower: 0, helpers: [],
+        });
         expect(getCardRangeExtras('flare').enemiesFire).toBe(true);
 
         const weaponCard = getCardRangeCardTypes().find(cardType => getCardRangeDefinition(cardType).targetType === 'weapon')!;
         expect(getCardRangeExtras(weaponCard).loadWeapon).toBe(true);
+
+        expect(getCardRangeExtras('precisionFocus').targetsEvade).toBe(true);
+        expect(getCardRangeExtras('holdFire').targetsEvade).toBe(true);
+        expect(getCardRangeExtras('highYield').targetsEvade).toBe(false);
+        expect(getCardRangeExtras('laserCannon').extraPower).toBe(0);
+        expect(getCardRangeExtras('photonicCannon').extraPower).toBe(2);
+    });
+
+    it('gives cards about Lock weapons to fire', () => {
+        for (const cardType of ['acquireLock', 'holdFire', 'paintTarget', 'alphaStrike'] as const) {
+            expect(getCardRangeExtras(cardType).readyWeapons.length).toBe(2);
+        }
     });
 
     it('deals a weapon some modifiers, worth enough charge to load it', () => {
@@ -114,7 +131,7 @@ describe('Card range cards', () => {
     });
 
     it('puts charge first for a tactical card that also wants its style built up, keeping room in the hand for the card itself', () => {
-        const helpers = getCardRangeExtras('steadyFire').helpers;
+        const helpers = getCardRangeExtras('sustainedFire').helpers;
 
         expect(helpers.slice(0, 3)).toEqual(['fusionTorpedo', 'overcharge', 'fullSpread']);
         expect(helpers.length).toBe(4);
@@ -244,6 +261,63 @@ describe('Card range', () => {
         expect(ship.helmState.health).toBeLessThan(fullHealth);
     });
 
+    it('has weapons charged and ready for Alpha Strike, and loads them again on replay', () => {
+        const { ship, session } = createSession();
+        const { slots } = ship.tacticalState;
+
+        session.start('alphaStrike');
+        expect(slots.length).toBeGreaterThanOrEqual(2);
+        for (const slot of slots.slice(0, 2)) {
+            expect(slot.card).not.toBeNull();
+            expect(slot.hasBeenFullyCharged).toBe(true);
+        }
+
+        const type = slots[1].card!.type;
+        slots[1].clear();
+        session.handle({ action: 'replay' });
+        expect(slots[1].card?.type).toBe(type);
+        expect(slots[1].hasBeenFullyCharged).toBe(true);
+    });
+
+    it('makes targets that sit still hard to hit, for a card that makes shots more accurate', () => {
+        const { state, session } = createSession();
+
+        session.start('highYield');
+        expect(getHostileShips(state).map(target => target.helmState.evasionModifier)).toEqual([0, 0]);
+
+        session.start('precisionFocus');
+        expect(getHostileShips(state).map(target => target.helmState.evasionModifier)).toEqual([targetEvasion, targetEvasion]);
+    });
+
+    it('has the targets close enough together for a blast to catch both, and the nearest within reach of every weapon', () => {
+        const { state, ship, session } = createSession();
+        session.start('proximityFuse');
+        const [first, second] = getHostileShips(state).map(target => target.getPosition(state.currentTime));
+        expect(distance(first, second)).toBeLessThan(blastRadius);
+
+        for (const cardType of getCardRangeCardTypes()) {
+            const definition = getCardRangeDefinition(cardType);
+            if (definition.targetType === 'weapon-slot') {
+                session.start(cardType);
+                expect(Math.min(...targetDistances(state, ship)), cardType).toBeLessThan(definition.parameters.maxRange);
+            }
+        }
+    });
+
+    it('identifies the targets\' systems for a card that needs one aimed at', () => {
+        const { state, ship, session } = createSession();
+        session.start('exploit');
+
+        for (const target of getHostileShips(state)) {
+            expect(ship.scienceState.hasRevealed(target, 'tactical')).toBe(true);
+
+            // Each is on its own side of the ship, even though they're identified before the ship is on sensors.
+            const { subTargets } = ship.tacticalState.subTargetsByTarget.get(target.id)!;
+            const sides = Object.fromEntries(subTargets.map(({ system, aspect }) => [system, aspect === null ? null : getAspectSide(aspect)]));
+            expect(sides).toEqual(defaultSystemSides);
+        }
+    });
+
     it('loads a cannon for a modifier, and deals tactical enough to charge it as well as the modifier, with room in the hand for all of them', () => {
         const { ship, session } = createSession();
 
@@ -367,7 +441,8 @@ describe('Card range', () => {
             expect(target.ai.commander.isWithdrawing).toBe(true);
         }
 
-        runGame(state, 4000);
+        // Long enough for them to have drawn a maneuver, and got the power for it, whatever order their cards are in.
+        runGame(state, 8000);
         expect(Math.min(...targetDistances(state, ship))).toBeGreaterThan(before);
 
         const [target] = getHostileShips(state);

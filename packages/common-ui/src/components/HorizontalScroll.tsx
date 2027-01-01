@@ -5,6 +5,14 @@ import { default as ForwardIcon } from '../icons/chevron-forward.svg?react';
 import { classNames } from '../utils/classNames';
 import styles from './HorizontalScroll.module.css';
 
+/** Something out of view that needs looking at. */
+export type ScrollAlert = {
+    /** Which of the things in the scrolling area it is. */
+    index: number;
+    /** Names the button that goes to it, such as "Previous target with Lock on you". */
+    label: string;
+};
+
 export type Props = PropsWithChildren<{
     className?: string;
     contentClassName?: string;
@@ -14,8 +22,12 @@ export type Props = PropsWithChildren<{
     ariaLabel?: string;
     /** What each thing in it is, such as "target". When given, buttons at the sides step between them, for anyone who can't easily swipe. */
     itemName?: string;
+    /** Turns the button on that side into a red tab, which goes straight to what needs looking at rather than to the next thing. Only for something out of view on that side. */
+    previousAlert?: ScrollAlert;
+    nextAlert?: ScrollAlert;
     /**
-     * Optional callback that receives the horizontal scroll fraction (0-1) of the Viewport.
+     * Optional callback that receives the horizontal scroll fraction (0-1) of the Viewport, whenever it scrolls or this is rendered.
+     * The same fraction can be given again, as what it means depends on how much there is to scroll through.
      */
     onScrollFractionChange?: (fraction: number) => void;
 }>;
@@ -24,9 +36,8 @@ export type Props = PropsWithChildren<{
 const quickStepDuration = 500;
 
 export const HorizontalScroll: FC<Props> = (props) => {
-    const { onScrollFractionChange, itemName } = props;
+    const { onScrollFractionChange, itemName, previousAlert, nextAlert } = props;
     const viewportRef = useRef<HTMLDivElement | null>(null);
-    const lastFraction = useRef<number | null>(null);
     const lastStep = useRef({ left: 0, time: -Infinity });
 
     const handleScroll = useCallback(() => {
@@ -36,11 +47,7 @@ export const HorizontalScroll: FC<Props> = (props) => {
         const { scrollLeft, scrollWidth, clientWidth } = viewportRef.current;
         const maxScroll = scrollWidth - clientWidth;
         const fraction = maxScroll > 0 ? scrollLeft / maxScroll : 0;
-        // Only call if changed
-        if (lastFraction.current !== fraction) {
-            lastFraction.current = fraction;
-            onScrollFractionChange(fraction);
-        }
+        onScrollFractionChange(fraction);
     }, [onScrollFractionChange]);
 
     useEffect(() => {
@@ -51,7 +58,8 @@ export const HorizontalScroll: FC<Props> = (props) => {
         handleScroll();
     }, [onScrollFractionChange, handleScroll]);
 
-    const step = (direction: 1 | -1, time: number) => {
+    /** Scroll one thing along, or straight to one that needs looking at. */
+    const step = (direction: 1 | -1, time: number, alert?: ScrollAlert) => {
         const viewport = viewportRef.current;
         const [first, second] = viewport?.firstElementChild?.children ?? [];
         if (!viewport || !second) {
@@ -61,7 +69,7 @@ export const HorizontalScroll: FC<Props> = (props) => {
         const itemWidth = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
         const maxScroll = viewport.scrollWidth - viewport.clientWidth;
         const from = time - lastStep.current.time < quickStepDuration ? lastStep.current.left : viewport.scrollLeft;
-        const left = Math.max(0, Math.min(maxScroll, from + direction * itemWidth));
+        const left = Math.max(0, Math.min(maxScroll, alert ? alert.index * itemWidth : from + direction * itemWidth));
         lastStep.current = { left, time };
 
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -77,10 +85,20 @@ export const HorizontalScroll: FC<Props> = (props) => {
         <ScrollArea.Root className={classNames(styles.root, props.className)}>
             {itemName && (
                 <>
-                    <button type="button" className={classNames(styles.step, styles.previous)} aria-label={`Previous ${itemName}`} onClick={event => step(-1, event.timeStamp)}>
+                    <button
+                        type="button"
+                        className={classNames(styles.step, styles.previous, previousAlert ? styles.alert : undefined)}
+                        aria-label={previousAlert?.label ?? `Previous ${itemName}`}
+                        onClick={event => step(-1, event.timeStamp, previousAlert)}
+                    >
                         <BackIcon aria-hidden="true" />
                     </button>
-                    <button type="button" className={classNames(styles.step, styles.next)} aria-label={`Next ${itemName}`} onClick={event => step(1, event.timeStamp)}>
+                    <button
+                        type="button"
+                        className={classNames(styles.step, styles.next, nextAlert ? styles.alert : undefined)}
+                        aria-label={nextAlert?.label ?? `Next ${itemName}`}
+                        onClick={event => step(1, event.timeStamp, nextAlert)}
+                    >
                         <ForwardIcon aria-hidden="true" />
                     </button>
                 </>

@@ -2,7 +2,7 @@ import { Snapshot } from '@colyseus/react';
 import { WeaponTargetCardDefinition } from 'common-data/features/cards/types/CardDefinition';
 import { CardParameters, CardParametersBase } from 'common-data/features/cards/types/CardParameters';
 import { cardDefinitions } from 'common-data/features/cards/utils/cardDefinitions';
-import { cumbersomeAimTime } from 'common-data/features/cards/utils/weaponTraitStats';
+import { getSparePowerDamage } from 'common-data/features/ships/utils/powerLevel';
 import { FiringSolution } from 'common-data/features/space/types/FiringSolution';
 import { FiringState } from 'common-data/features/space/types/FiringState';
 import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo';
@@ -24,33 +24,32 @@ import { useEffect, useRef, useState } from 'react';
 import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
+import { hasCardTrait } from 'src/features/cardui/utils/cardTraits';
+import { getFiringProblem } from '../utils/getFiringProblem';
 import { mergeModifiers } from '../utils/mergeModifiers';
-import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getAimedFor, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
+import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getChargeValue, getHoldSeconds, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
 import styles from './WeaponSlot.module.css';
 
 type Props = Snapshot<WeaponSlotInfo> & {
     /** Counting from 1, shown on the slot while it's empty. */
     slotNumber: number;
     firingSolution: FiringSolution | null;
-    /** The id of the ship the firing solution is for, which a cumbersome weapon has to hold its aim on. */
-    targetId?: string | null;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire?: boolean;
-    /** Whether the helm is holding the ship steady, so that cumbersome weapons needn't hold their aim. */
-    aimSteadied?: boolean;
+    /** Tactical's power level: each level above the weapon's cost adds to its damage. */
+    power: number;
     /** Discard the slotted weapon, losing its charge. */
     onEject?: () => void;
 };
 
-/** Whether the card being dragged can be dropped on the charge meter. The card in the slot can't: dragging that is firing it, so its target type isn't its own. */
-const canChargeWith = (card: ActiveCardInfo) => (card.targetType === 'weapon' || card.targetType === 'weapon-slot')
-    && canSpendOnCharge({ type: card.cardType, extraTraits: card.extraTraits });
+/** Whether the card being dragged can be dropped on the charge meter. The card in the slot can't: dragging that is firing it. */
+const canChargeWith = (card: ActiveCardInfo) => !card.isNotInHand && canSpendOnCharge({ type: card.cardType, extraTraits: card.extraTraits });
 
 /**
  * The slotted card, which takes a modifier while `canModify`.
  * While a card is dragged that it can't take, it doesn't react to the pointer, so that it doesn't light up as if it would.
  */
-function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, fullyCharged: boolean, canModify: boolean, active: boolean, ignorePointer: boolean) {
+function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, fullyCharged: boolean, canModify: boolean, busy: boolean, firingProblem: string | null, ignorePointer: boolean) {
     const { card, modifiers } = props;
 
     if (!card || !cardDefinition) {
@@ -73,6 +72,10 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
     ) as CardParametersBase;
 
     const mergedModifiers: Record<string, number> = mergeModifiers(card.modifiers, modifiers);
+    const powerDamage = getSparePowerDamage(props.power, resolveParameters(cardDefinition.parameters, mergedModifiers));
+    if (powerDamage > 0) {
+        mergedModifiers['damage'] = (mergedModifiers['damage'] ?? 0) + powerDamage;
+    }
 
     return (
         <CardDropTarget
@@ -91,6 +94,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                     modifiers={mergedModifiers}
                     extraTraits={card.extraTraits}
                     slotted={true}
+                    powerDamage={powerDamage}
                 />
             </div>
             <div className={classNames(styles.cardWrapper, ignorePointer ? styles.ignorePointer : null)}>
@@ -103,7 +107,9 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
                     availablePower={0}
                     targetType="enemy"
                     slotted={true}
-                    problem={active ? 'Already firing' : null}
+                    firingProblem={firingProblem}
+                    busy={busy}
+                    powerDamage={powerDamage}
                 />
             </div>
         </CardDropTarget>
@@ -111,7 +117,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
 }
 
 export const WeaponSlot = (props: Props) => {
-    const { id, card, modifiers, charge, expendedCharge = 0, decay, firingSolution, modified, hasBeenFullyCharged, aimStartTimes, targetId = null, holdingFire = false, aimSteadied = false, onEject } = props;
+    const { id, card, modifiers, charge, expendedCharge = 0, decay, firingSolution, modified, hasBeenFullyCharged, aim, holdingFire = false, onEject } = props;
     const timeProvider = useTimeProvider();
     const chargeTargetRef = useRef<HTMLDivElement>(null);
 
@@ -132,14 +138,13 @@ export const WeaponSlot = (props: Props) => {
 
     const slotParameters = slotCardDefinition && card ? resolveParameters(slotCardDefinition.parameters, card.modifiers, modifiers) : {} as CardParameters;
 
-    const aimedFor = getAimedFor({ card, aimStartTimes }, targetId, timeProvider.getServerTime(), aimSteadied);
     const isLoaded = isWeaponLoaded({ card, hasBeenFullyCharged });
     const firingState = card && slotCardDefinition
-        ? getFiringState(firingSolution, isLoaded, charge, slotParameters, undefined, aimedFor)
+        ? getFiringState(firingSolution, isLoaded, charge, slotParameters)
         : FiringState.NoWeapon;
 
-    // While a weapon holds its aim, the progress has to be redrawn as time passes.
-    const isAiming = firingState === FiringState.Aiming;
+    // A cumbersome weapon that has been fired holds its aim before it shoots. The countdown has to be redrawn as time passes.
+    const isAiming = !!aim;
     const [, setTick] = useState(0);
     useEffect(() => {
         if (!isAiming) {
@@ -155,15 +160,25 @@ export const WeaponSlot = (props: Props) => {
 
     const totalCharge = slotParameters['totalCharge'] ?? 0;
 
-    // Mirrors the server: free charging until first full, then only rechargeable weapons, as often as there's room.
+    // Mirrors the server: free charging until first full, then only energised weapons, as often as there's room.
     const canBeCharged = canChargeWeapon({ card, charge, hasBeenFullyCharged }, totalCharge);
 
     // A weapon that hasn't been touched yet can still be modified. Once it's been modified or given charge, it's charging: it can take no other card,
     // so anything dropped anywhere on the slot goes on its meter.
     const isUnmodified = canBeCharged && charge === 0 && !modified && !hasBeenFullyCharged;
-    // One with a hair trigger goes on charging while it's able to fire, until it does.
-    const isCharging = canBeCharged && !isUnmodified && (firingState === FiringState.NotCharged || !hasBeenFullyCharged);
+    // One with a hair trigger goes on charging while it's able to fire, until it does. An energised one can always be topped up, even while it's active,
+    // so it stays this way while it's full, when it just won't take any.
+    const isCharging = !isUnmodified && (canBeCharged || (hasBeenFullyCharged && !!card && hasCardTrait(card, 'energised')));
     const canTakeModifier = canModify && !isCharging;
+    const canTakeCharge = canBeCharged ? canChargeWith : () => false;
+
+    // How much charge the card that's been picked up would add, shown on the meter.
+    const chargeGain = canBeCharged && activeCard && !activeCard.isAlternateDrag && !activeCard.isUnaffordable && canChargeWith(activeCard)
+        ? Math.min(getChargeValue({ type: activeCard.cardType, modifiers: activeCard.modifiers }), totalCharge - charge)
+        : 0;
+
+    // One that stays active once fired holds its target for a while, rather than having any shots.
+    const holdSeconds = getHoldSeconds(charge, slotParameters);
 
     // Only an undamaged weapon-target card can go on the slotted card. Dragging the slotted card itself (to fire it) is left alone.
     const cardTakesActiveCard = activeCard?.targetType === 'weapon' && !activeCard.isDamaged && canTakeModifier;
@@ -224,14 +239,9 @@ export const WeaponSlot = (props: Props) => {
             statusHint = 'Still forming';
             mainPallete = 'danger';
             break;
-        case FiringState.Aiming:
-            statusTitle = 'Aiming';
-            statusHint = `Hold aim: ${Math.min(99, Math.floor((aimedFor ?? 0) / cumbersomeAimTime * 100))}%`;
-            mainPallete = 'primary';
-            break;
         case FiringState.CanFire: {
             const shotsLeft = getShotsLeft(charge, slotParameters);
-            statusTitle = `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}`;
+            statusTitle = holdSeconds === null ? `Ready: ${shotsLeft} ${shotsLeft === 1 ? 'shot' : 'shots'}` : 'Ready';
             statusHint = hasBeenFullyCharged ? 'Fire it at a target' : 'Or keep charging';
             mainPallete = 'good';
             break;
@@ -245,27 +255,31 @@ export const WeaponSlot = (props: Props) => {
         mainPallete = 'primary';
     }
 
-    // An active weapon is busy with its target, whatever it could otherwise do.
-    if (isActive) {
-        statusTitle = 'Active';
-        if (canBeCharged) {
-            statusHint = 'Play to hold';
-        } else {
-            statusHint = charge >= totalCharge ? 'Fully charged' : 'Running down';
-        }
+    // One that's aiming has been fired already, at a target that may not be the one on screen.
+    if (aim) {
+        statusTitle = 'Aiming';
+        statusHint = `Hold aim: ${(Math.max(0, aim.endTime - timeProvider.getServerTime()) / 1000).toFixed(1)}s`;
         mainPallete = 'good';
         statusClassName = styles.statusActive;
     }
 
-    const chargeLabel = `Charge ${slotCardDefinition?.name}, weapon slot ${props.slotNumber}`;
+    // An active weapon is busy with its target, whatever it could otherwise do.
+    if (isActive) {
+        statusTitle = 'Active';
+        statusHint = `Holding for ${holdSeconds}s`;
+        mainPallete = 'good';
+        statusClassName = styles.statusActive;
+    }
+
+    const chargeLabel = `Charge ${slotCardDefinition?.name}, weapon slot ${props.slotNumber}${chargeGain > 0 ? `, by ${chargeGain}` : ''}`;
 
     const slotClassName = classNames(
         styles.slot,
         colorPalletes[mainPallete],
         card ? null : styles.empty,
         mainPallete === 'primary' ? null : styles.alert,
-        firingState === FiringState.CanFire && !isActive && !holdingFire ? styles.ready : null,
-        isActive ? styles.active : null
+        firingState === FiringState.CanFire && !isActive && !isAiming && !holdingFire ? styles.ready : null,
+        isActive || isAiming ? styles.active : null
     );
 
     const meter = card
@@ -276,7 +290,8 @@ export const WeaponSlot = (props: Props) => {
                 value={charge ?? 0}
                 maxValue={totalCharge + expendedCharge}
                 unusableLast={expendedCharge}
-                solidLast={isLoaded && !isActive && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : undefined}
+                solidLast={isLoaded && holdSeconds === null && getShotsLeft(charge, slotParameters) > 0 ? getChargePerShot(slotParameters) : undefined}
+                previewNext={chargeGain}
                 vertical={true}
                 outlineInactiveBlocks={true}
                 decay={decay}
@@ -287,7 +302,7 @@ export const WeaponSlot = (props: Props) => {
     const content = (
         <>
             <div className={styles.body}>
-                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive, ignoreCardPointer)}
+                {getCardWrapper(props, slotCardDefinition, isFullyCharged, canTakeModifier, isActive || isAiming, getFiringProblem(firingState, holdingFire, isAiming, isActive), ignoreCardPointer)}
 
                 {isCharging
                     ? <div className={styles.chargeTarget} ref={chargeTargetRef}>{meter}</div>
@@ -333,7 +348,7 @@ export const WeaponSlot = (props: Props) => {
                 targetType="any"
                 id={`charge:${id}`}
                 label={chargeLabel}
-                canAcceptCard={canChargeWith}
+                canAcceptCard={canTakeCharge}
                 arrowTargetRef={chargeTargetRef}
                 couldDropClassName={styles.couldCharge}
                 droppingClassName={styles.willCharge}

@@ -3,12 +3,17 @@ import { Position } from 'common-data/features/space/types/Position';
 import { Vector2D } from 'common-data/features/space/types/Vector2D';
 import { ExplosionEffect, ShotEffect, WarpAwayEffect, WeaponEffect, warpAwayWindUp } from 'common-data/features/space/types/WeaponEffect';
 import { interpolatePosition } from 'common-data/features/space/utils/interpolate';
+import { getBoltsInFlight } from './boltBursts';
+import { getRipplesInFlight, traceRipple } from './ripples';
 import { getWeaponVisual } from './weaponVisuals';
 
 /** Default forward projection distance for untargeted beam effects, in world units. */
 const BEAM_FORWARD_DISTANCE = 5;
 /** Default forward projection distance for untargeted projectile effects, in world units. */
 const PROJECTILE_FORWARD_DISTANCE = 15;
+
+/** How long each bolt is, in world units. */
+const BOLT_LENGTH = 0.6;
 
 const EXPLOSION_DURATION = 1500;
 const EXPLOSION_RADIUS = 1.5;
@@ -53,6 +58,50 @@ function drawBeam(ctx: CanvasRenderingContext2D, effect: ShotEffect, duration: n
     ctx.beginPath();
     ctx.moveTo(sourcePos.x, sourcePos.y);
     ctx.lineTo(target.x, target.y);
+    ctx.stroke();
+}
+
+/** Draw a burst of bolts: short lines, one after another, moving from source to target. */
+function drawBolts(ctx: CanvasRenderingContext2D, effect: ShotEffect, thickness: number, objects: Record<string, GameObjectInfo>, currentTime: number, pixelSize: number) {
+    const source = objects[effect.sourceId];
+    if (!source) {
+        return;
+    }
+
+    const sourcePos = interpolatePosition(source.motion, currentTime);
+    const target = getTargetPoint(effect, objects, sourcePos, currentTime, BEAM_FORWARD_DISTANCE);
+    const dx = target.x - sourcePos.x;
+    const dy = target.y - sourcePos.y;
+    const length = BOLT_LENGTH / (Math.hypot(dx, dy) || 1);
+
+    ctx.strokeStyle = COLOR;
+    ctx.lineWidth = Math.max(thickness * 0.5, pixelSize * 2);
+    ctx.beginPath();
+    for (const { progress } of getBoltsInFlight(currentTime - effect.startTime, false)) {
+        const tail = Math.max(0, progress - length);
+        ctx.moveTo(sourcePos.x + dx * tail, sourcePos.y + dy * tail);
+        ctx.lineTo(sourcePos.x + dx * progress, sourcePos.y + dy * progress);
+    }
+    ctx.stroke();
+}
+
+/** Draw ripples: arcs, one after another, widening as they move from source to target. */
+function drawRipples(ctx: CanvasRenderingContext2D, effect: ShotEffect, thickness: number, objects: Record<string, GameObjectInfo>, currentTime: number, pixelSize: number) {
+    const source = objects[effect.sourceId];
+    if (!source) {
+        return;
+    }
+
+    const sourcePos = interpolatePosition(source.motion, currentTime);
+    const target = getTargetPoint(effect, objects, sourcePos, currentTime, BEAM_FORWARD_DISTANCE);
+    const reach = Math.hypot(target.x - sourcePos.x, target.y - sourcePos.y) || 1;
+
+    ctx.strokeStyle = COLOR;
+    ctx.lineWidth = Math.max(thickness * 0.5, pixelSize * 2);
+    ctx.beginPath();
+    for (const progress of getRipplesInFlight(currentTime - effect.startTime, false)) {
+        traceRipple(ctx, sourcePos, (target.x - sourcePos.x) / reach, (target.y - sourcePos.y) / reach, reach, progress);
+    }
     ctx.stroke();
 }
 
@@ -161,6 +210,10 @@ export function drawWeaponEffects(
 
             if (kind === 'projectile') {
                 drawProjectile(ctx, effect, duration, thickness, objects, currentTime, pixelSize);
+            } else if (kind === 'bolts') {
+                drawBolts(ctx, effect, thickness, objects, currentTime, pixelSize);
+            } else if (kind === 'ripples') {
+                drawRipples(ctx, effect, thickness, objects, currentTime, pixelSize);
             } else {
                 drawBeam(ctx, effect, duration, thickness, objects, currentTime, pixelSize);
             }
