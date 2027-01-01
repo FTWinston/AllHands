@@ -1113,6 +1113,30 @@ describe('Jam', () => {
         expect(isSeen()).toBe(true);
     });
 
+    it('tells tactical how long the ship will be hidden for, until it ends', () => {
+        const { state, scanner, reveal, jam, wait } = createHunt();
+        const tactical = scanner.tacticalState;
+        const hiddenFor = () => {
+            tactical.update(state.currentTime);
+            return tactical.hiddenUntil && tactical.hiddenUntil - state.currentTime;
+        };
+        expect(hiddenFor()).toBe(0);
+
+        jam();
+        expect(hiddenFor()).toBe(8_000);
+
+        wait(3_000);
+        reveal('helm', 'passiveListen');
+        expect(hiddenFor()).toBe(9_000);
+
+        scanner.scienceState.endJam();
+        expect(hiddenFor()).toBe(0);
+
+        jam();
+        wait(8_250);
+        expect(hiddenFor()).toBe(0);
+    });
+
     it('doesn\'t stop the ship scanning others, or give it away when it does', () => {
         const { reveal, isSeen, jam } = createHunt();
         jam();

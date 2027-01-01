@@ -354,7 +354,7 @@ Existing cards that fit: the four substance scans, Inverted Antiproton Scan, Coh
 | Ambush | Payoff | For 6s, this ship's shots do 50% more damage to ships that aren't aiming at it. |
 | Backlash | Payoff | For 15s, any system that shoots or scans one of this ship's ghosts loses 2 power for 10s. That's Polaron Bombardment, a particle effect, so Catalyst can use it. |
 
-Nothing here has a meter or a control of its own. What to ask for is who they're aiming at now, and whether tactical can hold fire. Numbers are first guesses. AI ships don't play any of these but the scans, and none carries one.
+Nothing here has a meter or a control of its own. While the ship is hidden, each of tactical's weapons that's ready to fire counts down how long it will stay that way, in science's blue, as firing ends it. What to ask for is who they're aiming at now, and whether tactical can hold fire. Numbers are first guesses. AI ships don't play any of these but the scans, and none carries one.
 
 ### The projector (built)
 

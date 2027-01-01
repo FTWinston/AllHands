@@ -336,6 +336,41 @@ export const ActiveTractorBeam: Story = {
     },
 };
 
+/** Science has hidden the ship, so the weapon that's ready says for how long, and that firing ends it. The one still charging has nothing to give away yet. */
+export const Hidden: Story = {
+    args: {
+        ...UI.args,
+        cards: ActiveTractorBeam.args!.cards,
+        slots: [
+            {
+                id: 'slot1',
+                modified: false,
+                hasBeenFullyCharged: true,
+                charge: 3,
+                card: { id: 7, type: 'fusionTorpedo' },
+            },
+            {
+                id: 'slot2',
+                modified: true,
+                hasBeenFullyCharged: false,
+                charge: 2,
+                card: { id: 8, type: 'laserCannon' },
+            },
+        ],
+        // Just behind where the first target ends up, and facing it.
+        shipMotion: [
+            { time: 0, x: 194, y: 100, angle: 0 },
+            { time: 1000, x: 194, y: 100, angle: 0 },
+        ],
+        hiddenUntil: Date.now() + 999_000,
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getAllByText(/^Hidden: /)).toHaveLength(1);
+        await expect(canvas.getByText('Charging')).toBeInTheDocument();
+    },
+};
+
 /** Shot results over the target display: a quick volley of hits on a system, one that the shields absorbed, and a miss at another target, which is named. */
 export const ShotResults: Story = {
     args: {

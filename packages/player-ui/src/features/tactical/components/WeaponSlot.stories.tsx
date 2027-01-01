@@ -1,5 +1,6 @@
 import { ExtraTraitType } from 'common-data/features/cards/types/ExtraTraitType';
 import crewStyles from 'common-ui/CrewColors.module.css';
+import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 import { WeaponSlot as Component } from './WeaponSlot';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -343,5 +344,30 @@ export const HoldingFire: Story = {
         },
         decay,
         holdingFire: true,
+    },
+};
+
+/** Science has hidden the ship, which firing would end, so a weapon that's ready counts down how long that lasts, in science's colour. It can still be fired. */
+export const Hidden: Story = {
+    args: {
+        ...HoldingFire.args,
+        holdingFire: false,
+        firingSolution: { range: 5, relativeBearing: 0, targetAspect: 0 },
+    },
+    render: (args) => {
+        const [hiddenUntil] = useState(() => Date.now() + 6000);
+        return (
+            <div className={crewStyles.tactical} style={{ display: 'flex' }}>
+                <Component {...args} hiddenUntil={hiddenUntil} />
+            </div>
+        );
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText(/^Hidden: [56]s$/)).toBeInTheDocument();
+        await expect(await canvas.findByText('Hidden: 4s', {}, { timeout: 3000 })).toBeInTheDocument();
+        await userEvent.click(canvasElement.querySelector('[data-card]')!);
+        await expect(canvas.getByRole('button', { name: 'Fire Laser Array' })).not.toHaveAttribute('aria-disabled', 'true');
+        await expect(await canvas.findByText(/^Ready/, {}, { timeout: 6000 })).toBeInTheDocument();
     },
 };

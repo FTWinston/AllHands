@@ -266,6 +266,11 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return this.hasEffect('jammed');
     }
 
+    /** The game time at which any jamming will end, if nothing ends it sooner, or 0 while there's none. */
+    get jammingEndTime(): number {
+        return this.linkedEngineerSystemTile.effects.find(({ type }) => type === 'jammed')?.progress?.endTime ?? 0;
+    }
+
     /** Hide the ship from hostile ships for a while, or until it fires. Doing so again while it lasts starts its time over, as adding an effect that's already there does. */
     jam() {
         this.addEffect('jammed');
@@ -274,13 +279,13 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     /** Have any jamming last longer, by the given time in ms. Returns whether there was any. */
     extendJam(duration: number): boolean {
-        const progress = this.linkedEngineerSystemTile.effects.find(({ type }) => type === 'jammed')?.progress;
-        if (!progress) {
+        const endTime = this.jammingEndTime;
+        if (!endTime) {
             return false;
         }
 
         const { currentTime } = this.getWorld();
-        this.linkedEngineerSystemTile.addEffect('jammed', 1, progress.endTime - currentTime + duration);
+        this.linkedEngineerSystemTile.addEffect('jammed', 1, endTime - currentTime + duration);
         return true;
     }
 

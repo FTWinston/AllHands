@@ -11,6 +11,7 @@ import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils
 import colorPalletes from 'common-ui/ColorPalette.module.css';
 import { Button } from 'common-ui/components/Button';
 import { DiscreteProgress } from 'common-ui/components/DiscreteProgress';
+import crewStyles from 'common-ui/CrewColors.module.css';
 import { CardBase } from 'common-ui/features/cards/components/CardBase';
 import { CardDisplay } from 'common-ui/features/cards/components/CardDisplay';
 import { UICardDefinition } from 'common-ui/features/cards/types/UICardDefinition';
@@ -25,6 +26,7 @@ import { CardDropTarget } from 'src/features/cardui/components/CardDropTarget';
 import { ActiveCardInfo, useActiveCard } from 'src/features/cardui/components/DragCardProvider';
 import { DraggableCard } from 'src/features/cardui/components/DraggableCard';
 import { hasCardTrait } from 'src/features/cardui/utils/cardTraits';
+import { useSecondsUntil } from '../hooks/useSecondsUntil';
 import { getFiringProblem } from '../utils/getFiringProblem';
 import { mergeModifiers } from '../utils/mergeModifiers';
 import { canChargeWeapon, canPlayOnWeapon, canSpendOnCharge, getChargeValue, getHoldSeconds, isWeaponActive, isWeaponLoaded } from '../utils/weaponCards';
@@ -36,6 +38,8 @@ type Props = Snapshot<WeaponSlotInfo> & {
     firingSolution: FiringSolution | null;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire?: boolean;
+    /** The game time until which the ship is hidden from hostile ships, unless it fires (see the Jam card). Zero while it isn't. */
+    hiddenUntil?: number;
     /** Tactical's power level: each level above the weapon's cost adds to its damage. */
     power: number;
     /** Discard the slotted weapon, losing its charge. */
@@ -117,7 +121,7 @@ function getCardWrapper(props: Props, cardDefinition: UICardDefinition | null, f
 }
 
 export const WeaponSlot = (props: Props) => {
-    const { id, card, modifiers, charge, expendedCharge = 0, decay, firingSolution, modified, hasBeenFullyCharged, aim, holdingFire = false, onEject } = props;
+    const { id, card, modifiers, charge, expendedCharge = 0, decay, firingSolution, modified, hasBeenFullyCharged, aim, holdingFire = false, hiddenUntil = 0, onEject } = props;
     const timeProvider = useTimeProvider();
     const chargeTargetRef = useRef<HTMLDivElement>(null);
 
@@ -154,6 +158,10 @@ export const WeaponSlot = (props: Props) => {
         const interval = setInterval(() => setTick(tick => tick + 1), 100);
         return () => clearInterval(interval);
     }, [isAiming]);
+
+    // Firing would give the ship away while science has it hidden, so a weapon that could fire says so, rather than that it's ready.
+    const hiddenSeconds = useSecondsUntil(hiddenUntil);
+    const wouldReveal = hiddenSeconds > 0 && firingState === FiringState.CanFire && !isActive && !isAiming && !holdingFire;
 
     const isFullyCharged = firingState !== FiringState.NoWeapon
         && firingState !== FiringState.NotCharged;
@@ -248,6 +256,14 @@ export const WeaponSlot = (props: Props) => {
         }
     }
 
+    // In science's colour, as it's science that has hidden the ship. It can still be fired: an ambush has to start somewhere.
+    if (wouldReveal) {
+        statusTitle = `Hidden: ${hiddenSeconds}s`;
+        statusHint = 'Or until you fire';
+        mainPallete = 'primary';
+        statusClassName = styles.statusHidden;
+    }
+
     // Weapons that are being held can't fire, whatever else is true of them.
     if (holdingFire && card) {
         statusTitle = 'Holding fire';
@@ -277,8 +293,9 @@ export const WeaponSlot = (props: Props) => {
         styles.slot,
         colorPalletes[mainPallete],
         card ? null : styles.empty,
-        mainPallete === 'primary' ? null : styles.alert,
-        firingState === FiringState.CanFire && !isActive && !isAiming && !holdingFire ? styles.ready : null,
+        wouldReveal ? crewStyles.science : null,
+        mainPallete === 'primary' && !wouldReveal ? null : styles.alert,
+        firingState === FiringState.CanFire && !isActive && !isAiming && !holdingFire && !wouldReveal ? styles.ready : null,
         isActive || isAiming ? styles.active : null
     );
 

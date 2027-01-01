@@ -43,6 +43,7 @@ const pairs: Pair[] = [
     { slots: [slot('aiming', { ...loaded, card: { id: 4, type: 'siegeLance' }, charge: 12, aim: { startTime: Date.now() + 100_000, endTime: Date.now() + 102_000 } }), slot('ready', loaded)], firingSolution: facing },
     { slots: [slot('hairTrigger', { card: { id: 5, type: 'laserCannon', extraTraits: { hairTrigger: ExtraTraitType.RemoveOnPlay } }, charge: 2, modified: true }), slot('ready', loaded)], firingSolution: facing },
     { slots: [slot('held', loaded), slot('heldEmpty', { card: null })], holdingFire: true },
+    { slots: [slot('hidden', loaded), slot('hiddenCharging', { modified: true, charge: 2 })], firingSolution: facing, hiddenUntil: Date.now() + 999_000 },
 ];
 
 /** Every status a weapon can have, on the smallest phone this is meant for. What to do about each has to fit beside the eject button, as it's no use cut short. */

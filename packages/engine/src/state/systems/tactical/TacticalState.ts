@@ -67,6 +67,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /** Whether weapons can't fire just now, as the Hold Fire card says (see `holdFire`). Synced so that tactical's client can say so. */
     @type('boolean') holdingFire = false;
 
+    /** The game time until which the ship is hidden from hostile ships, unless it fires (see the Jam card), or 0 while it isn't. Synced so that tactical's client can say that firing would give it away. */
+    @type('number') hiddenUntil = 0;
+
     /** The ship that was tactical's target when Hold Fire was played, which gets the Lock it gives once it ends. */
     private holdFireTargetId = '';
 
@@ -157,6 +160,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         this.updateLock(currentTime);
+
+        // Read each time, as other cards can change how long any effect lasts.
+        this.hiddenUntil = this.getShip().scienceState.jammingEndTime;
     }
 
     /**
@@ -1070,6 +1076,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.lockLevelChanged(0);
         this.setSelectedTarget('');
         this.holdingFire = false;
+        this.hiddenUntil = 0;
         this.holdFireTargetId = '';
         this.calledShotTargetId = '';
     }
