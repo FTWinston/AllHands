@@ -232,6 +232,33 @@ describe('cumbersome weapons', () => {
         shots.mockRestore();
     });
 
+    it('hold their aim for an Alpha Strike when they\'re only part-charged, and go on charging if the shot is called off', () => {
+        const { enemy, tactical, damage, load, wait, moveEnemy } = createSiege();
+        const fireVolley = () => {
+            const slot = load('siegeLance', 1);
+            slot.hasBeenFullyCharged = false;
+            slot.charge = 10;
+            tactical.slots[0].clear();
+            tactical.addLock(enemy, 1);
+            expect(tactical.fireVolley(20)).toBe(1);
+            expect(slot.isAiming).toBe(true);
+            return slot;
+        };
+
+        const first = fireVolley();
+        first.adjustParameter('accuracy', 100);
+        wait(cumbersomeAimTime);
+        expect(damage.mock.calls.map(([hit]) => hit.amount)).toEqual([108]);
+        expect(first.card).toBeNull();
+
+        const second = fireVolley();
+        moveEnemy(-5);
+        wait(1);
+        expect(second.isAiming).toBe(false);
+        expect(second.charge).toBe(10);
+        expect(second.canBeCharged()).toBe(true);
+    });
+
     it('join an Alpha Strike without starting over, if they\'re aiming at its target already', () => {
         const { enemy, tactical, damage, wait, fire } = createSiege();
         fire(0);

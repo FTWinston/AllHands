@@ -14,7 +14,7 @@ import { CardUI } from 'src/features/cardui/components/CardUI';
 import { useRootClassName } from 'src/hooks/useRootClassName';
 import { CrewHeader } from '../../header';
 import { useReportSelectedTarget } from '../hooks/useReportSelectedTarget';
-import { getTacticalCardProblem, hasShotReady } from '../utils/getTacticalCardProblem';
+import { getTacticalCardProblem, hasShotCharged } from '../utils/getTacticalCardProblem';
 import { describeLocksAgainst, LocksAgainst } from '../utils/locksAgainst';
 import { ShotResult } from '../utils/shotResults';
 import { canPlayOnWeapon } from '../utils/weaponCards';
@@ -98,10 +98,10 @@ export const TacticalDisplay = (props: Props) => {
     // Cards that are played on a ship, or need Lock on it, can't be played without them.
     const hasTarget = currentTarget !== null;
     const targetLockLevel = currentTarget?.id === lockTargetId ? lockLevel : 0;
-    const shotReady = hasShotReady(slots);
+    const shotCharged = hasShotCharged(slots);
     const getCardProblem = useCallback(
-        (card: Snapshot<CardInstance>) => getTacticalCardProblem(card, { hasTarget, targetLockLevel, lockLevel, holdingFire: holdingFire ?? false, shotReady }),
-        [hasTarget, targetLockLevel, lockLevel, holdingFire, shotReady]
+        (card: Snapshot<CardInstance>) => getTacticalCardProblem(card, { hasTarget, targetLockLevel, lockLevel, holdingFire: holdingFire ?? false, shotCharged }),
+        [hasTarget, targetLockLevel, lockLevel, holdingFire, shotCharged]
     );
 
     return (

@@ -278,10 +278,33 @@ describe('Alpha Strike', () => {
         arrayShots.mockRestore();
     });
 
-    it('leaves alone a weapon that can\'t fire', () => {
+    it('fires the shots that weapons have charge for, though they haven\'t been fully charged', () => {
+        const { state, enemy, tactical, play, load } = createFight(['laserCannon', 'fusionTorpedo']);
+        // Enough for 2 shots of 4, with a point to spare, and for its only shot.
+        const cannon = load('laserCannon', 0, 5);
+        const torpedo = load('fusionTorpedo', 1, 3);
+        const later = vi.spyOn(state, 'setTimeout').mockReturnValue(null as never);
+        const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
+        const torpedoShots = vi.spyOn(getCardDefinition('fusionTorpedo') as EngineWeaponSlotCardDefinition, 'fire').mockReturnValue(true);
+        play('acquireLock');
+
+        // Neither can be fired on its own yet.
+        expect(tactical.playWeapon(cannon, 'laserCannon', enemy.id)).toBeNull();
+        expect(tactical.playWeapon(torpedo, 'fusionTorpedo', enemy.id)).toBeNull();
+
+        expect(play('alphaStrike')).toBe(true);
+
+        expect(damage).toHaveBeenCalledOnce();
+        expect(later).toHaveBeenCalledOnce();
+        expect(torpedoShots).toHaveBeenCalledOnce();
+        expect(cannon.card).toBeNull();
+        expect(torpedo.card).toBeNull();
+        torpedoShots.mockRestore();
+    });
+
+    it('leaves a weapon without charge for a shot to go on charging', () => {
         const { enemy, play, load } = createFight(['laserCannon', 'laserArray']);
         load('laserCannon', 0);
-        // Not yet fully charged.
         const laserArray = load('laserArray', 1, 1);
         const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
         play('acquireLock');
@@ -291,6 +314,7 @@ describe('Alpha Strike', () => {
         expect(damage).toHaveBeenCalledOnce();
         expect(laserArray.card?.type).toBe('laserArray');
         expect(laserArray.charge).toBe(1);
+        expect(laserArray.canBeCharged()).toBe(true);
     });
 
     it('can\'t be played without Lock', () => {
@@ -845,8 +869,11 @@ describe('the new tactical cards', () => {
         load('laserCannon', 0);
         expect(evaluate('alphaStrike')).toEqual([]);
 
-        load('laserArray', 1);
-        expect(evaluate('alphaStrike')).toEqual([expect.objectContaining({ cost: 4, action: expect.objectContaining({ targetType: 'enemy', targetId: enemy.id }) })]);
+        // Being part-charged is enough, once it has a shot.
+        const laserArray = load('laserArray', 1, 1);
+        expect(evaluate('alphaStrike')).toEqual([]);
+        laserArray.addCharge(1, state.currentTime);
+        expect(evaluate('alphaStrike')).toEqual([expect.objectContaining({ cost: 3, action: expect.objectContaining({ targetType: 'enemy', targetId: enemy.id }) })]);
 
         tactical.addLock(enemy, maxLock);
         expect(evaluate('acquireLock')).toEqual([]);

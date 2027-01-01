@@ -358,9 +358,9 @@ export const cards = defineEngineCards(sharedCards, {
                 return [];
             }
 
-            // Worth it once the volley is more than a single ordinary shot: with two weapons to fire, or one and Lock built up.
+            // Worth it once the volley is more than a single ordinary shot: with two weapons to fire, or one and Lock built up. They only need charge for a shot.
             const solution = getFiringSolution(ctx.ship.motion, target.motion, ctx.currentTime);
-            const ready = tactical.slots.filter(slot => getFiringState(solution, slot.hasBeenFullyCharged, slot.charge, slot.getParameters()) === FiringState.CanFire).length;
+            const ready = tactical.slots.filter(slot => getFiringState(solution, true, slot.charge, slot.getParameters()) === FiringState.CanFire).length;
             if (ready === 0 || (ready === 1 && tactical.lockLevel < 2)) {
                 return [];
             }

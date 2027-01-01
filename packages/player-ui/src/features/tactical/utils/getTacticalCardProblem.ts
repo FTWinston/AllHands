@@ -3,7 +3,6 @@ import { WeaponSlotInfo } from 'common-data/features/space/types/GameObjectInfo'
 import { getShotsLeft } from 'common-data/features/space/utils/weaponShots';
 import { resolveParameter, resolveParameters } from 'common-ui/types/resolveParameters';
 import { maxLockLevel } from './lockPips';
-import { isWeaponLoaded } from './weaponCards';
 import type { Snapshot } from '@colyseus/react';
 
 /** What tactical knows that decides whether a card can be played now, besides its cost. */
@@ -16,8 +15,8 @@ export type TacticalCardPlayContext = {
     lockLevel: number;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire: boolean;
-    /** Whether any weapon has a shot ready (see `hasShotReady`). */
-    shotReady: boolean;
+    /** Whether any weapon has charge for a shot (see `hasShotCharged`). */
+    shotCharged: boolean;
 };
 
 /**
@@ -56,7 +55,7 @@ export function getTacticalCardProblem(card: { type: CardType; modifiers?: Parti
             if (context.holdingFire) {
                 return 'Weapons are holding fire';
             }
-            return context.shotReady ? null : 'No weapon is ready';
+            return context.shotCharged ? null : 'No shots charged';
         default:
             return null;
     }
@@ -68,12 +67,12 @@ export function needsLockedShip(type: CardType): boolean {
 }
 
 /**
- * Whether any weapon is loaded, with a shot left. One that holds its target, rather than shooting it, doesn't count.
+ * Whether any weapon has charge for a shot, whether or not it has been fully charged, as an Alpha Strike fires either. One that holds its target, rather than shooting it, doesn't count.
  * This doesn't say whether it's in arc and range, as that changes from moment to moment, and a card that has a problem can't be played at all: the server has the last word on that.
  */
-export function hasShotReady(slots: Snapshot<WeaponSlotInfo[]>): boolean {
+export function hasShotCharged(slots: Snapshot<WeaponSlotInfo[]>): boolean {
     return slots.some((slot) => {
-        if (!slot.card || !isWeaponLoaded(slot)) {
+        if (!slot.card) {
             return false;
         }
 

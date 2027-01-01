@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getTacticalCardProblem, hasShotReady, TacticalCardPlayContext } from './getTacticalCardProblem';
+import { getTacticalCardProblem, hasShotCharged, TacticalCardPlayContext } from './getTacticalCardProblem';
 import { maxLockLevel } from './lockPips';
 
-const ready: TacticalCardPlayContext = { hasTarget: true, targetLockLevel: 2, lockLevel: 2, holdingFire: false, shotReady: true };
+const ready: TacticalCardPlayContext = { hasTarget: true, targetLockLevel: 2, lockLevel: 2, holdingFire: false, shotCharged: true };
 
 describe('getTacticalCardProblem', () => {
     it('allows every card with a target, Lock and a weapon ready', () => {
@@ -36,8 +36,8 @@ describe('getTacticalCardProblem', () => {
         }
     });
 
-    it('needs weapons that can fire for an Alpha Strike', () => {
-        expect(getTacticalCardProblem({ type: 'alphaStrike' }, { ...ready, shotReady: false })).toBe('No weapon is ready');
+    it('needs a weapon with charge for a shot for an Alpha Strike', () => {
+        expect(getTacticalCardProblem({ type: 'alphaStrike' }, { ...ready, shotCharged: false })).toBe('No shots charged');
         expect(getTacticalCardProblem({ type: 'alphaStrike' }, { ...ready, holdingFire: true })).toBe('Weapons are holding fire');
     });
 
@@ -46,18 +46,20 @@ describe('getTacticalCardProblem', () => {
     });
 });
 
-describe('hasShotReady', () => {
+describe('hasShotCharged', () => {
     const slot = { id: 'slot1', modified: false, card: { id: 1, type: 'laserCannon' as const } };
 
     it('needs a weapon that has been loaded and has a shot left', () => {
-        expect(hasShotReady([])).toBe(false);
-        expect(hasShotReady([{ ...slot, card: null, charge: 0, hasBeenFullyCharged: false }])).toBe(false);
-        expect(hasShotReady([{ ...slot, charge: 6, hasBeenFullyCharged: false }])).toBe(false);
-        expect(hasShotReady([{ ...slot, charge: 1, hasBeenFullyCharged: true }])).toBe(false);
-        expect(hasShotReady([{ ...slot, charge: 2, hasBeenFullyCharged: true }])).toBe(true);
+        expect(hasShotCharged([])).toBe(false);
+        expect(hasShotCharged([{ ...slot, card: null, charge: 0, hasBeenFullyCharged: false }])).toBe(false);
+        expect(hasShotCharged([{ ...slot, charge: 1, hasBeenFullyCharged: false }])).toBe(false);
+        expect(hasShotCharged([{ ...slot, charge: 1, hasBeenFullyCharged: true }])).toBe(false);
+        expect(hasShotCharged([{ ...slot, charge: 2, hasBeenFullyCharged: true }])).toBe(true);
+        // It needn't have been fully charged.
+        expect(hasShotCharged([{ ...slot, charge: 2, hasBeenFullyCharged: false }])).toBe(true);
     });
 
     it('doesn\'t count a Tractor Beam, which doesn\'t shoot', () => {
-        expect(hasShotReady([{ ...slot, card: { id: 1, type: 'tractorBeam' }, charge: 8, hasBeenFullyCharged: true }])).toBe(false);
+        expect(hasShotCharged([{ ...slot, card: { id: 1, type: 'tractorBeam' }, charge: 8, hasBeenFullyCharged: true }])).toBe(false);
     });
 });

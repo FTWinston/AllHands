@@ -172,7 +172,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             const target = this.resolveTarget(aimedShot.targetId);
             const subTarget = aimedShot.subTargetId === null ? undefined : this.findSubTarget(aimedShot.targetId, aimedShot.subTargetId);
             const canStillFire = target && (aimedShot.subTargetId === null || subTarget) && !this.holdingFire && this.health > 0
-                && this.getSlotFiringState(slot, target, subTarget) === FiringState.CanFire;
+                && this.getSlotFiringState(slot, target, subTarget, aimedShot.volley !== null) === FiringState.CanFire;
 
             if (!canStillFire) {
                 slot.stopAiming();
@@ -580,7 +580,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     }
 
     /**
-     * Fire every weapon that can fire at the locked ship, at once: each fires every shot it has left, one after another, and is used up.
+     * Fire every weapon that can fire at the locked ship, at once: each fires every shot it has charge for, one after another, and is used up.
+     * They needn't have been fully charged, as long as they have charge for a shot: one without is left to go on charging.
      * Every shot does the given percentage more damage for each level of Lock, and gets Lock's accuracy. All Lock is then spent.
      * That's on top of what a weapon with Focus Fire gets from the same Lock (see `getLockDamageBonus`).
      * A cumbersome weapon has to hold its aim first, and then does the same, with the Lock there was now. If it's aiming at that ship already, it doesn't start over.
@@ -595,7 +596,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
         const volley = { lockLevel: this.lockLevel, damagePercentPerLockLevel };
         // One that's aiming at another ship is left to it.
-        const ready = this.slots.filter(slot => slot.card && !slot.staysActive && (slot.aimedShot?.targetId ?? target.id) === target.id && this.getSlotFiringState(slot, target, undefined) === FiringState.CanFire);
+        const ready = this.slots.filter(slot => slot.card && !slot.staysActive && (slot.aimedShot?.targetId ?? target.id) === target.id && this.getSlotFiringState(slot, target, undefined, true) === FiringState.CanFire);
 
         for (const slot of ready) {
             if (slot.aimedShot) {
@@ -616,7 +617,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         return ready.length;
     }
 
-    /** Fire every shot the weapon in a slot has left at a target, one after another, as part of an Alpha Strike, using it up. */
+    /** Fire every shot the weapon in a slot has charge for at a target, one after another, as part of an Alpha Strike, using it up. */
     private fireAllShots(slot: WeaponSlotState, target: GameObject, volley: Volley) {
         const slotCard = slot.card!;
         const cardsToDamage = getCardsDamagedByFiring(slot);
@@ -632,9 +633,10 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.finishFiring(slotCard, slot.useUp(), cardsToDamage);
     }
 
-    private getSlotFiringState(slot: WeaponSlotState, target: GameObject, subTarget: SubTargetInfo | undefined): FiringState {
+    /** Whether the weapon in a slot can fire at a target. If it can be part-charged, as for an Alpha Strike, it only needs charge for a shot. */
+    private getSlotFiringState(slot: WeaponSlotState, target: GameObject, subTarget: SubTargetInfo | undefined, canBePartCharged = false): FiringState {
         const firingSolution = getFiringSolution(this.getShip().motion, target.motion, this.getWorld().currentTime);
-        return getFiringState(firingSolution, slot.isLoaded, slot.charge, slot.getParameters(), subTarget);
+        return getFiringState(firingSolution, slot.isLoaded || canBePartCharged, slot.charge, slot.getParameters(), subTarget);
     }
 
     /** Fire one shot from the weapon in a slot at a target, without checking whether it can, using up one shot's charge. */
