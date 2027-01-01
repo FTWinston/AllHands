@@ -254,6 +254,26 @@ describe('Alpha Strike', () => {
         expect(tile.hasEffect('lock')).toBe(false);
     });
 
+    it('stops partway through if the ship firing it is destroyed', () => {
+        const { state, ship, enemy, play, load } = createFight(['laserCannon', 'laserArray']);
+        load('laserCannon', 0);
+        const damage = vi.spyOn(enemy, 'damage').mockReturnValue(0);
+        const later = vi.spyOn(state, 'setTimeout').mockReturnValue(null as never);
+        play('acquireLock');
+        expect(play('alphaStrike')).toBe(true);
+        const [[second], ...rest] = later.mock.calls;
+        expect(rest).toHaveLength(2);
+
+        second();
+        expect(damage).toHaveBeenCalledTimes(2);
+
+        state.remove(ship);
+        for (const [shoot] of rest) {
+            shoot();
+        }
+        expect(damage).toHaveBeenCalledTimes(2);
+    });
+
     it('has every weapon fire with the Lock\'s accuracy, and adds Focus Fire\'s bonus to its own', () => {
         const { tactical, play, load } = createFight(['laserCannon', 'laserArray']);
         const cannon = load('laserCannon', 0);

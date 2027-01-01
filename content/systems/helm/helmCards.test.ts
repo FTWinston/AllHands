@@ -2301,7 +2301,7 @@ describe('Juke', () => {
         expect(tactical.addLock(ship, 3)).toBe(true);
         const [atShip, atOther] = [ship, other].map((target) => {
             const slot = new WeaponSlotState(`aimingAt${target.id}`);
-            slot.startAiming({ targetId: target.id, subTargetId: null, volley: null }, 0);
+            slot.startAiming({ targetId: target.id, subTargetId: null, wasHostile: true, volley: null }, 0);
             tactical.slots.push(slot);
             return slot;
         });

@@ -178,6 +178,8 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     selectedTargetId?: string;
     /** Whether weapons can't fire just now, as the Hold Fire card says. */
     holdingFire?: boolean;
+    /** The id of the ship whose crew systems can all be aimed at, as the Called Shot card says. Empty if there's none. */
+    calledShotTargetId?: string;
     /** Percentage points that the way the helm is flying the ship adds to the chance of its weapons hitting: positive while it's holding steady, negative while it's flying an evasive pattern. */
     helmAccuracy?: number;
     /** The id of the ship whose evasion the weapons ignore, as the helm is shadowing it from within its rear arc. Empty if there's none. */

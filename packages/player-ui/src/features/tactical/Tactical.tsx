@@ -75,6 +75,7 @@ export const Tactical = (props: StationProps) => {
                 lockLevel={tacticalState.lockLevel}
                 locksAgainst={ship.locksAgainst as LocksAgainst | undefined}
                 holdingFire={tacticalState.holdingFire}
+                shotCalled={!!tacticalState.calledShotTargetId}
                 helmAccuracy={tacticalState.helmAccuracy}
                 helmEvasionIgnoredId={tacticalState.helmEvasionIgnoredId}
                 helmAttackRunPower={tacticalState.helmAttackRunPower}

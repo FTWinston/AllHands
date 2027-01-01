@@ -32,6 +32,8 @@ export interface AimedShot {
     targetId: string;
     /** The id of the sub-target it's aimed at, or null for the target as a whole. */
     subTargetId: string | null;
+    /** Whether the target was hostile when the weapon was fired: if so, the shot is called off if it stops being. Anything else was shot at on purpose. */
+    wasHostile: boolean;
     /** Set if it's part of an Alpha Strike, so fires every shot the weapon has charge for, even if it was never fully charged. */
     volley: Volley | null;
 }

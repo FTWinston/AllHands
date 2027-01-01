@@ -92,8 +92,8 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     @type('string') helmWorkedSide: SystemSide | '' = '';
     @type('uint8') helmWorkedSideAccuracy = 0;
 
-    /** The ship that every crew system can be aimed at, as the Called Shot card says (see `callShot`). Empty while there's none. */
-    private calledShotTargetId = '';
+    /** The ship that every crew system can be aimed at, as the Called Shot card says (see `callShot`). Empty while there's none. Synced so that tactical's client can say that a shot is already called. */
+    @type('string') calledShotTargetId = '';
 
     /** The ship that Paint Target is gaining Lock on, while its `paintingTarget` effect lasts. Empty when nothing is being painted. */
     private paintTargetId = '';
@@ -161,6 +161,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /**
      * See through the shots that cumbersome weapons are holding their aim for: each is fired once it has been aimed for long enough, or straight away if the helm starts holding the ship steady.
      * It's called off, keeping its charge, as soon as it couldn't be fired: such as if the target leaves the weapon's firing arc or range, or what it's aimed at on the target can no longer be hit.
+     * So is a shot at a ship that was hostile, if it stands down.
      */
     private updateAim(currentTime: number) {
         for (const slot of this.slots) {
@@ -172,6 +173,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
             const target = this.resolveTarget(aimedShot.targetId);
             const subTarget = aimedShot.subTargetId === null ? undefined : this.findSubTarget(aimedShot.targetId, aimedShot.subTargetId);
             const canStillFire = target && (aimedShot.subTargetId === null || subTarget) && !this.holdingFire && this.health > 0
+                && (!aimedShot.wasHostile || this.isHostile(target))
                 && this.getSlotFiringState(slot, target, subTarget, aimedShot.volley !== null) === FiringState.CanFire;
 
             if (!canStillFire) {
@@ -191,6 +193,10 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /** Whether the weapon in a slot has to hold its aim before it shoots: a cumbersome one does, unless the helm is holding the ship steady. */
     private hasToAim(slot: WeaponSlotState): boolean {
         return !!slot.card?.hasTrait('cumbersome') && !this.getShip().helmState.hasEffect('holdingSteady');
+    }
+
+    private isHostile(target: GameObject): boolean {
+        return this.getWorld().factionRegistry.areHostile(this.getShip(), target);
     }
 
     /** Whether something is within a weapon's firing arc and range. Its charge doesn't matter, so it's taken to have enough. */
@@ -564,7 +570,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         if (this.hasToAim(slot)) {
-            slot.startAiming({ targetId: target.id, subTargetId: vulnerabilityId, volley: null }, this.getWorld().currentTime);
+            slot.startAiming({ targetId: target.id, subTargetId: vulnerabilityId, wasHostile: this.isHostile(target), volley: null }, this.getWorld().currentTime);
             return getCardDefinition(cardType);
         }
 
@@ -595,14 +601,15 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         const volley = { lockLevel: this.lockLevel, damagePercentPerLockLevel, shieldBypassPercentPerLockLevel };
+        const aimedShot = { targetId: target.id, subTargetId: null, wasHostile: this.isHostile(target), volley };
         // One that's aiming at another ship is left to it.
         const ready = this.slots.filter(slot => slot.card && !slot.staysActive && (slot.aimedShot?.targetId ?? target.id) === target.id && this.getSlotFiringState(slot, target, undefined, true) === FiringState.CanFire);
 
         for (const slot of ready) {
             if (slot.aimedShot) {
-                slot.aimedShot = { targetId: target.id, subTargetId: null, volley };
+                slot.aimedShot = aimedShot;
             } else if (this.hasToAim(slot)) {
-                slot.startAiming({ targetId: target.id, subTargetId: null, volley }, this.getWorld().currentTime);
+                slot.startAiming(aimedShot, this.getWorld().currentTime);
             } else {
                 this.fireAllShots(slot, target, volley);
             }
@@ -724,7 +731,10 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
                 const shotDelay = delay + i * extraShotDelay;
                 if (shotDelay > 0) {
                     world.setTimeout(() => {
-                        cardDef.fire(world, ship, target, parameters, accuracy, weaponTraits, targetSystem);
+                        // The ship may have been destroyed, or left, partway through. Its id could be another's by now.
+                        if (world.objects.get(ship.id) === ship) {
+                            cardDef.fire(world, ship, target, parameters, accuracy, weaponTraits, targetSystem);
+                        }
                     }, shotDelay);
                 } else {
                     cardDef.fire(world, ship, target, parameters, accuracy, weaponTraits, targetSystem);

@@ -15,6 +15,8 @@ export type TacticalCardPlayContext = {
     lockLevel: number;
     /** Whether weapons can't fire just now (see the Hold Fire card). */
     holdingFire: boolean;
+    /** Whether a shot has been called already, and not yet been fired (see the Called Shot card). */
+    shotCalled: boolean;
     /** Whether any weapon has charge for a shot (see `hasShotCharged`). */
     shotCharged: boolean;
 };
@@ -39,6 +41,9 @@ export function getTacticalCardProblem(card: { type: CardType; modifiers?: Parti
             }
             return context.hasTarget ? null : 'No target';
         case 'calledShot': {
+            if (context.shotCalled) {
+                return 'Shot already called';
+            }
             const needed = resolveParameter('lockCost', cardDefinitions.calledShot.parameters, card.modifiers);
             if (context.lockLevel < needed) {
                 return `Needs ${needed} Lock`;

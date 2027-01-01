@@ -194,7 +194,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Jolting** | The ship hit is 15% less accurate for 3s, wherever the hit lands | Gun Line | Pulse Array |
 | **Overloading** | Drains the target's shields twice as much | Gun Line | Ionic Surge |
 | **Phasing** | The shields absorb half their usual share | Alpha Strike | Quantum Torpedo, Siege Lance, Phase Shift |
-| **Cumbersome** | Once fired, it holds its aim for 2s before it shoots, unless helm holds steady. If the target leaves its arc or range first, the shot is called off, and the charge kept. Alpha Strike has to wait for it too | Alpha Strike | Siege Lance |
+| **Cumbersome** | Once fired, it holds its aim for 2s before it shoots, unless helm holds steady. If the target leaves its arc or range first, or stops being hostile, the shot is called off, and the charge kept. Alpha Strike has to wait for it too | Alpha Strike | Siege Lance |
 | **Irradiating** | The system hit takes 1 damage every 2s for 8s | Saboteur | Plasma Warhead |
 | **Draining** | The system hit loses 1 power for 8s | Saboteur | Ion Projector |
 | **Hacking** | The crew system hit can't play cards, or spend them on charge or repairs, for 4s (longer from Cripple) | Saboteur | Disabling Shot, Cripple |

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getTacticalCardProblem, hasShotCharged, TacticalCardPlayContext } from './getTacticalCardProblem';
 import { maxLockLevel } from './lockPips';
 
-const ready: TacticalCardPlayContext = { hasTarget: true, targetLockLevel: 2, lockLevel: 2, holdingFire: false, shotCharged: true };
+const ready: TacticalCardPlayContext = { hasTarget: true, targetLockLevel: 2, lockLevel: 2, holdingFire: false, shotCalled: false, shotCharged: true };
 
 describe('getTacticalCardProblem', () => {
     it('allows every card with a target, Lock and a weapon ready', () => {
@@ -43,6 +43,11 @@ describe('getTacticalCardProblem', () => {
 
     it('refuses Hold Fire while fire is already being held', () => {
         expect(getTacticalCardProblem({ type: 'holdFire' }, { ...ready, holdingFire: true })).toBe('Already holding fire');
+    });
+
+    it('refuses another Called Shot until the last has been used, even with Lock to spare', () => {
+        expect(getTacticalCardProblem({ type: 'calledShot' }, { ...ready, shotCalled: true })).toBe('Shot already called');
+        expect(getTacticalCardProblem({ type: 'alphaStrike' }, { ...ready, shotCalled: true })).toBeNull();
     });
 });
 

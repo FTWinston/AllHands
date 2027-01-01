@@ -156,6 +156,33 @@ describe('cumbersome weapons', () => {
         expect(juked.slot.charge).toBe(12);
     });
 
+    it.each([RelationshipType.Neutral, RelationshipType.Friendly])('call off the shot, keeping their charge, if a hostile target stands down (relationship %i)', (relationship) => {
+        const { state, enemy, tactical, damage, slot, wait, fire } = createSiege();
+        fire(0);
+        wait(1500);
+        state.factionRegistry.setRelationship('raiders', 'player', relationship);
+        wait(1);
+        expect(slot.isAiming).toBe(false);
+        expect(slot.charge).toBe(12);
+
+        // The same goes for one that's part of an Alpha Strike.
+        state.factionRegistry.setRelationship('raiders', 'player', RelationshipType.Hostile);
+        tactical.addLock(enemy, 1);
+        expect(tactical.fireVolley(20)).toBe(1);
+        state.factionRegistry.setRelationship('raiders', 'player', relationship);
+        wait(cumbersomeAimTime);
+        expect(slot.charge).toBe(12);
+        expect(damage).not.toHaveBeenCalled();
+    });
+
+    it('still shoot at a target that wasn\'t hostile to begin with, as that\'s on purpose', () => {
+        const { state, damage, wait, fire } = createSiege();
+        state.factionRegistry.setRelationship('raiders', 'player', RelationshipType.Neutral);
+        expect(fire(0)).toBe(true);
+        wait(cumbersomeAimTime);
+        expect(damage).toHaveBeenCalledOnce();
+    });
+
     it('shoot at what they were aimed at, or not at all if it can no longer be aimed at', () => {
         const { enemy, tactical, damage, slot, wait, fire } = createSiege();
         tactical.setSystemSubTargets(enemy.id, ['reactor']);
@@ -388,6 +415,25 @@ describe('Called Shot', () => {
         expect(fire(0, farSystem)).toBe(false);
     });
 
+    it('can\'t be called again until it\'s used, and tactical\'s client is told so', () => {
+        const { enemy, tactical, play, load, fire } = createFight();
+        load('laserCannon', 0);
+        vi.spyOn(enemy, 'damage').mockReturnValue(0);
+        for (let i = 0; i < 3; i++) {
+            play('acquireLock');
+        }
+        expect(tactical.calledShotTargetId).toBe('');
+
+        expect(play('calledShot')).toBe(true);
+        expect(tactical.calledShotTargetId).toBe(enemy.id);
+        expect(play('calledShot')).toBe(false);
+        expect(tactical.lockLevel).toBe(2);
+
+        fire(0);
+        expect(tactical.calledShotTargetId).toBe('');
+        expect(play('calledShot')).toBe(true);
+    });
+
     it('is used up by the next shot at the ship, which can be aimed at any system', () => {
         const { enemy, tactical, play, load, fire } = createFight();
         load('laserCannon', 0);
@@ -401,7 +447,6 @@ describe('Called Shot', () => {
         expect(enemy.scienceState.health).toBeLessThan(health);
 
         expect(tactical.subTargetsByTarget.get(enemy.id)!.subTargets.length).toBe(0);
-        expect(play('calledShot')).toBe(false);
     });
 
     it('runs out after 10s, leaving the systems that science had identified', () => {
