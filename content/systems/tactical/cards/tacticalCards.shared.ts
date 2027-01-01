@@ -335,7 +335,7 @@ export const cards = defineCards({
         system: 'tactical',
         enemyOnly: true,
         traits: ['energyWeapon', 'ensnaring'],
-        parameters: { cost: 3, totalCharge: 6, chargePerShot: 3, maxRange: 12, firingArc: 0.75, damage: 14 },
+        parameters: { cost: 3, totalCharge: 6, chargePerShot: 3, maxRange: 18, firingArc: 0.5, damage: 14 },
     },
     plasmaTorpedo: {
         targetType: 'weapon-slot',
