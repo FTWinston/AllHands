@@ -17,13 +17,13 @@ A station's starter deck should hold the neutral cards plus one builder from eac
 
 ## Starting decks
 
-Each station starts with 8 cards, and a system's maximum health is its card count, so this also sets each station's durability. A card can be sold back at a station for 10 antimatter, down to a floor of 6 cards (`minDeckSize`), so each station can trim 2 of its starting cards. Each deck is staples plus one builder from each of two styles.
+Each station starts with 8 cards, apart from science's 10, and a system's maximum health is its card count, so this also sets each station's durability. A card can be sold back at a station for 10 antimatter, down to a floor of 6 cards (`minDeckSize`), so each station can trim 2 of its starting cards, and science 4. Each deck is staples plus one builder from each of two styles.
 
 | Station | Deck | Styles |
 |---|---|---|
 | Helm | Slow & Steady, Pivot, Strafe, Broadside, Zig-zag, Sweep, Burn, Lock On | Gun Platform (Lock On) and Slipstream (Burn): four Gun Platform cards (Pivot, Strafe, Broadside, Lock On) to three Slipstream ones (Zig-zag, Sweep, Burn), and Slow & Steady |
 | Tactical | Laser Array × 2, Laser Cannon, Fusion Torpedo, Efficiency, High Yield, Power Cell, Acquire Lock | Gun Line (Power Cell) and Alpha Strike (Acquire Lock) |
-| Science | Jam, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Inverted Pulse Scan, Phased Chroniton Scan, Firing Solution | Analyst (Coherent Beam Scan, and Firing Solution to spend its Insight on), Catalyst (Phased Chroniton Scan) and Ghost (Jam). Between them they have every part a projector slot can take |
+| Science | Jam, Passive Scan, Antiproton Scan, Polaron Scan, Tetryon Scan, Coherent Beam Scan, Phased Burst Scan, Inverted Pulse Scan, Phased Chroniton Scan, Firing Solution | Analyst (Coherent Beam Scan, and Firing Solution to spend its Insight on), Catalyst (Phased Chroniton Scan) and Ghost (Jam). Between them they have every part a projector slot can take. Passive Scan has none, and no effect, but is the only scan here that needs just 1 power: with science running quiet, as in Quiet Running, it's the only one that can be played |
 | Engineer | Jury-rig, Purge, Focus Shields, Swap Systems, Priority Feed, Trickle Charge, Redline, Run Quiet | Reserve (Trickle Charge, Run Quiet) and Redline (Redline) |
 
 ## Engineer
@@ -206,7 +206,7 @@ Tactical's job is deciding what gets shot, with what, and when. Ships have two w
 | **Disrupting** | The system hit skips its next 2 card draws (Disrupted) | Saboteur, enemies | Nanite Torpedo, Disruptor Cannon |
 | **Resonating** | The system hit takes 1 damage each time it draws, for 20s (Feedback) | enemies | Resonance Cannon |
 | **Fracturing** | The system hit takes 25% more damage from everything, for 12s (Antiproton Residue) | enemies | Antiproton Beam |
-| **Marking** | Shots aimed at the system hit are 20% more accurate, for 8s (Tetryon Saturation) | enemies | Tetryon Pulse |
+| **Marking** | Shots aimed at the system hit are 20% more accurate, for 12s (Tetryon Saturation) | enemies | Tetryon Pulse |
 | **Ensnaring** | The ship hit's maneuvers are 30% slower for 10s, wherever the hit lands (Graviton Drag) | enemies | Graviton Lance |
 
 The deck otherwise comes round in order, so Scrambling and Corrupting are mostly for enemies to use on the crew: the engineer has to deal with a system whose cards no longer come in the order everyone knew. They were Dampening, Penetrating, Persistent, Disabling, Disrupting (a name the enemy weapons now use for something else) and Destabilizing (which made hand cards unstable), and Area, and Draining kept its name. Cumbersome and Corrupting share an initial, as do Draining and Disrupting.
@@ -321,9 +321,9 @@ Insight is gained whenever science scans a system (+1) or finds a vulnerability 
 |---|---|---|
 | Deep Scan | Builder | A scan card: +1 extra Insight for each harmful effect on the system. |
 | Eureka | Payoff | Spend 3 Insight: start a weak point worth 50% on the system being scanned, with no projector. |
-| Predictive Model | Payoff | Spend 2 Insight: the scanned ship's shots are less accurate for 8s. |
-| Cross-reference | Builder | A scan card: +1 extra Insight if the system had been identified already. |
-| Firing Solution | Payoff | Spend 2 Insight: tactical gets an expendable card (Calculated Shot), a free modifier that makes a weapon's next shot 40% more accurate. Like any modifier it goes on a weapon before it's charged, so that's its first shot. On a meter it's worth 1 charge. |
+| Predictive Model | Payoff | Spend 2 Insight: the scanned ship's shots are 50% less accurate for 12s. |
+| Cross-reference | Builder | A scan card: +2 extra Insight if the system had been identified already. |
+| Firing Solution | Payoff | Spend 2 Insight: tactical gets an expendable card (Calculated Shot), a free modifier that makes a weapon's next shot 60% more accurate. Like any modifier it goes on a weapon before it's charged, so that's its first shot. On a meter it's worth 2 charge. |
 | Plotted Course | Payoff | Spend 2 Insight, with a ship scanned: helm gets an expendable, fast, high-evasion maneuver. |
 
 Existing cards that fit: Passive Scan, Coherent Beam Scan, Inverted Pulse Scan, Phased Burst Scan.
@@ -335,10 +335,10 @@ The particle effects are the ones that scan cards and the projector leave on a s
 | Card | Kind | Effect |
 |---|---|---|
 | Phased Chroniton Scan | Builder | A scan card: leaves a Chroniton Echo on the system, a particle effect that starts the time over on every particle effect there after 5s, unless it's cut short first. |
-| Half-life | Builder | For 15s, particle effects on the system being scanned don't run down. |
-| Saturate | Builder | Double the level of the strongest particle effect on the system being scanned. |
+| Half-life | Builder | For 30s, particle effects on the system being scanned don't run down. |
+| Saturate | Builder | Triple the level of the strongest particle effect on the system being scanned. |
 | Catalyse | Payoff | Remove every particle effect from the system being scanned. It takes 1 damage for each one removed, which Antiproton Residue adds to, so it's best saved until there are several. |
-| Cross-reaction | Payoff | If the system being scanned has two different particle effects, it loses all power for 4s. |
+| Cross-reaction | Payoff | If the system being scanned has two different particle effects, it loses all power for 8s. |
 
 Existing cards that fit: the four substance scans, Inverted Antiproton Scan, Coherent Tetryon Scan.
 

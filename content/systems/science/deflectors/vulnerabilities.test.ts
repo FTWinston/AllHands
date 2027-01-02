@@ -521,6 +521,13 @@ describe('The starting science deck', () => {
             expect(parts).toContain(part);
         }
     });
+
+    it('has a scan that can be played on 1 power, as Quiet Running has science running quiet', async () => {
+        const { cardDefinitions } = await import('common-data/features/cards/utils/cardDefinitions');
+        const scans = playerShips.standard.science.cards.filter(type => cardDefinitions[type].targetType === 'scan');
+
+        expect(scans.some(type => cardDefinitions[type].parameters.cost === 1)).toBe(true);
+    });
 });
 
 describe('countMatchingParts', () => {

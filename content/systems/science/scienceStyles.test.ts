@@ -296,7 +296,7 @@ describe('Eureka', () => {
 });
 
 describe('Predictive Model', () => {
-    it('spends 2 Insight to make the scanned ship\'s shots less accurate for 8 seconds', () => {
+    it('spends 2 Insight to make the scanned ship\'s shots less accurate for 12 seconds', () => {
         const { science, target, reveal, play, tile, wait } = createWorld();
         reveal('tactical');
         science.gainInsight(2);
@@ -304,11 +304,11 @@ describe('Predictive Model', () => {
         expect(play('predictiveModel')).toBe(true);
 
         expect(science.insight).toBe(1);
-        expect(tile(target, 'helm').getEffectLevel('predictiveModel')).toBe(30);
-        expect(target.helmState.weaponAccuracyModifier).toBe(-30);
+        expect(tile(target, 'helm').getEffectLevel('predictiveModel')).toBe(50);
+        expect(target.helmState.weaponAccuracyModifier).toBe(-50);
 
-        wait(7_750);
-        expect(target.helmState.weaponAccuracyModifier).toBe(-30);
+        wait(11_750);
+        expect(target.helmState.weaponAccuracyModifier).toBe(-50);
 
         wait(250);
         expect(target.helmState.weaponAccuracyModifier).toBe(0);
@@ -324,8 +324,8 @@ describe('Predictive Model', () => {
 
         expect(play('predictiveModel')).toBe(true);
 
-        expect(target.helmState.weaponAccuracyModifier).toBe(-30);
-        expect(timeLeft('helm', 'predictiveModel')).toBe(8_000);
+        expect(target.helmState.weaponAccuracyModifier).toBe(-50);
+        expect(timeLeft('helm', 'predictiveModel')).toBe(12_000);
     });
 
     it('still works on the scanned ship once the scan of its system is closed', () => {
@@ -335,7 +335,7 @@ describe('Predictive Model', () => {
         science.closeScan();
 
         expect(play('predictiveModel')).toBe(true);
-        expect(target.helmState.weaponAccuracyModifier).toBe(-30);
+        expect(target.helmState.weaponAccuracyModifier).toBe(-50);
     });
 
     it('can\'t be played without enough Insight, or with no ship scanned', () => {
@@ -452,7 +452,7 @@ describe('Phased Chroniton Scan', () => {
         const { target, reveal, timeLeft, wait } = createWorld();
         target.tacticalState.adjustEffectLevel('tetryonSaturation', 30);
         target.helmState.adjustEffectLevel('tetryonSaturation', 30);
-        wait(2_000);
+        wait(6_000);
 
         expect(reveal('tactical', 'phasedChronitonScan')).toBe(true);
         expect(timeLeft('tactical', 'chronitonEcho')).toBe(5_000);
@@ -566,25 +566,25 @@ describe('Catalyse', () => {
 });
 
 describe('Half-life', () => {
-    it('stops particle effects on the system being scanned running down for 15 seconds', () => {
+    it('stops particle effects on the system being scanned running down for 30 seconds', () => {
         const { target, reveal, play, timeLeft, wait } = createWorld();
         const helm = target.helmState;
         reveal('helm');
         helm.adjustEffectLevel('tetryonSaturation', 30);
         wait(2_000);
-        expect(timeLeft('helm', 'tetryonSaturation')).toBe(6_000);
+        expect(timeLeft('helm', 'tetryonSaturation')).toBe(10_000);
 
         expect(play('halfLife')).toBe(true);
 
-        wait(14_750);
-        expect(timeLeft('helm', 'tetryonSaturation')).toBe(6_000);
+        wait(29_750);
+        expect(timeLeft('helm', 'tetryonSaturation')).toBe(10_000);
 
         // Once it ends, the effect runs down from where it was.
         wait(250);
         expect(helm.hasEffect('halfLife')).toBe(false);
-        expect(timeLeft('helm', 'tetryonSaturation')).toBe(6_000);
+        expect(timeLeft('helm', 'tetryonSaturation')).toBe(10_000);
 
-        wait(5_750);
+        wait(9_750);
         expect(helm.hasEffect('tetryonSaturation')).toBe(true);
         wait(250);
         expect(helm.hasEffect('tetryonSaturation')).toBe(false);
@@ -636,7 +636,7 @@ describe('Half-life', () => {
 });
 
 describe('Cross-reaction', () => {
-    it('takes all the power from a scanned system with two different particle effects, for 4 seconds', () => {
+    it('takes all the power from a scanned system with two different particle effects, for 8 seconds', () => {
         const { target, reveal, play, wait } = createWorld();
         const helm = target.helmState;
         helm.adjustPowerLevel(2 - helm.powerLevel);
@@ -651,7 +651,7 @@ describe('Cross-reaction', () => {
         expect(helm.hasEffect('tetryonSaturation')).toBe(true);
         expect(helm.hasEffect('chronitonSaturation')).toBe(true);
 
-        wait(3_750);
+        wait(7_750);
         expect(helm.powerLevel).toBe(0);
 
         wait(250);
@@ -675,7 +675,7 @@ describe('Cross-reaction', () => {
 });
 
 describe('Saturate', () => {
-    it('doubles the level of the strongest particle effect on the system being scanned', () => {
+    it('triples the level of the strongest particle effect on the system being scanned', () => {
         const { target, reveal, play, tile } = createWorld();
         const helm = target.helmState;
         reveal('helm');
@@ -684,8 +684,8 @@ describe('Saturate', () => {
 
         expect(play('saturate')).toBe(true);
 
-        expect(tile(target, 'helm').getEffectLevel('tetryonSaturation')).toBe(60);
-        expect(helm.chanceToHitPercentageModifier).toBe(60);
+        expect(tile(target, 'helm').getEffectLevel('tetryonSaturation')).toBe(90);
+        expect(helm.chanceToHitPercentageModifier).toBe(90);
         expect(tile(target, 'helm').getEffectLevel('antiprotonResidue')).toBe(25);
     });
 
@@ -711,18 +711,18 @@ describe('Saturate', () => {
 });
 
 describe('Cross-reference', () => {
-    it('gains 1 extra Insight for revealing a system that has been revealed before, and none for one that hasn\'t', () => {
+    it('gains 2 extra Insight for revealing a system that has been revealed before, and none for one that hasn\'t', () => {
         const { science, reveal } = createWorld();
-        expect(cards.crossReference.parameters.extraInsight).toBe(1);
+        expect(cards.crossReference.parameters.extraInsight).toBe(2);
 
         reveal('helm', 'crossReference');
         expect(science.insight).toBe(1);
 
         // This finds its vulnerability too, for another 2.
         reveal('helm', 'crossReference');
-        expect(science.insight).toBe(4);
+        expect(science.insight).toBe(5);
 
-        science.spendInsight(4);
+        science.spendInsight(5);
         reveal('tactical', 'crossReference');
         expect(science.insight).toBe(1);
     });
@@ -735,7 +735,7 @@ describe('Cross-reference', () => {
 
         reveal('helm', 'crossReference');
 
-        expect(science.insight).toBe(4);
+        expect(science.insight).toBe(5);
     });
 
     it('doesn\'t count systems revealed on another ship', () => {
@@ -789,7 +789,7 @@ describe('Firing Solution', () => {
         expect(science.insight).toBe(1);
         expect(shotCards().length).toBe(1);
         expect(cardDefinitions.firingSolution).toMatchObject({ rarity: 'uncommon', parameters: { cost: 1, insightCost: 2 } });
-        expect(cardDefinitions.firingSolutionShot).toMatchObject({ targetType: 'weapon', system: 'science', traits: ['expendable'], parameters: { cost: 0, chargeValue: 1, accuracyIncrease: 40 } });
+        expect(cardDefinitions.firingSolutionShot).toMatchObject({ targetType: 'weapon', system: 'science', traits: ['expendable'], parameters: { cost: 0, chargeValue: 2, accuracyIncrease: 60 } });
     });
 
     it('can\'t be played without 2 Insight, and gives tactical nothing', () => {
@@ -815,7 +815,7 @@ describe('Firing Solution', () => {
         expect(shotCards().length).toBe(1);
     });
 
-    it('makes the weapon\'s next shot 40 points more accurate, and only that shot, without charging it', () => {
+    it('makes the weapon\'s next shot 60 points more accurate, and only that shot, without charging it', () => {
         const { science, slot, fire, shoot, play, playShot, shotCards } = createGunnery();
         science.gainInsight(2);
         play('firingSolution');
@@ -824,14 +824,14 @@ describe('Firing Solution', () => {
 
         expect(playShot()).toBe(true);
         expect(slot.charge).toBe(0);
-        expect(slot.getParameter('accuracy')).toBe(-10);
+        expect(slot.getParameter('accuracy')).toBe(10);
         expect(shotCards().length).toBe(0);
 
         slot.addCharge(slot.getParameter('totalCharge'), 0);
         expect(shoot()).toBe(true);
         expect(shoot()).toBe(true);
 
-        expect(fire.mock.calls.map(call => call[4])).toEqual([90, 50]);
+        expect(fire.mock.calls.map(call => call[4])).toEqual([100, 50]);
         expect(slot.getParameter('accuracy')).toBe(-50);
     });
 
@@ -850,7 +850,7 @@ describe('Firing Solution', () => {
         expect(tactical.playCard(modifier.id, 'precisionFocus', 'weapon', slot.id)).toBeNull();
     });
 
-    it('can be spent as 1 charge instead, though it\'s free, which is all it then does', () => {
+    it('can be spent as 2 charge instead, though it\'s free, which is all it then does', () => {
         const { science, tactical, slot, play, shotCards } = createGunnery();
         science.gainInsight(2);
         play('firingSolution');

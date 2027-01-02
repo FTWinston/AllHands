@@ -33,7 +33,8 @@ const designs = {
             initialHandSize: 1,
         },
         science: {
-            cards: ['jam', 'antiprotonScan', 'polaronScan', 'tetryonScan', 'coherentBeamScan', 'phasedBurstScan', 'invertedPulseScan', 'phasedChronitonScan', 'firingSolution'],
+            // Passive Scan is the only one of these scans that needs just 1 power, so the only one that science can play while it's running quiet (see the Quiet Running encounter).
+            cards: ['jam', 'passiveScan', 'antiprotonScan', 'polaronScan', 'tetryonScan', 'coherentBeamScan', 'phasedBurstScan', 'invertedPulseScan', 'phasedChronitonScan', 'firingSolution'],
             maxPowerLevel: 5,
             initialHandSize: 1,
         },

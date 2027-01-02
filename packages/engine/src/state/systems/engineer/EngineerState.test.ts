@@ -170,7 +170,7 @@ describe('EngineerState effects that act every so often', () => {
     const timedEffects = [
         ['irradiated', 'tactical', 4],
         ['paintingTarget', 'tactical', 4],
-        ['halfLife', 'tactical', 60],
+        ['halfLife', 'tactical', 120],
     ] as const;
 
     it('covers every such effect that ends by itself', () => {

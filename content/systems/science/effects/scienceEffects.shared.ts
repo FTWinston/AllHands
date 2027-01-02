@@ -37,7 +37,7 @@ export const effects = defineEffects({
     tetryonSaturation: {
         category: SystemEffectCategory.Negative,
         usesLevels: true,
-        duration: 8_000,
+        duration: 12_000,
     },
     reducedCardCost: {
         category: SystemEffectCategory.Positive,
@@ -54,7 +54,7 @@ export const effects = defineEffects({
     predictiveModel: {
         category: SystemEffectCategory.Negative,
         usesLevels: true,
-        duration: 8_000,
+        duration: 12_000,
     },
     // Sits on a ship's science system: ships hostile to it can't see it, until it fires (see the Jam card).
     jammed: {
@@ -94,14 +94,14 @@ export const effects = defineEffects({
     halfLife: {
         category: SystemEffectCategory.Negative,
         usesLevels: false,
-        duration: 15_000,
+        duration: 30_000,
         tickInterval: 250,
     },
     // Takes away all of a system's power.
     crossReaction: {
         category: SystemEffectCategory.Negative,
         usesLevels: false,
-        duration: 4_000,
+        duration: 8_000,
     },
     // A weak point that a deflector is opening on the system (see `Ship.startWeakPoint`). It opens when this runs its time, but not if it's cut short. Its level is the bonus it will have.
     weakPointForming: {

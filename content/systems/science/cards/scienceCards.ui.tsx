@@ -99,10 +99,14 @@ export const cards = defineUiCards(sharedCards, {
     coherentTetryonScan: {
         name: 'Coherent Tetryon Scan',
         description: <>
-            Shots aimed at the scanned system are
+            Shots aimed at the system are
             {' '}
             <Parameter name="accuracyIncrease" />
-            % more accurate for a while.
+            % more accurate for
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds.
         </>,
         image: <ExampleIcon />,
     },

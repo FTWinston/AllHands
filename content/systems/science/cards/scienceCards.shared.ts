@@ -98,6 +98,7 @@ export const cards = defineCards({
         parameters: {
             cost: 3,
             accuracyIncrease: 30,
+            duration: effects.tetryonSaturation.duration / 1000,
         },
         deflectorModifier: 'Coherent',
         deflectorSubstance: 'Tetryon',
@@ -138,7 +139,7 @@ export const cards = defineCards({
         targetType: 'scan',
         system: 'science',
         parameters: {
-            cost: 3,
+            cost: 2,
         },
     },
     phasedChronitonScan: {
@@ -156,7 +157,7 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 2,
-            extraInsight: 1,
+            extraInsight: 2,
         },
     },
     eureka: {
@@ -176,7 +177,7 @@ export const cards = defineCards({
         parameters: {
             cost: 1,
             insightCost: 2,
-            accuracyReduction: 30,
+            accuracyReduction: 50,
             duration: effects.predictiveModel.duration / 1000,
         },
     },
@@ -196,8 +197,8 @@ export const cards = defineCards({
         traits: ['expendable'],
         parameters: {
             cost: 0,
-            chargeValue: 1,
-            accuracyIncrease: 40,
+            chargeValue: 2,
+            accuracyIncrease: 60,
         },
     },
     plottedCourse: {
@@ -322,7 +323,7 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 2,
-            multiplier: 2,
+            multiplier: 3,
         },
     },
 });
