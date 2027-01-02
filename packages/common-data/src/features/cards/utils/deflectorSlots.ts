@@ -1,6 +1,6 @@
 import type { ScanTargetCardDefinition } from '../types/CardDefinition';
 
-/** The deflector's slots, each of which takes a scan card for one part of the deflector's effect. */
+/** The deflector's slots (players know it as the projector), each of which takes a scan card for one part of the deflector's effect. */
 export type DeflectorSlotName = 'modifier' | 'substance' | 'delivery';
 
 /** Which part of a card's definition each slot is for: a card without it can't go there. */

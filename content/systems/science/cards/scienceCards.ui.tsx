@@ -16,10 +16,10 @@ export const cards = defineUiCards(sharedCards, {
     antiprotonScan: {
         name: 'Antiproton Scan',
         description: <>
-            Scanning a system increases its damage taken from all sources by
+            The scanned system takes
             {' '}
             <Parameter name="effectLevel" />
-            % for
+            % more damage for
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -30,18 +30,24 @@ export const cards = defineUiCards(sharedCards, {
     tetryonScan: {
         name: 'Tetryon Scan',
         description: <>
-            Finding a vulnerability scrambles the target ship's shields, cancelling their tuning, and stopping the next
+            Shots aimed at the system are
+            {' '}
+            <Parameter name="accuracyIncrease" />
+            % more accurate for
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds. Cancels the shield tuning, and the next
             {' '}
             <Parameter name="scrambleCards" />
-            {' '}
-            hull cards that would tune them from doing so.
+            .
         </>,
         image: <ExampleIcon />,
     },
     chronitonScan: {
         name: 'Chroniton Scan',
         description: <>
-            Scanning a system causes it to fail every other card draw, for
+            The scanned system fails every other card draw for
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -52,11 +58,11 @@ export const cards = defineUiCards(sharedCards, {
     polaronScan: {
         name: 'Polaron Scan',
         description: <>
-            Finding a vulnerability reduces the target system's power by
+            The scanned system has
             {' '}
             <Parameter name="effectLevel" />
             {' '}
-            for
+            less power for
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -67,28 +73,28 @@ export const cards = defineUiCards(sharedCards, {
     invertedPulseScan: {
         name: 'Inverted Pulse Scan',
         description: <>
-            Finding a vulnerability draws 2 cards.
+            Draw 2 cards.
         </>,
         image: <ExampleIcon />,
     },
     coherentBeamScan: {
         name: 'Coherent Beam Scan',
         description: <>
-            Scanning a system also finds a vulnerability.
+            Also finds the system's vulnerability.
         </>,
         image: <ExampleIcon />,
     },
     phasedBurstScan: {
         name: 'Phased Burst Scan',
         description: <>
-            Scanning a system reduces the cost of your next card played by 1.
+            Your next card costs 1 less.
         </>,
         image: <ExampleIcon />,
     },
     phasedPolaronScan: {
         name: 'Phased Polaron Scan',
         description: <>
-            Scanning a system increases your power by 1 for
+            Gives you 1 more power for
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -99,10 +105,14 @@ export const cards = defineUiCards(sharedCards, {
     coherentTetryonScan: {
         name: 'Coherent Tetryon Scan',
         description: <>
-            Scanning a system makes shots aimed at it
+            Shots aimed at the system are
             {' '}
             <Parameter name="accuracyIncrease" />
-            % more accurate.
+            % more accurate for
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds.
         </>,
         image: <ExampleIcon />,
     },
@@ -120,10 +130,10 @@ export const cards = defineUiCards(sharedCards, {
     invertedAntiprotonScan: {
         name: 'Inverted Antiproton Scan',
         description: <>
-            Scanning a system increases the damage taken of all other target systems by
+            Every other system of the scanned ship takes
             {' '}
             <Parameter name="effectLevel" />
-            % for
+            % more damage for
             {' '}
             <Parameter name="duration" />
             {' '}
@@ -141,14 +151,14 @@ export const cards = defineUiCards(sharedCards, {
     deepScan: {
         name: 'Deep Scan',
         description: <>
-            Scanning a system also reads its hand.
+            Gain 1 extra Insight for each harmful effect on the scanned system.
         </>,
         image: <ExampleIcon />,
     },
     phasedChronitonScan: {
         name: 'Phased Chroniton Scan',
         description: <>
-            Scanning a system leaves a particle effect that, after
+            Leaves a particle effect that, after
             {' '}
             <Parameter name="delay" />
             {' '}
@@ -159,59 +169,103 @@ export const cards = defineUiCards(sharedCards, {
     crossReference: {
         name: 'Cross-reference',
         description: <>
-            Scanning a system that has already been identified gains
+            Gain
             {' '}
             <Parameter name="extraInsight" />
             {' '}
-            extra Insight.
+            extra Insight if the system was identified already.
         </>,
         image: <ExampleIcon />,
     },
     activePing: {
         name: 'Active Ping',
         description: <>
-            Scans every system of the target ship at once. Every hostile ship within
+            Identifies every system. Hostile ships within
             {' '}
             <Distance name="range" />
             {' '}
-            learns where this ship is, for
+            find you for
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds.
+            seconds, or your ghosts instead, if you have any.
         </>,
         image: <ExampleIcon />,
     },
     passiveListen: {
         name: 'Passive Listen',
         description: <>
-            Scans a system after
+            If this ship is jamming, it goes on for
             {' '}
-            <Parameter name="delay" />
+            <Parameter name="jamExtension" />
             {' '}
-            seconds, without being noticed.
+            seconds longer.
         </>,
         image: <ExampleIcon />,
     },
     jam: {
         name: 'Jam',
         description: <>
-            For
+            Hostile ships lose sight of this ship for
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds, scans of this ship by other ships fail.
+            seconds, or until it fires.
         </>,
         image: <ExampleIcon />,
     },
     sensorGhost: {
         name: 'Sensor Ghost',
         description: <>
-            Leave a ghost where this ship is, flying on as the ship is now, for
+            Leave a ghost, flying on from here for
             {' '}
             <Parameter name="duration" />
             {' '}
-            seconds. Hostile ships take it for this ship, and can target, scan and shoot it, but anything that does finds nothing there, and it vanishes.
+            seconds. Hostile ships take it for this ship until they shoot or scan it.
+        </>,
+        image: <ExampleIcon />,
+    },
+    ghostFleet: {
+        name: 'Ghost Fleet',
+        description: <>
+            Leave two ghosts, flying off to either side for
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds. Hostile ships take them for this ship until they shoot or scan them.
+        </>,
+        image: <ExampleIcon />,
+    },
+    backlash: {
+        name: 'Backlash',
+        description: <>
+            For
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds, any system that shoots or scans one of your ghosts loses
+            {' '}
+            <Parameter name="powerLoss" />
+            {' '}
+            power for
+            {' '}
+            <Parameter name="powerLossDuration" />
+            {' '}
+            seconds.
+        </>,
+        image: <ExampleIcon />,
+    },
+    ambush: {
+        name: 'Ambush',
+        description: <>
+            For
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds, this ship's shots do
+            {' '}
+            <Parameter name="damageIncrease" />
+            % more damage to ships that aren't aiming at it.
         </>,
         image: <ExampleIcon />,
     },
@@ -277,7 +331,10 @@ export const cards = defineUiCards(sharedCards, {
             {' '}
             <Parameter name="insightCost" />
             {' '}
-            Insight: find a vulnerability on the system being scanned.
+            Insight: start a weak point on the system being scanned. The next shot to hit it does
+            {' '}
+            <Parameter name="damageBonus" />
+            % more damage.
         </>,
         image: <ExampleIcon />,
     },
@@ -339,7 +396,7 @@ export const cards = defineUiCards(sharedCards, {
     saturate: {
         name: 'Saturate',
         description: <>
-            Multiply the level of the strongest particle effect on the system being scanned by
+            Multiply the level of every particle effect on the system being scanned by
             {' '}
             <Parameter name="multiplier" />
             .

@@ -449,7 +449,7 @@ So extending shields alone is just about enough, and driving harriers off is wha
 |---|---|
 | **Question** | Diagnose |
 | **Class / id** | `StandingOrdersEncounter extends Encounter` / `standingOrders` |
-| **Request** | Dock clerk, Tessaly Yard: impounded cargo. "The old customs platform's had our supply run for three weeks. I've found its manual. I need someone with a deflector dish." |
+| **Request** | Dock clerk, Tessaly Yard: impounded cargo. "The old customs platform's had our supply run for three weeks. I've found its manual. I need someone with a particle projector." |
 | **Objective** | `{ type: 'shutDown', subject: 'Customs Platform 7' }` |
 | **Target length** | 3 to 5 minutes |
 | **Pool** | Sector 1, not the first two layers |
@@ -528,7 +528,7 @@ Rule 2 is tactical's job, and it's a careful one: take 90 points of shield off w
 
 | When | Speaker | Line |
 |---|---|---|
-| Start | Dock Clerk, Tessaly Yard | "Manual says it stands down for an inspection signal: three parts, off your deflector. It only listens with its shields down, and it answers in kind, so match how it shoots. Please don't break it. We need the dock." |
+| Start | Dock Clerk, Tessaly Yard | "Manual says it stands down for an inspection signal: three parts, off your projector. It only listens with its shields down, and it answers in kind, so match how it shoots. Please don't break it. We need the dock." |
 | Start, 6 s later | Customs Platform 7 | "Vessel in controlled space. Cargo is impounded pending inspection. Withdraw or be assessed." |
 | Signal with shields up | Customs Platform 7 | "Signal not received." |
 | Wrong combination | Customs Platform 7 | "Inspection signal invalid. Enforcement dispatched." |
@@ -546,7 +546,7 @@ The clerk's opening line is the whole briefing, and the only place the rule is s
 > **Captain:** "It's only firing torpedoes, so... pulse?"
 > **Tactical:** "Shields are at ten. Do I finish them?"
 > **Captain:** "Finish the shields and then hands off. Science, can you build Inverted Tetryon Pulse?"
-> **Science:** "Two cards short. And I need four power for the dish."
+> **Science:** "Two cards short. And I need four power for the projector."
 
 ### Elite form
 

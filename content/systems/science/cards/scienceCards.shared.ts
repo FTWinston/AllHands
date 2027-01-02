@@ -1,12 +1,12 @@
 import { defineCards } from 'common-data/content/SharedContent';
 import { CardMotionSegmentFacing } from 'common-data/features/cards/types/CardDefinition';
-import { effects } from 'content/systems/science/effects/scienceEffects.shared';
+import { ambushDamageIncrease, backlashPowerLoss, effects } from 'content/systems/science/effects/scienceEffects.shared';
 
 /** How long (in ms) the hostile ships that Active Ping reveals this ship to go on knowing where it is. */
 export const pingDuration = 10_000;
-/** How long (in ms) Passive Listen takes to reveal a system. */
-export const passiveListenDelay = 3_000;
-/** How long (in ms) the ghost that Sensor Ghost leaves lasts. */
+/** How much longer (in ms) Passive Listen makes Jam last. */
+export const passiveListenJamExtension = 4_000;
+/** How long (in ms) the ghosts that Sensor Ghost and Ghost Fleet leave last. */
 export const sensorGhostDuration = 15_000;
 
 export const cards = defineCards({
@@ -32,6 +32,8 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 2,
+            accuracyIncrease: 15,
+            duration: effects.tetryonSaturation.duration / 1000,
             scrambleCards: 3,
         },
         deflectorSubstance: 'Tetryon',
@@ -98,6 +100,7 @@ export const cards = defineCards({
         parameters: {
             cost: 3,
             accuracyIncrease: 30,
+            duration: effects.tetryonSaturation.duration / 1000,
         },
         deflectorModifier: 'Coherent',
         deflectorSubstance: 'Tetryon',
@@ -138,7 +141,7 @@ export const cards = defineCards({
         targetType: 'scan',
         system: 'science',
         parameters: {
-            cost: 3,
+            cost: 2,
         },
     },
     phasedChronitonScan: {
@@ -156,7 +159,7 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 2,
-            extraInsight: 1,
+            extraInsight: 2,
         },
     },
     eureka: {
@@ -166,6 +169,7 @@ export const cards = defineCards({
         parameters: {
             cost: 1,
             insightCost: 3,
+            damageBonus: 50,
         },
     },
     predictiveModel: {
@@ -175,7 +179,7 @@ export const cards = defineCards({
         parameters: {
             cost: 1,
             insightCost: 2,
-            accuracyReduction: 30,
+            accuracyReduction: 50,
             duration: effects.predictiveModel.duration / 1000,
         },
     },
@@ -195,8 +199,8 @@ export const cards = defineCards({
         traits: ['expendable'],
         parameters: {
             cost: 0,
-            chargeValue: 1,
-            accuracyIncrease: 40,
+            chargeValue: 2,
+            accuracyIncrease: 60,
         },
     },
     plottedCourse: {
@@ -238,12 +242,11 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 1,
-            delay: passiveListenDelay / 1000,
+            jamExtension: passiveListenJamExtension / 1000,
         },
     },
     jam: {
         targetType: 'no-target',
-        rarity: 'uncommon',
         system: 'science',
         parameters: {
             cost: 2,
@@ -259,13 +262,43 @@ export const cards = defineCards({
             duration: sensorGhostDuration / 1000,
         },
     },
+    ghostFleet: {
+        targetType: 'no-target',
+        rarity: 'rare',
+        system: 'science',
+        parameters: {
+            cost: 3,
+            duration: sensorGhostDuration / 1000,
+        },
+    },
+    backlash: {
+        targetType: 'no-target',
+        rarity: 'uncommon',
+        system: 'science',
+        parameters: {
+            cost: 1,
+            duration: effects.backlash.duration / 1000,
+            powerLoss: backlashPowerLoss,
+            powerLossDuration: effects.polaronBombardment.duration / 1000,
+        },
+    },
+    ambush: {
+        targetType: 'no-target',
+        rarity: 'uncommon',
+        system: 'science',
+        parameters: {
+            cost: 2,
+            duration: effects.ambush.duration / 1000,
+            damageIncrease: ambushDamageIncrease,
+        },
+    },
     catalyse: {
         targetType: 'no-target',
         rarity: 'uncommon',
         system: 'science',
         parameters: {
             cost: 2,
-            damagePerEffect: 2,
+            damagePerEffect: 1,
         },
     },
     halfLife: {

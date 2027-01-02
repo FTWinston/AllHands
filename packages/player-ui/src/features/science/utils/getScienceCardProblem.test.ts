@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { getScienceCardProblem, ScienceCardPlayContext } from './getScienceCardProblem';
 
-const scanningSystem: ScienceCardPlayContext = { insight: 5, isScanningShip: true, isScanningSystem: true, canFindVulnerability: true };
-const scanningShipOnly: ScienceCardPlayContext = { insight: 5, isScanningShip: true, isScanningSystem: false, canFindVulnerability: false };
-const scanningNothing: ScienceCardPlayContext = { insight: 5, isScanningShip: false, isScanningSystem: false, canFindVulnerability: false };
+const scanningSystem: ScienceCardPlayContext = { insight: 5, isScanningShip: true, isScanningSystem: true, hasVulnerabilities: true, weakPointBonus: 0 };
+const scanningShipOnly: ScienceCardPlayContext = { insight: 5, isScanningShip: true, isScanningSystem: false, hasVulnerabilities: false, weakPointBonus: 0 };
+const scanningNothing: ScienceCardPlayContext = { insight: 5, isScanningShip: false, isScanningSystem: false, hasVulnerabilities: false, weakPointBonus: 0 };
 
 describe('getScienceCardProblem', () => {
-    it('won\'t spend Insight on a vulnerability when there\'s none left to find', () => {
-        expect(getScienceCardProblem({ type: 'eureka' }, { ...scanningSystem, canFindVulnerability: false })).toBe('No vulnerability left to find');
-        expect(getScienceCardProblem({ type: 'saturate' }, { ...scanningSystem, canFindVulnerability: false })).toBeNull();
+    it('allows Eureka only where it would make a better weak point than there is', () => {
+        expect(getScienceCardProblem({ type: 'eureka' }, { ...scanningSystem, weakPointBonus: 25 })).toBeNull();
+        expect(getScienceCardProblem({ type: 'eureka' }, { ...scanningSystem, weakPointBonus: 50 })).toBe('Has a weak point already');
+        expect(getScienceCardProblem({ type: 'eureka' }, { ...scanningSystem, hasVulnerabilities: false })).toBe('No vulnerabilities here');
+        expect(getScienceCardProblem({ type: 'saturate' }, { ...scanningSystem, hasVulnerabilities: false, weakPointBonus: 50 })).toBeNull();
     });
 
     it('allows Eureka only with 3 Insight and a scanned system', () => {

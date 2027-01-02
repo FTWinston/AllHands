@@ -537,7 +537,7 @@ export const cards = defineUiCards(sharedCards, {
         image: <ExampleIcon />,
     },
     ionProjector: {
-        name: 'Ion Projector',
+        name: 'Ion Wave',
         description: <>
             A medium-range
             {' '}

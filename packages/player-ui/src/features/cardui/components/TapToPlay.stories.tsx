@@ -621,8 +621,8 @@ export const Scanning: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await tapCard(canvasElement, 'passiveScan');
-        await userEvent.click(canvas.getByRole('button', { name: 'Find vulnerability' }));
-        await expect(playCard.mock.calls).toEqual([[1, 'passiveScan', 'scan', 'vuln/target1/helm']]);
+        await userEvent.click(canvas.getByRole('button', { name: 'Find the helm vulnerability' }));
+        await expect(playCard.mock.calls).toEqual([[1, 'passiveScan', 'scan', 'target/target1/1']]);
     },
 };
 
@@ -641,12 +641,12 @@ export const LoadingTheDeflector: Story = {
         const canvas = within(canvasElement);
 
         await tapCard(canvasElement, 'phasedBurstScan');
-        await expect(canvas.queryByRole('button', { name: 'Deflector substance' })).toBeNull();
-        await userEvent.click(canvas.getByRole('button', { name: 'Deflector modifier' }));
+        await expect(canvas.queryByRole('button', { name: 'Projector substance' })).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: 'Projector modifier' }));
         await tapCard(canvasElement, 'phasedBurstScan');
-        await userEvent.click(canvas.getByRole('button', { name: 'Deflector delivery' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Projector delivery' }));
         await tapCard(canvasElement, 'tetryonScan');
-        await userEvent.click(canvas.getByRole('button', { name: 'Deflector substance' }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Projector substance' }));
 
         await expect(playCard.mock.calls).toEqual([
             [1, 'phasedBurstScan', 'scan', 'deflector/modifier'],

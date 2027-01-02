@@ -178,6 +178,8 @@ export interface TacticalSystemInfo extends CrewSystemInfo {
     selectedTargetId?: string;
     /** Whether weapons can't fire just now, as the Hold Fire card says. */
     holdingFire?: boolean;
+    /** The game time until which the ship is hidden from hostile ships, as the Jam card says, unless it fires first. Zero while it isn't. */
+    hiddenUntil?: number;
     /** The id of the ship whose crew systems can all be aimed at, as the Called Shot card says. Empty if there's none. */
     calledShotTargetId?: string;
     /** Percentage points that the way the helm is flying the ship adds to the chance of its weapons hitting: positive while it's holding steady, negative while it's flying an evasive pattern. */
@@ -217,11 +219,6 @@ export interface ScannedBaseInfo {
     side?: SystemSide | null;
     /** The status effects on the scanned system. */
     effects: IArray<SystemEffectInstance>;
-    /**
-     * The cards in the scanned system's hand, once science has read it (with a scan card dropped on a revealed system), kept up to date as they're drawn and played.
-     * Null while the hand hasn't been read: reading it lasts only as long as science goes on scanning this system.
-     */
-    hand: IArray<CardInstance> | null;
 }
 
 export interface ScannedHelmInfo extends ScannedBaseInfo {

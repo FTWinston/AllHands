@@ -5,7 +5,6 @@ import { WeaponTrait } from 'common-data/features/cards/types/CardTrait';
 import { CardType, WeaponSlotTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
 import { crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem } from 'common-data/features/ships/types/ShipSystem';
-import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { getAspectSide, getSideAspect, SystemSide } from 'common-data/features/ships/types/SystemSide';
 import { lockAccuracyPerLevel, lockFadeInterval } from 'common-data/features/ships/utils/lock';
 import { getSparePowerDamage } from 'common-data/features/ships/utils/powerLevel';
@@ -18,7 +17,6 @@ import { getChargePerShot, getShotsLeft } from 'common-data/features/space/utils
 import { isWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { EngineCardDefinition, EngineWeaponSlotCardDefinition, EngineWeaponTargetCardDefinition } from 'src/cards/EngineCardDefinition';
 import { getCardDefinition } from 'src/cards/getEngineCardDefinition';
-import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { CardState } from 'src/state/CardState';
 import { GameObject } from 'src/state/GameObject';
 import { SensorGhost } from 'src/state/SensorGhost';
@@ -69,6 +67,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     /** Whether weapons can't fire just now, as the Hold Fire card says (see `holdFire`). Synced so that tactical's client can say so. */
     @type('boolean') holdingFire = false;
 
+    /** The game time until which the ship is hidden from hostile ships, unless it fires (see the Jam card), or 0 while it isn't. Synced so that tactical's client can say that firing would give it away. */
+    @type('number') hiddenUntil = 0;
+
     /** The ship that was tactical's target when Hold Fire was played, which gets the Lock it gives once it ends. */
     private holdFireTargetId = '';
 
@@ -97,6 +98,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
     /** The ship that Paint Target is gaining Lock on, while its `paintingTarget` effect lasts. Empty when nothing is being painted. */
     private paintTargetId = '';
+
+    /** How much more damage shots do to ships that aren't aiming at this one, in percent, which the `ambush` effect sets. */
+    ambushDamageIncrease = 0;
 
     /** The percentage points of accuracy that the `sustainedFire` effect is giving every weapon (see `sustainedFireChanged`). */
     private sustainedAccuracy = 0;
@@ -156,6 +160,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         }
 
         this.updateLock(currentTime);
+
+        // Read each time, as other cards can change how long any effect lasts.
+        this.hiddenUntil = this.getShip().scienceState.jammingEndTime;
     }
 
     /**
@@ -697,7 +704,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         const parameters: CardParameters = {
             ...slotParameters,
             // Power counts as it is now, not as it was when the weapon was slotted or charged.
-            damage: slot.getParameter('damage') + getSparePowerDamage(this.powerLevel, slotParameters) + this.getLockDamageBonus(slot, lockLevel, volley?.damagePercentPerLockLevel) + this.getAimedDamageBonus(slot, target, targetSystem),
+            damage: slot.getParameter('damage') + getSparePowerDamage(this.powerLevel, slotParameters) + this.getLockDamageBonus(slot, lockLevel, volley?.damagePercentPerLockLevel) + this.getAimedDamageBonus(slot, target, targetSystem) + this.getAmbushDamageBonus(slot, target),
             hackSeconds,
             shieldBypassPercent: volley ? lockLevel * volley.shieldBypassPercentPerLockLevel : 0,
             // Whether the shot gets the weak point's bonus is settled when it lands, as only the first to hit does.
@@ -725,7 +732,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
                 missed: true,
                 startTime: currentTime,
             });
-            ghost.expose();
+            this.exposeGhost(ghost);
         } else {
             for (let i = 0; i < shots; i++) {
                 const shotDelay = delay + i * extraShotDelay;
@@ -741,6 +748,9 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
                 }
             }
         }
+
+        // Shooting gives away where it came from.
+        ship.scienceState.endJam();
 
         // Anything that only lasted until this shot has done its work.
         slot.endNextShot();
@@ -761,6 +771,13 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
     private getLockDamageBonus(slot: WeaponSlotState, lockLevel: number, extraPercentPerLevel = 0): number {
         const percent = lockLevel * (slot.getParameter('damagePercentPerLock') + extraPercentPerLevel);
         return Math.round(slot.getParameter('damage') * percent / 100);
+    }
+
+    /** The extra damage a shot does to a ship that isn't aiming at this one, while this ship is ambushing (see the Ambush card). */
+    private getAmbushDamageBonus(slot: WeaponSlotState, target: GameObject): number {
+        return target instanceof Ship && target.tacticalState.selectedTargetId !== this.getShip().id
+            ? Math.round(slot.getParameter('damage') * this.ambushDamageIncrease / 100)
+            : 0;
     }
 
     /**
@@ -1059,6 +1076,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
         this.lockLevelChanged(0);
         this.setSelectedTarget('');
         this.holdingFire = false;
+        this.hiddenUntil = 0;
         this.holdFireTargetId = '';
         this.calledShotTargetId = '';
     }
@@ -1066,11 +1084,7 @@ export class TacticalState extends CrewSystemState implements TacticalSystemInfo
 
 /** How many negative effects are on the given system of a ship. None for anything that isn't a ship, or no system. */
 function countNegativeEffects(target: GameObject, system: ShipSystem | null): number {
-    if (!system || !(target instanceof Ship)) {
-        return 0;
-    }
-
-    return target.engineerState.getTile(system).effects.filter(effect => getSystemEffectDefinition(effect.type).category === SystemEffectCategory.Negative).length;
+    return system && target instanceof Ship ? target.countNegativeEffects(system) : 0;
 }
 
 /** The cards that firing a weapon with a `damagedByFiring` parameter damages: its own, and its modifier's. None for any other weapon. */

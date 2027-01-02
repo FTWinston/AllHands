@@ -1,7 +1,9 @@
 import { EffectAdvice, EffectLevel, EffectSide } from 'common-ui/components/EffectLevelContext';
 import { defineUiEffects } from 'common-ui/content/UiContent';
+import { default as AmbushIcon } from './ambush.svg?react';
 import { default as AntiprotonResidueIcon } from './antiproton-residue.svg?react';
 import { default as AntiprotonShieldingIcon } from './antiproton-shielding.svg?react';
+import { default as BacklashIcon } from './backlash.svg?react';
 import { default as ChronitonAccelerationIcon } from './chroniton-acceleration.svg?react';
 import { default as ChronitonEchoIcon } from './chroniton-echo.svg?react';
 import { default as ChronitonSaturationIcon } from './chroniton-saturation.svg?react';
@@ -16,7 +18,7 @@ import { default as PolaronBombardmentIcon } from './polaron-bombardment.svg?rea
 import { default as PolaronChargeIcon } from './polaron-charge.svg?react';
 import { default as PredictiveModelIcon } from './predictive-model.svg?react';
 import { default as ReducedCardCostIcon } from './reduced-card-cost.svg?react';
-import { effects as sharedEffects } from './scienceEffects.shared';
+import { ambushDamageIncrease, backlashPowerLoss, effects as sharedEffects } from './scienceEffects.shared';
 import { default as TetryonSaturationIcon } from './tetryon-saturation.svg?react';
 import { default as TetryonScatteringIcon } from './tetryon-scattering.svg?react';
 import { default as WeakPointFormingIcon } from './weak-point-forming.svg?react';
@@ -81,7 +83,7 @@ export const effects = defineUiEffects(sharedEffects, {
             {' '}
             <EffectLevel />
             {' '}
-            Insight from its scans, which some of its cards spend. Scanning a system or reading a hand gains 1, and finding a vulnerability gains 2, up to 5.
+            Insight from its scans, which some of its cards spend. Scanning a system gains 1, and finding a vulnerability gains 2, up to 5.
         </>,
         image: InsightIcon,
     },
@@ -98,9 +100,30 @@ export const effects = defineUiEffects(sharedEffects, {
     jammed: {
         name: 'Jammed',
         description: <>
-            This ship is jamming sensors: scans of it by other ships fail.
+            This ship is jamming sensors: hostile ships can't see it, until it fires.
         </>,
         image: JammedIcon,
+    },
+    backlash: {
+        name: 'Backlash',
+        description: <>
+            Any system that shoots or scans one of this ship's ghosts loses
+            {' '}
+            {backlashPowerLoss}
+            {' '}
+            power for a while.
+        </>,
+        image: BacklashIcon,
+    },
+    ambush: {
+        name: 'Ambush',
+        description: <>
+            This ship's shots do
+            {' '}
+            {ambushDamageIncrease}
+            % more damage to ships that aren't aiming at it.
+        </>,
+        image: AmbushIcon,
     },
     gravitonDrag: {
         name: 'Graviton Drag',
@@ -136,7 +159,7 @@ export const effects = defineUiEffects(sharedEffects, {
     weakPointForming: {
         name: 'Weak Point Forming',
         description: <>
-            Another ship's deflector is opening a weak point on the ship's
+            Another ship's projector is opening a weak point on the ship's
             {' '}
             <EffectSide />
             . Once it's open, the next shot to hit it from that side does
@@ -150,7 +173,7 @@ export const effects = defineUiEffects(sharedEffects, {
     weakPoint: {
         name: 'Weak Point',
         description: <>
-            Another ship's deflector has opened a weak point on the ship's
+            Another ship's projector has opened a weak point on the ship's
             {' '}
             <EffectSide />
             . The next shot to hit it from that side does
@@ -164,7 +187,7 @@ export const effects = defineUiEffects(sharedEffects, {
     antiprotonShielding: {
         name: 'Antiproton Shielding',
         description: <>
-            A friendly deflector has screened this system with antiprotons, reducing its damage taken from all sources by
+            A friendly projector has screened this system with antiprotons, reducing its damage taken from all sources by
             {' '}
             <EffectLevel />
             %.
@@ -174,7 +197,7 @@ export const effects = defineUiEffects(sharedEffects, {
     tetryonScattering: {
         name: 'Tetryon Scattering',
         description: <>
-            Tetryons from a friendly deflector are scattering sensors around this system: shots aimed at it are
+            Tetryons from a friendly projector are scattering sensors around this system: shots aimed at it are
             {' '}
             <EffectLevel />
             % less accurate.
@@ -184,14 +207,14 @@ export const effects = defineUiEffects(sharedEffects, {
     chronitonAcceleration: {
         name: 'Chroniton Acceleration',
         description: <>
-            Chronitons from a friendly deflector are speeding this system up: every other card it draws brings an extra one.
+            Chronitons from a friendly projector are speeding this system up: every other card it draws brings an extra one.
         </>,
         image: ChronitonAccelerationIcon,
     },
     polaronCharge: {
         name: 'Polaron Charge',
         description: <>
-            A friendly deflector has charged this system with polarons, increasing its power by
+            A friendly projector has charged this system with polarons, increasing its power by
             {' '}
             <EffectLevel />
             .
@@ -201,7 +224,7 @@ export const effects = defineUiEffects(sharedEffects, {
     gravitonLift: {
         name: 'Graviton Lift',
         description: <>
-            Gravitons from a friendly deflector are lifting this ship: maneuvers it starts are
+            Gravitons from a friendly projector are lifting this ship: maneuvers it starts are
             {' '}
             <EffectLevel />
             % faster.

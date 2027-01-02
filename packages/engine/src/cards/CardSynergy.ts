@@ -19,7 +19,9 @@ export type SynergyTag
         | 'sabotage'
     // Science
         | 'insight'
-        | 'particles';
+        | 'particles'
+        // Being somewhere other than where hostile ships are looking: leaving ghosts, or hiding.
+        | 'ghost';
 
 /** The synergy tags of one card type. Each card should have at most two in all: usually one thing it provides, and at most one it wants. */
 export type CardSynergy = {

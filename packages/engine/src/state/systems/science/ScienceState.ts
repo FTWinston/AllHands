@@ -28,11 +28,11 @@ import { ScannedScienceState } from './ScannedScienceState';
 import { ScannedSystemOrderState } from './ScannedSystemOrderState';
 import { ScannedSystemState } from './ScannedSystemState';
 import { ScannedTacticalState } from './ScannedTacticalState';
+import type { SystemState } from '../SystemState';
 import type { World } from 'src/state/World';
 
 /** How much Insight science gains for each thing it learns about a ship it's scanning. */
-const insightForReveal = 1;
-const insightForReadingHand = 1;
+const insightForScan = 1;
 const insightForVulnerability = 2;
 
 /** How long after firing the deflector it can't be fired again, in ms. */
@@ -171,12 +171,12 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     /**
      * Subscribe to live updates from a system on a target ship.
-     * Automatically unsubscribes from targeting any other ship, optionally also unsubscribes from other systems on the same ship.
+     * Automatically unsubscribes from any other ship, and from other systems on the same ship.
      */
-    subscribeToSystem(targetShip: Ship, system: ShipSystem, options: { keepOtherSystems?: boolean; gainInsight?: boolean } = {}): void {
+    subscribeToSystem(targetShip: Ship, system: ShipSystem, options: { gainInsight?: boolean } = {}): void {
         if (this.scannedShip && this.scannedShip.id !== targetShip.id) {
             this.unsubscribeFromShip();
-        } else if (!options.keepOtherSystems) {
+        } else {
             if (system !== 'helm') {
                 this.unsubscribeFromHelm();
             }
@@ -224,7 +224,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
         // Revealing a system teaches science something, whichever card did it.
         if (options.gainInsight ?? true) {
-            this.gainInsight(insightForReveal);
+            this.gainInsight(insightForScan);
         }
     }
 
@@ -237,10 +237,15 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
             return;
         }
 
+        this.learnSystemPosition(targetShip, system);
+        this.notifyTacticalSystemKnowledge(targetShip);
+        this.gainInsight(insightForScan);
+    }
+
+    /** Record which of a ship's systems is the given one. */
+    private learnSystemPosition(targetShip: Ship, system: CrewRoleName): void {
         const { scannedSystemIndex } = targetShip.getSystem(system) as CrewSystemState;
         this.updateSystemOrder(targetShip.id, scannedSystemIndex, shipSystems.indexOf(system));
-        this.notifyTacticalSystemKnowledge(targetShip);
-        this.gainInsight(insightForReveal);
     }
 
     /** Whether science has already revealed a system of a ship in this encounter, whether or not it's still scanning it. */
@@ -248,21 +253,53 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return this.systemOrderByTarget.get(targetShip.id)?.order.includes(shipSystems.indexOf(system)) ?? false;
     }
 
-    /** Reveal every crew system of a ship at once, and scan them all. Together they teach science one thing, rather than one for each. */
-    revealAllSystems(targetShip: Ship): void {
-        crewRoleNames.forEach((role, index) => {
-            this.subscribeToSystem(targetShip, role, { keepOtherSystems: true, gainInsight: index === 0 });
-        });
+    /** Learn which of a ship's systems is which, for all of them at once. Unlike `identifySystem`, this teaches science nothing more. */
+    identifyAllSystems(targetShip: Ship): void {
+        for (const role of crewRoleNames) {
+            this.learnSystemPosition(targetShip, role);
+        }
+        this.notifyTacticalSystemKnowledge(targetShip);
     }
 
-    /** Whether the ship's science is jamming the scans of other ships. */
+    /** Whether the ship's science is hiding it from hostile ships (see `Ship.isHiddenFrom`). */
     get isJamming(): boolean {
         return this.hasEffect('jammed');
     }
 
-    /** Whether scans of the target ship by this one fail, because the target is jamming them. A ship can always scan itself. */
-    private isJammedBy(target: Ship): boolean {
-        return target !== this.getShip() && target.scienceState.isJamming;
+    /** The game time at which any jamming will end, if nothing ends it sooner, or 0 while there's none. */
+    get jammingEndTime(): number {
+        return this.linkedEngineerSystemTile.effects.find(({ type }) => type === 'jammed')?.progress?.endTime ?? 0;
+    }
+
+    /** Hide the ship from hostile ships for a while, or until it fires. Doing so again while it lasts starts its time over, as adding an effect that's already there does. */
+    jam() {
+        this.addEffect('jammed');
+        this.getShip().updateWhoSeesThis();
+    }
+
+    /** Have any jamming last longer, by the given time in ms. Returns whether there was any. */
+    extendJam(duration: number): boolean {
+        const endTime = this.jammingEndTime;
+        if (!endTime) {
+            return false;
+        }
+
+        const { currentTime } = this.getWorld();
+        this.linkedEngineerSystemTile.addEffect('jammed', 1, endTime - currentTime + duration);
+        return true;
+    }
+
+    /** Give the ship away, if it was hidden, such as by firing. */
+    endJam() {
+        this.removeEffect('jammed', 'early');
+    }
+
+    /** What to do to any system that finds one of this ship's sensor ghosts, which the `backlash` effect sets. */
+    onGhostFound: ((finder: SystemState) => void) | null = null;
+
+    /** Called as a hostile ship's system finds that one of this ship's sensor ghosts is nothing but that. */
+    ghostFound(finder: SystemState) {
+        this.onGhostFound?.(finder);
     }
 
     /**
@@ -435,6 +472,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
 
         this.deflectorCooldown = new CooldownState(currentTime, currentTime + deflectorCooldownDuration);
+        this.endJam();
 
         const { x, y } = target.getPosition(currentTime);
         this.getWorld().broadcastWeaponEffect({
@@ -508,99 +546,40 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         return true;
     }
 
-    override playScanCardReveal(cardDefinition: EngineScanTargetCardDefinition, targetId: string, systemIndex: number, parameters: CardParameters): boolean {
+    /**
+     * Play a scan card on the system in one of a ship's scan slots. Science starts scanning it, or if it was already, finds its vulnerability, if there's one left to find.
+     * The card then does whatever it does to a system, which it does even if there was nothing left to find, though science learns nothing from that.
+     * It's refused if nothing at all would come of it, so that it isn't wasted.
+     */
+    override playScanCard(cardDefinition: EngineScanTargetCardDefinition, targetId: string, systemIndex: number, parameters: CardParameters): boolean {
         const target = this.resolveTarget(targetId);
         if (!target || !(target instanceof Ship)) {
-            console.warn('invalid scan reveal target: ' + targetId);
+            console.warn('invalid scan target: ' + targetId);
             return false;
         }
 
-        if (this.isJammedBy(target)) {
-            console.log('scan is jammed');
-            return false;
-        }
-
-        const crewSystems: Array<[ShipSystem, CrewSystemState]> = [
-            ['helm', target.helmState],
-            ['science', target.scienceState],
-            ['tactical', target.tacticalState],
-            ['engineer', target.engineerState],
-        ];
-
-        const match = crewSystems.find(([, state]) => state.scannedSystemIndex === systemIndex);
-        if (!match) {
+        const system = crewRoleNames.find(role => target.getCrewSystem(role).scannedSystemIndex === systemIndex);
+        if (!system) {
             console.warn('no system in scan slot: ' + targetId);
             return false;
         }
 
-        if (!cardDefinition.revealSystem(this.getWorld(), this.getShip(), target, match[0], parameters)) {
-            console.log('card refused to play');
-            return false;
+        const wasIdentified = this.hasRevealed(target, system);
+        const scanned = this.getScannedSystemTarget();
+        const startsScan = scanned?.ship !== target || scanned.system !== system;
+        let foundVulnerability = false;
+
+        if (startsScan) {
+            this.subscribeToSystem(target, system);
+        } else {
+            foundVulnerability = this.findVulnerability(target, system);
         }
 
-        return true;
-    }
-
-    override playScanCardIdentify(cardDefinition: EngineScanTargetCardDefinition, targetId: string, system: CrewRoleName, parameters: CardParameters): boolean {
-        const target = this.resolveTarget(targetId);
-        if (!target || !(target instanceof Ship)) {
-            console.warn('invalid scan vulnerability target: ' + targetId);
+        const hadEffect = cardDefinition.scan?.(this.getWorld(), this.getShip(), target, system, parameters, { wasIdentified, foundVulnerability }) ?? false;
+        if (!startsScan && !foundVulnerability && !hadEffect) {
+            console.log('nothing left to find with this card');
             return false;
         }
-
-        if (this.isJammedBy(target)) {
-            console.log('scan is jammed');
-            return false;
-        }
-
-        if (!this.isVulnerabilityUnknown(target, system)) {
-            console.log('no vulnerability to find on ' + system);
-            return false;
-        }
-
-        if (!cardDefinition.findVulnerability(this.getWorld(), this.getShip(), target, system, parameters)) {
-            console.log('card refused to play');
-            return false;
-        }
-
-        return true;
-    }
-
-    override playScanCardReadHand(targetId: string, system: CrewRoleName): boolean {
-        const target = this.resolveTarget(targetId);
-        if (!target || !(target instanceof Ship)) {
-            console.warn('invalid scan hand target: ' + targetId);
-            return false;
-        }
-
-        if (this.isJammedBy(target)) {
-            console.log('scan is jammed');
-            return false;
-        }
-
-        if (!this.readHand(target, system)) {
-            console.log('cannot read hand of ' + system);
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Read the hand of a system that science is scanning, so it can see the cards that system will play next.
-     * It's only seen while science goes on scanning that system. Returns false if science isn't scanning it, or has already read its hand.
-     */
-    readHand(target: Ship, system: CrewRoleName): boolean {
-        const scanned = this.getScannedSystem(system);
-        if (!scanned || scanned.targetId !== target.id) {
-            return false;
-        }
-
-        if (!scanned.readHand()) {
-            return false;
-        }
-
-        this.gainInsight(insightForReadingHand);
         return true;
     }
 
@@ -644,18 +623,15 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
 
     /**
      * Find a vulnerability on a system of the target ship: a deflector to open it with, which is the same whoever finds it (see `Ship.getWeakness`).
-     * This gains Insight, unless it was Insight that paid for it. Returns false if there's none, or science knows it already.
+     * This gains Insight. Returns false if there's none, or science knows it already.
      */
-    findVulnerability(target: Ship, system: ShipSystem, gainInsight = true): boolean {
+    findVulnerability(target: Ship, system: ShipSystem): boolean {
         if (!this.isVulnerabilityUnknown(target, system)) {
             return false;
         }
 
         this.rememberWeakness(target, system, target.getWeakness(system));
-
-        if (gainInsight) {
-            this.gainInsight(insightForVulnerability);
-        }
+        this.gainInsight(insightForVulnerability);
         return true;
     }
 
@@ -702,7 +678,7 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         this.canFindVulnerability = !!scanned && this.isVulnerabilityUnknown(scanned.ship, scanned.system);
     }
 
-    override playCardIntoDeflectorSlot(card: CardState, cardDefinition: EngineScanTargetCardDefinition, slotId: string, parameters: CardParameters): boolean {
+    override playCardIntoDeflectorSlot(card: CardState, cardDefinition: EngineScanTargetCardDefinition, slotId: string): boolean {
         if (!isDeflectorSlotName(slotId)) {
             console.warn('unknown science slot: ' + slotId);
             return false;
@@ -714,11 +690,6 @@ export class ScienceState extends CrewSystemState implements ScienceSystemInfo {
         }
 
         const slot: ScienceSlotField = `${slotId}SlotCard`;
-
-        if (!cardDefinition.load(this.getWorld(), this.getShip(), slotId, parameters)) {
-            console.log('card refused to load');
-            return false;
-        }
 
         // Fill the slot before returning a displaced card to the hand, so the card is never in both at once.
         const previousCard = this[slot];

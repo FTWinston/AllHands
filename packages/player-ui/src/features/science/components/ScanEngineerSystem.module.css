@@ -1,87 +1,89 @@
+/* Two columns of rows that look like the other scans' (see ScanSection), with each system's name above its readings. */
 .root.root {
     display: grid;
-    gap: 0.375em;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* If there isn't room for even a line each, they scroll. */
-    grid-template-rows: repeat(3, minmax(1.6em, 1fr));
-    padding-top: 0.625em;
-    border-top: 0.094em solid var(--line);
+    grid-auto-rows: minmax(min-content, 1fr);
+    column-gap: 0.875em;
 }
 
+/* Each is a button that says more, but looks like any other row. */
 .system.system {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0.25em;
+    min-width: 0;
+    padding: 0.25em 0.125em;
+    border: none;
+    border-top: 0.094em solid var(--line);
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+
     /* Inside, as it would be clipped otherwise. */
     &:focus-visible {
         outline-offset: -0.125rem;
     }
 
-    container-type: size;
-    min-height: 0;
-    padding: 0 0.625em;
-    border: none;
-    border-radius: 0.875em;
-    background-color: var(--space);
-    color: var(--text);
-    text-align: center;
-    overflow: hidden;
-}
+    @media (hover: hover) {
+        &:hover {
+            background-color: color-mix(in oklch, var(--text) 5%, transparent);
+        }
+    }
 
-.systemContent {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25em;
-}
-
-.systemTitle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375em;
-    min-width: 0;
-}
-
-.systemIcon {
-    flex-shrink: 0;
-    width: 1.125em;
-    height: 1.125em;
-    color: var(--label);
+    &:active, &[data-popup-open] {
+        outline: none;
+        background-color: color-mix(in oklch, var(--text) 8%, transparent);
+    }
 }
 
 .systemName {
-    font-size: max(0.8125em, 0.75rem);
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--text-muted);
+    font-size: max(0.6875em, 0.75rem);
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    font-family: var(--readout-font-family);
+    text-transform: uppercase;
+    color: var(--label);
+}
+
+.systemIcon {
+    display: none;
+    flex-shrink: 0;
+    width: 1.25em;
+    height: 1.25em;
+    color: var(--label);
 }
 
 .readings {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.5em;
+    gap: 0.55em;
     min-width: 0;
+    min-height: 1.5em;
+    font-weight: 600;
+    line-height: 1.2;
 }
 
 .reading {
     flex-shrink: 0;
-    font-family: var(--readout-font-family);
     display: flex;
     align-items: center;
-    gap: 0.125em;
+    gap: 0.2em;
+    font-family: var(--readout-font-family);
 }
 
 .powerIcon {
-    width: 0.8125em;
-    height: 0.8125em;
+    width: 0.85em;
+    height: 0.85em;
     color: var(--energy-light);
 }
 
 .healthIcon {
-    width: 0.8125em;
-    height: 0.8125em;
+    width: 0.85em;
+    height: 0.85em;
     color: var(--danger-light);
 }
 
@@ -106,22 +108,22 @@
     }
 }
 
-/* With only the height for two tight lines, they're closer together. */
-@container (height < 3.5em) {
-    .systemContent {
-        gap: 0;
-    }
-}
-
-/* With only the height for one, as once a hand is read on a small phone, the system's icon has to do without its name. */
-@container (height < 2.75em) {
-    .systemContent {
+/* On a short phone, each system is one line, with its icon in place of its name. */
+@container (height < 14em) {
+    .system.system {
         flex-direction: row;
-        gap: 0.625em;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0.5em;
+        padding-block: 0.1em;
     }
 
     .systemName {
         display: none;
+    }
+
+    .systemIcon {
+        display: block;
     }
 }
 

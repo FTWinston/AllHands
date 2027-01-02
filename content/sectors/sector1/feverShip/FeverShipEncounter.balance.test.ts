@@ -98,7 +98,7 @@ describe('FeverShipEncounter balance', () => {
         // Science plays each card as it comes, so the hand never fills.
         runCrew(crew, 60_000, [() => ship.scienceState.discard(ship.scienceState.hand.length)]);
 
-        // So finding the right one of four scan slots (one to four cards), then reading its hand (one more), takes up to half a minute.
+        // So finding the right one of four scan slots takes one to four cards, which is up to 24 seconds.
         expect(drawnAt.length).toBe(10);
         expect(drawnAt[0]).toBeLessThanOrEqual(6000);
         expect(drawnAt[3]).toBeLessThanOrEqual(24_000);

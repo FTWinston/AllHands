@@ -1,7 +1,7 @@
 import { IArray, Snapshot } from '@colyseus/react';
-import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
+import { CrewRoleName } from 'common-data/features/ships/types/CrewRole';
 import { ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
-import { GameObjectInfo, ObjectId, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedTacticalInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { GameObjectInfo, ObjectId, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedTacticalInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { RelationshipType } from 'common-data/features/space/types/RelationshipType';
 import colorPalettes from 'common-ui/ColorPalette.module.css';
 import crewStyles from 'common-ui/CrewColors.module.css';
@@ -29,8 +29,7 @@ type Props = GameObjectInfo & {
     targetNumber: number;
     totalTargets: number;
     systemOrder: IArray<number> | null;
-    identifiedVulnerability: EnemyTargetedCardType | null;
-    weakPoint?: Snapshot<WeakPointInfo> | null;
+    /** Whether the system being scanned has a vulnerability left to find. */
     canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
     scannedTactical: Snapshot<ScannedTacticalInfo> | null;
@@ -143,23 +142,26 @@ const NonRevealedContent = (props: NonRevealedProps) => (
 );
 
 export const ScienceTarget = (props: Props) => {
-    const vulnerability = {
-        vulnerability: props.identifiedVulnerability,
-        weakPoint: props.weakPoint,
+    const getScanProps = (system: CrewRoleName) => ({
+        name: props.name,
+        relationship: props.relationship,
+        contactLabel: props.contactLabel,
+        systemIndex: props.systemOrder?.indexOf(shipSystems.indexOf(system)) ?? -1,
         canFindVulnerability: props.canFindVulnerability,
-    };
+        onClose: props.closeRevealedSystem,
+    });
 
     // Only one system can be revealed at a time, so we just assume that only one can be non null.
     // If all are null, we show the non-revealed content: the name and appearance of the target,
     // plus the system selector drop targets that only show when dragging a scan card.
     const content = props.scannedHelm
-        ? <ScanHelmSystem {...props.scannedHelm} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+        ? <ScanHelmSystem {...props.scannedHelm} {...getScanProps('helm')} />
         : props.scannedTactical
-            ? <ScanTacticalSystem {...props.scannedTactical} aimedAt={props.aimedAt ?? null} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+            ? <ScanTacticalSystem {...props.scannedTactical} aimedAt={props.aimedAt ?? null} {...getScanProps('tactical')} />
             : props.scannedScience
-                ? <ScanScienceSystem {...props.scannedScience} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+                ? <ScanScienceSystem {...props.scannedScience} {...getScanProps('science')} />
                 : props.scannedEngineer
-                    ? <ScanEngineerSystem {...props.scannedEngineer} name={props.name} relationship={props.relationship} contactLabel={props.contactLabel} onClose={props.closeRevealedSystem} {...vulnerability} />
+                    ? <ScanEngineerSystem {...props.scannedEngineer} {...getScanProps('engineer')} />
                     : (
                         <NonRevealedContent
                             id={props.id}

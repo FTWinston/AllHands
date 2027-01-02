@@ -7,6 +7,12 @@ export const weakPointFormingDuration = 5_000;
 /** How long a weak point then stays open, in ms, unless it's hit or purged first. */
 export const weakPointOpenDuration = 20_000;
 
+/** How much more damage an ambushing ship's shots do, in percent, to ships that aren't aiming at it. */
+export const ambushDamageIncrease = 50;
+
+/** How much power a system loses when it finds a ghost that has Backlash on it. */
+export const backlashPowerLoss = 2;
+
 export const effects = defineEffects({
     antiprotonResidue: {
         category: SystemEffectCategory.Negative,
@@ -31,7 +37,7 @@ export const effects = defineEffects({
     tetryonSaturation: {
         category: SystemEffectCategory.Negative,
         usesLevels: true,
-        duration: 8_000,
+        duration: 12_000,
     },
     reducedCardCost: {
         category: SystemEffectCategory.Positive,
@@ -48,14 +54,28 @@ export const effects = defineEffects({
     predictiveModel: {
         category: SystemEffectCategory.Negative,
         usesLevels: true,
-        duration: 8_000,
+        duration: 12_000,
     },
-    // Sits on a ship's science system: scans of the ship by other ships fail (see the Jam card).
+    // Sits on a ship's science system: ships hostile to it can't see it, until it fires (see the Jam card).
     jammed: {
         category: SystemEffectCategory.Positive,
         systems: ['science'],
         usesLevels: false,
-        duration: 10_000,
+        duration: 8_000,
+    },
+    // Sits on a ship's science system: whatever finds one of its sensor ghosts loses power (see the Backlash card).
+    backlash: {
+        category: SystemEffectCategory.Positive,
+        systems: ['science'],
+        usesLevels: false,
+        duration: 15_000,
+    },
+    // Sits on a ship's tactical system: its shots do more damage to ships that aren't aiming at it (see the Ambush card).
+    ambush: {
+        category: SystemEffectCategory.Positive,
+        systems: ['tactical'],
+        usesLevels: false,
+        duration: 6_000,
     },
     // Sits on a ship's helm. Its level is the percentage of speed that maneuvers started under it lose.
     gravitonDrag: {
@@ -74,14 +94,14 @@ export const effects = defineEffects({
     halfLife: {
         category: SystemEffectCategory.Negative,
         usesLevels: false,
-        duration: 15_000,
+        duration: 30_000,
         tickInterval: 250,
     },
     // Takes away all of a system's power.
     crossReaction: {
         category: SystemEffectCategory.Negative,
         usesLevels: false,
-        duration: 4_000,
+        duration: 8_000,
     },
     // A weak point that a deflector is opening on the system (see `Ship.startWeakPoint`). It opens when this runs its time, but not if it's cut short. Its level is the bonus it will have.
     weakPointForming: {

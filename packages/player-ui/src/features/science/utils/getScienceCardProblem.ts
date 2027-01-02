@@ -9,8 +9,10 @@ export type ScienceCardPlayContext = {
     isScanningShip: boolean;
     /** Whether science is scanning one of that ship's systems. */
     isScanningSystem: boolean;
-    /** Whether that system has a vulnerability that science hasn't found yet. */
-    canFindVulnerability: boolean;
+    /** Whether that system has vulnerabilities at all, found or not. */
+    hasVulnerabilities: boolean;
+    /** The damage bonus of the weak point on that system, or 0 if it has none. */
+    weakPointBonus: number;
 };
 
 /** What a science card needs to be scanning, to be played: a ship, or one of its systems. */
@@ -41,8 +43,18 @@ export function getScienceCardProblem(card: { type: CardType; modifiers?: Partia
             if (!context.isScanningSystem) {
                 return 'Scan a system first';
             }
-            return card.type === 'eureka' && !context.canFindVulnerability ? 'No vulnerability left to find' : null;
+            return card.type === 'eureka' ? getWeakPointProblem(card, context) : null;
         default:
             return null;
     }
+}
+
+/** Why a card that starts a weak point can't on the system being scanned. */
+function getWeakPointProblem(card: Parameters<typeof getScienceCardProblem>[0], context: ScienceCardPlayContext): string | null {
+    if (!context.hasVulnerabilities) {
+        return 'No vulnerabilities here';
+    }
+
+    const damageBonus = resolveParameter('damageBonus', cardDefinitions[card.type].parameters, card.modifiers);
+    return context.weakPointBonus >= damageBonus ? 'Has a weak point already' : null;
 }

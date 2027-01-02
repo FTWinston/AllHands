@@ -1,6 +1,5 @@
 import { IArray, Snapshot } from '@colyseus/react';
-import { EnemyTargetedCardType } from 'common-data/features/cards/utils/cardDefinitions';
-import { GameObjectInfo, RelationshipViewer, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedSystemOrderInfo, ScannedTacticalInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
+import { GameObjectInfo, RelationshipViewer, ScannedEngineerInfo, ScannedHelmInfo, ScannedHullInfo, ScannedScienceInfo, ScannedSystemOrderInfo, ScannedTacticalInfo } from 'common-data/features/space/types/GameObjectInfo';
 import { getDisplayRelationship } from 'common-data/features/space/utils/getDisplayRelationship';
 import { HorizontalScroll } from 'common-ui/components/HorizontalScroll';
 import { getAimedAt } from '../utils/getAimedAt';
@@ -11,8 +10,6 @@ type Props = {
     targets: IArray<GameObjectInfo>;
     scannedShipId: string | null;
     systemOrderByTarget: Partial<Record<string, ScannedSystemOrderInfo>>;
-    identifiedVulnerability: EnemyTargetedCardType | null;
-    weakPoint?: Snapshot<WeakPointInfo> | null;
     canFindVulnerability?: boolean;
     scannedHelm: Snapshot<ScannedHelmInfo> | null;
     scannedTactical: Snapshot<ScannedTacticalInfo> | null;
@@ -51,8 +48,6 @@ export const ScienceTargetList = (props: Props) => {
                         targetNumber={index + 1}
                         totalTargets={targets.length}
                         systemOrder={props.systemOrderByTarget[target.id]?.order ?? null}
-                        identifiedVulnerability={target.id === scannedShipId ? props.identifiedVulnerability : null}
-                        weakPoint={target.id === scannedShipId ? props.weakPoint : null}
                         canFindVulnerability={props.canFindVulnerability}
                         scannedHelm={target.id === scannedShipId ? scannedHelm : null}
                         scannedTactical={target.id === scannedShipId ? scannedTactical : null}

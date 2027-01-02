@@ -45,7 +45,7 @@ export const LongLine: Story = {
     args: {
         hail: {
             speaker: 'Dock Clerk, Tessaly Yard',
-            text: 'Manual says it stands down for an inspection signal: three parts, off your deflector. It only listens with its shields down, and it answers in kind, so match how it shoots. Please don\'t break it. We need the dock.',
+            text: 'Manual says it stands down for an inspection signal: three parts, off your projector. It only listens with its shields down, and it answers in kind, so match how it shoots. Please don\'t break it. We need the dock.',
         },
         prompt: null,
     },

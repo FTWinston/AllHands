@@ -48,7 +48,7 @@ const briefing = 'It\'s in one system. One of the four, and it\'s driving that o
 /**
  * A hauler has taken a software update meant for a warship, and its crew are locked out of it. It has to be stopped without being sunk.
  * - The update is in one of her four crew systems, picked at random. That system runs at 5 power where the others run at 2, holds a warship's cards
- *   in place of a hauler's, and plays them: so science can tell it by its power or its hand, and whoever's watching by how she behaves.
+ *   in place of a hauler's, and plays them: so science can tell it by its power, and whoever's watching by how she behaves.
  * - Putting that system out (every card of it damaged) stops her: she goes neutral, and it's a success.
  * - Putting out a healthy one makes the update dig in: her other crew systems gain power, once for each. The healthy one is back a little later.
  * - Destroying her is a failure. Her own engineer can't repair anything, so her hull is the crew's budget for getting it wrong.

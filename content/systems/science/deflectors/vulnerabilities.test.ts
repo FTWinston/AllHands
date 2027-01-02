@@ -51,7 +51,8 @@ function createWorld() {
         return played;
     };
     const reveal = (system: CrewRoleName, type: CardType = 'passiveScan', on = target) => playScan(type, `target/${on.id}/${on.getCrewSystem(system).scannedSystemIndex}`);
-    const find = (system: CrewRoleName, type: CardType = 'passiveScan', on = target) => playScan(type, `vuln/${on.id}/${system}`);
+    /** A scan card played on a system that's already being scanned, which finds its vulnerability. */
+    const find = reveal;
 
     /** What science's screen says to use. */
     const weakness = (): DeflectorWeakness => {
@@ -129,17 +130,17 @@ describe('Finding a vulnerability', () => {
         expect(science.canFindVulnerability).toBe(false);
     });
 
-    it('is refused when it has been found already, and does nothing', () => {
+    it('gains no more Insight when it has been found already, and a card with nothing else to do is refused', () => {
         const { science, reveal, find } = createWorld();
         reveal('helm');
         find('helm');
         const { insight } = science;
 
-        expect(find('helm', 'invertedPulseScan')).toBe(false);
-        // Coherent Beam Scan finds it as it reveals the system, so only gains Insight for revealing it.
-        expect(reveal('helm', 'coherentBeamScan')).toBe(true);
+        expect(find('helm')).toBe(false);
+        // Inverted Pulse Scan still draws cards.
+        expect(find('helm', 'invertedPulseScan')).toBe(true);
 
-        expect(science.insight).toBe(insight + 1);
+        expect(science.insight).toBe(insight);
     });
 
     it('can name any part but those that an empty slot gives', () => {
@@ -519,6 +520,13 @@ describe('The starting science deck', () => {
         for (const part of ['Phased', 'Coherent', 'Inverted', 'Antiproton', 'Tetryon', 'Chroniton', 'Polaron', 'Beam', 'Pulse', 'Burst']) {
             expect(parts).toContain(part);
         }
+    });
+
+    it('has a scan that can be played on 1 power, as Quiet Running has science running quiet', async () => {
+        const { cardDefinitions } = await import('common-data/features/cards/utils/cardDefinitions');
+        const scans = playerShips.standard.science.cards.filter(type => cardDefinitions[type].targetType === 'scan');
+
+        expect(scans.some(type => cardDefinitions[type].parameters.cost === 1)).toBe(true);
     });
 });
 

@@ -1,105 +1,61 @@
-import { isCrewRoleName } from 'common-data/features/ships/types/CrewRole';
+import { shipSystems } from 'common-data/features/ships/types/ShipSystem';
 import { isLeveledSystemEffectType } from 'common-data/features/ships/utils/systemEffectDefinitions';
-import { distance } from 'common-data/features/space/utils/vectors';
 import { particleEffects } from 'content/systems/science/effects/scienceEffects.shared';
 import { scanEvaluator } from 'engine/ai/evaluators/science';
 import { applyMotionCard } from 'engine/cards/applyMotionCard';
 import { defineEngineCards } from 'engine/content/EngineContent';
 import { SensorGhost } from 'engine/state/SensorGhost';
-import { Ship } from 'engine/state/Ship';
 import { cards as sharedCards } from './scienceCards.shared';
+import type { Ship } from 'engine/state/Ship';
 import type { SystemEffect } from 'engine/state/systems/engineer/SystemEffect';
 import type { SystemState } from 'engine/state/systems/SystemState';
+
+/** How far either side of the ship's course Ghost Fleet's ghosts fly off, in radians. */
+const ghostFleetTurn = Math.PI / 3;
+/** How fast they go at the least, in units a second, so that they part even if the ship is still. */
+const ghostFleetMinSpeed = 2;
 
 export const cards = defineEngineCards(sharedCards, {
     passiveScan: {
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
-            return true;
-        },
     },
     antiprotonScan: {
         synergy: { provides: ['particles'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
+        scan: (_world, _ship, target, targetSystem, parameters) => {
             target.getSystem(targetSystem).adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
     },
     tetryonScan: {
+        synergy: { provides: ['particles'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
+        // What it does to the shields shows on the hull, and the rest on the scanned system, so that an engineer can see, and purge, each where it does its harm.
+        scan: (_world, _ship, target, targetSystem, parameters) => {
             target.hullState.scrambleShields(parameters.scrambleCards);
+            target.getSystem(targetSystem).adjustEffectLevel('tetryonSaturation', parameters.accuracyIncrease);
             return true;
         },
     },
     chronitonScan: {
         synergy: { provides: ['particles'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
+        scan: (_world, _ship, target, targetSystem) => {
             target.getSystem(targetSystem).addEffect('chronitonSaturation');
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
     },
     polaronScan: {
         synergy: { provides: ['particles'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
-            target.getSystem(targetSystem).adjustEffectLevel('polaronBombardment', 1);
+        scan: (_world, _ship, target, targetSystem, parameters) => {
+            target.getSystem(targetSystem).adjustEffectLevel('polaronBombardment', parameters.effectLevel);
             return true;
         },
     },
     invertedPulseScan: {
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
+        scan: (_world, ship) => {
             ship.scienceState.drawFromTop(2);
             return true;
         },
@@ -107,78 +63,41 @@ export const cards = defineEngineCards(sharedCards, {
     coherentBeamScan: {
         synergy: { provides: ['insight'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-            ship.scienceState.findVulnerability(target, targetSystem); // Also find a vulnerability, immediately.
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
-            return true;
+        scan: (_world, ship, target, targetSystem) => {
+            // Find a vulnerability straight away, rather than only when the system is scanned again.
+            return ship.scienceState.findVulnerability(target, targetSystem);
         },
     },
     phasedBurstScan: {
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
+        scan: (_world, ship) => {
             ship.scienceState.reduceCostOfNextCard();
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
     },
     phasedPolaronScan: {
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-            target.getSystem(targetSystem).addEffect('polaronAccumulation');
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
+        scan: (_world, ship) => {
+            ship.scienceState.addEffect('polaronAccumulation');
             return true;
         },
     },
     coherentTetryonScan: {
         synergy: { provides: ['particles'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
+        scan: (_world, _ship, target, targetSystem, parameters) => {
             target.getSystem(targetSystem).adjustEffectLevel('tetryonSaturation', parameters.accuracyIncrease);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
     },
     coherentChronitonScan: {
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
+        scan: (_world, ship, _target, _targetSystem, _parameters, { foundVulnerability }) => {
+            // Only with a vulnerability to find, as a copy of this would otherwise fill the hand with more copies, without end.
+            if (!foundVulnerability) {
+                return false;
+            }
 
-            // Fill your hand with expendable copies of your last drawn card.
             const sourceCard = ship.scienceState.getLastDrawnCard();
             if (sourceCard) {
                 while (ship.scienceState.hand.length < ship.scienceState.maxHandSize) {
@@ -192,171 +111,119 @@ export const cards = defineEngineCards(sharedCards, {
     invertedAntiprotonScan: {
         synergy: { provides: ['particles'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-
-            // Apply effect to all target systems except targetSystem.
-            if (targetSystem !== 'hull') {
-                target.hullState.adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
+        scan: (_world, _ship, target, targetSystem, parameters) => {
+            for (const system of shipSystems) {
+                if (system !== targetSystem) {
+                    target.getSystem(system).adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
+                }
             }
-            if (targetSystem !== 'reactor') {
-                target.reactorState.adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
-            }
-            if (targetSystem !== 'helm') {
-                target.helmState.adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
-            }
-            if (targetSystem !== 'tactical') {
-                target.tacticalState.adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
-            }
-            if (targetSystem !== 'science') {
-                target.scienceState.adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
-            }
-            if (targetSystem !== 'engineer') {
-                target.engineerState.adjustEffectLevel('antiprotonResidue', parameters.effectLevel);
-            }
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
     },
     invertedChronitonScan: {
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
+        scan: (_world, ship, _target, _targetSystem, _parameters, { foundVulnerability }) => {
+            // Only with a vulnerability to find, as two of these could otherwise keep drawing each other, without end.
+            if (!foundVulnerability) {
+                return false;
+            }
 
             ship.scienceState.drawFromBottom(ship.scienceState.maxHandSize);
-
             return true;
         },
     },
     deepScan: {
-        synergy: { provides: ['insight'] },
+        synergy: { provides: ['insight'], wants: ['particles'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-
-            // Also read the hand of the system, if it's one that has a hand to read.
-            if (isCrewRoleName(targetSystem)) {
-                ship.scienceState.readHand(target, targetSystem);
-            }
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
-            return true;
+        scan: (_world, ship, target, targetSystem) => {
+            const harmfulEffects = target.countNegativeEffects(targetSystem);
+            ship.scienceState.gainInsight(harmfulEffects);
+            return harmfulEffects > 0;
         },
     },
     phasedChronitonScan: {
         synergy: { provides: ['particles'], wants: ['particles'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-
-            // Revealing the system again before it echoes starts its time over, as adding an effect that's already there does.
+        scan: (_world, _ship, target, targetSystem) => {
+            // Scanning the system again before it echoes starts its time over, as adding an effect that's already there does.
             target.getSystem(targetSystem).addEffect('chronitonEcho');
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
             return true;
         },
     },
     crossReference: {
         synergy: { provides: ['insight'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (_world, ship, target, targetSystem, parameters) => {
-            // Checked first, as revealing the system is what makes it one that has been revealed.
-            const revealedBefore = ship.scienceState.hasRevealed(target, targetSystem);
-            ship.scienceState.subscribeToSystem(target, targetSystem);
-
-            if (revealedBefore) {
-                ship.scienceState.gainInsight(parameters.extraInsight);
+        scan: (_world, ship, _target, _targetSystem, parameters, { wasIdentified }) => {
+            if (!wasIdentified) {
+                return false;
             }
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
+
+            ship.scienceState.gainInsight(parameters.extraInsight);
             return true;
         },
     },
     activePing: {
-        load: () => {
-            return true;
-        },
-        revealSystem: (world, ship, target, _targetSystem, parameters) => {
-            ship.scienceState.revealAllSystems(target);
+        synergy: { wants: ['ghost'] },
+        scan: (world, ship, target, _targetSystem, parameters) => {
+            ship.scienceState.identifyAllSystems(target);
 
-            // Loud: every hostile ship within range, whether or not it could sense this one before, knows where it is for a while.
-            const range = parameters.range;
-            const duration = parameters.duration * 1000;
-            const position = ship.getPosition(world.currentTime);
+            // Loud: every hostile ship within range, whether or not it could sense this one before, knows where it is for a while. If it has any ghosts, they seem to be what's pinging.
+            const ghosts = [...world.objects.values()].filter(object => object instanceof SensorGhost && object.ownerId === ship.id);
+            if (ghosts.length === 0) {
+                ship.scienceState.endJam();
+            }
 
-            for (const other of world.objects.values()) {
-                if (other instanceof Ship && other !== ship
-                    && world.factionRegistry.areHostile(ship, other)
-                    && distance(position, other.getPosition(world.currentTime)) <= range) {
-                    other.revealObject(ship.id, duration);
+            const loud = ghosts.length > 0 ? ghosts : [ship];
+            for (const other of ship.shipsWithin(parameters.range)) {
+                if (world.factionRegistry.areHostile(ship, other)) {
+                    loud.forEach(({ id }) => other.revealObject(id, parameters.duration * 1000));
                 }
             }
             return true;
         },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
-            return true;
-        },
     },
     passiveListen: {
+        synergy: { wants: ['ghost'] },
         aiEvaluator: scanEvaluator,
-        load: () => {
-            return true;
-        },
-        revealSystem: (world, ship, target, targetSystem, parameters) => {
-            // Quiet: nothing is sent out for anyone to notice, but nothing is learned until the listening is done.
-            const delay = parameters.delay * 1000;
-            world.setTimeout(() => {
-                if (world.objects.has(target.id) && ship.knownObjects.has(target.id) && !target.scienceState.isJamming) {
-                    ship.scienceState.subscribeToSystem(target, targetSystem);
-                }
-            }, delay);
-            return true;
-        },
-        findVulnerability: (_world, ship, target, targetSystem, _parameters) => {
-            ship.scienceState.findVulnerability(target, targetSystem);
-            return true;
-        },
+        // Quiet: a ship that's hidden stays so for longer.
+        scan: (_world, ship, _target, _targetSystem, parameters) => ship.scienceState.extendJam(parameters.jamExtension * 1000),
     },
     jam: {
+        synergy: { provides: ['ghost'] },
         play: (_world, ship) => {
-            // Playing another while one lasts starts its time over, as adding an effect that's already there does.
-            ship.scienceState.addEffect('jammed');
+            ship.scienceState.jam();
             return true;
         },
     },
     sensorGhost: {
+        synergy: { provides: ['ghost'] },
         play: (world, ship, parameters) => {
             // The ghost is left where the ship is, and flies on the way the ship is going now, which the ship is free to change.
             world.add(new SensorGhost(world, ship, parameters.duration * 1000));
+            return true;
+        },
+    },
+    ghostFleet: {
+        synergy: { provides: ['ghost'] },
+        play: (world, ship, parameters) => {
+            for (const turn of [-ghostFleetTurn, ghostFleetTurn]) {
+                world.add(new SensorGhost(world, ship, parameters.duration * 1000, { turn, minSpeed: ghostFleetMinSpeed }));
+            }
+            return true;
+        },
+    },
+    backlash: {
+        synergy: { wants: ['ghost'] },
+        play: (_world, ship) => {
+            // Playing another while one lasts starts its time over, as adding an effect that's already there does.
+            ship.scienceState.addEffect('backlash');
+            return true;
+        },
+    },
+    ambush: {
+        synergy: { wants: ['ghost'] },
+        play: (_world, ship) => {
+            ship.tacticalState.addEffect('ambush');
             return true;
         },
     },
@@ -399,13 +266,12 @@ export const cards = defineEngineCards(sharedCards, {
             const science = ship.scienceState;
             const scanned = science.getScannedSystemTarget();
 
-            if (!scanned || !science.isVulnerabilityUnknown(scanned.ship, scanned.system) || !science.spendInsight(parameters.insightCost)) {
+            // Started only once it's known that the Insight is there, and spent only if it makes a difference, as there may be as good a weak point there already.
+            if (!scanned?.ship.hasVulnerabilities || science.insight < parameters.insightCost || !scanned.ship.startWeakPoint(scanned.system, parameters.damageBonus)) {
                 return false;
             }
 
-            // The Insight spent pays for this vulnerability, so finding it gains none.
-            science.findVulnerability(scanned.ship, scanned.system, false);
-            return true;
+            return science.spendInsight(parameters.insightCost);
         },
     },
     predictiveModel: {
@@ -480,24 +346,18 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            // Only effects with levels can be raised. Of those, it's the one with the highest level that is.
-            const [particle] = getParticleEffects(system)
-                .filter(effect => isLeveledSystemEffectType(effect.type))
-                .sort((a, b) => b.level - a.level);
-
-            if (!particle || !isLeveledSystemEffectType(particle.type)) {
-                return false;
+            // Only effects with levels can be raised. It's all of them, as levels of different effects can't be compared: 1 is a lot for Polaron Bombardment.
+            let raisedAny = false;
+            for (const { type, level } of getParticleEffects(system)) {
+                if (isLeveledSystemEffectType(type)) {
+                    system.adjustEffectLevel(type, level * (parameters.multiplier - 1));
+                    raisedAny = true;
+                }
             }
-
-            const multiplier = parameters.multiplier;
-            system.adjustEffectLevel(particle.type, Math.min(particle.level * multiplier, maxEffectLevel) - particle.level);
-            return true;
+            return raisedAny;
         },
     },
 });
-
-/** The most that an effect's level can hold. */
-const maxEffectLevel = 255;
 
 /** The system that the ship's science is scanning now, on another ship, or null if it isn't scanning one. */
 function getScannedSystem(ship: Ship): SystemState | null {

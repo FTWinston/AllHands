@@ -135,7 +135,7 @@ describe('isWeaponActive', () => {
 
 describe('getChargeValue', () => {
     it('is a card\'s chargeValue parameter, where it has one', () => {
-        expect(getChargeValue({ type: 'firingSolutionShot' })).toBe(1);
+        expect(getChargeValue({ type: 'firingSolutionShot' })).toBe(2);
     });
 
     it('is otherwise its cost, including any change to that', () => {

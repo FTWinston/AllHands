@@ -4,6 +4,7 @@ import { DeflectorWeakness, weaknessDeliveries, weaknessModifiers, weaknessSubst
 import { ownShipClientRole, ownHelmClientRole, ownScienceClientRole, ownTacticalClientRole, ownEngineerClientRole, CrewRoleName, crewRoleNames } from 'common-data/features/ships/types/CrewRole';
 import { ShipHit } from 'common-data/features/ships/types/ShipHit';
 import { ShipSystem, shipSystems } from 'common-data/features/ships/types/ShipSystem';
+import { SystemEffectCategory } from 'common-data/features/ships/types/SystemEffectDefinition';
 import { extendedShieldsRange } from 'common-data/features/ships/utils/extendedShields';
 import { Damage } from 'common-data/features/space/types/Damage';
 import { ShipInfo, ShipSetupInfo, WeakPointInfo } from 'common-data/features/space/types/GameObjectInfo';
@@ -11,6 +12,7 @@ import { RelationshipType } from 'common-data/features/space/types/RelationshipT
 import { distanceSq } from 'common-data/features/space/utils/vectors';
 import { applyWeaponTrait } from 'src/cards/applyWeaponTrait';
 import { ListenableEvent } from 'src/classes/ListenableEvent';
+import { getSystemEffectDefinition } from 'src/effects/getEngineSystemEffectDefinition';
 import { GameObject } from './GameObject';
 import { MobileObject } from './MobileObject';
 import { MotionKeyframe } from './MotionKeyframe';
@@ -170,12 +172,27 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
         for (const [objectId, object] of this.world.objects.entries()) {
             const objectPosition = object.getPosition(currentTime);
-            const inRange = distanceSq(ownPosition, objectPosition) <= this.detectionRangeSq || this.isRevealed(objectId, currentTime);
+            const isHidden = object instanceof Ship && object.isHiddenFrom(this);
+            const isVisible = !isHidden && (distanceSq(ownPosition, objectPosition) <= this.detectionRangeSq || this.isRevealed(objectId, currentTime));
 
-            if (inRange && !this._knownObjects.has(objectId)) {
+            if (isVisible && !this._knownObjects.has(objectId)) {
                 this.addKnownObject(objectId, object);
-            } else if (!inRange && this._knownObjects.has(objectId)) {
+            } else if (!isVisible && this._knownObjects.has(objectId)) {
                 this.removeObjectVisibility(objectId, object);
+            }
+        }
+    }
+
+    /** Whether another ship can't see this one, however close it is, as it's hostile and this one is jamming it. */
+    isHiddenFrom(other: Ship): boolean {
+        return this.scienceState.isJamming && this.world.factionRegistry.areHostile(this, other);
+    }
+
+    /** Have every other ship look for this one straight away, as it has just hidden from them, or stopped. */
+    updateWhoSeesThis() {
+        for (const other of this.world.objects.values()) {
+            if (other !== this && other instanceof Ship) {
+                other.updateKnownObjects(this.world.currentTime);
             }
         }
     }
@@ -271,15 +288,23 @@ export abstract class Ship extends MobileObject implements ShipInfo {
 
     /**
      * Start a weak point forming on a system, for a deflector that matched some of what it's weak to. Once it has formed, it opens for a while, and the next shot to hit it does that much more damage, in percent.
-     * If there's one there already, a better match raises its bonus, and a worse one leaves it be. Neither changes how long it has left.
+     * If there's one there already, a better match raises its bonus, and a worse one leaves it be. Neither changes how long it has left. Returns whether it made any difference.
      */
-    startWeakPoint(system: ShipSystem, damageBonus: number) {
+    startWeakPoint(system: ShipSystem, damageBonus: number): boolean {
         const tile = this.engineerState.getTile(system);
         const effect = tile.hasEffect('weakPoint') ? 'weakPoint' : 'weakPointForming';
         const increase = damageBonus - tile.getEffectLevel(effect);
-        if (increase > 0) {
-            tile.adjustEffectLevel(effect, increase);
+        if (increase <= 0) {
+            return false;
         }
+
+        tile.adjustEffectLevel(effect, increase);
+        return true;
+    }
+
+    /** How many negative effects are on a system. */
+    countNegativeEffects(system: ShipSystem): number {
+        return this.engineerState.getTile(system).effects.filter(({ type }) => getSystemEffectDefinition(type).category === SystemEffectCategory.Negative).length;
     }
 
     /** The weak point on a system, forming or open, if it has one. */
