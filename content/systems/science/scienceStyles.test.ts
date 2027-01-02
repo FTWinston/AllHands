@@ -175,7 +175,7 @@ describe('Insight', () => {
 });
 
 describe('Scanning a system again', () => {
-    it.each(['antiprotonScan', 'polaronScan', 'chronitonScan', 'phasedChronitonScan', 'coherentTetryonScan'] as const)('has %s do what it does as it finds the vulnerability', (type) => {
+    it.each(['antiprotonScan', 'tetryonScan', 'polaronScan', 'chronitonScan', 'phasedChronitonScan', 'coherentTetryonScan'] as const)('has %s do what it does as it finds the vulnerability', (type) => {
         const { science, target, reveal } = createWorld();
         reveal('helm');
         const effects = () => target.engineerState.getTile('helm').effects.length;
@@ -215,6 +215,37 @@ describe('Deep Scan', () => {
         reveal('helm', 'deepScan');
 
         expect(science.insight).toBe(1);
+    });
+});
+
+describe('Tetryon Scan', () => {
+    it('scrambles the ship\'s shields, and makes shots aimed at the scanned system more accurate', () => {
+        const { target, reveal, tile } = createWorld();
+
+        expect(reveal('helm', 'tetryonScan')).toBe(true);
+
+        expect(target.hullState.getEffectLevel('shieldScrambled')).toBe(3);
+        expect(tile(target, 'helm').getEffectLevel('tetryonSaturation')).toBe(15);
+        expect(target.helmState.chanceToHitPercentageModifier).toBe(15);
+    });
+
+    it('leaves each effect where it can be cleared without the other', () => {
+        const { target, reveal } = createWorld();
+        reveal('helm', 'tetryonScan');
+
+        target.helmState.removeEffect('tetryonSaturation', 'early');
+
+        expect(target.hullState.hasEffect('shieldScrambled')).toBe(true);
+    });
+
+    it('leaves a particle effect, which Catalyse can use', () => {
+        const { target, reveal, play } = createWorld();
+        reveal('helm', 'tetryonScan');
+
+        expect(play('catalyse')).toBe(true);
+
+        expect(target.helmState.hasEffect('tetryonSaturation')).toBe(false);
+        expect(target.helmState.health).toBe(3);
     });
 });
 
@@ -675,7 +706,7 @@ describe('Cross-reaction', () => {
 });
 
 describe('Saturate', () => {
-    it('triples the level of the strongest particle effect on the system being scanned', () => {
+    it('doubles the level of every particle effect on the system being scanned', () => {
         const { target, reveal, play, tile } = createWorld();
         const helm = target.helmState;
         reveal('helm');
@@ -684,9 +715,9 @@ describe('Saturate', () => {
 
         expect(play('saturate')).toBe(true);
 
-        expect(tile(target, 'helm').getEffectLevel('tetryonSaturation')).toBe(90);
-        expect(helm.chanceToHitPercentageModifier).toBe(90);
-        expect(tile(target, 'helm').getEffectLevel('antiprotonResidue')).toBe(25);
+        expect(tile(target, 'helm').getEffectLevel('tetryonSaturation')).toBe(60);
+        expect(helm.chanceToHitPercentageModifier).toBe(60);
+        expect(tile(target, 'helm').getEffectLevel('antiprotonResidue')).toBe(50);
     });
 
     it('doesn\'t change how long the effect has left', () => {

@@ -32,6 +32,8 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 2,
+            accuracyIncrease: 15,
+            duration: effects.tetryonSaturation.duration / 1000,
             scrambleCards: 3,
         },
         deflectorSubstance: 'Tetryon',
@@ -323,7 +325,7 @@ export const cards = defineCards({
         system: 'science',
         parameters: {
             cost: 2,
-            multiplier: 3,
+            multiplier: 2,
         },
     },
 });

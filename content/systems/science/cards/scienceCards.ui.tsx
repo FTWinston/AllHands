@@ -30,11 +30,17 @@ export const cards = defineUiCards(sharedCards, {
     tetryonScan: {
         name: 'Tetryon Scan',
         description: <>
-            Scrambles the scanned ship's shields, cancelling their tuning, and stopping its next
+            Shots aimed at the system are
+            {' '}
+            <Parameter name="accuracyIncrease" />
+            % more accurate for
+            {' '}
+            <Parameter name="duration" />
+            {' '}
+            seconds. Cancels the shield tuning, and the next
             {' '}
             <Parameter name="scrambleCards" />
-            {' '}
-            hull cards from tuning them.
+            .
         </>,
         image: <ExampleIcon />,
     },
@@ -390,7 +396,7 @@ export const cards = defineUiCards(sharedCards, {
     saturate: {
         name: 'Saturate',
         description: <>
-            Multiply the level of the strongest particle effect on the system being scanned by
+            Multiply the level of every particle effect on the system being scanned by
             {' '}
             <Parameter name="multiplier" />
             .

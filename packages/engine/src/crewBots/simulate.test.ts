@@ -40,16 +40,21 @@ describe('an encounter played by crew bots', { timeout: 60_000 }, () => {
     });
 
     it('counts every play, including of cards that come back to the hand after being played', () => {
-        const { cards, trace } = simulate(testConfig({ seed: 4, maxSeconds: 60 }));
-        const played = trace.filter((line) => {
-            const [, message] = /\] playCard (\{.*\})$/.exec(line) ?? [];
-            const targetId = message && (JSON.parse(message) as { targetId: string }).targetId;
-            return targetId !== undefined && !targetId.startsWith('charge:') && targetId !== 'repair' && targetId !== 'discard';
+        // Not every fight has a card come back, and which do changes with the cards' tuning, so it's enough that one of these does.
+        const cameBack = [2, 3, 6].map((seed) => {
+            const { cards, trace } = simulate(testConfig({ seed, maxSeconds: 60 }));
+            const played = trace.filter((line) => {
+                const [, message] = /\] playCard (\{.*\})$/.exec(line) ?? [];
+                const targetId = message && (JSON.parse(message) as { targetId: string }).targetId;
+                return targetId !== undefined && !targetId.startsWith('charge:') && targetId !== 'repair' && targetId !== 'discard';
+            });
+
+            const tallies = Object.values(cards);
+            expect(tallies.reduce((total, tally) => total + tally.played, 0)).toBe(played.length);
+            return tallies.some(({ played: times, drawn }) => times > drawn);
         });
 
-        const tallies = Object.values(cards);
-        expect(tallies.some(({ played: times, drawn }) => times > drawn)).toBe(true);
-        expect(tallies.reduce((total, tally) => total + tally.played, 0)).toBe(played.length);
+        expect(cameBack).toContain(true);
     });
 
     it('is given up on when it takes too long', () => {

@@ -28,9 +28,12 @@ export const cards = defineEngineCards(sharedCards, {
         },
     },
     tetryonScan: {
+        synergy: { provides: ['particles'] },
         aiEvaluator: scanEvaluator,
-        scan: (_world, _ship, target, _targetSystem, parameters) => {
+        // What it does to the shields shows on the hull, and the rest on the scanned system, so that an engineer can see, and purge, each where it does its harm.
+        scan: (_world, _ship, target, targetSystem, parameters) => {
             target.hullState.scrambleShields(parameters.scrambleCards);
+            target.getSystem(targetSystem).adjustEffectLevel('tetryonSaturation', parameters.accuracyIncrease);
             return true;
         },
     },
@@ -343,24 +346,18 @@ export const cards = defineEngineCards(sharedCards, {
                 return false;
             }
 
-            // Only effects with levels can be raised. Of those, it's the one with the highest level that is.
-            const [particle] = getParticleEffects(system)
-                .filter(effect => isLeveledSystemEffectType(effect.type))
-                .sort((a, b) => b.level - a.level);
-
-            if (!particle || !isLeveledSystemEffectType(particle.type)) {
-                return false;
+            // Only effects with levels can be raised. It's all of them, as levels of different effects can't be compared: 1 is a lot for Polaron Bombardment.
+            let raisedAny = false;
+            for (const { type, level } of getParticleEffects(system)) {
+                if (isLeveledSystemEffectType(type)) {
+                    system.adjustEffectLevel(type, level * (parameters.multiplier - 1));
+                    raisedAny = true;
+                }
             }
-
-            const multiplier = parameters.multiplier;
-            system.adjustEffectLevel(particle.type, Math.min(particle.level * multiplier, maxEffectLevel) - particle.level);
-            return true;
+            return raisedAny;
         },
     },
 });
-
-/** The most that an effect's level can hold. */
-const maxEffectLevel = 255;
 
 /** The system that the ship's science is scanning now, on another ship, or null if it isn't scanning one. */
 function getScannedSystem(ship: Ship): SystemState | null {

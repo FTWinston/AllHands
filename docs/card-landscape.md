@@ -336,11 +336,11 @@ The particle effects are the ones that scan cards and the projector leave on a s
 |---|---|---|
 | Phased Chroniton Scan | Builder | A scan card: leaves a Chroniton Echo on the system, a particle effect that starts the time over on every particle effect there after 5s, unless it's cut short first. |
 | Half-life | Builder | For 30s, particle effects on the system being scanned don't run down. |
-| Saturate | Builder | Triple the level of the strongest particle effect on the system being scanned. |
+| Saturate | Builder | Double the level of every particle effect on the system being scanned (Chroniton Saturation and Chroniton Echo have none). |
 | Catalyse | Payoff | Remove every particle effect from the system being scanned. It takes 1 damage for each one removed, which Antiproton Residue adds to, so it's best saved until there are several. |
 | Cross-reaction | Payoff | If the system being scanned has two different particle effects, it loses all power for 8s. |
 
-Existing cards that fit: the four substance scans, Inverted Antiproton Scan, Coherent Tetryon Scan.
+Existing cards that fit: the four substance scans, Inverted Antiproton Scan, Coherent Tetryon Scan. Tetryon Scan also scrambles the ship's shields. That shows on its hull, and the 15% Tetryon Saturation on the scanned system, so that an engineer can see and purge each where it does its harm.
 
 ### Ghost (built)
 
